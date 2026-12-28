@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
+import { signInAsDemoModerator, signInAsSyntheticAdmin, turn } from './targets';
 
 /** F200 (MD-10): a moderator asks, one admin agrees, the man reads why with Help still open, and another admin ends it after his second look. Real screens. */
 const clean = async (page: Page) => {
@@ -37,7 +37,7 @@ test('asked, agreed, read, and taken back after a second look', async ({ page: m
     await his.goto('/signin'); await his.locator('input[name="handle"]').fill(handle); await his.locator('input[name="passphrase"]').fill('correct horse battery'); await his.locator('form button').first().click();
     await expect(his).toHaveURL(/\/banned$/); await expect(main).toContainText('You went on after two warnings.'); await expect(main).toContainText('No end date has been set.');
     for (const never of [n1 as string, 'synthetic: third time', 'Mod_demo']) await expect(main).not.toContainText(never);
-    await clean(his); await his.emulateMedia({ colorScheme: 'dark' }); await clean(his);
+    await clean(his); await turn(his, 'dark'); await clean(his); await turn(his, 'light');
     // the community is closed on the server; help, his data and his care are not
     for (const p of ['/api/feed', '/api/rooms/father/posts', '/api/dm']) expect((await hc.request.get(p)).status(), p).toBe(403);
     expect((await hc.request.post('/api/posts', { headers, data: { roomId: 'father', body: 'x' } })).status()).toBe(403);

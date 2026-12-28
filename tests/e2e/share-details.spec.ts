@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
-import { signInAsSyntheticExpert, settled } from './targets';
+import { signInAsSyntheticExpert, settled, turn } from './targets';
 
 /**
  * F155 — N28 "Share my details with this professional" and ST-18 "Who can see my details" (operator, 25 Dec: "Build it that
@@ -10,13 +10,13 @@ import { signInAsSyntheticExpert, settled } from './targets';
  */
 test.use({ viewport: { width: 320, height: 640 }, serviceWorkers: 'block' });
 const clean = async (page: Page) => {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme });
+  for (const theme of ['light', 'dark'] as const) {
+    await turn(page, theme);
     await settled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${page.url()} fits at 320 px`).toBe(true);
-    expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${colorScheme} ${page.url()} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+    expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${theme} ${page.url()} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
   }
-  await page.emulateMedia({ colorScheme: 'light' });
+  await turn(page, 'light');
 };
 const join = (p: Page, h: string) => p.evaluate(async (x) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: x, passphrase: 'correct horse battery', acks: [true, true, true], consents: [false, false, false, false] }) })).status, h);
 

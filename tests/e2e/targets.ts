@@ -597,3 +597,10 @@ export async function pressInView(button: Locator): Promise<void> {
   await button.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
   await button.click();
 }
+
+/** The app's own light and dark (static/theme-boot.js), on the page he has open. The phone's setting is not used: the app does not
+ *  follow it, so `emulateMedia({ colorScheme })` tests light twice (F416). It fails unless the page really turned; a page in the look carries the colour on `.lk`. */
+export async function turn(page: Page, theme: 'light' | 'dark') {
+  await page.evaluate((t) => { if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme'); }, theme);
+  await page.waitForFunction((t) => (Number(getComputedStyle(document.querySelector('.lk') ?? document.documentElement).backgroundColor.match(/\d+/)?.[0]) < 100 ? 'dark' : 'light') === t, theme, { timeout: 5000 });
+}

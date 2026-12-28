@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { settled } from './targets';
+import { settled, turn } from './targets';
 
 /**
  * N3 Your spare keys (F115): Copy all and Read them aloud. The phone's clipboard and voice are stood in for, so the test
@@ -92,7 +92,7 @@ test('N3: the panel fits 320 px at double text, 48 px targets, axe clean, in lig
   await page.setViewportSize({ width: 320, height: 640 });
   await toCodes(page);
   for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
+    await turn(page, scheme);
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await settled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), `overflow (${scheme})`).toBe(false);

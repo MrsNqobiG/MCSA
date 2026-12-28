@@ -41,6 +41,15 @@ for (const scripts of [true, false]) test(`a professional offers another time an
   await expect(man.locator('.said')).toContainText(scripts ? 'confirmed for the new time' : 'still waits for their answer');
   const [d, t] = to.split('|');
   expect(await mine()).toMatchObject(scripts ? { status: 'confirmed', day: d, time: t, offered: false } : { status: 'requested', day, time, offered: false });
+  await pro.goto('/expert/sessions');
+  const file = await pro.request.get('/expert/sessions/calendar?id=' + made.id);
+  if (scripts) { // N46: a confirmed session goes into a calendar without his name; one that waits has no file
+    await expect(card.getByRole('link', { name: /^Add to my calendar/ })).toBeVisible(); expect(file.headers()['content-type']).toContain('text/calendar');
+    const ics = await file.text(); expect(ics).toContain('DTSTART:'); expect(ics).toContain('SUMMARY:MCSA appointment'); expect(ics).not.toContain(member);
+  } else expect(file.status()).toBe(404);
+  expect((await man.request.get('/expert/sessions/calendar?id=' + made.id)).status(), 'only for professionals').toBe(403);
+  await pro.goto('/expert/sessions?way=Call'); await expect(card).toHaveCount(0); await expect(pro.getByText('Showing Call only.')).toBeVisible(); if (scripts) await fits(pro);
+  await pro.getByRole('link', { name: 'Clear filter' }).click(); await expect(card).toHaveCount(1);
   await man.goto('/bookings/offer?id=' + made.id); await expect(man.getByText("There's no other time to answer here now.")).toBeVisible();
   await post('/api/bookings', { cancel: made.id }); // the day's few open times are shared with the other tests
 });

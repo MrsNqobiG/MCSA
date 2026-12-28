@@ -36,7 +36,7 @@
   dl { display: flex; flex-direction: column; gap: 4px; padding: 18px 0; border-block: 1px solid var(--lk-hair); }
   dt { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   dt:not(:first-child) { margin-top: 12px; }
-  .new { font: 500 calc(27px * var(--lk-a)) / 1.15 var(--lk-display); }
+  .new { font: 500 calc(27px * var(--lk-a)) / 1.15 var(--lk-display); font-variant-numeric: lining-nums; }
   form { display: flex; flex-direction: column; gap: 12px; }
   .said { font-weight: 700; }
   .small { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }

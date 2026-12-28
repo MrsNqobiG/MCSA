@@ -4501,8 +4501,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "requests, confirmed and past from the server, confirm and decline work; no filter, funded or waitlist tag, or calendar"
+      "evidence": "/expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/e2e/booking-offer.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1141: requests, confirmed and past; confirm, decline, offer another time; filter by way to talk; a calendar file for each confirmed session. No funded or waitlist tag (no pool exists) and no copy for no signal"
     },
     {
       "code": "PR-22",

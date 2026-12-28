@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
-import { availability, decideBooking, offerTime, expertBookingsWithMembers, openHours } from '$lib/server/bookings';
+import { availability, decideBooking, offerTime, expertBookingsWithMembers, MODES, openHours } from '$lib/server/bookings';
 import { recordStaffRead } from '$lib/server/staff-read';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -22,7 +22,7 @@ const LIMIT = 50; // expertBookingsWithMembers returns at most this many
 const day = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'short', day: 'numeric', month: 'short' });
 const clock = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: '2-digit', minute: '2-digit', hour12: false });
 
-export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
   setHeaders({ 'cache-control': 'no-store' }); // as on /expert: Back on a shared device never brings a man's name back
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = requireStaff(locals, ['expert'], 'verified expert role');
@@ -35,10 +35,12 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
     return { id: r.id as string, handle: r.memberHandle as string, mode: r.mode as string, status: r.status as string, at, startsAt: at === null ? '' : new Date(at).toISOString(), when: at === null ? `${r.day} ${r.time}` : `${day.format(at)}, ${clock.format(at)}`, offer: r.offerAt && new Date(r.offerAt).getTime() > now ? `${day.format(new Date(r.offerAt))}, ${clock.format(new Date(r.offerAt))}` : '', past: at !== null && at < now, over: at !== null && at < now - HOUR };
   }).sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
   const open = await availability(me.handle);
+  const way = MODES.find((m) => m === url?.searchParams.get('way')) ?? '', shown = list.filter((b) => !way || b.mode === way); // N46: one way to talk at a time
   return {
-    waiting: list.filter((b) => b.status === 'requested'),
-    coming: list.filter((b) => b.status === 'confirmed' && !b.over),
-    past: list.filter((b) => b.status === 'confirmed' && b.over).reverse(),
+    way, ways: MODES.filter((m) => list.some((b) => b.mode === m)), hidden: list.length - shown.length,
+    waiting: shown.filter((b) => b.status === 'requested'),
+    coming: shown.filter((b) => b.status === 'confirmed' && !b.over),
+    past: shown.filter((b) => b.status === 'confirmed' && b.over).reverse(),
     full: rows.length >= LIMIT,
     hours: (await openHours(me.accountId))?.length ?? null, // N45: how many times a week he opened; null: never set
     days: open.ok ? open.days.map((d) => ({ date: d.date, label: `${d.dow} ${d.d}`, times: d.times.filter((t) => !t.off).map((t) => ({ time: t.time, to: `${d.dow}|${t.time}|${t.at}` })) })) : []

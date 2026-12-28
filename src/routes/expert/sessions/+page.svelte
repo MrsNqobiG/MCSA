@@ -18,6 +18,12 @@
     {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
     {#if form?.done}<p role="status">{form.done === 'confirmed' ? 'Session confirmed.' : form.done === 'offered' ? 'Sent. He can say yes or no to the new time.' : 'Request declined.'}</p>{/if}
 
+    {#if data.ways.length > 1 || data.way}
+      <nav class="ways" aria-label="Show by how he wants to talk">
+        {#each ['', ...data.ways] as w (w)}<a href={w ? `/expert/sessions?way=${w}` : '/expert/sessions'} aria-current={data.way === w ? 'page' : undefined} data-sveltekit-reload>{w || 'All'}</a>{/each}
+      </nav>
+      {#if data.hidden}<p class="small" role="status">Showing {data.way} only. {data.hidden} more {data.hidden === 1 ? 'session is' : 'sessions are'} hidden. <a href="/expert/sessions" data-sveltekit-reload>Clear filter</a></p>{/if}
+    {/if}
     <section aria-labelledby="n46-wait">
       <h2 id="n46-wait">Waiting for your answer</h2>
       {#if data.waiting.length === 0}<p class="empty">No requests waiting.</p>{/if}
@@ -56,8 +62,9 @@
       <h2 id="n46-next">Confirmed</h2>
       {#if data.coming.length === 0}<p class="empty">No confirmed sessions coming up.</p>{/if}
       <ul>
-        {#each data.coming as b (b.id)}<li class="card"><p><strong>{b.handle}</strong><br />{b.when} · {b.mode}</p></li>{/each}
+        {#each data.coming as b (b.id)}<li class="card"><p><strong>{b.handle}</strong><br />{b.when} · {b.mode}</p>{#if b.startsAt}<a class="ghost" href="/expert/sessions/calendar?id={b.id}" download data-sveltekit-reload>Add to my calendar<span class="vh">: {b.handle}, {b.when}</span></a>{/if}</li>{/each}
       </ul>
+      {#if data.coming.length}<p class="small">The calendar file says "MCSA appointment" and the time. It never has a man's name.</p>{/if}
       <p class="small">The app can't carry a call or video yet. If he messages you, agree there how the session will happen. You can't write to him first.</p>
     </section>
 
@@ -89,13 +96,18 @@
 
 <style>
   section, details { display: flex; flex-direction: column; gap: 10px; }
+  section { margin-top: 18px; }
   h2, p { margin: 0; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .card { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
   form { display: flex; flex-direction: column; gap: 8px; }
   select { width: 100%; min-height: 48px; padding: 0 12px; font: inherit; color: var(--t-text); background: var(--t-surface); border: 1.5px solid var(--t-line); border-radius: var(--lk-radius-btn); }
   .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+  summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+  .ways { flex-direction: row; flex-wrap: wrap; gap: 0 20px; }
+  .ways a { min-width: 48px; }
+  .ways a[aria-current] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+  .small a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; color: var(--t-text); }
   nav, nav details { display: flex; flex-direction: column; gap: 0; }
   nav a { min-height: 48px; display: flex; align-items: center; font-weight: 700; }
   .days li { display: flex; gap: 12px; }

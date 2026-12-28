@@ -19,7 +19,7 @@ for (const step of ['tools/migrate.mjs', 'tools/provision-db.mjs']) {
     execFileSync(process.execPath, [step], { stdio: 'inherit' });
   } catch (e) {
     console.error(`release: ${step} failed`);
-    process.exit(typeof e.status === 'number' && e.status > 0 ? e.status : 1);
+    process.exit(e.status > 0 ? e.status : 1);
   }
 }
 

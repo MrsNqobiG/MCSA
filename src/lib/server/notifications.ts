@@ -187,19 +187,28 @@ export async function notifyRoom(roomIds: string[], text: string, ref: string, w
   } catch { log.error('notify_failed', {}); }
 }
 
-/** Rooms-kind notifications for a reaction are ONE line per post that updates its count, not one per tap. */
+/**
+ * Rooms-kind notifications for a reaction are ONE line per post that updates its count, not one per tap. F413: one at a time for each post, counted in his
+ * turn, so men who react together make one line with the right number; only that line is made new, never another about the same post; and his own reaction is not news to him.
+ */
 export const notifyReaction = (postId: string, from: string): Promise<void> => finishing(writeReaction(postId, from));
 async function writeReaction(postId: string, from: string): Promise<void> {
   try {
-    const op = getPool('operational');
-    const { rows } = await op.query(
-      `SELECT p.account_id, r.id AS room_id, r.name AS room, r.sensitive, (SELECT count(DISTINCT account_id)::int FROM operational.reactions x WHERE x.post_id = p.id) AS n
-         FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1 AND ${HEARS('p.account_id', '$2')}`, [postId, from]);
-    if (!rows.length || rows[0].n === 0) return;
-    if (!(await notifyAllowed(rows[0].account_id, rows[0].room_id))) return; // L607: his "Notify me" for this room is off
-    const text = lines.respect(rows[0].n, roomForLine({ id: rows[0].room_id, name: rows[0].room, sensitive: rows[0].sensitive }));
-    const upd = await op.query(`UPDATE operational.notifications SET text = $2, created_at = now(), read_at = NULL WHERE account_id = $1 AND kind = 'Rooms' AND ref = $3 RETURNING id`, [rows[0].account_id, text, postId]);
-    if (!upd.rowCount) await notify(rows[0].account_id, 'Rooms', text, postId, 'your_post');
+    const p = (await getPool('operational').query('SELECT account_id, room_id FROM operational.posts WHERE id = $1 AND account_id <> $2', [postId, from])).rows[0];
+    if (!p || !(await notifyAllowed(p.account_id, p.room_id))) return; // L607: his "Notify me" for this room is off
+    const c = await getPool('operational').connect();
+    try {
+      await c.query('BEGIN'); await c.query(`SELECT pg_advisory_xact_lock(hashtextextended('reaction-line:' || $1, 0))`, [postId]);
+      const r = (await c.query(
+        `SELECT p.account_id, r.id AS room_id, r.name AS room, r.sensitive, (SELECT count(DISTINCT account_id)::int FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id <> p.account_id) AS n
+           FROM operational.posts p JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1 AND ${HEARS('p.account_id', '$2')}`, [postId, from])).rows[0];
+      if (r?.n) {
+        const mine = [r.account_id, lines.respect(r.n, roomForLine({ id: r.room_id, name: r.room, sensitive: r.sensitive })).slice(0, 200), postId];
+        const upd = await c.query(`UPDATE operational.notifications SET text = $2, created_at = clock_timestamp(), read_at = NULL WHERE account_id = $1 AND kind = 'Rooms' AND ref = $3 AND why = 'your_post'`, mine);
+        if (!upd.rowCount) await c.query(`INSERT INTO operational.notifications (account_id, kind, text, ref, why, created_at) VALUES ($1, 'Rooms', $2, $3, 'your_post', clock_timestamp())`, mine);
+      }
+      await c.query('COMMIT');
+    } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   } catch { log.error('notify_failed', {}); }
 }
 

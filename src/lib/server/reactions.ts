@@ -30,8 +30,8 @@ export async function setReaction(
   );
   if (!visible.rowCount) return { ok: false, reason: 'not_found' };
   if (on) {
-    await op.query(`INSERT INTO operational.reactions (post_id, account_id, kind) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [postId, accountId, kind]);
-    void notifyReaction(postId, accountId); // M5.1: one Rooms line per post, updated with the count; never awaited
+    const put = await op.query(`INSERT INTO operational.reactions (post_id, account_id, kind) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [postId, accountId, kind]);
+    if (put.rowCount) void notifyReaction(postId, accountId); // M5.1: one Rooms line per post, updated with the count; never awaited
   } else {
     await op.query(`DELETE FROM operational.reactions WHERE post_id = $1 AND account_id = $2 AND kind = $3`, [postId, accountId, kind]);
   }

@@ -719,6 +719,7 @@ import { createRequestWatch } from './request-watch.js';
     await offHelpNow();
     window.location.href = '/';
   }
+  let loggedOut = false; // MCSA ended his sign-in from this page. It may stay up for the numbers, but he is not here any more, whatever the phone still remembers (L946)
   let goingOut = $state(false); // this page's own log-out is under way: what another tab clears meanwhile does not send this page off (outElsewhere)
   async function logOut() {
     if (half) return endSignIn();
@@ -731,7 +732,7 @@ import { createRequestWatch } from './request-watch.js';
     const left = owes('w') || stopped(); // L795: another tab may have cleared the phone by now, and somebody else be here: then nothing is cleared again
     owe((out || someoneNew() ? '' : 'o') + (left ? 'w' : '')); // somebody has signed in since: his sign-in is not the one to end
     if (leavingNow) { leavingNow = out ? 'w' : 'ow'; holdLogOut(); }
-    if (out) { signedIn = hinted = false; dropTicket(); }
+    if (out) { signedIn = hinted = false; loggedOut = true; dropTicket(); }
     await offHelpNow(); // he pressed HELP meanwhile: nothing takes the numbers from him
     const gone = !!listed && !notCleared(); // another tab has finished the clearing
     const off = !gone && !out && leavingNow && left && !owes('w'); // stopped, here or by another tab that has told him so
@@ -1047,7 +1048,7 @@ import { createRequestWatch } from './request-watch.js';
       const hint = signedInHint().catch(() => false);
       const inTime = await Promise.race([hint, new Promise((r) => setTimeout(() => r(null), 1500))]);
       const useHint = (/** @type {boolean} */ yes) => {
-        if (check !== failedChecks || !sessionFailed || signedIn) return;
+        if (check !== failedChecks || !sessionFailed || signedIn || loggedOut) return;
         hinted = yes;
         if (hinted) { sayStopped(true); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
         askAboutEarlyTap();
@@ -1063,7 +1064,7 @@ import { createRequestWatch } from './request-watch.js';
     sendWith(() => (signedIn ? flushQueue() : recheck().then(() => sending))); // at each age step of a kept request; told only once that try is over
     let rechecking = false;
     function recheck() {
-      if (signedIn || rechecking) return Promise.resolve();
+      if (signedIn || rechecking || loggedOut) return Promise.resolve();
       rechecking = true;
       return askMe().then(onMe, afterFailedCheck).catch(() => {}).finally(() => { rechecking = false; }); // a fault in onMe is not a failed check
     }

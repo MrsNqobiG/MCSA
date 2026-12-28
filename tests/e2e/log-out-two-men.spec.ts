@@ -26,7 +26,8 @@ async function join(page: Page, handle: string) {
   expect(r.status).toBe(200); await open(page, 'home', handle); return r.codes;
 }
 async function signIn(page: Page, handle: string) {
-  await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
+  await page.goto('/signin'); await page.locator('html[data-ready]').waitFor({ state: 'attached' }); // F320 empties a name typed before the page's code runs, where this tab was signed in from before
+  await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
   await submitForm(page, page.locator('form button')); await open(page, 'home', handle);
 }
 async function write(page: Page, words: string) {

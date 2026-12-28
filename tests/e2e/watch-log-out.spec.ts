@@ -67,6 +67,17 @@ test('he presses HELP while the log-out is on its way, and it goes through: the 
   await nothingMore(page, looks, looks.length);
 });
 
+test('he is logged out and the numbers are still open; then the signal goes: this phone never takes him for signed in again', async ({ page }) => {
+  const looks = await sentAndWatched(page), asked: string[] = [];
+  let go!: () => void; const held = new Promise<void>((ok) => { go = ok; });
+  await page.route('**/api/auth/signout', async (r) => { await held; await r.continue(); });
+  await logOut(page); await help(page); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/auth/signout') && r.ok()), go()]); await page.waitForTimeout(300);
+  await page.route('**/api/me', (r) => { asked.push('me'); return r.abort(); }); const had = looks.length;
+  for (let i = 0; i < 12; i++) { await page.clock.runFor(60_000); await page.waitForTimeout(100); } // slowly: a check that fails gets its turn before the next planned look
+  await nothingMore(page, looks, had); expect(asked, 'nor who is here').toEqual([]);
+});
+
 test('he logs out in another tab while the numbers are open here: this page asks nothing more either', async ({ page, context }) => {
   const looks = await sentAndWatched(page); await help(page);
   const other = await context.newPage(); await Promise.all([other.waitForResponse((r) => r.url().endsWith('/api/me')), other.goto('/?screen=settings')]); await other.waitForLoadState('networkidle');

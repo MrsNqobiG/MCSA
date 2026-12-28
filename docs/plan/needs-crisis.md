@@ -229,3 +229,8 @@ Not a leak, and I did not change your test. In a full Firefox run on 68dd292d it
 
 ## The heavy-day card can lead to his safety plan now (MJ-03, HP-13; 28 Dec 2026)
 The list wants "My safety plan" on that card, and N24 has been built since (F152): `/safety-plan`, kept encrypted on his phone, and it opens with no signal. The journal's own help card links to it already (`journal-safety-plan.spec.ts`). In `HelpMore.svelte` it is one more link in the heavy part, under Talk to someone. It is your screen, so I left it. Mind the size: the saved scripts stand at 519.6 of 520 kB.
+
+## The monitor can open two incidents for one problem (28 Dec 2026)
+
+- `openIncident` in `src/lib/server/monitor.ts` looks for an open incident, then adds one, with nothing between. Two servers looking at the same moment can each add one. Read, not seen happen, and not tested.
+- What would settle it: a unique index on `monitor.incidents (detector) WHERE status = 'open'` and `ON CONFLICT DO NOTHING`, or one look at a time. Yours to decide; I changed nothing.

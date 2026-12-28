@@ -1,6 +1,6 @@
 # MCSA — production image (SvelteKit adapter-node). Built by CI on every run so it cannot drift.
 # No secrets in the image: everything arrives as environment at run time (CLAUDE.md §4).
-FROM node:22-trixie-slim AS build
+FROM node:26-trixie-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 # L716: npm 10 (this image's own) refuses the lockfile; npm 11 resolves it. Pinned.

@@ -120,3 +120,9 @@ test('Back never uses an old answer about who is signed in', async ({ page, cont
   const said: unknown[] = []; page.on('response', async (r) => { if (r.url().endsWith('/api/me')) said.push((await r.json().catch(() => ({}))).signedIn); });
   await page.goBack(); await page.waitForTimeout(800); expect((await ask()).in).toBe(false); expect(said).not.toContain(true);
 });
+
+test('a page the browser kept whole is empty after a log-out', async ({ page }) => {
+  await signUp(page); await typeIn(page, '/ask-expert');
+  await page.evaluate(() => { localStorage.clear(); document.cookie = 'mcsa_named=; path=/; max-age=0; secure; samesite=strict'; dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); // what a log-out leaves
+  await expect.poll(() => shown(page)).toBe(false);
+});

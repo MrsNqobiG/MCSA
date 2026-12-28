@@ -102,7 +102,8 @@ test('another man on the same phone sees none of it, and the first finds his aga
   const h = await join(page); await on(page); await tap(page, 'Okay');
   await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Okay');
   await page.context().clearCookies(); // his session has ended: whoever holds the phone sees no faces, and nothing is lost
-  await page.goto(URL_); await expect(main(page)).toHaveAttribute('data-state', 'away'); await expect(main(page)).not.toContainText('Okay'); await expect(main(page).getByRole('link', { name: 'Sign in' })).toBeVisible(); await clean(page);
+  await page.goto(URL_); await expect(main(page)).toHaveAttribute('data-state', 'away'); await expect(main(page)).not.toContainText('Okay');
+  await expect(page.locator('[data-private-hidden]').getByRole('link', { name: 'Sign in' })).toBeVisible(); await expect(main(page)).toBeHidden(); await clean(page); // F319: the shared page stands in its place
   await join(page);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_);
   await expect(main(page)).toHaveAttribute('data-state', 'off');

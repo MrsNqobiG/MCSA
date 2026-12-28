@@ -332,3 +332,10 @@ describe('a page he opens: which are kept for the next time without signal, and 
     expect(await open('/expert', { down: true, kept: all })).toMatchObject(headers); expect((await open('/expert', { down: true, kept: all })).text).toContain('No connection'); expect((await open('/expert', { status: 502, kept: all })).text).toContain('Server not answering');
   });
 });
+
+it('a picture that came is kept; an error in its place is not, so it is asked for again', async () => {
+  for (const [status, saved] of [[200, 1], [404, 0]]) {
+    const put = vi.fn(async () => {}); vi.stubGlobal('caches', { match: async () => undefined, open: async () => ({ put }) }); vi.stubGlobal('fetch', async () => new Response('x', { status }));
+    await ask('/avatars/a.svg'); expect(put).toHaveBeenCalledTimes(saved);
+  }
+});

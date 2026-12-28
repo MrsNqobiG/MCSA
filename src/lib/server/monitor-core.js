@@ -148,7 +148,7 @@ const DETECTORS = {
     const rank = (b) => order.indexOf(b); // -1 for a bucket the list does not know: it sorts first
     const stuck = rows.map((r) => ({ ageBucket: r.age_bucket, deviceClass: r.device_class, n: r.n }))
       .sort((a, b) => rank(a.ageBucket) - rank(b.ageBucket) || a.deviceClass.localeCompare(b.deviceClass));
-    const oldestBucket = stuck.reduce((/** @type {string} */ o, s) => (rank(s.ageBucket) > rank(o) ? s.ageBucket : o), stuck[0].ageBucket);
+    const oldestBucket = stuck[stuck.length - 1].ageBucket; // sorted by age just above
     return { stuck, oldestBucket, windowSeconds: c.windowSeconds };
   },
   async audit_chain_broken({ q }) {

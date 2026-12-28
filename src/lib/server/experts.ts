@@ -269,6 +269,12 @@ export async function listVerifiedExperts() {
   return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], bio: r.bio as string | null, how: r.how as string | null, modes: r.session_modes as string[], topics: topicWords(r.topics), isNew: r.is_new === true, verified: true, real: r.real as { name: string; council: string; number: string } | null, man: r.says_man as boolean }));
 }
 
+/** N110 (F386): one card at its own address, which can leave the app. So never his real name, council or number, though a man may see them in the list. */
+export async function publicPro(handle: string): Promise<{ handle: string; profession: string; languages: string[]; topics: string[]; modes: string[]; bio: string | null } | null> {
+  const p = (await listVerifiedExperts()).find((e) => e.handle.toLowerCase() === handle.toLowerCase());
+  return p ? { handle: p.handle, profession: p.profession, languages: p.languages, topics: p.topics, modes: p.modes, bio: p.bio } : null;
+}
+
 /** N107 (F176): "New here" beside his name for this long, if he said yes. Stand-in, for the operator */
 export const NEW_DAYS = 30;
 /** null: he has not answered yet. undefined: he is not a checked professional */

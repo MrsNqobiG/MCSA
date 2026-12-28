@@ -205,6 +205,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // F95, PR-20
   { name: '/expert/welcome (signed in)', url: '/expert/welcome', group: 'staff' }, // F176, N107
   { name: '/bookings/handover (signed out)', url: '/bookings/handover', group: 'native' }, // F357
+  { name: '/pros/[handle] (not there)', url: '/pros/nobody_here', group: 'native' }, // F386, N110
   { name: '/bookings/sessions (signed out)', url: '/bookings/sessions', group: 'native' }, // F384, HP-24, HP-25
   { name: '/bookings/notes (signed out)', url: '/bookings/notes', group: 'native' }, // F352
   { name: '/journal/send (signed out)', url: '/journal/send', group: 'native' }, // F361, BM-33

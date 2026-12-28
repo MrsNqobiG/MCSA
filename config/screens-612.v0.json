@@ -662,9 +662,9 @@
       "note": "province only, kept on the phone; only /events reads it"
     },
     "PF-07": {
-      "status": "partly",
-      "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026)",
-      "note": "F21, F67, F95: bookings, How was it?, what his sponsor offers and Ask an expert are real (F384: his free sessions are one press away); refer a brother is not built (lawyer)"
+      "status": "works",
+      "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts, tests/e2e/refer-brother.spec.ts (28 Dec 2026)",
+      "note": "F21, F67, F95, F384, F386: bookings, How was it?, Ask an expert, his sponsor and his free sessions one press away, and refer a brother"
     },
     "N101": {
       "status": "works",
@@ -827,9 +827,9 @@
       "note": "F21: two neutral reminders in his notifications. No SMS and no phone number (operator); push is not built, so he sees them only when he opens MCSA"
     },
     "HP-29": {
-      "status": "partly",
-      "evidence": "/bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
-      "note": "F21: how it was, for staff only, in closed groups of ten. Refer a brother (N110) waits for the lawyer"
+      "status": "works",
+      "evidence": "/bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts, tests/e2e/refer-brother.spec.ts (28 Dec 2026)",
+      "note": "F21, F386: how it was, for staff only, in closed groups of ten; refer a brother opens their card"
     },
     "HP-30": {
       "status": "works",
@@ -2229,6 +2229,11 @@
       "status": "works",
       "evidence": "/bookings/sessions — tests/tier1/session-pools.test.ts, tests/e2e/session-pools.spec.ts (28 Dec 2026)",
       "note": "F384: used up, the list, told when one comes free. Waits for the clinician's signature. The used-up pool is proven on the database and the page's own code, his used-up year in a browser"
+    },
+    "N110": {
+      "status": "works",
+      "evidence": "/pros/[handle] — tests/e2e/refer-brother.spec.ts, tests/tier1/refer-brother.test.ts (28 Dec 2026)",
+      "note": "F386: his own tap sends the card to a brother he talks to, or outside; kept on the phone with no signal. No link from A23 yet (Home is full). Waits for the lawyer's signature"
     }
   }
 }

@@ -4,6 +4,7 @@ import { signInAsDemoModerator, signInAsSyntheticExpert } from './targets';
 
 /** F227 (PR-31, MD-16, PR-32) — a man changes his post; a professional asks what it said; a moderator reads and sends it; the man sees it in his log. Real screens and database, 320 px. */
 const clean = async (page: Page) => {
+  await page.waitForLoadState(); // the page he came from can still be on its way out
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 };

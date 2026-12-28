@@ -1,5 +1,5 @@
 <!-- HP-29 After the session (F21, 22 Dec 2026). One tap, optional, never asked for by a notice. Staff see answers only in full
-     groups of ten men; the professional never does. "Refer a brother" (N110) waits for the lawyer. -->
+     groups of ten men; the professional never does. "Refer a brother" opens their card (N110, F386). -->
 <script lang="ts">
   import { tick } from 'svelte';
   import OneBooking from '$lib/components/OneBooking.svelte';
@@ -36,6 +36,7 @@
       {/if}
       <p class="small">You don't have to answer. The professional never sees it. Staff see only totals for {AFTER.groupOf} men together. You can change your answer or take it back until it is added to a total, a day or more after you last touched it. After that you can still take it back here, but the total stays. It doesn't have your name.</p>
       <a class="primary" href="/?screen=experts">Book another</a>
+      <a class="ghost" href="/pros/{encodeURIComponent(b.expertHandle)}">Refer a brother</a>
       <p class="small"><a href="/bookings/share">Share how it went</a></p>
     {:else}<p>{whyBooking('not_yet')}</p>{/if}
     <a class="ghost" href="/ask-expert/report?who={encodeURIComponent(b.expertHandle)}">Report {b.expertHandle}</a>

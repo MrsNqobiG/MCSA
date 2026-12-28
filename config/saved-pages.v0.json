@@ -122,6 +122,7 @@
     "/privacy/details": "who can see his name and area; never kept on the phone",
     "/better-man/share-tools": "who he works with, and the tool count he sent them; never kept on the phone",
     "/journal/send": "what a professional asked him, and the entries he sent; never kept on the phone",
+    "/pros/[handle]": "whom he looked up; never kept on the phone",
     "/bookings/sessions": "his free sessions and who pays; never kept on the phone",
     "/bookings/notes": "what a professional wrote about him; never kept on the phone",
     "/bookings/handover": "what a professional wrote about him; never kept on the phone",

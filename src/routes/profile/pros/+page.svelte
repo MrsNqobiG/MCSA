@@ -1,6 +1,6 @@
 <!-- PF-07 My pros and bookings (layout and wording first drafted by Gemini, batch 09; recovered 21 Dec 2026, G28). Bookings and
-     professionals come from his real GET /api/bookings (the newest 20). Ask an expert is real since F95 (its own pages). Left out until
-     it exists: refer a brother, and free sessions left (F136: no booking records who paid). His sponsor and what it offers:
+     professionals come from his real GET /api/bookings (the newest 20). Ask an expert is real since F95 (its own pages). Refer a
+     brother opens their card (N110, F386). His sponsor and what it offers:
      GET /api/sponsor-code (ST-20, F65). ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import Slow from '$lib/look/Slow.svelte';
@@ -79,7 +79,7 @@
       <section class="panel" aria-labelledby="pf07-pros">
         <h2 id="pf07-pros">Professionals who confirmed with you</h2>
         <ul class="list">
-          {#each groups.pros as h (h)}<li class="item"><p class="who">{h}</p></li>{/each}
+          {#each groups.pros as h (h)}<li class="item"><p class="who">{h}</p><a class="back" href="/pros/{encodeURIComponent(h)}" aria-label="Refer a brother to {h}">Refer a brother</a></li>{/each}
         </ul>
         <a class="lk-btn ghost wide" href="/?screen=experts">Book again</a>
       </section>

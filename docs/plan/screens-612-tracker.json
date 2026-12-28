@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 265,
-    "partly": 178,
+    "works": 266,
+    "partly": 177,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
@@ -3718,10 +3718,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts",
-      "note": "F201: he opens and closes the crew's huddle as its backup; a low turnout line and reports he sees as a guide are not built"
+      "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/e2e/huddle-quiet.spec.ts, tests/tier1/crew-huddles.test.ts (28 Dec 2026)",
+      "note": "F201, F389: he opens and closes the crew's huddle as its backup, reads when few men came, the charter one press away, report on every message. Reading reports as a guide is GM-17, blocked"
     },
     {
       "code": "GM-17",
@@ -5381,8 +5381,8 @@
       "section": "§10 Admin, partners, sponsors and research",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
-      "note": "F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). F219: a moderator is invited by link; other roles are not"
+      "evidence": "/admin/access — tests/e2e/role-removal.spec.ts, tests/e2e/huddle-quiet.spec.ts, tests/tier1/role-removal.test.ts (28 Dec 2026)",
+      "note": "F183, F188, F219, F389: the staff list, taking a role away, a role given by two admins, and how each kind of person is brought in. A grootman can't be invited: who may apply is the operator's"
     },
     {
       "code": "AD-01",

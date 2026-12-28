@@ -63,6 +63,13 @@
             <label>Why ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Save this for {s.handle}</button></form></details>{/if}
       </li>{/each}</ul>{:else}<p>Nobody.</p>{/if}
     {/each}
+    <h2>Bring somebody in</h2>
+    <ul class="rows" data-part="bring-in">
+      <li><b>A moderator</b><span>By a link that works once. A second admin agrees before the role starts.</span><a class="paper" href="/admin/invites">Invite a moderator</a></li>
+      <li><b>A professional</b><span>He signs up himself and sends his papers. A person checks them before any man can find him.</span><a class="paper" href="/verify">Professionals waiting for a check</a></li>
+      <li><b>A partner</b><span>By a link, after two admins agreed.</span><a class="paper" href="/admin/partners">Partners</a></li>
+      <li><b>A grootman</b><span>There is no way to apply yet. The operator has not decided who may.</span></li>
+    </ul>
     <a class="back" href="/admin/approvals">Give somebody a staff role</a>
     <a class="back" href="/admin/supervision">Who supervises the professionals</a>
     <h2>Roles stopped or ended</h2>

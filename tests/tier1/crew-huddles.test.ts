@@ -146,6 +146,16 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
     expect((await hud.huddle(a.accountId, crewId, min(start, 7 * 1440 + 61)))!.state).toBe('ended'); // the hour is up by itself
   });
 
+  it('F389 (GM-16): a quiet huddle is said to the man who opens only, after ten minutes, never in a small crew, and never who or how many', async () => {
+    const men = [await man(), await man(), await man(), await man()], crewId = await crewOf(men), see = async (m: Man, mins: number) => (await hud.huddle(m.accountId, crewId, min(start, mins)))!;
+    const first = await see(men[0], 1), opens = men.find((m) => first.opener!.me ? m === men[0] : m.handle === first.opener!.handle)!, rest = men.filter((m) => m !== opens);
+    for (const m of [opens, rest[0]]) await hud.here(m.accountId, crewId, min(start, 1));
+    expect((await see(opens, 9)).quiet).toBe(false); const q = await see(opens, 10); expect(q.quiet).toBe(true); expect(Object.keys(q)).not.toContain('men');
+    expect((await see(rest[0], 10)).quiet).toBe(false); // nobody else is told
+    await hud.here(rest[1].accountId, crewId, min(start, 11)); expect((await see(opens, 12)).quiet).toBe(false); expect((await see(opens, 61)).quiet).toBe(false);
+    const few = [await man(), await man(), await man()], small = await crewOf(few), all = await Promise.all(few.map((m) => hud.huddle(m.accountId, small, min(start, 20)))); expect(all.filter((h) => h!.opener?.me)).toHaveLength(1); expect(all.some((h) => h!.quiet)).toBe(false);
+  });
+
   it('showing up counts after 15 minutes, once, and the crew is never told who was there', async () => {
     const a = await man(), b = await man(), crewId = await crewOf([a, b]);
     const days = async () => (await owner.query(`SELECT 1 FROM operational.show_up_days WHERE account_id = $1 AND day = '2027-03-07'`, [a.accountId])).rowCount;

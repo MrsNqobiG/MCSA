@@ -1067,9 +1067,9 @@
       "note": "F201: the crews he is in, the next huddle and who opens it; he offers to be a crew's backup, and stops"
     },
     "GM-16": {
-      "status": "partly",
-      "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts",
-      "note": "F201: he opens and closes the crew's huddle as its backup; a low turnout line and reports he sees as a guide are not built"
+      "status": "works",
+      "evidence": "/crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/e2e/huddle-quiet.spec.ts, tests/tier1/crew-huddles.test.ts (28 Dec 2026)",
+      "note": "F201, F389: he opens and closes the crew's huddle as its backup, reads when few men came, the charter one press away, report on every message. Reading reports as a guide is GM-17, blocked"
     },
     "GM-46": {
       "status": "partly",
@@ -1368,8 +1368,8 @@
     },
     "N72": {
       "status": "partly",
-      "evidence": "/admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts",
-      "note": "F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). F219: a moderator is invited by link; other roles are not"
+      "evidence": "/admin/access — tests/e2e/role-removal.spec.ts, tests/e2e/huddle-quiet.spec.ts, tests/tier1/role-removal.test.ts (28 Dec 2026)",
+      "note": "F183, F188, F219, F389: the staff list, taking a role away, a role given by two admins, and how each kind of person is brought in. A grootman can't be invited: who may apply is the operator's"
     },
     "PR-47": {
       "status": "works",

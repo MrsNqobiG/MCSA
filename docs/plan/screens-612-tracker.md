@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 265 |
-| partly works | 178 |
+| works (checked) | 266 |
+| partly works | 177 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -33,7 +33,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 22 | 12 | 0 | 0 | 2 | 1 | 1 | 1 | 0 | 11 | 3 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 36 | 14 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
-| §7 Grootman (mentor) journey | 14 | 19 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
+| §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 24 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 20 | 27 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
@@ -410,7 +410,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-47 | Set a task (grootman) | [D] NEW | partly works | set by hand | /grootman/task/[id] — tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts — F157: set, take back, his answer, confirm; needs signal (the list wants it queued), and the fixed list of tasks is a stand-in for the operator |
 | GM-14 | Voice call | [R] keep | roadmap, not in scope now | list tag [R] |  |
 | GM-15 | Crews I guide | [D] keep | works (checked) | set by hand | /grootman/crews — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts — F201: the crews he is in, the next huddle and who opens it; he offers to be a crew's backup, and stops |
-| GM-16 | Crew huddle: guide view | [D] changed | partly works | set by hand | /crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/tier1/crew-huddles.test.ts — F201: he opens and closes the crew's huddle as its backup; a low turnout line and reports he sees as a guide are not built |
+| GM-16 | Crew huddle: guide view | [D] changed | works (checked) | set by hand | /crews/[id]/huddle — tests/e2e/crew-huddles.spec.ts, tests/e2e/huddle-quiet.spec.ts, tests/tier1/crew-huddles.test.ts (28 Dec 2026) — F201, F389: he opens and closes the crew's huddle as its backup, reads when few men came, the charter one press away, report on every message. Reading reports as a guide is GM-17, blocked |
 | GM-17 | Crew reports (guide view) | [P] changed | blocked on a decision | set by hand | Crew guides are moderators today and a grootman is a crew mate: in a small crew the reason for a report would show him who sent it. Who may read a message after a report is an open operator question |
 | GM-18 | Rally words waiting (grootman on duty) | [D] keep | not found in code | text search |  |
 | GM-19 | Co-sign requests | [P] keep | works (checked) | set by hand | /grootman/requests — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/today.test.ts — F144 |
@@ -576,7 +576,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | N62 | Admin cockpit | [D] changed | partly works | set by hand | /admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts — F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents (F237) and planned shifts somebody can't do (F238) are counted. Data requests are counted (F239). Not built: published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's |
-| N72 | Staff and roles | [P] keep | partly works | set by hand | /admin/access — tests/e2e/role-removal.spec.ts, tests/tier1/role-removal.test.ts — F183: the staff list and taking a role away. A role is given on /admin/approvals by two admins (F188). F219: a moderator is invited by link; other roles are not |
+| N72 | Staff and roles | [P] keep | partly works | set by hand | /admin/access — tests/e2e/role-removal.spec.ts, tests/e2e/huddle-quiet.spec.ts, tests/tier1/role-removal.test.ts (28 Dec 2026) — F183, F188, F219, F389: the staff list, taking a role away, a role given by two admins, and how each kind of person is brought in. A grootman can't be invited: who may apply is the operator's |
 | AD-01 | Role permissions matrix | [P] changed | partly works | set by hand | /admin/roles — tests/e2e/admin-roles.spec.ts, tests/tier1/staff-doors.test.ts — F187: what each role can see, held to the app by a test that opens every staff page as every role. Read only: changing who may open what is a change to the app. No cached copy with no signal |
 | AD-02 | Two-person approvals | [P] keep | partly works | set by hand | /admin/approvals — tests/tier1/approvals.test.ts, tests/e2e/admin-approvals.spec.ts — F188: a moderator or admin role, and the name behind a mark in the log, need a yes from a different admin; the database refuses the asker's own yes. Bulk exports and key operations still need one admin |
 | AD-03 | Access review (join, move, leave) | [P] keep | works (checked) | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts, tests/tier1/role-removal.test.ts, tests/tier1/role-stops.test.ts — F171: every staff role, last use, second step, and a line when a role is not used. F183, F359: one admin can end or stop a role, with a reason. How often the review must happen is not decided |

@@ -32,6 +32,7 @@ export interface Huddle {
   crew: { id: string; name: string }; state: 'upcoming' | 'live' | 'ended'; day: string; startsAt: string; endsAt: string;
   opener: { handle: string | null; me: boolean } | null;
   /** F201: the grootman who opens when he can't */ backup: { handle: string | null; me: boolean } | null; mayClose: boolean; messages: CrewMessage[];
+  /** F389 (GM-16): few men came. For the man who opens only; never how many, and never who */ quiet: boolean;
 }
 async function theHuddle(accountId: string, id: string, now: Date) {
   if (!isCrewId(id) || !(await isIn(accountId, id))) return null;
@@ -60,7 +61,13 @@ async function theHuddle(accountId: string, id: string, now: Date) {
       opener = men.find((m) => m.id === kept?.opener_id) ?? next;
     }
   }
-  return { name: w.name as string, ...at, end, state, opener, backup };
+  return { name: w.name as string, ...at, end, state, opener, backup, men: men.length };
+}
+/** F389: how long after the start, how small a crew may be before the line could point at one man, and how few others are few. Stand-ins. */
+const QUIET_AFTER = 10, QUIET_CREW = 4, QUIET_OTHERS = 1;
+async function isQuiet(me: string, id: string, h: { day: string; start: Date; men: number }, now: Date): Promise<boolean> {
+  if (h.men < QUIET_CREW || now.getTime() - h.start.getTime() < QUIET_AFTER * 60_000) return false;
+  return (await getPool('operational').query('SELECT count(*)::int AS n FROM operational.crew_huddle_presence WHERE crew_id = $1 AND day = $2 AND account_id <> $3', [id, h.day, me])).rows[0].n <= QUIET_OTHERS;
 }
 export async function huddle(accountId: string, id: string, now = new Date()): Promise<Huddle | null> {
   const h = await theHuddle(accountId, id, now);
@@ -69,7 +76,7 @@ export async function huddle(accountId: string, id: string, now = new Date()): P
   const me = h.opener?.id === accountId;
   return {
     crew: { id, name: h.name }, state: h.state, day: h.day, startsAt: h.start.toISOString(), endsAt: h.end.toISOString(),
-    opener: h.opener && { handle: h.opener.seen ? h.opener.handle : null, me }, backup: h.backup && { handle: h.backup.seen ? h.backup.handle : null, me: h.backup.id === accountId }, mayClose: h.state === 'live' && (me || !h.opener), messages
+    opener: h.opener && { handle: h.opener.seen ? h.opener.handle : null, me }, backup: h.backup && { handle: h.backup.seen ? h.backup.handle : null, me: h.backup.id === accountId }, mayClose: h.state === 'live' && (me || !h.opener), messages, quiet: h.state === 'live' && me && (await isQuiet(accountId, id, h, now))
   };
 }
 /** Δ086: he can't open this one; the next man does. Only the man whose turn it is, and only before it ends. */

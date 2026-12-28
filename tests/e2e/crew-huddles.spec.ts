@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
 import fs from 'node:fs';
+import { awardNamesAlone } from './made-up';
 import { signInAsDemoModerator } from './targets';
 import { onOneDay, saNow } from './sa-midnight';
 
@@ -188,6 +189,7 @@ test.describe('with the database', () => {
     for (const h of more) { const p = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true })).newPage(); await signup(p, h); }
     const crew = await openCrew(db, [ha, hb, ...more]);
     await db.query(`UPDATE operational.crew_members SET awards_since = now() WHERE crew_id = $1 AND account_id IN (SELECT id FROM operational.accounts WHERE handle = ANY($2))`, [crew.id, more.slice(0, 2)]);
+    const done = await awardNamesAlone(); // F406
     await db.query('DELETE FROM operational.crew_award_names');
     // F121: his yes is saved before anyone looks again. On a slow machine the other man's reload came first, saw three men and no link.
     const turnOn = async (p: Page) => { await p.goto(`/crews/${crew.id}/awards`); const kept = p.waitForResponse((r) => r.request().method() !== 'GET' && r.url().includes(`/crews/${crew.id}/awards`)); await p.getByRole('switch', { name: 'Take part in awards' }).click(); expect((await kept).ok()).toBe(true); };
@@ -243,7 +245,7 @@ test.describe('with the database', () => {
     await b.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(b.getByText('Sent to your crew chat.')).toBeVisible();
     await a.goto('/crews/' + crew.id);
-    await expect(a.locator('.chat')).toContainText(`To ${ha}: Well earned`);
+    await expect(a.locator('.chat')).toContainText(`To ${ha}: Well earned`); await done();
   });
 
   test('merge: a small crew is offered another; stay keeps him, yes moves only him', async ({ page: a, browser, baseURL }) => {

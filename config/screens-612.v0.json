@@ -1648,8 +1648,8 @@
     },
     "AD-10": {
       "status": "partly",
-      "evidence": "/admin/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
-      "note": "F245, F251, F373: an admin publishes or sends back after the second look, partners' lessons too; a person says yes or no to every award name on the moderator desk (no list of who looked at a name). Not built: the sign-off of a sensitive lesson, as who signs is open"
+      "evidence": "/admin/lessons, /admin/content — tests/tier1/pro-lessons.test.ts, tests/tier1/crew-huddles.test.ts, tests/e2e/pro-lessons.spec.ts, tests/e2e/content-list.spec.ts",
+      "note": "F245, F251, F373, F405: an admin publishes or sends back after the second look, partners' lessons too; a person says yes or no to every award name on the moderator desk, and an admin reads who said it and when. Not built: the sign-off of a sensitive lesson, as who signs is open"
     },
     "PR-39": {
       "status": "works",

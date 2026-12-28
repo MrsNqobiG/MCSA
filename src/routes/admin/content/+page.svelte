@@ -9,6 +9,7 @@
   const to = (i: Item) => (i.kind === 'lesson' ? (i.partner ? `/admin/lessons/partner/${i.id}` : i.stage === 'look' && !i.sensitive ? null : `/admin/lessons/${i.id}`) : i.kind === 'talk' ? '/admin/talks' : i.kind === 'event' ? '/admin/events' : `/admin/partners/${i.id}`);
   const what = (i: Item) => [KIND[i.kind] + (i.partner && i.kind === 'lesson' ? ' from a partner' : ''), i.by ? `by ${i.by}` : '', i.kind === 'event' ? `on ${FMT_DAY.format(new Date(i.at))}` : `last changed ${FMT_DAY.format(new Date(i.at))}`].filter(Boolean).join(', ');
   const q = (o: { stage?: string; kind?: string | null; page?: number }) => { const p = new URLSearchParams({ stage: o.stage ?? data.stage }), k = o.kind === undefined ? data.kind : o.kind; if (k) p.set('kind', k); if (o.page && o.page > 1) p.set('page', String(o.page)); return `?${p}`; };
+  const unread = $derived(data.names.filter((n) => n.ok === null).length);
   const c = $derived(data.c), last = $derived(Math.max(1, Math.ceil((c?.total ?? 0) / data.size)));
 </script>
 
@@ -28,7 +29,9 @@
       <p>{c.total} here.{last > 1 ? ` Page ${data.page} of ${last}.` : ''}</p>
     {:else}<p>{data.page > 1 ? 'Nothing on this page.' : 'Nothing here now.'}</p>{/if}
     {#if data.page < last}<a class="back" href={q({ page: data.page + 1 })}>More</a>{/if}{#if data.page > 1}<a class="back" href={q({ page: 1 })}>Back to the first page</a>{/if}
-    {#if data.names}<p>{data.names === 1 ? 'One name' : `${data.names} names`} for the crew awards {data.names === 1 ? 'waits' : 'wait'} for a yes or no. <a href="/moderate">Read them on the moderator desk</a></p>{/if}
+    <h2>Names for the crew awards</h2>
+    <p>A person reads every name before a crew can use it.{unread ? ` ${unread === 1 ? 'One waits' : `${unread} wait`} for a yes or no.` : ''} <a href="/moderate">Decide on the moderator desk</a></p>
+    <ul class="rows" data-award-names>{#each data.names as n (n.name)}<li><b class="plain">{n.name}</b><span>{n.ok === null ? 'Not read yet.' : `${n.ok ? 'In use' : 'Left out'}, by ${n.by ?? 'somebody who no longer works here'}, ${FMT_DAY.format(new Date(n.at ?? 0))}.`}</span></li>{/each}</ul>
     <p>{c.counts.draft === 1 ? 'One draft is' : `${c.counts.draft} drafts are`} still with the people who write them. A draft is theirs until they send it, so it is only counted here.</p>
   {/if}
   <a class="back" href="/admin/lessons">Lessons to publish</a>

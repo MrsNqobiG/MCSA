@@ -177,6 +177,7 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
     expect(await hud.decideAwardName({ accountId: a.accountId, role: 'member' }, N[0], true)).toBe(false);
     expect(await hud.decideAwardName(mod, 'made up', true)).toBe(false);
     expect(await hud.awardNames({ role: 'member' })).toEqual([]);
+    { await hud.decideAwardName(mod, N[3], true); const at = async (role: string) => (await hud.awardNames({ role })).find((n) => n.name === N[3])!; expect(Object.keys(await at('moderator')).sort()).toEqual(['name', 'ok']); expect(await at('admin')).toMatchObject({ ok: true, at: expect.any(String), by: (await owner.query('SELECT handle FROM operational.accounts WHERE id = $1', [mod.accountId])).rows[0].handle }); } // F405
     await approve();
     await hud.decideAwardName(mod, N[3], false);
     expect((await hud.awards(a.accountId, crewId, start))!.suggest.names).toEqual(N.slice(0, 3));

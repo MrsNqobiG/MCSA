@@ -230,11 +230,11 @@ export async function suggestAwards(accountId: string, id: string, picks: { hand
 
 /* ---- the award names: a person reads every one before it is used (operator, 29 Oct) ---- */
 const DECIDERS = new Set(['moderator', 'admin']);
-export async function awardNames(staff: { role: string }): Promise<{ name: string; ok: boolean | null }[]> {
+/** F405 (AD-10): an admin also reads who said it and when. `by` is null when that person has no account any more. */
+export async function awardNames(staff: { role: string }): Promise<{ name: string; ok: boolean | null; by?: string | null; at?: string }[]> {
   if (!DECIDERS.has(staff.role)) return [];
-  const { rows } = await getPool('operational').query(`SELECT name, ok FROM operational.crew_award_names`);
-  const said = new Map(rows.map((r) => [r.name as string, r.ok as boolean]));
-  return c.awardNames.map((name) => ({ name, ok: said.get(name) ?? null }));
+  const { rows } = await getPool('operational').query(`SELECT n.name, n.ok, n.captured_at, a.handle FROM operational.crew_award_names n LEFT JOIN operational.accounts a ON a.id = n.decided_by`);
+  return c.awardNames.map((name) => { const r = rows.find((x) => x.name === name); return { name, ok: r?.ok ?? null, ...(r && staff.role === 'admin' ? { by: r.handle, at: r.captured_at.toISOString() } : {}) }; });
 }
 export async function decideAwardName(staff: { accountId: string; role: string }, name: string, ok: boolean): Promise<boolean> {
   if (!DECIDERS.has(staff.role) || !c.awardNames.includes(name)) return false;

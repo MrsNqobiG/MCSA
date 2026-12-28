@@ -23,6 +23,7 @@ export const NOTES = {
   'majita.v0.json': ['_refs', 'status'],
   'onboarding-part2.v0.json': ['_refs', 'status', 'n100.limits.status'],
   'onboarding.v0.json': ['_refs', 'status'],
+  'webinars.v0.json': ['_refs', 'status'],
   'posts-rally-wins.v0.json': ['_refs', 'status'],
   'profile-settings.v0.json': ['_refs', 'status', 'n27._whatCounts'],
   'settings-account.v0.json': ['_refs', 'status'],

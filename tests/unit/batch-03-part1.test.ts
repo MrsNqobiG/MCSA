@@ -3,7 +3,8 @@
 // (ON-31) tests went with the dropped screen.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { DEMO_WEBINARS, filterWebinars, formatDataMb, resolveAgeChoice, validateReturnTarget } from '../../src/lib/onboarding.js';
+import { formatDataMb, resolveAgeChoice, validateReturnTarget } from '../../src/lib/onboarding.js';
+import { DEMO_WEBINARS, filterWebinars } from '../../src/lib/webinars.js';
 
 const PAGES = [
   'src/routes/welcome/age/+page.svelte',

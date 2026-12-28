@@ -62,9 +62,9 @@
       "note": "linked from the landing; no audio, video or sign language clip"
     },
     "ON-06": {
-      "status": "partly",
-      "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "linked from the landing; the guidance waits for a clinician"
+      "status": "works",
+      "evidence": "/welcome/someone-else — tests/e2e/for-family-guidance.spec.ts (3 engines, 28 Dec 2026)",
+      "note": "F415: from the front page; the help numbers, how to talk to him (ON-32, one press on) and the directory, with no signal too. Waits for the clinician's signature"
     },
     "A4": {
       "status": "works",
@@ -352,9 +352,9 @@
       "note": "plain page; sending a worry is NOT connected. The server part is built and tested on branch gemini/crisis-worried, not merged"
     },
     "ON-32": {
-      "status": "partly",
-      "evidence": "/for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "family guidance removed until a clinician signs it"
+      "status": "works",
+      "evidence": "/for-family — tests/e2e/for-family-guidance.spec.ts (3 engines, 28 Dec 2026)",
+      "note": "F415: how to notice, how to talk, what to do if you are afraid of him, read aloud, share, with no signal too. The page says no clinician has checked it. Waits for the clinician's and a GBV-sector reviewer's signatures"
     },
     "MS-18": {
       "status": "works",

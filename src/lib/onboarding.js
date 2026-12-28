@@ -2,23 +2,7 @@
 // No side effects, no storage writes, no helpline numbers, strict open-redirect protection.
 import cfg from '../../config/onboarding.v0.json';
 
-/**
- * @typedef {{
- *   id: string,
- *   title: string,
- *   speaker: string,
- *   role: string,
- *   length: string,
- *   audioMb: number,
- *   videoMb: number,
- *   summary: string,
- *   transcript: readonly string[]
- * }} WebinarItem
- */
-
 export const ONBOARDING_CONFIG = cfg;
-/** @type {readonly WebinarItem[]} */
-export const DEMO_WEBINARS = /** @type {WebinarItem[]} */ (cfg.n5.demoWebinars);
 
 /**
  * Allowlist safe internal relative return paths (OWASP ASVS V5.1.5 — prevents open redirects).
@@ -66,16 +50,4 @@ export function formatDataMb(mb) {
   const n = Number(mb);
   if (!Number.isFinite(n) || n <= 0) return '0 MB';
   return `${n.toFixed(1)} MB`;
-}
-
-/**
- * Filter webinars cleanly for offline / downloaded-only mode (N5).
- * @param {readonly WebinarItem[]} list
- * @param {{ onlySaved?: boolean, savedIds?: readonly string[] }} [opts]
- * @returns {WebinarItem[]}
- */
-export function filterWebinars(list, { onlySaved = false, savedIds = [] } = {}) {
-  if (!onlySaved) return [...(list ?? [])];
-  const set = new Set(savedIds ?? []);
-  return (list ?? []).filter((w) => set.has(w.id));
 }

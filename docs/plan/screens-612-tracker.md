@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 276 |
-| partly works | 176 |
+| works (checked) | 278 |
+| partly works | 174 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -27,7 +27,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 16 | 15 | 1 | 0 | 2 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 18 | 13 | 1 | 0 | 2 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 51 | 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 20 | 23 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
@@ -56,8 +56,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-05 | What is MCSA? | [P] keep | partly works | set by hand | /welcome/about — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; no audio, video or sign language clip |
 | N5 | Free webinars, no account | [D] changed | demo only | set by hand | /webinars — tests/unit/honest-pages.test.ts, tests/e2e/late-voices.spec.ts — no recording exists, and the page says so; made-up talks with a transcript the phone reads aloud |
 | A1 | Staff paths (from "Joining as a grootman, pro or moderator?") | [B] renamed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ON-06 | Here for someone else | [P] changed | partly works | set by hand | /welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from the landing; the guidance waits for a clinician |
-| ON-32 | For the people who love him (public page) | [D] NEW | partly works | set by hand | /for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build) — family guidance removed until a clinician signs it |
+| ON-06 | Here for someone else | [P] changed | works (checked) | set by hand | /welcome/someone-else — tests/e2e/for-family-guidance.spec.ts (3 engines, 28 Dec 2026) — F415: from the front page; the help numbers, how to talk to him (ON-32, one press on) and the directory, with no signal too. Waits for the clinician's signature |
+| ON-32 | For the people who love him (public page) | [D] NEW | works (checked) | set by hand | /for-family — tests/e2e/for-family-guidance.spec.ts (3 engines, 28 Dec 2026) — F415: how to notice, how to talk, what to do if you are afraid of him, read aloud, share, with no signal too. The page says no clinician has checked it. Waits for the clinician's and a GBV-sector reviewer's signatures |
 | A2 | The deal (consent) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-29 | Make it work better for me | [D] NEW | named in a test only | text search | tests/unit/batch-03-part2.test.ts |
 | ON-30 | Show me around (offer and stops) | [D] NEW | partly works | set by hand | /welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them |

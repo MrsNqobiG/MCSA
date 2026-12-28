@@ -1,16 +1,16 @@
 <!-- N5 Free webinars, no account (first drafted by Gemini, batch 03; reviewed 19 Dec 2026). One-tap 18+ confirmation
      before content (AGE_POLICY 18_PLUS; help stays reachable before it). Demo talks only, labelled: no recordings exist
      yet, so there is no player and no "save for offline" (Gemini's button saved nothing). The transcript can be read
-     aloud by the phone's own speech engine. Copy and demo talks live in config/onboarding.v0.json (another review group). -->
+     aloud by the phone's own speech engine. Copy and demo talks live in config/webinars.v0.json. -->
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
-  import { DEMO_WEBINARS, formatDataMb, ONBOARDING_CONFIG } from '$lib/onboarding.js';
+  import { formatDataMb } from '$lib/onboarding.js';
+  import { DEMO_WEBINARS, WEBINARS as copy } from '$lib/webinars.js';
 
-  const copy = ONBOARDING_CONFIG.n5;
   const confirmedInUrl = $derived(page.url.searchParams.get('confirmed18') === '1');
 
   let confirmedLocal = $state(false);

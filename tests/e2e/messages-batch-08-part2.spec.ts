@@ -94,7 +94,9 @@ test('ON-32 For the people who love him: help link plain, share reports what rea
   const writes: string[] = [];
   page.on('request', (r) => { if (r.method() !== 'GET' || r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`); });
   await page.goto('/for-family');
-  await expect(page.locator('main .help-out a')).toHaveAttribute('href', '/help');
+  const help = page.locator('main .help-out a'); // F415: above the advice and again under it
+  await expect(help).toHaveCount(2);
+  for (const a of await help.all()) await expect(a).toHaveAttribute('href', '/help');
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });

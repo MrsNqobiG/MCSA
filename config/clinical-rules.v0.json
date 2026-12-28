@@ -234,6 +234,12 @@
       "name": "Sessions kept for a man who has started",
       "what": "How many sessions are kept for him, and how long after his last one.",
       "group": "men"
+    },
+    {
+      "file": "for-family",
+      "name": "Advice for the people who love him",
+      "what": "What family and friends might notice, how to talk to him, and what to do if they are afraid of him.",
+      "group": "help"
     }
   ],
   "signed": [],

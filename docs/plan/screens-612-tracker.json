@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 276,
-    "partly": 176,
+    "works": 278,
+    "partly": 174,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -154,10 +154,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/welcome/someone-else — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "linked from the landing; the guidance waits for a clinician"
+      "evidence": "/welcome/someone-else — tests/e2e/for-family-guidance.spec.ts (3 engines, 28 Dec 2026)",
+      "note": "F415: from the front page; the help numbers, how to talk to him (ON-32, one press on) and the directory, with no signal too. Waits for the clinician's signature"
     },
     {
       "code": "ON-32",
@@ -165,10 +165,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/for-family — tests/e2e/messages-batch-08-part2.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "family guidance removed until a clinician signs it"
+      "evidence": "/for-family — tests/e2e/for-family-guidance.spec.ts (3 engines, 28 Dec 2026)",
+      "note": "F415: how to notice, how to talk, what to do if you are afraid of him, read aloud, share, with no signal too. The page says no clinician has checked it. Waits for the clinician's and a GBV-sector reviewer's signatures"
     },
     {
       "code": "A2",

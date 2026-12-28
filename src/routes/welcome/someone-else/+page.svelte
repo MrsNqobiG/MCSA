@@ -1,6 +1,6 @@
 <!-- ON-06 Here for someone else (Gemini batch 03, reviewed 19 Dec 2026). No account, nothing stored, never asks for
-     the other man's name or details. The numbers are only on /help (one plain link here; nothing typed). G70: the "how to
-     talk to him" guidance is out until a clinician signs it, as on /for-family; the draft words are in this file's history. -->
+     the other man's name or details. The numbers are only on /help (one plain link here; nothing typed). F415: how to
+     talk to him is on /for-family, one press away (list Δ192), so the advice is in one place only. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';

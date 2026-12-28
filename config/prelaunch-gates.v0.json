@@ -294,6 +294,14 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "docs/quality/signoff/clinician-suicide-words.md", "quote": "Part 1 is live in the app today, marked as not signed by a clinician" }
+    },
+    {
+      "id": "for-family-words",
+      "title": "A clinician must sign the advice for family and friends, and a GBV-sector reviewer the part for somebody who is afraid of him",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/clinician/ON-32.md", "quote": "No clinician has checked this advice yet" }
     }
   ]
 }

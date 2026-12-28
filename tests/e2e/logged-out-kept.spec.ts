@@ -92,7 +92,7 @@ test('a phone that keeps no marker: he is logged out in another tab with his req
   await expect.poll(() => bodies.filter((b) => b.queuedBy).length, { message: 'the queue has asked', timeout: 10_000 }).toBeGreaterThan(0);
   await expect.poll(() => waiting(page)).toBe(0);
   // the copy is gone: he is never told, not even for a moment, that it is saved
-  await expect(status(page)).toContainText('Not sent', { timeout: 1000 }); await expect(page.locator('.phone')).not.toContainText('Saved on this phone', { timeout: 1000 });
+  await expect(status(page), 'the phone has signal again: a later try of this page may have arrived').toContainText(/Not sent|can't tell if it was sent, and this phone could not keep it/, { timeout: 1000 }); await expect(page.locator('.phone')).not.toContainText('Saved on this phone', { timeout: 1000 });
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await page.waitForTimeout(3000); await expect(page.locator('.phone')).not.toContainText('Saved on this phone');  expect(await waiting(page), `nothing of ${handle.slice(0, 3)}… is left after a log-out`).toBe(0);
 });

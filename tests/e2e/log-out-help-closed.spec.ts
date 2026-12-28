@@ -39,7 +39,7 @@ async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean;
   await page.route('**/api/crisis/tickets', (r) => r.abort()); await page.route('**/api/auth/signout', (r) => r.abort());
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
   await page.route('**/api/auth/signout', async (r) => { await held; await (how.answers ? r.continue() : r.abort()).catch(() => {}); });
-  await begin(page); await page.locator('.help-badge').click();
+  await begin(page); await page.locator('.help-badge').click(); if (how.answers) await saysNoSignal(page); // so it is certain that nothing of it went
   await page.getByRole('button', { name: /not safe/i }).first().click();
   if (how.keep !== false) { await expect.poll(() => waiting(page)).toBe(1); if (!how.answers) go(); await page.waitForTimeout(800); }
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();

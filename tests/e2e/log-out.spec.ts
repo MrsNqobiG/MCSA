@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { saysNoSignal } from './offline';
 import AxeBuilder from '@axe-core/playwright';
 
 /** F42 (N38): log-out says what goes from this phone, and waits for his yes. It never says he is out when he is not. */
@@ -148,7 +149,7 @@ for (const answered of [true, false]) test(`he asks for a person on HELP during 
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
   await page.route('**/api/auth/signout', async (r) => { await held; await (answered ? r.continue() : r.abort()).catch(() => {}); });
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
-  await page.locator('.help-badge').click();
+  await page.locator('.help-badge').click(); if (answered) await saysNoSignal(page); // so it is certain that nothing of it went
   await page.locator('[data-action="x.notSafe"], [data-action="notSafe"]').or(page.getByRole('button', { name: /not safe/i })).first().click();
   await expect(page.locator('.phone')).toContainText(/not sent yet|Sending|Asking/i);
   go();

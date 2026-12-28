@@ -108,7 +108,7 @@ test('an older move kept on the phone never lands after his newer one (step 6 re
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=privacy')]);
   await page.route('**/api/consent', (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.continue()));
   await page.locator(SWITCH).nth(RESEARCH).click();
-  await expect(page.locator('body')).toContainText('Saved on this phone, not sent yet');
+  await expect(page.locator('body'), 'the phone never said it had no signal, so nobody can say if it was sent').toContainText("Saved on this phone. We can't tell if it was sent yet.");
   await page.unroute('**/api/consent');
   expect(await serverResearch(page)).toBe(false);
   // 2. next open: before the session check answers he turns it off again

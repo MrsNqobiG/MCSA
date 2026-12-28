@@ -21,7 +21,7 @@ function note() {
 }
 const BOX = 'textarea, input:not([type=hidden], [type=checkbox], [type=radio], [type=submit], [type=button], [type=file])';
 /** the boxes that hold something the page itself did not put there @returns {HTMLTextAreaElement[]} */
-const filled = () => /** @type {any[]} */ ([...document.querySelectorAll(BOX)]).filter((b) => b.value !== b.defaultValue);
+const filled = () => /** @type {HTMLTextAreaElement[]} */ ([...document.querySelectorAll(BOX)]).filter((b) => b.value !== b.defaultValue);
 /** @param {HTMLTextAreaElement[]} boxes @param {boolean} [running] the page's own code already runs, so it is told as well */
 const empty = (boxes, running) => boxes.forEach((b) => { b.value = b.defaultValue; if (running) b.dispatchEvent(new Event('input', { bubbles: true })); });
 /** Still his, but has his sign-in run out by itself? Only MCSA knows, and only its real answer counts ("Only with signal"), never the browser's
@@ -45,6 +45,6 @@ export function emptyForTheNext() {
   };
   look(false);
   addEventListener('input', (e) => { if (e.isTrusted && /** @type {Element} */ (e.target).matches(BOX)) note(); }, true);
-  // a page the browser kept whole, with everything on it: another man gets it afresh. On a help page and in the app only the boxes go: the numbers stay up
-  addEventListener('pageshow', (/** @type {any} */ e) => { if (e.persisted) { if (man() !== came && !/^\/(help(\/|$)|$)/.test(path())) startAgain(); else look(true); } });
+  // a page the browser kept whole, with everything on it: another man gets it afresh. After a log-out the boxes go, and a private page leaves by itself (private-store.js moved). On a help page and in the app only the boxes go: the numbers stay up
+  addEventListener('pageshow', (/** @type {any} */ e) => { if (e.persisted) { if (man() && man() !== came && !/^\/(help(\/|$)|$)/.test(path())) startAgain(); else look(true); } });
 }

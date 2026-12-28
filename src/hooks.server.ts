@@ -1,3 +1,4 @@
+import { remindMen } from '$lib/server/my-reminders';
 import { sweepGoodbyes } from '$lib/server/goodbye';
 import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook types here
 import { env } from './lib/server/env';
@@ -70,6 +71,7 @@ function initOnce() {
   if (storeConfigured('operational')) {
     setInterval(() => {
       sweepReminders().catch(() => { log.error('booking_reminders_failed', {}); }); // F21: HP-27
+      remindMen().catch(() => { log.error('my_reminders_failed', {}); }); // F392: MS-26
       sweepWaits().catch(() => { log.error('session_wait_sweep_failed', {}); }); // F384: HP-25
       finishStepBacks().catch(() => { log.error('step_back_sweep_failed', {}); }); // F151: GM-35
       finishStaffStepBacks().catch(() => { log.error('staff_step_back_sweep_failed', {}); }); // F190: PR-45

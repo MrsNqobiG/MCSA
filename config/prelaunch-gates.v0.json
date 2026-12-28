@@ -185,6 +185,17 @@
       }
     },
     {
+      "id": "phone-reminders-lawyer",
+      "title": "A man can let MCSA show one neutral line on his phone. Google, Apple or Mozilla carries it, outside South Africa. A lawyer must agree before the switch goes on, and it must be tried on real phones",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/lawyer/MS-26.md",
+        "quote": "enough for sending this outside the country"
+      }
+    },
+    {
       "id": "refer-a-brother-lawyer",
       "title": "A man can send a professional's card to a brother. A lawyer must say that this is not touting on the professional's behalf, before real use",
       "owner": "Lawyer",

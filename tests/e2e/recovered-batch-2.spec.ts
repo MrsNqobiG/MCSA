@@ -89,7 +89,7 @@ test('N32: a failed save leaves the switch alone; a real one is still off after 
   await expect(page.locator('.said')).toHaveText('Saved. Fatherhood: off.');
   await page.reload();
   await expect(sw).not.toBeChecked();
-  await expect(page.locator('[data-not-built]')).toContainText('Quiet hours');
+  await expect(page.locator('[data-not-built]')).toContainText('SMS reminders');
 });
 
 // G37: WebKit projects block the service worker unless a test about it opts in (playwright.config.ts, L77)

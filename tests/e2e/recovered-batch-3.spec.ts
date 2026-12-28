@@ -90,9 +90,9 @@ test.describe('with the service worker', () => {
   });
 });
 
-test('MS-27: says nothing is sent today and shows only the neutral line', async ({ page }) => {
+test('MS-27: says nothing is sent unless he turned it on, and shows only the neutral line', async ({ page }) => {
   await page.goto('/messages/lock-preview');
-  await expect(page.locator('main')).toContainText('MCSA sends nothing to your lock screen today.');
+  await expect(page.locator('main')).toContainText('MCSA sends nothing to your lock screen unless you turn it on.');
   await expect(page.locator('[data-lock-line]')).toHaveText('You have something waiting in MCSA.');
   await shell(page, 'MS-27');
 });

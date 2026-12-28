@@ -1,5 +1,5 @@
 <!-- MS-27 Neutral lock-screen preview (first drafted by Gemini, batch 08; recovered 22 Dec 2026, G36). The line is the one
-     the server is bound to (config/notifications.v0.json lockScreenLine). No sender exists, and the page says so first. -->
+     the server is bound to (config/notifications.v0.json lockScreenLine). F392: sent only to a man who turned it on. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -13,7 +13,7 @@
 <LookPage>
   <main class="lock" data-screen-code="MS-27">
     <h1>What a lock screen would show</h1>
-    <p class="lede"><strong>MCSA sends nothing to your lock screen today.</strong> If it ever does, this is all it will say:</p>
+    <p class="lede"><strong>MCSA sends nothing to your lock screen unless you turn it on.</strong> This is all it will ever say:</p>
     <section class="card" aria-label="Example of a lock-screen message">
       <p class="top"><Icon name="lock" size={18} /><span>Example</span></p>
       <p class="line" data-lock-line>{cfg.lockScreenLine}</p>

@@ -8,17 +8,17 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 267 |
+| works (checked) | 272 |
 | partly works | 176 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
-| named in code, no test (unchecked) | 7 |
+| named in code, no test (unchecked) | 6 |
 | named in a test only | 8 |
-| not found in code | 62 |
+| not found in code | 56 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
-| blocked on a decision | 10 |
+| blocked on a decision | 12 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -29,15 +29,15 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 16 | 14 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 50 | 5 | 0 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 20 | 22 | 4 | 0 | 0 | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 22 | 12 | 0 | 0 | 2 | 1 | 1 | 1 | 0 | 11 | 3 | 0 | 2 |
-| §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 |
+| §3 Better Man: growth, learning and Man Power | 20 | 23 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
+| §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
+| §5 Messages and safety tools | 27 | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 36 | 14 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 24 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 20 | 27 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 23 | 18 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -204,9 +204,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-34 | Choose entries to send | [D] NEW | works (checked) | set by hand | /journal/send — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: he ticks entries, cuts words, and sees exactly what goes before he sends. The rest never leaves his phone. Waits for the clinician's and the lawyer's signature. It needs signal: nothing waits on the phone to be sent |
 | BM-42 | Share into my journal (from another app) | [D] NEW | partly works | set by hand | /journal/shared, /journal — tests/e2e/journal-share-in.spec.ts, tests/unit/share-in.test.ts — F145: works from the moment a phone hands the words over; a real Android share sheet is not tried yet, and iPhone does not offer it to web apps |
 | BM-43 | Share my story (lived-experience consent) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte |
-| N26 | Indaba: live talks and webinars | [D] changed | not found in code | text search |  |
+| N26 | Indaba: live talks and webinars | [D] changed | partly works | set by hand | /events, /events/on/[id] — tests/e2e/events.spec.ts, tests/e2e/pro-talks.spec.ts (28 Dec 2026) — Upcoming live talks with date, time and speaker are real (F173, F246). No recorded talk and no podcast exist, so nothing to play or download |
 | BM-16 | Talk detail and sign-up | [P] changed | works (checked) | set by hand | /events/on/[id], /events/on/[id]/ask — tests/tier1/events.test.ts, tests/tier1/talk-questions.test.ts, tests/e2e/talk-questions.spec.ts, tests/e2e/pro-talks.spec.ts (28 Dec 2026) — F173, F247, F387: what, who, when, "I'm coming", a calendar file, called off and told, and a question ahead that a moderator reads first; staff see a count, not names. The help words wait for the clinician's signature |
-| BM-17 | Live talk | [D] changed | named in code, no test (unchecked) | text search | src/routes/events/[id]/+page.svelte |
+| BM-17 | Live talk | [D] changed | blocked on a decision | set by hand | The talk's own page, who comes and questions ahead are real (BM-16). The stream needs a provider, which is the operator's (CLAUDE.md §12.3) |
 | BM-18 | Recorded talk player | [D] keep | named in code, no test (unchecked) | text search | src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte |
 | BM-40 | Better Man: Pros | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
 | N12 | Events and conferences | [P] changed | partly works | set by hand | /events, /events/on/[id], /admin/events — tests/e2e/events.spec.ts, tests/tier1/events.test.ts — F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal |
@@ -269,10 +269,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N28 | Share my details with this professional | [D] keep | works (checked) | set by hand | /bookings/details?id= — tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts — F155: his real name and area, one professional, Skip as easy as Share. Synthetic only until the lawyer has signed the consent words |
 | HP-26 | Booking confirmation | [P] changed | works (checked) | set by hand | /bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: his booking as the server holds it, and the way on: two questions once, reminders, calendar file, cancel or change |
 | HP-31 | Two quick questions (after the first booking) | [D] NEW | works (checked) | set by hand | /bookings/questions?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: once, after the first confirmed booking; answers kept with no name, booking or time |
-| HP-27 | Reminders: push and SMS opt-in | [D] changed | partly works | set by hand | /bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: two neutral reminders in his notifications. No SMS and no phone number (operator); push is not built, so he sees them only when he opens MCSA |
+| HP-27 | Reminders: push and SMS opt-in | [D] changed | works (checked) | set by hand | /bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026) — F21, F392: two neutral reminders in his notifications, and on his phone if he turned that on; held in quiet hours, dropped once the session began. No SMS and no phone number (operator). F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone |
 | N29 | My bookings | [P] changed | partly works | set by hand | /bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21, F384: coming up, past, cancelled, How was it?, who pays, and his kept course one press away. Missing: joining a call (N30, no call provider), the list with no signal |
 | HP-28 | Reschedule or cancel | [P] keep | works (checked) | set by hand | /bookings/change?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: one booking moves to a new time in one step; the old time is never lost to a time someone else took; the professional is told and must confirm again |
-| N30 | Session (member side) [D hybrid; R in-app] | [-] changed | not found in code | text search |  |
+| N30 | Session (member side) [D hybrid; R in-app] | [-] changed | blocked on a decision | set by hand | Before and after a session are real (N29, HP-29, PR-25). The call itself needs a provider and is kept out of the build (operator, with GM-14 and N47) |
 | HP-29 | After the session ("How was it?") | [P] changed | works (checked) | set by hand | /bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts, tests/e2e/refer-brother.spec.ts (28 Dec 2026) — F21, F386: how it was, for staff only, in closed groups of ten; refer a brother opens their card |
 | HP-30 | Share how it went | [D] NEW | works (checked) | set by hand | /bookings/share — tests/e2e/bookings-native.spec.ts (to a brother, a Fireside, the wall and his crew; the link saved and shown; with no signal each waits on the phone and lands once; Chromium, mobile Safari, Firefox 24 Dec 2026), tests/unit/share-card.test.ts — F21, F108 to F110: one link under his words to Help or the tool; every place waits on the phone with no signal. Naming the professional to one brother is not built: it waits for the lawyer. In the feed and room lists the link shows once the post is opened. Wording unreviewed |
 | N111 | Rate a professional | [-] MERGED into HP-29 | removed or merged | list disposition | MERGED into HP-29 |
@@ -319,8 +319,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-24 | "Why am I seeing this?" | [P] changed | works (checked) | set by hand | /messages/why — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — a line from before 22 Dec says it cannot show where it came from |
 | MS-25 | Delete a conversation | [P] keep | works (checked) | set by hand | /messages/[id]/info — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: out of his own inbox; the other man keeps his copy |
 | A26 | Notification centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| MS-26 | Notification permission ask | [P] keep | not found in code | text search |  |
-| MS-27 | Neutral lock-screen preview | [D] changed | partly works | set by hand | /messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — shows the server's one lock-screen line; no push or SMS sender exists |
+| MS-26 | Notification permission ask | [P] keep | works (checked) | set by hand | /settings/reminders — tests/e2e/my-reminders.spec.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026) — What we'd send, his time, Allow and Not now the same size, a test, stop. F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone |
+| MS-27 | Neutral lock-screen preview | [D] changed | works (checked) | set by hand | /messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts, tests/e2e/my-reminders.spec.ts (28 Dec 2026) — shows the one line the server is bound to. F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone |
 
 ## §6 Profile and Settings
 
@@ -352,7 +352,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-06 | Messages and privacy | [D] changed | works (checked) | set by hand | /settings/messages — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — F19: counts on new posts, read receipts, who can ask to talk, men he muted and blocked. The mood ring (ST-08) is not built |
 | ST-07 | Turn off read receipts? | [D] keep | works (checked) | set by hand | /messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: asked on the read receipts page; the privacy page ST-06 is F19 |
 | ST-08 | Who sees my mood ring | [D] changed | named in code, no test (unchecked) | text search | src/routes/settings/messages/+page.svelte |
-| N32 | Notifications and quiet hours | [D] changed | partly works | set by hand | /settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built |
+| N32 | Notifications and quiet hours | [D] changed | partly works | set by hand | /settings/notifications, /settings/reminders — tests/e2e/recovered-batch-2.spec.ts, tests/e2e/my-reminders.spec.ts (28 Dec 2026) — F392: per-room switches, his phone, its time and his quiet hours are real. Supportive messages and SMS are named on the page as not built |
 | ST-09 | SMS reminders | [D] keep | not found in code | text search |  |
 | S2 | Privacy centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ST-10 | Research: your say | [D] changed | partly works | set by hand | /privacy/research — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; "Your data helped" (ST-14) is not built |
@@ -658,8 +658,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N6 | Session expired or signed out elsewhere | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts (chromium, 25 Dec 2026), tests/e2e/onboarding-batch-04-part3.spec.ts — F123, F154: every page that finds nobody signed in links here with the same words for everybody, and this page says "if you were signed in", so another man on the phone learns nothing. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words |
 | X-12 | Staff idle sign-out | [D] keep | not found in code | text search |  |
 | +error | Something went wrong | [B] keep | works (checked) | set by hand | every page — tests/e2e/not-found.spec.ts, tests/e2e/saved-pages.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts — F52, F259: what happened, whether what he sent arrived, what to do next, and the help numbers, with no scripts too |
-| X-13 | Notification permission prompt | [P] keep | not found in code | text search |  |
-| X-14 | Lock-screen notification text | [D] changed | not found in code | text search |  |
+| X-13 | Notification permission prompt | [P] keep | works (checked) | set by hand | /settings/reminders — tests/e2e/my-reminders.spec.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026) — The same page as MS-26: his phone asks only after his own tap, and a phone that says no is told how to change it. Staff alerts have their own (PR-07). F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone |
+| X-14 | Lock-screen notification text | [D] changed | works (checked) | set by hand | /settings/reminders — tests/e2e/my-reminders.spec.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026) — One line for everybody, never a name, a room or a reason; quiet hours. No SMS. F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone |
 | X-15 | Page not found (404) | [P] keep | works (checked) | set by hand | any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026) — F39: says so in plain words and leads home or to help, with scripts off too |
 | N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
 | N85 | Empty states for every list [B some; D all] | [-] keep | works (checked) | set by hand | 27 lists a man has — tests/e2e/empty-states.spec.ts — F214: each says in words that it is empty and gives him somewhere to go. Staff lists have tests of their own |
@@ -671,7 +671,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-20 | Notification badge (batched) | [B] keep | partly works | set by hand | the bell — tests/e2e/notifications-learn.spec.ts — F259: the real count, gone when read. No quiet hours; how often it is batched is open |
 | X-21 | Toasts and confirmations | [D] changed | partly works | set by hand | src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts, tests/e2e/challenges.spec.ts — F217, F221: Undo on a post (saved, replies, counts), on where a shoutout shows and on the side he picks in a challenge. Muting keeps its own button on the same screen. Not checked against every action in the app |
 | X-22 | "Did that help?" sheet | [D] changed | partly works | set by hand | after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts — one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built |
-| X-25 | Consent receipt | [P] keep | not found in code | text search |  |
+| X-25 | Consent receipt | [P] keep | partly works | set by hand | /privacy/receipts — tests/e2e/receipts.spec.ts, tests/e2e/consent-receipts.spec.ts, tests/tier1/consent-receipts.test.ts (28 Dec 2026) — The same receipts as N34: what changed, the date, the exact words of that version. Locking them in a chain is in docs/plan/needs-crisis.md |
 | X-36 | Role consents (staff) | [D] NEW | partly works | set by hand | /staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts — F223: the same page for professionals, moderators and admins. Not for grootmen yet, and not forced as a step after screening |
 | X-37 | Make it work for me (staff customisation) | [D] NEW | partly works | set by hand | /staff/comfort — tests/e2e/access-no-code.spec.ts — F224: reading and hearing settings, phone alerts, his desk. Language: staff pages are in English only. Not for grootmen yet |
 | X-38 | Applicant waiting room | [D] NEW | partly works | set by hand | /expert/check — tests/e2e/expert-check.spec.ts, tests/e2e/applicant-wall.spec.ts — F235: glad to have him, which check, what happens next, the tour, about MCSA. Not built: the wall read-only (X-40), a last known status with no signal, and "refer a pro" (the list does not say which screen) |

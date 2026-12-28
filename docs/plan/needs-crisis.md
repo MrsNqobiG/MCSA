@@ -219,3 +219,7 @@ Not a fault in the app, and I did not change your test. `advance()` moves the pa
 
 ## A question for a live talk that sounds like distress (MD-28, F387, 28 Dec 2026)
 A moderator can say "He may need help" on a question a man sent ahead of a talk (`/moderate/questions`). The man is offered the help page. Nothing reaches `/review`, because `clinical.review_items` needs a post. MD-28 says such a question goes to the distress queue. What I need from you: a way to put words that are not a post on that queue (the question's id, the man's account, and the words read from `operational.talk_questions`), and what `/review` shows for it. When it is there I call it from `decide()` in `talk-questions.ts`. Real use is blocked until then (`talk-question-help-clinician`).
+
+## A man's phone reminders end with a log-out (F392, 28 Dec 2026)
+- `service-worker.ts` sees every `POST /api/auth/signout` and tells `/api/reminders/forget` this phone's push address. Please keep that when the log-out changes. A log-out that never sends that request, or a page the service worker does not control (a hard reload), leaves the phone on the server's list: he would go on getting "You have something waiting in MCSA."
+- If you would rather do it inside the log-out itself, the route asks for no session: `{ "e": <endpoint> }`, and `alone: true` means the browser may unsubscribe. Never unsubscribe on `false`: staff alerts use the same address.

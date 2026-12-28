@@ -12,6 +12,7 @@ const NO_LIMIT: Record<string, string> = {
   'POST /api/consent': 'his no is never refused; and a help request can wait on his phone behind a yes, so one refused yes, for anything, would hold it back',
   'POST /api/expert/oncall': 'the help path: going on call must always work. Verified professionals only, and every change is audited',
   'POST /api/auth/signout': 'he can always log out',
+  'POST /api/reminders/forget': 'part of a log-out: many men share one address on a phone network, and a refusal would go on telling the next man; it can only delete',
   'POST /api/rooms/leave': 'he can always leave; joining is limited',
   'POST /api/firesides/leave': 'he can always leave; joining is limited',
   'DELETE /api/crews/match': 'he can always stop waiting; asking is limited',

@@ -613,8 +613,8 @@
     },
     "N32": {
       "status": "partly",
-      "evidence": "/settings/notifications — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "per-room switches are real (the same Notify me as Room settings); quiet hours, push, supportive messages and SMS are named on the page as not built"
+      "evidence": "/settings/notifications, /settings/reminders — tests/e2e/recovered-batch-2.spec.ts, tests/e2e/my-reminders.spec.ts (28 Dec 2026)",
+      "note": "F392: per-room switches, his phone, its time and his quiet hours are real. Supportive messages and SMS are named on the page as not built"
     },
     "ON-03": {
       "status": "works",
@@ -642,9 +642,9 @@
       "note": "the pictures really kept on the phone, measured and removable; courses and talks cannot be downloaded"
     },
     "MS-27": {
-      "status": "partly",
-      "evidence": "/messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "shows the server's one lock-screen line; no push or SMS sender exists"
+      "status": "works",
+      "evidence": "/messages/lock-preview — tests/e2e/recovered-batch-3.spec.ts, tests/e2e/my-reminders.spec.ts (28 Dec 2026)",
+      "note": "shows the one line the server is bound to. F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone"
     },
     "ST-03": {
       "status": "works",
@@ -822,9 +822,9 @@
       "note": "F21: once, after the first confirmed booking; answers kept with no name, booking or time"
     },
     "HP-27": {
-      "status": "partly",
-      "evidence": "/bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
-      "note": "F21: two neutral reminders in his notifications. No SMS and no phone number (operator); push is not built, so he sees them only when he opens MCSA"
+      "status": "works",
+      "evidence": "/bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026)",
+      "note": "F21, F392: two neutral reminders in his notifications, and on his phone if he turned that on; held in quiet hours, dropped once the session began. No SMS and no phone number (operator). F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone"
     },
     "HP-29": {
       "status": "works",
@@ -2234,6 +2234,41 @@
       "status": "works",
       "evidence": "/pros/[handle] — tests/e2e/refer-brother.spec.ts, tests/tier1/refer-brother.test.ts (28 Dec 2026)",
       "note": "F386: his own tap sends the card to a brother he talks to, or outside; kept on the phone with no signal. No link from A23 yet (Home is full). Waits for the lawyer's signature"
+    },
+    "MS-26": {
+      "status": "works",
+      "evidence": "/settings/reminders — tests/e2e/my-reminders.spec.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026)",
+      "note": "What we'd send, his time, Allow and Not now the same size, a test, stop. F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone"
+    },
+    "X-13": {
+      "status": "works",
+      "evidence": "/settings/reminders — tests/e2e/my-reminders.spec.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026)",
+      "note": "The same page as MS-26: his phone asks only after his own tap, and a phone that says no is told how to change it. Staff alerts have their own (PR-07). F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone"
+    },
+    "X-14": {
+      "status": "works",
+      "evidence": "/settings/reminders — tests/e2e/my-reminders.spec.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026)",
+      "note": "One line for everybody, never a name, a room or a reason; quiet hours. No SMS. F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone"
+    },
+    "X-25": {
+      "status": "partly",
+      "evidence": "/privacy/receipts — tests/e2e/receipts.spec.ts, tests/e2e/consent-receipts.spec.ts, tests/tier1/consent-receipts.test.ts (28 Dec 2026)",
+      "note": "The same receipts as N34: what changed, the date, the exact words of that version. Locking them in a chain is in docs/plan/needs-crisis.md"
+    },
+    "N26": {
+      "status": "partly",
+      "evidence": "/events, /events/on/[id] — tests/e2e/events.spec.ts, tests/e2e/pro-talks.spec.ts (28 Dec 2026)",
+      "note": "Upcoming live talks with date, time and speaker are real (F173, F246). No recorded talk and no podcast exist, so nothing to play or download"
+    },
+    "BM-17": {
+      "status": "blocked",
+      "evidence": "",
+      "note": "The talk's own page, who comes and questions ahead are real (BM-16). The stream needs a provider, which is the operator's (CLAUDE.md §12.3)"
+    },
+    "N30": {
+      "status": "blocked",
+      "evidence": "",
+      "note": "Before and after a session are real (N29, HP-29, PR-25). The call itself needs a provider and is kept out of the build (operator, with GM-14 and N47)"
     }
   }
 }

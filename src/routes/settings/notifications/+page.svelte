@@ -1,6 +1,6 @@
 <!-- N32 Notifications (layout first drafted by Gemini, batch 10; recovered 22 Dec 2026, G34). The room switches are real:
      the same "Notify me" as Room settings (operational.room_prefs), shown as changed only once the server has saved it.
-     Nothing is pushed to a phone today, so quiet hours and the rest of the design are named as not built. -->
+     F392: the one line on his phone, its time and his quiet hours are at /settings/reminders. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -15,7 +15,7 @@
 <LookPage>
   <main class="notif" data-screen-code="N32" data-state={view}>
     <h1>Notifications</h1>
-    <p class="lede">Notifications wait for you inside the app. Nothing is sent to your phone's lock screen.</p>
+    <p class="lede">Notifications wait for you inside the app. Your phone's lock screen shows nothing unless you turn that on.</p>
 
     <section aria-labelledby="n32-rooms">
       <h2 id="n32-rooms">Your rooms</h2>
@@ -24,14 +24,18 @@
       <p class="small">Private Firesides are not listed here, so nobody reads their names over your shoulder.</p>
     </section>
 
+    <section aria-labelledby="n32-phone">
+      <h2 id="n32-phone">On your phone</h2>
+      <p class="small">One neutral line a day, at a time you pick, only if something is waiting.</p>
+      <a class="lk-btn ghost" href="/settings/reminders">Tell me on my phone</a>
+    </section>
+
     <section class="panel pad" aria-labelledby="n32-later" data-not-built>
       <h2 id="n32-later">Not available yet</h2>
       <ul>
-        <li>Quiet hours. The plan is 22:00 to 07:00, and you will be able to change it.</li>
-        <li>Notifications on your phone when the app is closed.</li>
         <li>Supportive messages and SMS reminders.</li>
       </ul>
-      <p class="small">None of these is working today, so there is nothing to switch on.</p>
+      <p class="small">Neither is working today, so there is nothing to switch on.</p>
     </section>
 
     <p><a class="back" href="/messages/lock-preview">What a lock screen would show</a></p>

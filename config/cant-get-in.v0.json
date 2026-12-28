@@ -1,0 +1,9 @@
+{
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ ON-25, a man who cannot get in, from onboarding-part2.v0.json (F420): the page needs signal, so a phone no longer saves its words.",
+  "title": "Can't get back in?",
+  "honestLine": "We don't know who you are, so we can't look you up. That's how we keep you safe.",
+  "detail": "Because MCSA never collects your real name, email address, or phone number for sign-in, nobody here can reset or recover an account without a passphrase or one of your five spare keys.",
+  "startFreshLabel": "Start fresh",
+  "helpStillHereLabel": "Help is still here",
+  "tryRecoveryLabel": "I found one of my spare keys"
+}

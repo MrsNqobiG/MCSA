@@ -5,9 +5,9 @@
   import { tick } from 'svelte';
   import OneBooking from '$lib/components/OneBooking.svelte';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
+  import copy from '../../../../config/booking-change.v0.json';
   import { BOOKINGS_FLOW, canCancel, cancelMyBooking, changeBooking, isPast, openTimes, whyBooking, type Booking } from '$lib/bookings-flow.js';
 
-  const copy = BOOKINGS_FLOW.hp28;
   let one = $state<ReturnType<typeof OneBooking>>();
   let booking = $state<Booking | null>(null), now = $state(0);
   let said = $state(''), busy = $state(false), asking = $state(false);

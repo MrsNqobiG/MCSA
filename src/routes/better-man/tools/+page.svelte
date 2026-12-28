@@ -9,7 +9,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import { BETTER_MAN_TOOLS, toolsByNeed, toolHref } from '$lib/better-man-tools.js';
 
-  const groups = toolsByNeed();
+  const groups = toolsByNeed(), drink = BETTER_MAN_TOOLS.drinkCard;
 </script>
 
 <svelte:head><title>Tools · Better Man</title></svelte:head>
@@ -39,6 +39,16 @@
       </ul>
     </section>
   {/each}
+
+  <section class="panel" aria-labelledby="drink-h">
+    <h2 id="drink-h">{drink.title}</h2>
+    <p>{drink.body}</p>
+    <p class="meta">No clinician has checked these words yet.</p>
+    <div class="row">
+      <a class="lk-btn sm" href="/better-man/pros">See a professional</a>
+      <a class="lk-btn sm ghost" href="/directory">Services near you</a>
+    </div>
+  </section>
 
   <section class="panel" aria-labelledby="person-h">
     <h2 id="person-h">Want a person alongside the tools?</h2>

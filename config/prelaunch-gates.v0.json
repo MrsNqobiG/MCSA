@@ -326,6 +326,13 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "docs/quality/signoff/items/lawyer/BM-13.md", "quote": "they may need to act" }
-    }
-  ]
+    },
+    {
+      "id": "drink-card-words",
+      "title": "A clinician must check the drinking and drugs card, and decide whether it must warn a man who drinks every day",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/clinician/BM-35.md", "quote": "Must the card warn a man who drinks every day" }
+    }  ]
 }

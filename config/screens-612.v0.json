@@ -432,14 +432,14 @@
       "note": "F418: the day he reached it is kept on his phone; share it as a win, start another, milestones. A goal he ticks off himself earns no Man Power."
     },
     "BM-35": {
-      "status": "partly",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "built: tools by need with evidence, pros, cards, patterns. Missing from the list: WOOP and if-then, sleep wind-down, the drinking and drugs card"
+      "status": "works",
+      "evidence": "tests/e2e/tool-cue-card.spec.ts; tests/e2e/better-man-doors.spec.ts; tests/unit/batch-13-part1.test.ts",
+      "note": "F420. Waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-35.md and BM-37.md"
     },
     "BM-36": {
-      "status": "partly",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "built: steps, 1, 2 or 5 minutes, Stop, read aloud, dizziness line. Missing: optional sound and vibration"
+      "status": "works",
+      "evidence": "tests/e2e/tool-cue-card.spec.ts; tests/e2e/tools.spec.ts",
+      "note": "F420: sound and buzz at the end, only if he asks. The two breathing tools buzz at each step but have no sound. Waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-37.md"
     },
     "BM-37": {
       "status": "works",

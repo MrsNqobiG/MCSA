@@ -1,0 +1,11 @@
+{
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ MJ-15, ask for a rally, from posts-rally-wins.v0.json (F420): the page needs signal, so a phone no longer saves its words.",
+  "title": "Ask for a rally",
+  "lead": "In a rally, majita back one man with a few words under his post. A moderator decides whether to open it. Words from other men show as In review until a moderator has read them.",
+  "consentRule": "He'll be asked first. Nothing goes public without his yes.",
+  "ownRule": "Asking for it is your yes. You can take it back until a moderator opens it.",
+  "privacy": "He won't see who asked.",
+  "sendLabel": "Send request",
+  "sent": "Your request is with a moderator.",
+  "sentHim": "He is asked privately. We don't tell you what he answers."
+}

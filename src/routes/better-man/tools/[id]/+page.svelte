@@ -11,7 +11,8 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReadAloud from '$lib/look/ReadAloud.svelte';
-  import { BETTER_MAN_TOOLS, TOOL_MINUTES } from '$lib/better-man-tools.js';
+  import { load as loadPrefs, canVibrate } from '$lib/access-prefs.js';
+  import { BETTER_MAN_TOOLS, TOOL_MINUTES, makesPlan } from '$lib/better-man-tools.js';
 
   let { data } = $props();
   const tool = $derived(data.tool);
@@ -19,7 +20,20 @@
 
   // G54: a tap before this code runs did nothing, so nothing here can be pressed until it works
   let ready = $state(false);
-  onMount(() => { ready = true; });
+  onMount(() => { ready = true; calm = loadPrefs().calm; });
+  // F420: his choice each time, off to start with, and never offered on the calm screen
+  let calm = $state(true), cue = $state(false);
+  let audio: AudioContext | undefined;
+  function ring() {
+    if (!cue) return;
+    try {
+      if (canVibrate(loadPrefs())) navigator.vibrate(200);
+      if (!audio) return;
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+      o.frequency.value = 440; g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1);
+      o.connect(g).connect(audio.destination); o.start(); o.stop(t + 1);
+    } catch { /* the page still moves on */ }
+  }
   let minutes = $state(2);
   let running = $state(false);
   let left = $state(0);
@@ -27,11 +41,12 @@
 
   function start() {
     left = minutes * 60;
+    if (cue) try { audio ??= new AudioContext(); } catch { /* no sound on this phone */ } // phones only allow sound from a tap
     running = true;
     clearInterval(timer);
     timer = setInterval(() => {
       left -= 1;
-      if (left <= 0) finish();
+      if (left <= 0) { ring(); finish(); }
     }, 1000);
   }
   function stopTimer() {
@@ -73,6 +88,7 @@
           <button type="button" class="lk-btn sm ghost" aria-pressed={minutes === m} onclick={() => (minutes = m)}>{m} min</button>
         {/each}
       </div>
+      {#if !calm}<label class="cue"><input type="checkbox" bind:checked={cue} /> Buzz and a soft sound when time is up</label>{/if}
       <button type="button" class="lk-btn wide" onclick={start}>Start ({minutes} min)</button>
       <button type="button" class="lk-btn ghost wide" onclick={finish}>I've done it</button>
     {/if}
@@ -80,6 +96,7 @@
     </fieldset>
   </section>
 
+  {#if makesPlan(tool.id)}<a class="lk-btn ghost wide" href="/better-man/plans/new">Make it a Plan</a>{/if}
   <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
   <p class="meta">No clinician has signed off these steps yet.</p>
   <p class="links"><a href="/better-man/tools/{encodeURIComponent(tool.id)}/evidence{from}">Evidence and source</a> <a href="/better-man/tools">All tools</a></p>
@@ -87,6 +104,8 @@
 </LookPage>
 
 <style>
+  .cue { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+  .cue input { width: 24px; height: 24px; accent-color: var(--t-ink); }
   .hold { display: contents; } /* one switch for every button here; adds nothing to the layout */
   .player { display: flex; flex-direction: column; gap: var(--rel-md); }
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

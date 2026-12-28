@@ -30,9 +30,18 @@ describe('tools (BM-35, BM-37)', () => {
     expect(isSafeSourceUrl('javascript:alert(1)')).toBe(false);
   });
 
-  it('offers no time-out anger tool, no sleep-tips tool and no alcohol challenge (left out on review)', () => {
+  it('F420: the sleep tool is the comfort skill only (spec S6): no sleep window, no rule about getting up, and its mixed evidence is said', () => {
+    const t = BETTER_MAN_TOOLS.tools.find((x) => x.id === 'sleep-wind-down')!;
+    expect(JSON.stringify([t.how, t.steps])).not.toMatch(/get up|minutes awake|same time every|only when sleepy|stay up|hours/i);
+    expect(t.evidenceLevel).toBe('Early'); expect(t.evidenceText).toMatch(/^Mixed\./); expect(t.how).toMatch(/professional/);
+  });
+  it('nothing here tells a man how to stop drinking: that needs a clinician (review, 19 Dec)', () => {
+    expect(JSON.stringify(BETTER_MAN_TOOLS.drinkCard)).not.toMatch(/withdraw|stop drinking|quit|cut down|before you stop/i);
+  });
+
+  it('offers no time-out anger tool and no alcohol challenge (left out on review)', () => {
     const all = JSON.stringify(BETTER_MAN_TOOLS.tools) + JSON.stringify(BETTER_MAN_TOOLS.soloChallenges);
-    expect(all).not.toMatch(/15 minutes to cool off|alcohol-free|Sleep wind-down/);
+    expect(all).not.toMatch(/15 minutes to cool off|alcohol-free/);
     expect(TOOL_MINUTES).toEqual([1, 2, 5]);
   });
 });

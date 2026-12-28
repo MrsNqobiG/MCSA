@@ -11,6 +11,9 @@ export const BETTER_MAN_TOOLS = cfg;
 export const HELP_RATINGS = /** @type {const} */ (['Yes', 'A bit', 'Not really']);
 export const TOOL_MINUTES = /** @type {const} */ ([1, 2, 5]); // BM-36: 2 by default (Δ058)
 
+/** These tools end in something to do, so the page offers to make it a Plan (Coping Toolkit spec §3). @param {string} id */
+export const makesPlan = (id) => ['plan-one-thing', 'move-body', 'problem-solving', 'woop'].includes(id);
+
 /** @param {unknown} id @returns {Tool | null} */
 export function toolById(id) {
   return cfg.tools.find((t) => t.id === id) ?? null;

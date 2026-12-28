@@ -110,6 +110,30 @@
       "group": "men"
     },
     {
+      "file": "post-delete",
+      "name": "Deleting a post",
+      "what": "What a man is told before he deletes, and about a copy kept for a safety check.",
+      "group": "men"
+    },
+    {
+      "file": "rally-ask",
+      "name": "Asking for a rally",
+      "what": "What is said to a man who asks for a rally for somebody else.",
+      "group": "men"
+    },
+    {
+      "file": "rally-yes",
+      "name": "Saying yes to a rally",
+      "what": "What a man is asked before other men may rally behind him.",
+      "group": "men"
+    },
+    {
+      "file": "cant-get-in",
+      "name": "A man who can't get in",
+      "what": "What is said when he has lost his way in, with help first.",
+      "group": "help"
+    },
+    {
       "file": "firesides-challenges",
       "name": "Firesides and challenges",
       "what": "Words around the rooms where men talk.",

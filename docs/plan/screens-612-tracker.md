@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 283 |
-| partly works | 169 |
+| works (checked) | 285 |
+| partly works | 167 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -29,7 +29,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 18 | 13 | 1 | 0 | 2 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 51 | 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 25 | 18 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 27 | 16 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
 | §5 Messages and safety tools | 27 | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 37 | 15 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
@@ -183,8 +183,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-30 | Guided goal journal (WOOP + if-then) | [D] NEW | works (checked) | set by hand | /better-man/plans/[id]/journal — tests/e2e/plans-batch-12-part2.spec.ts + tests/unit/plans.test.ts (chromium pass 19 Dec 2026, production build) — saved encrypted on the phone; prompts PRO-UNREVIEWED |
 | BM-31 | Task offer (accept or decline) | [D] NEW | partly works | set by hand | /better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts — F157: a grootman's task is real: accept (also in My plans), pass, done, drop; F256: earns Man Power once confirmed; needs signal; professionals can't set one yet F360: tasks from a professional show here too |
 | BM-32 | Confirm a finished task (setter or co-signer) | [D] NEW | partly works | set by hand | /better-man/tasks/confirm, /grootman/task/[id], /cosign/[id] — tests/e2e/task-confirm.spec.ts, tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts, tests/tier1/cosign.test.ts, tests/e2e/step-confirm.spec.ts — F157, F256: the grootman who set it confirms, only when the man chose to tell him. F402: a brother who co-signed a Plan confirms a step the man told him about. Either earns the man Man Power once a day if his is on. Left: staff after a wait (the wait is OPEN for the operator) |
-| BM-35 | Tools home | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — built: tools by need with evidence, pros, cards, patterns. Missing from the list: WOOP and if-then, sleep wind-down, the drinking and drugs card |
-| BM-36 | Tool player (calm shell) | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — built: steps, 1, 2 or 5 minutes, Stop, read aloud, dizziness line. Missing: optional sound and vibration |
+| BM-35 | Tools home | [D] NEW | works (checked) | set by hand | tests/e2e/tool-cue-card.spec.ts; tests/e2e/better-man-doors.spec.ts; tests/unit/batch-13-part1.test.ts — F420. Waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-35.md and BM-37.md |
+| BM-36 | Tool player (calm shell) | [D] NEW | works (checked) | set by hand | tests/e2e/tool-cue-card.spec.ts; tests/e2e/tools.spec.ts — F420: sound and buzz at the end, only if he asks. The two breathing tools buzz at each step but have no sound. Waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-37.md |
 | BM-37 | Tool evidence and source | [D] NEW | works (checked) | set by hand | tests/e2e/better-man-doors.spec.ts — waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-37.md. No study was opened again to check its figures. |
 | BM-38 | After a tool (three short questions) | [D] NEW | partly works | set by hand | /better-man/tools/[id]/after — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: the tool and "Did that help?" are kept on the phone. How he feels and his note are not (storage policy needs the operator); no booking offer from a low score or frequent use (thresholds open); no group totals |
 | BM-39 | "Is this normal?" cards | [D] NEW | works (checked) | set by hand | tests/e2e/better-man-doors.spec.ts — waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-39.md |

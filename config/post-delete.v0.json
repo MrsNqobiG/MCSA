@@ -1,0 +1,12 @@
+{
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ MJ-13, delete a post, from posts-rally-wins.v0.json (F420): the page needs signal, so a phone no longer saves its words.",
+  "title": "Delete this post?",
+  "lead": "Deleting takes it off the feed and out of the room for everyone, at once.",
+  "safetyNote": "If a report or a safety check on it is already open, staff keep a locked copy for that review only. After that the words are wiped.",
+  "confirmTitle": "Delete your post?",
+  "confirmDesc": "This cannot be undone.",
+  "deleteLabel": "Delete post",
+  "keepLabel": "Keep my post",
+  "deletedHeadline": "Deleted. Nobody can see it any more.",
+  "offlineNote": "Deleting needs signal. Try again once you are back online."
+}

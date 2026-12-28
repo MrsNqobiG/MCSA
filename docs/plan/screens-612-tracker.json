@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 283,
-    "partly": 169,
+    "works": 285,
+    "partly": 167,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -1441,10 +1441,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "built: tools by need with evidence, pros, cards, patterns. Missing from the list: WOOP and if-then, sleep wind-down, the drinking and drugs card"
+      "evidence": "tests/e2e/tool-cue-card.spec.ts; tests/e2e/better-man-doors.spec.ts; tests/unit/batch-13-part1.test.ts",
+      "note": "F420. Waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-35.md and BM-37.md"
     },
     {
       "code": "BM-36",
@@ -1452,10 +1452,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "built: steps, 1, 2 or 5 minutes, Stop, read aloud, dizziness line. Missing: optional sound and vibration"
+      "evidence": "tests/e2e/tool-cue-card.spec.ts; tests/e2e/tools.spec.ts",
+      "note": "F420: sound and buzz at the end, only if he asks. The two breathing tools buzz at each step but have no sound. Waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-37.md"
     },
     {
       "code": "BM-37",

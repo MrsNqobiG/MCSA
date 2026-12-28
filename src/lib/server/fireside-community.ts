@@ -42,16 +42,19 @@ export async function requestFireside(accountId: string, r: Words):
   const c = clean(r);
   if (!c.ok) return c;
   const { name, purpose, language } = c.words;
-  const op = getPool('operational');
-  const waiting = (await op.query(`SELECT id, name, purpose, language FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId])).rows;
-  // F215: the same request again, still waiting: his phone never got the first answer. One request, not two
-  const same = waiting.find((w) => w.name === name && w.purpose === purpose && w.language === language);
-  if (same) return { ok: true, id: same.id };
-  if (waiting.length >= MAX_OPEN) return { ok: false, reason: 'too_many_open' };
-  const { rows } = await op.query(
-    `INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language]);
-  await auditEvent(accountId, 'fireside.requested', { requestId: rows[0].id }); // ids only
-  return { ok: true, id: rows[0].id };
+  const op = await getPool('operational').connect();
+  let id: string;
+  try {
+    await op.query('BEGIN'); await op.query(`SELECT pg_advisory_xact_lock(hashtextextended('fireside-request:' || $1::text, 0))`, [accountId]); // F414: one at a time for each man
+    const waiting = (await op.query(`SELECT id, name, purpose, language FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId])).rows;
+    // F215: the same request again, still waiting: his phone never got the first answer. One request, not two
+    const same = waiting.find((w) => w.name === name && w.purpose === purpose && w.language === language);
+    if (same || waiting.length >= MAX_OPEN) { await op.query('ROLLBACK'); return same ? { ok: true, id: same.id } : { ok: false, reason: 'too_many_open' }; }
+    id = (await op.query(`INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language])).rows[0].id;
+    await op.query('COMMIT');
+  } catch (e) { await op.query('ROLLBACK').catch(() => {}); throw e; } finally { op.release(); }
+  await auditEvent(accountId, 'fireside.requested', { requestId: id }); // ids only
+  return { ok: true, id };
 }
 
 /** F216 (N60): he changes the request staff sent back, and it waits again. Only his, only while it is with him; the same words again (a lost answer) are the same yes. */

@@ -2186,9 +2186,9 @@
       "note": "made-up content, open page; no story can be typed, and no consent is recorded, because no consent purpose for stories exists yet; needs a clinician's review step first"
     },
     "MS-23": {
-      "status": "demo",
-      "evidence": "/demo/session-messages — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
-      "note": "made-up content, open page; nothing is sent or kept; messages between a man and his booked professional are not built"
+      "status": "partly",
+      "evidence": "/messages/[id] with a professional, from /bookings — tests/e2e/session-messages.spec.ts, tests/tier1/dm.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1137: from a confirmed booking into the conversation, which shows that session, its time and the way to change it; cancelled, he can read but not write. Left: Join (no call provider, section 12.3) and \"session N of M\" (no reserved course)"
     },
     "RS-06": {
       "status": "demo",

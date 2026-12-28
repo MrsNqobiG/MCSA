@@ -9,8 +9,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 174 |
-| partly works | 93 |
-| demo only | 228 |
+| partly works | 94 |
+| demo only | 227 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -31,7 +31,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §2 Majita: the brotherhood | 48 | 5 | 2 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 17 | 19 | 11 | 0 | 0 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 10 | 11 | 4 | 0 | 8 | 3 | 1 | 0 | 0 | 13 | 3 | 0 | 2 |
-| §5 Messages and safety tools | 25 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
+| §5 Messages and safety tools | 25 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 8 | 45 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
@@ -315,7 +315,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-20 | "Ask for a second look" | [D] keep | works (checked) | set by hand | /appeals/new — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — once per decision |
 | MS-21 | Appeal outcome | [D] keep | works (checked) | set by hand | /appeals/outcome — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — no time is promised |
 | MS-22 | Ask-an-expert thread | [-] MERGED into HP-22 | removed or merged | list disposition | MERGED into HP-22 |
-| MS-23 | Booking thread (member side) | [P] keep | demo only | set by hand | /demo/session-messages — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept; messages between a man and his booked professional are not built |
+| MS-23 | Booking thread (member side) | [P] keep | partly works | set by hand | /messages/[id] with a professional, from /bookings — tests/e2e/session-messages.spec.ts, tests/tier1/dm.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1137: from a confirmed booking into the conversation, which shows that session, its time and the way to change it; cancelled, he can read but not write. Left: Join (no call provider, section 12.3) and "session N of M" (no reserved course) |
 | MS-24 | "Why am I seeing this?" | [P] changed | works (checked) | set by hand | /messages/why — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — a line from before 22 Dec says it cannot show where it came from |
 | MS-25 | Delete a conversation | [P] keep | works (checked) | set by hand | /messages/[id]/info — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: out of his own inbox; the other man keeps his copy |
 | A26 | Notification centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |

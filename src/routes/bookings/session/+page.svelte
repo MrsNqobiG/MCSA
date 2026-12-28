@@ -43,8 +43,8 @@
     </section>
     <section class="panel" aria-labelledby="n30-now">
       <h2 id="n30-now">What you can do now</h2>
-      <p>For a call or video session, you and the professional agree how to talk. Message them in the app, from their profile.</p>
-      <a class="ghost" href="/?screen=experts">Find their profile</a>
+      <p>For a call or video session, you and the professional agree how to talk. You can write to them in the app once they confirm your session.</p>
+      {#if next}<a class="ghost" href="/messages/ask?handle={encodeURIComponent(next.expertHandle)}">Send a message</a>{:else}<a class="ghost" href="/bookings">My bookings</a>{/if}
       <p>You never have to give a phone number here.</p>
     </section>
     <section class="panel" aria-labelledby="n30-later" data-not-built>

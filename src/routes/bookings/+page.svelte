@@ -35,6 +35,7 @@
         <p>{bookingLine(b, now)}</p>
         <a class="ghost" href="/bookings/confirmation?id={encodeURIComponent(b.id)}">{copy.detailsCta}<span class="vh">{of}</span></a>
         {#if canCancel(b) && !isPast(b, now)}<a class="ghost" href="/bookings/change?id={encodeURIComponent(b.id)}">{copy.changeCta}<span class="vh">{of}</span></a>{/if}
+        {#if b.status === 'confirmed' && !isPast(b, now)}<a class="ghost" href="/messages/ask?handle={encodeURIComponent(b.expertHandle)}">Send a message<span class="vh">{of}</span></a>{/if}
         {#if canRate(b, now)}<a class="ghost" href="/bookings/after?id={encodeURIComponent(b.id)}">{b.rating ? 'Change my answer' : 'How was it?'}<span class="vh">{of}</span></a>{/if}
       </li>
     {/each}

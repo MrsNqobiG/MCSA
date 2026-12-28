@@ -20,6 +20,7 @@
   import { ConfirmDialog } from '$lib/look/kit/index.js';
   import MessageSheet from '$lib/components/MessageSheet.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import SessionInTalk from '$lib/components/SessionInTalk.svelte';
   import StickerWords from '$lib/components/StickerWords.svelte';
   import { STICKER_WORDS } from '$lib/sticker-words.js';
   import PageState from '$lib/look/PageState.svelte';
@@ -272,6 +273,7 @@
         {#if t.met}<p class="small">{MET[t.met]}</p>{/if}
         <p class="acts"><a class="lk-btn ghost sm" href="/messages/{t.threadId}/info">Report, block and more<span class="vh"> about {t.handle}</span></a></p>
     </header>
+    {#if t.met === 'expert' && !away}{#key t.threadId}<SessionInTalk handle={t.handle} />{/key}{/if}
     {#if t.earlier}<button type="button" class="lk-btn ghost wide" disabled={busy} onclick={earlier}>Show earlier messages</button>{/if}
     {#if away}<p>{held ? HELD : "MCSA didn't answer, so what you two wrote isn't on the screen."} You can still write to {him}. It waits on this phone.{#if going.size}{' '}{going.size === 1 ? '1 delete is' : `${going.size} deletes are`} waiting too.{/if}</p>{/if}
     {#if t.messages.length || lines.length || went.length}

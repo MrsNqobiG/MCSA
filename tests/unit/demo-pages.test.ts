@@ -52,7 +52,7 @@ describe('G65: demo screens', () => {
       expect(at.has(url), `${code} → ${url}`).toBe(true);
     }
     expect(seen).toBeGreaterThan(150);
-    for (const code of ['BM-17', 'BM-18', 'BM-43', 'MS-23', 'RS-06']) { expect(rows[code]?.status, code).toBe('demo'); expect([...at.values()], code).toContain(code); }
+    for (const code of ['BM-17', 'BM-18', 'BM-43', 'RS-06']) { expect(rows[code]?.status, code).toBe('demo'); expect([...at.values()], code).toContain(code); }
   });
   it('G104: the admin demos leave /admin/demo free: the real demo switch (AD-16) lives there, and the app builds with both without a word', () => {
     expect(sets.map((s) => s.base)).not.toContain('/admin/demo');

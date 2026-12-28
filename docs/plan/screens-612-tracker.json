@@ -2,8 +2,8 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 174,
-    "partly": 93,
-    "demo": 228,
+    "partly": 94,
+    "demo": 227,
     "listed-built": 8,
     "code+test": 12,
     "code-only": 17,
@@ -2783,10 +2783,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§5 Messages and safety tools",
-      "status": "demo",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/demo/session-messages — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 26 Dec 2026, Postgres 16)",
-      "note": "made-up content, open page; nothing is sent or kept; messages between a man and his booked professional are not built"
+      "evidence": "/messages/[id] with a professional, from /bookings — tests/e2e/session-messages.spec.ts, tests/tier1/dm.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1137: from a confirmed booking into the conversation, which shows that session, its time and the way to change it; cancelled, he can read but not write. Left: Join (no call provider, section 12.3) and \"session N of M\" (no reserved course)"
     },
     {
       "code": "MS-24",

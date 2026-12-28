@@ -105,7 +105,7 @@
           {#if asking}<p>Getting your sponsor…<Slow /></p>
           {:else if cover === 'error'}<p>Couldn't get your sponsor just now. Your bookings above are not affected.</p>
           {:else if cover === 'none'}<p>No sponsor code saved. If your employer or a sponsor gave you one, add it and what they offer shows here.</p>
-          {:else if typeof cover === 'object'}<p>{offerLine(cover)}</p><p>You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.</p>
+          {:else if typeof cover === 'object'}<p>{offerLine(cover)}</p><p>When you book, the session comes from your sponsor first. <a href="/bookings/sessions">See your free sessions</a></p>
           {/if}
         </div>
         <!-- it stays while it is asking again, so his place on the page is not lost -->

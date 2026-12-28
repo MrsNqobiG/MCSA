@@ -40,6 +40,7 @@ const NO_LIMIT_FORMS: Record<string, string> = {
   'ask-expert/mine stop': 'he can always take his yes back',
   'better-man/share-tools stop': 'he can always stop it; sending is limited',
   'bookings/handover stop': 'he can always stop it; passing on is limited',
+  'bookings/sessions leave': 'he takes his own name off a list',
   'bookings/notes agree': 'his no is never refused, and a yes only writes his own choice again',
   'bookings/pass-on/[id] default': 'answers one question from his professional, once',
   'journal/send no': 'he can always say no',

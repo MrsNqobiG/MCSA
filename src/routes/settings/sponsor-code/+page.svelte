@@ -69,7 +69,7 @@
         {#if !mine.over}<div><dt>Sessions they offer</dt><dd>{mine.perYear} a year for each man</dd></div>{/if}
       </dl>
       {#if mine.over}<p data-over>Your sponsor's sessions ended on {dayOf(mine.over)}. You can still book a professional yourself.</p>
-      {:else}<p>You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.</p>{/if}
+      {:else}<p>When you book, the session comes from your sponsor first. <a href="/bookings/sessions">See your free sessions</a></p>{/if}
       <a class="quiet" href="/directory">See free services near you</a>
       <p class="small">Your sponsor never learns who joined. They only get group totals.</p>
       <p class="small">Those are about how many men joined, and about how many of them had a session with a professional, in three months. A number shows only when 10 or more men are in it and 10 or more are not.</p>
@@ -81,7 +81,7 @@
         <button type="button" class="lk-btn ghost wide" onclick={() => { asking = true; done = ''; void say('sc-ask'); }}>Remove code</button>
       {/if}
     {:else}
-      <p class="lede">Got a code from your employer or a sponsor? Save it here. Using it for a booking is not working yet.</p>
+      <p class="lede">Got a code from your employer or a sponsor? Save it here. Your bookings then use that sponsor's sessions first.</p>
       <form onsubmit={enter} novalidate>
         <label for="sc-code">Sponsor code</label>
         <input id="sc-code" bind:value={code} autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" aria-describedby="sc-said" />

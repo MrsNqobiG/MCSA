@@ -29,20 +29,38 @@
 <LookPage>
 <main class="desk" data-screen-code="AD-sponsors">
   <h1>Sponsors</h1>
-  <p class="lede">A sponsor offers sessions. Its men type a code to join. Bookings don't use a sponsor's sessions yet. Nobody here or at the sponsor sees who joined.</p>
+  <p class="lede">A sponsor offers sessions. Its men type a code to join, and their bookings use its sessions first. Nobody here or at the sponsor sees who joined.</p>
   <a class="rep" href="/admin/sponsors/report">Reports for sponsors</a>
   {#if lost}<p id="desk-said" class="said" role="alert" tabindex="-1">{lost}</p>
   {:else if form?.message}<p id="desk-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}{#if form.code} <b class="code" data-new-code>{form.code}</b>{/if}</p>{/if}
+
+  <section aria-labelledby="g-h">
+    <h2 id="g-h">The general pool</h2>
+    {#if data.general}
+      <p data-general>{data.general.per} sessions a man a year. {data.general.left} {data.general.kept} You set {data.general.set} on {day(data.general.since.toISOString())}.</p>
+      {#if data.general.waiting}<p>{data.general.waiting} on the list for a free session.</p>{/if}
+    {:else}<p data-general>Not set up. Until it is, any man can book and no limit applies.</p>{/if}
+    <p class="meta">For men with no code, and for men whose sponsor's sessions are used up. Once it is set up, a man can't book when it is empty or his number for the year is used. He can join a list, and help stays open to him.</p>
+    <form method="POST" action="?/general" use:enhance={send}>
+      <label for="g-left">Sessions left in the general pool, not counting the ones already booked</label>
+      <input id="g-left" class="num" name="sessions" inputmode="numeric" autocomplete="off" required />
+      <label for="g-per">For each man a year, from the general pool (1 to 52)</label>
+      <input id="g-per" class="num" name="perMan" inputmode="numeric" autocomplete="off" value={data.general?.per ?? ''} required />
+      <button type="submit" class="lk-btn ghost" disabled={busy}>Save the general pool</button>
+    </form>
+  </section>
 
   {#each data.sponsors as s (s.id)}
     <section aria-labelledby={'s-' + s.id}>
       <h2 id={'s-' + s.id}>{s.name}</h2>
       <p data-contract={s.contract}><b>{STATE[s.contract]}.</b>{s.startsOn && s.endsOn ? ` ${dayOf(s.startsOn)} to ${dayOf(s.endsOn)}.` : ''}{s.contract === 'ended' ? ' No new man can join. Men already in stay in, and their page says the sessions are over.' : ''}</p>
       <p>{s.perYear} sessions a man a year. {s.men === null ? `Fewer than ${data.minGroup} men have joined, so no number is shown.` : `${s.men} or more men have joined.`}</p>
+      <p data-left>{s.left} {s.kept} It was set to {s.sessionsSet} on {day(s.setOn.toISOString())}. The number is shown in tens, so that one man's booking does not show.</p>
       <form method="POST" action="?/pool" use:enhance={send}>
         <input type="hidden" name="sponsorId" value={s.id} />
         <label for={'p-' + s.id}>Sessions left for {s.name}</label>
-        <input id={'p-' + s.id} class="num" name="sessions" inputmode="numeric" autocomplete="off" value={s.sessionsLeft} required />
+        <input id={'p-' + s.id} class="num" name="sessions" inputmode="numeric" autocomplete="off" aria-describedby={'ph-' + s.id} required />
+        <p id={'ph-' + s.id} class="meta">Not counting the ones already booked.</p>
         <button type="submit" class="lk-btn ghost" disabled={busy}>Save sessions left for {s.name}</button>
       </form>
       <form method="POST" action="?/dates" use:enhance={send}>

@@ -2,20 +2,21 @@ import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
+import { generalDesk, setGeneral } from '$lib/server/session-pools';
 import { addSponsor, issueCode, setDates, setPool, sponsorDesk, takeBackCode, MAX_CODE_DAYS } from '$lib/server/sponsor-codes';
 
 /** F65 · the sponsor desk (ST-20). Admins only, second factor first (authz.ts). Totals only, and only from 10 men up; never who. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   requireStaff(locals, ['admin'], 'admin role');
   setHeaders({ 'cache-control': 'no-store' });
-  return sponsorDesk();
+  return { ...(await sponsorDesk()), general: await generalDesk() };
 };
 const sessions = z.coerce.number().int().min(0).max(100_000);
 const dates = { from: z.iso.date(), to: z.iso.date() }, inOrder = (d: { from: string; to: string }) => d.to >= d.from;
 const Add = z.object({ name: z.string().trim().min(1).max(80), perYear: z.coerce.number().int().min(1).max(52), sessions, ...dates }).refine(inOrder);
 const Dates = z.object({ sponsorId: z.uuid(), ...dates }).refine(inOrder);
 const Code = z.object({ sponsorId: z.uuid(), days: z.coerce.number().int().min(1).max(MAX_CODE_DAYS) });
-const Pool = z.object({ sponsorId: z.uuid(), sessions });
+const Pool = z.object({ sponsorId: z.uuid(), sessions }), General = z.object({ sessions, perMan: z.coerce.number().int().min(1).max(52) });
 const DOWN = "MCSA didn't answer, so we can't say if that was saved. Reload the page to see.";
 type Said = { bad: boolean; message: string; code?: string };
 export const actions: Actions = {
@@ -42,6 +43,13 @@ export const actions: Actions = {
     const p = Dates.safeParse(Object.fromEntries(await request.formData()));
     if (!p.success) return fail(400, { bad: true, message: 'Give both days, and a last day that is not before the first. Nothing changed.' } satisfies Said);
     try { return (await setDates(me.accountId, p.data.sponsorId, p.data.from, p.data.to)) ? ({ bad: false, message: 'The dates are saved.' } satisfies Said) : fail(409, { bad: true, message: 'That sponsor is no longer here. Nothing changed.' } satisfies Said); }
+    catch { return fail(503, { bad: true, message: DOWN } satisfies Said); }
+  },
+  general: async ({ locals, request }) => {
+    const me = requireStaff(locals, ['admin'], 'admin role');
+    const p = General.safeParse(Object.fromEntries(await request.formData()));
+    if (!p.success) return fail(400, { bad: true, message: 'Type the sessions left (0 or more) and 1 to 52 sessions a man a year. Nothing changed.' } satisfies Said);
+    try { await setGeneral(me.accountId, p.data.sessions, p.data.perMan); return { bad: false, message: 'The general pool is saved.' } satisfies Said; }
     catch { return fail(503, { bad: true, message: DOWN } satisfies Said); }
   },
   pool: async ({ locals, request }) => {

@@ -4,6 +4,7 @@ import { notify, lines } from './notifications';
 import { bookable, openToMen } from './expert-pause';
 import { closedTimes, openThen } from './expert-hours';
 import { takesHim } from './case-cap';
+import { payerFor, takeSession, yearOf } from './session-pools';
 import timeCfg from '../../../config/bookings.v0.json';
 
 /**
@@ -39,7 +40,7 @@ export function nextSlot(day: string, time: string, now: Date = new Date()): Dat
 export type Mode = (typeof MODES)[number];
 
 export async function requestBooking(memberId: string, expertHandle: string, slot: { mode: Mode; day: string; time: string })
-  : Promise<{ ok: true; id: string; expertHandle: string } | { ok: false; reason: string }> {
+  : Promise<{ ok: true; id: string; expertHandle: string } | { ok: false; reason: string; year?: number }> {
   if (!(MODES as readonly string[]).includes(slot.mode)) return { ok: false, reason: 'bad_mode' };
   const startsAt = nextSlot(slot.day, slot.time);
   if (!startsAt) return { ok: false, reason: 'bad_slot' };
@@ -58,10 +59,13 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
     // F21: one nobody answered in time no longer blocks him
     const open = (await client.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n;
     if (open >= 3) { await client.query('ROLLBACK'); return { ok: false, reason: 'too_many_open' }; }
+    const payer = await payerFor(client, memberId, startsAt); // F384: only when a general pool is set up can this refuse him
+    if (payer.from === 'refused') { await client.query('ROLLBACK'); return { ok: false, reason: 'no_sessions', year: yearOf(startsAt) }; }
     // L97: the unique indexes are the double-booking guard — two requests for one moment cannot both land, even at once
     ({ rows } = await client.query(
       `INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, starts_at) SELECT $1, $2, $3, $4, $5, $6 WHERE ${openThen('$2', '$6::timestamptz')} RETURNING id`,
       [memberId, ex.id, slot.mode, slot.day.slice(0, 12), slot.time.slice(0, 8), startsAt]));
+    if (rows.length) await takeSession(client, memberId, rows[0].id, payer);
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
@@ -87,6 +91,7 @@ export async function myBookings(memberId: string) {
             (SELECT s.handle FROM operational.accounts s WHERE s.id = b.suggests_id AND ${bookable('s.id')}) AS suggests, -- F182: only while men can book him
             (b.not_met_at IS NOT NULL) AS "notMet", (b.status = 'requested' AND b.offered_at IS NOT NULL) AS offered, -- L841: a time the professional put forward; it waits for his yes
             (SELECT p.id FROM operational.referrals p WHERE p.booking_id = b.id AND p.status IN ('waiting', 'agreed') LIMIT 1) AS "passOn", -- F222: a question he can answer, or a yes he can take back
+            (SELECT COALESCE(s.name, '') FROM operational.booking_funding f LEFT JOIN operational.sponsors s ON s.id = f.sponsor_id WHERE f.booking_id = b.id) AS "paidBy", -- F384: for him only; '' is the general pool
             (b.status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM operational.asked_once q WHERE q.account_id = $1 AND q.what = 'first_session')) AS "askFirst"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id LEFT JOIN operational.booking_ratings r ON r.booking_id = b.id
       WHERE b.id IN (SELECT m.id FROM operational.bookings m WHERE m.member_account_id = $1

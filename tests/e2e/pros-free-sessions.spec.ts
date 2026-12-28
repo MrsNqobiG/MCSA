@@ -41,7 +41,7 @@ test('no code: he is shown where to add one; with a sponsor: only what they offe
     const offers = async () => {
       await expect(part).toHaveAttribute('data-cover', 'on');
       await expect(part).toContainText(`Your code from ${name} is on. They offer 6 sessions a year for each man.`);
-      await expect(part).toContainText("You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.");
+      await expect(part).toContainText('When you book, the session comes from your sponsor first.');
       await expect(part).not.toContainText(/free sessions left|of 6|used|covers/);
       await expect(part.getByRole('link', { name: 'See free services near you' })).toHaveAttribute('href', '/directory');
       await clean(page);

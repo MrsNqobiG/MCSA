@@ -589,7 +589,7 @@
     "N29": {
       "status": "partly",
       "evidence": "/bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
-      "note": "F21: coming up, past, cancelled, and How was it?. Missing: joining a call (N30, no call provider), the reserved course, the list with no signal"
+      "note": "F21, F384: coming up, past, cancelled, How was it?, who pays, and his kept course one press away. Missing: joining a call (N30, no call provider), the list with no signal"
     },
     "HP-26": {
       "status": "works",
@@ -664,7 +664,7 @@
     "PF-07": {
       "status": "partly",
       "evidence": "/profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026)",
-      "note": "F21, F67, F95: bookings, How was it?, what his sponsor offers and Ask an expert are real (F136: free sessions left is not built: no booking records who paid); refer a brother is not built (lawyer)"
+      "note": "F21, F67, F95: bookings, How was it?, what his sponsor offers and Ask an expert are real (F384: his free sessions are one press away); refer a brother is not built (lawyer)"
     },
     "N101": {
       "status": "works",
@@ -977,9 +977,9 @@
       "note": "the same offer as ST-03"
     },
     "ST-20": {
-      "status": "partly",
-      "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 25 Dec 2026)",
-      "note": "F65: he types a code and that sponsor is saved for him; F136: a sponsor's sessions can't be used for a booking yet (no booking records who paid), and the page says so; sessions a year is typed by the admin per sponsor (per contract, open)"
+      "status": "works",
+      "evidence": "/settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts, tests/e2e/session-pools.spec.ts (28 Dec 2026)",
+      "note": "F65, F384: he types a code and his bookings use that sponsor's sessions first; when they run out, the general pool. Sessions a year is typed by the admin per sponsor (per contract, open)"
     },
     "ST-17": {
       "status": "works",
@@ -1694,7 +1694,7 @@
     "SP-03": {
       "status": "partly",
       "evidence": "/admin/sponsors, /settings/sponsor-code — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts",
-      "note": "F65: an admin issues codes and takes them back; how many men joined shows from ten, in tens. Bookings do not use a sponsor's sessions yet, and a sponsor has no sign-in"
+      "note": "F65, F384: an admin issues codes and takes them back; how many men joined shows from ten, in tens; bookings use the sponsor's sessions. A sponsor has no sign-in and can't ask for more"
     },
     "X-30": {
       "status": "partly",
@@ -1707,9 +1707,9 @@
       "note": "Crew guides are moderators today and a grootman is a crew mate: in a small crew the reason for a report would show him who sent it. Who may read a message after a report is an open operator question"
     },
     "SP-06": {
-      "status": "blocked",
-      "evidence": "",
-      "note": "No booking uses a pool yet, and the size of a man's set of sessions is open (clinical lead). A count nothing feeds would only look finished"
+      "status": "works",
+      "evidence": "/admin/sponsors — tests/e2e/session-pools.spec.ts, tests/tier1/session-pools.test.ts (28 Dec 2026)",
+      "note": "F384: an admin sets it; about how many are left and wait, in tens. Not set up: no booking is refused"
     },
     "N78": {
       "status": "works",
@@ -2181,9 +2181,9 @@
       "note": "F368: the same report as a small text file, two admins first. The admin picks the months; the sponsor can't, as it has no sign-in (SP-01). Waits for the lawyer's signature"
     },
     "SP-04": {
-      "status": "blocked",
-      "evidence": "",
-      "note": "F368: no booking records which sponsor pays (F136), so there is no true count. An exact pool would also tell when one man had a session, so it must be hidden or rounded. The size of a man's set of sessions is open (clinical lead)"
+      "status": "partly",
+      "evidence": "/admin/sponsors — tests/e2e/session-pools.spec.ts, tests/tier1/session-pools.test.ts (28 Dec 2026)",
+      "note": "F384, F385: the admin sees about how many of a sponsor's sessions are left and how many are kept for men who have started, in tens. Not built: a sponsor's own view (no sign-in, SP-01)"
     },
     "RS-05": {
       "status": "works",
@@ -2219,6 +2219,16 @@
       "status": "works",
       "evidence": "/admin/sponsors — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts",
       "note": "F65, F377: name, sessions a man a year, sessions paid for, first and last day; draft, not started, active, ended. A code works only inside the dates. What happens to men already in when it ends is open: they stay in and are told the sessions are over. No booking uses a pool yet (SP-04)"
+    },
+    "HP-24": {
+      "status": "works",
+      "evidence": "/bookings/sessions — tests/e2e/session-pools.spec.ts, tests/tier1/session-pools.test.ts (28 Dec 2026)",
+      "note": "F384, F385: his sponsor's sessions first, then the general pool; used and offered this year; the rest of his course is kept for him once he starts; the code; who pays shows on his booking. The size of the course waits for the clinician's signature"
+    },
+    "HP-25": {
+      "status": "works",
+      "evidence": "/bookings/sessions — tests/tier1/session-pools.test.ts, tests/e2e/session-pools.spec.ts (28 Dec 2026)",
+      "note": "F384: used up, the list, told when one comes free. Waits for the clinician's signature. The used-up pool is proven on the database and the page's own code, his used-up year in a browser"
     }
   }
 }

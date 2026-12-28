@@ -391,6 +391,7 @@ import { createRequestWatch } from './request-watch.js';
       if (!signedIn) { del = 'signin'; return; }
       try {
         const r = await api('/api/bookings', b);
+        if (r?.reason === 'no_sessions') return location.assign('/bookings/sessions?for=' + r.year);
         bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : r?.reason === 'not_open' ? copyOverrides.additions.bookingNotOpen.value : copyOverrides.additions.bookingFailed.value;
         // L611: the calendar is read again, so a time just taken (by him or another man) shows off
         api('/api/experts/' + encodeURIComponent(b.expertHandle) + '/availability').then((a) => { if (a?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [b.expertHandle]: { days: a.days } }, bookTime: null }); }).catch(() => {});

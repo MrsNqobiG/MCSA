@@ -228,6 +228,12 @@
       "name": "When a professional is offered a break",
       "what": "The hours on call and the number of posts after which a break is offered.",
       "group": "staff"
+    },
+    {
+      "file": "session-course",
+      "name": "Sessions kept for a man who has started",
+      "what": "How many sessions are kept for him, and how long after his last one.",
+      "group": "men"
     }
   ],
   "signed": [],

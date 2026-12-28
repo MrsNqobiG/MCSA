@@ -136,7 +136,7 @@ export const sessionsWaiting = async (): Promise<number> => (await getPool('oper
 /** s23: his sessions, as he made them. HP-31's answers carry no name, so there is nothing of his to list there. */
 export const bookingsExport = async (accountId: string) => (await getPool('operational').query(
   `SELECT e.handle AS "professional", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "askedAt", b.decided_at AS "decidedAt", b.moved_at AS "movedAt", b.offered_at AS "timeOfferedByProfessionalAt", b.not_met_at AS "professionalSaidYouDidNotMeetAt",
-          b.remind_day AS "remindDayBefore", b.remind_hour AS "remindHourBefore", r.rating AS "yourRating", r.chips AS "yourChips"
+          b.remind_day AS "remindDayBefore", b.remind_hour AS "remindHourBefore", (SELECT COALESCE(s.name, 'the general pool') FROM operational.booking_funding f LEFT JOIN operational.sponsors s ON s.id = f.sponsor_id WHERE f.booking_id = b.id) AS "paidBy", r.rating AS "yourRating", r.chips AS "yourChips"
      FROM operational.bookings b JOIN operational.accounts e ON e.id = b.expert_account_id LEFT JOIN operational.booking_ratings r ON r.booking_id = b.id
     WHERE b.member_account_id = $1 ORDER BY b.created_at`, [accountId])).rows;
 /** HP-30: every professional he ever booked, so his words can be checked for their names */

@@ -8,17 +8,17 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 257 |
+| works (checked) | 261 |
 | partly works | 180 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 65 |
+| not found in code | 63 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
-| blocked on a decision | 13 |
+| blocked on a decision | 11 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -30,13 +30,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §1 A man's first visit: install, welcome and onboarding | 16 | 14 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 6 | 0 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 19 | 23 | 4 | 0 | 0 | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 18 | 13 | 0 | 0 | 2 | 1 | 1 | 4 | 0 | 11 | 3 | 0 | 2 |
+| §4 Help: the human safety net | 20 | 13 | 0 | 0 | 2 | 1 | 1 | 2 | 0 | 11 | 3 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 |
-| §6 Profile and Settings | 34 | 16 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
+| §6 Profile and Settings | 35 | 15 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 14 | 19 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 19 | 26 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 5 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 20 | 27 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -263,14 +263,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-23 | My questions | [P] changed | works (checked) | set by hand | /ask-expert/mine — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026) — F95: waiting and answered lists; he takes his yes back here |
 | A22 | Find an expert (directory) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A23 | Expert profile | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| HP-24 | Your free sessions and sponsor code | [D] changed | not found in code | text search |  |
-| HP-25 | No sessions left: waitlist | [D] changed | not found in code | text search |  |
+| HP-24 | Your free sessions and sponsor code | [D] changed | works (checked) | set by hand | /bookings/sessions — tests/e2e/session-pools.spec.ts, tests/tier1/session-pools.test.ts (28 Dec 2026) — F384, F385: his sponsor's sessions first, then the general pool; used and offered this year; the rest of his course is kept for him once he starts; the code; who pays shows on his booking. The size of the course waits for the clinician's signature |
+| HP-25 | No sessions left: waitlist | [D] changed | works (checked) | set by hand | /bookings/sessions — tests/tier1/session-pools.test.ts, tests/e2e/session-pools.spec.ts (28 Dec 2026) — F384: used up, the list, told when one comes free. Waits for the clinician's signature. The used-up pool is proven on the database and the page's own code, his used-up year in a browser |
 | A24 | Book a session (slots) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N28 | Share my details with this professional | [D] keep | works (checked) | set by hand | /bookings/details?id= — tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts — F155: his real name and area, one professional, Skip as easy as Share. Synthetic only until the lawyer has signed the consent words |
 | HP-26 | Booking confirmation | [P] changed | works (checked) | set by hand | /bookings/confirmation?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: his booking as the server holds it, and the way on: two questions once, reminders, calendar file, cancel or change |
 | HP-31 | Two quick questions (after the first booking) | [D] NEW | works (checked) | set by hand | /bookings/questions?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: once, after the first confirmed booking; answers kept with no name, booking or time |
 | HP-27 | Reminders: push and SMS opt-in | [D] changed | partly works | set by hand | /bookings/reminders?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: two neutral reminders in his notifications. No SMS and no phone number (operator); push is not built, so he sees them only when he opens MCSA |
-| N29 | My bookings | [P] changed | partly works | set by hand | /bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: coming up, past, cancelled, and How was it?. Missing: joining a call (N30, no call provider), the reserved course, the list with no signal |
+| N29 | My bookings | [P] changed | partly works | set by hand | /bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21, F384: coming up, past, cancelled, How was it?, who pays, and his kept course one press away. Missing: joining a call (N30, no call provider), the list with no signal |
 | HP-28 | Reschedule or cancel | [P] keep | works (checked) | set by hand | /bookings/change?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: one booking moves to a new time in one step; the old time is never lost to a time someone else took; the professional is told and must confirm again |
 | N30 | Session (member side) [D hybrid; R in-app] | [-] changed | not found in code | text search |  |
 | HP-29 | After the session ("How was it?") | [P] changed | partly works | set by hand | /bookings/after?id= — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16) — F21: how it was, for staff only, in closed groups of ten. Refer a brother (N110) waits for the lawyer |
@@ -337,7 +337,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PF-05 | How Man Power works | [D] changed | works (checked) | set by hand | /profile/man-power/how — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — F256: a grootman's task he confirms is the one real-life action that counts for now; link-ups can't be confirmed yet |
 | PF-06 | My milestones | [D] changed | works (checked) | set by hand | /profile/milestones — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; first crew and finished challenge join with those features |
 | N103 | Shoutouts received | [D] keep | works (checked) | set by hand | /shoutouts — tests/e2e/walls.spec.ts, tests/tier1/walls.test.ts (22 Dec 2026) — F2: real; private until he shows one |
-| PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026) — F21, F67, F95: bookings, How was it?, what his sponsor offers and Ask an expert are real (F136: free sessions left is not built: no booking records who paid); refer a brother is not built (lawyer) |
+| PF-07 | My pros and bookings | [D] keep | partly works | set by hand | /profile/pros — tests/e2e/recovered-batch-1.spec.ts, tests/e2e/pros-free-sessions.spec.ts (chromium, 23 Dec 2026) — F21, F67, F95: bookings, How was it?, what his sponsor offers and Ask an expert are real (F384: his free sessions are one press away); refer a brother is not built (lawyer) |
 | A17 | Saved | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | A25 | My grootman | [B] NEW (in the mock-up; no Inventory v2 entry) | works (checked) | mock-up inventory, set by hand | /?screen=bigbro — tests/e2e/my-grootman.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026); /grootman/ask — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F96, F148, F149: his own grootman, a break, asking for one or for another, and his yes or no. No calls or check-in plans yet; the last message is not shown here. |
 | S1 | Settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -370,7 +370,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-19 | Receipt detail | [P] keep | works (checked) | set by hand | /privacy/receipts/[n] — tests/e2e/receipts.spec.ts, tests/tier1/receipts.test.ts (22 Dec 2026) — F35: the answer, whether it still counts, the words kept with it, and a file to keep |
 | N37 | Blocked list | [B] changed | works (checked) | set by hand | /settings/blocked — tests/e2e/protect-offline.spec.ts, tests/e2e/recovered-batch-1.spec.ts (22 Dec 2026) — F30: his real list; with no signal the last one this phone saw, with what still waits |
 | N35 | Download my data | [B] changed | works (checked) | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (no passphrase, a wrong one, then his real file), tests/e2e/passphrase-step.spec.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026) — F107: the server asks for his passphrase before the file is made (SG3, from main). Wording unreviewed |
-| ST-20 | Sponsor code | [D] changed | partly works | set by hand | /settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts (chromium, 25 Dec 2026) — F65: he types a code and that sponsor is saved for him; F136: a sponsor's sessions can't be used for a booking yet (no booking records who paid), and the page says so; sessions a year is typed by the admin per sponsor (per contract, open) |
+| ST-20 | Sponsor code | [D] changed | works (checked) | set by hand | /settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts, tests/e2e/session-pools.spec.ts (28 Dec 2026) — F65, F384: he types a code and his bookings use that sponsor's sessions first; when they run out, the general pool. Sessions a year is typed by the admin per sponsor (per contract, open) |
 | ST-21 | PIN and quick exit | [D] changed | not found in code | text search |  |
 | ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line |
 | ST-24 | Choose an app icon | [D] NEW | not found in code | text search |  |
@@ -615,10 +615,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | SP-01 | Sponsor sign-in | [P] keep | not found in code | text search |  |
 | SP-02 | Sponsor contract and pool setup | [P] keep | works (checked) | set by hand | /admin/sponsors — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts — F65, F377: name, sessions a man a year, sessions paid for, first and last day; draft, not started, active, ended. A code works only inside the dates. What happens to men already in when it ends is open: they stay in and are told the sessions are over. No booking uses a pool yet (SP-04) |
 | N75 | Sponsor dashboard (Tier 1) | [D] changed | partly works | set by hand | /admin/sponsors/report, /sponsors/report/[code] — tests/tier1/sponsor-report.test.ts, tests/e2e/sponsor-report.spec.ts — F368: two totals for a finished quarter (men who joined, men who had a session), read through a link that runs out, after two admins agreed. Hidden under ten, and when fewer than ten men are not in it. Not built: a sign-in for sponsors (SP-01: sign-in is the Crisis builder's, and the operator chooses who gets one), and totals for huddles, goals, courses and webinars. Waits for the lawyer's signature |
-| SP-03 | Sponsor codes [D codes; P screen] | [-] keep | partly works | set by hand | /admin/sponsors, /settings/sponsor-code — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts — F65: an admin issues codes and takes them back; how many men joined shows from ten, in tens. Bookings do not use a sponsor's sessions yet, and a sponsor has no sign-in |
-| SP-04 | Session pool counts | [D] changed | blocked on a decision | set by hand | F368: no booking records which sponsor pays (F136), so there is no true count. An exact pool would also tell when one man had a session, so it must be hidden or rounded. The size of a man's set of sessions is open (clinical lead) |
+| SP-03 | Sponsor codes [D codes; P screen] | [-] keep | partly works | set by hand | /admin/sponsors, /settings/sponsor-code — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts — F65, F384: an admin issues codes and takes them back; how many men joined shows from ten, in tens; bookings use the sponsor's sessions. A sponsor has no sign-in and can't ask for more |
+| SP-04 | Session pool counts | [D] changed | partly works | set by hand | /admin/sponsors — tests/e2e/session-pools.spec.ts, tests/tier1/session-pools.test.ts (28 Dec 2026) — F384, F385: the admin sees about how many of a sponsor's sessions are left and how many are kept for men who have started, in tens. Not built: a sponsor's own view (no sign-in, SP-01) |
 | SP-05 | Group-total report download | [P] changed | partly works | set by hand | /admin/sponsors/report, /sponsors/report/[code] — tests/tier1/sponsor-report.test.ts, tests/e2e/sponsor-report.spec.ts — F368: the same report as a small text file, two admins first. The admin picks the months; the sponsor can't, as it has no sign-in (SP-01). Waits for the lawyer's signature |
-| SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | blocked on a decision | set by hand | No booking uses a pool yet, and the size of a man's set of sessions is open (clinical lead). A count nothing feeds would only look finished |
+| SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | works (checked) | set by hand | /admin/sponsors — tests/e2e/session-pools.spec.ts, tests/tier1/session-pools.test.ts (28 Dec 2026) — F384: an admin sets it; about how many are left and wait, in tens. Not set up: no booking is refused |
 | AD-17 | Brother's fund requests | [D] NEW | works (checked) | set by hand | /admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision |
 | RS-01 | Research console home | [D] changed | partly works | set by hand | /admin/research — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F376: the studies, every question a researcher asked, the rules for a result, who said yes, and what is public. For admins: a researcher has no sign-in, only the link for one request (N76). Not built: suggested topics, which are made outside the app and none is supplied |
 | RS-02 | Study register and ethics gate | [D] changed | partly works | set by hand | /admin/studies, /admin/studies/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: register, two admins, ethics reference. Not built: the letter as a file, the questions R1 to R9, and micro-survey settings, as nothing is collected |

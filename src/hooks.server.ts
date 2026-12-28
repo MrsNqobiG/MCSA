@@ -13,6 +13,7 @@ import { forgetWhoCame } from '$lib/server/events';
 import { callOffLostTalks } from '$lib/server/pro-talks';
 import { sweepTasks } from '$lib/server/grootman-task';
 import { closeGroups, sweepReminders } from '$lib/server/booking-followups';
+import { sweepWaits } from '$lib/server/session-pools';
 import { log } from './lib/server/log';
 import { ensureRooms } from './lib/server/posts';
 import { isPendingExpert } from './lib/server/authz';
@@ -68,6 +69,7 @@ function initOnce() {
   if (storeConfigured('operational')) {
     setInterval(() => {
       sweepReminders().catch(() => { log.error('booking_reminders_failed', {}); }); // F21: HP-27
+      sweepWaits().catch(() => { log.error('session_wait_sweep_failed', {}); }); // F384: HP-25
       finishStepBacks().catch(() => { log.error('step_back_sweep_failed', {}); }); // F151: GM-35
       finishStaffStepBacks().catch(() => { log.error('staff_step_back_sweep_failed', {}); }); // F190: PR-45
       tellBreakGlass().catch(() => { log.error('break_glass_sweep_failed', {}); }); // F192: AD-04

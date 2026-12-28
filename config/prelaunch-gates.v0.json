@@ -174,6 +174,17 @@
       }
     },
     {
+      "id": "session-pool-clinician",
+      "title": "When the free sessions run out a man can't book. A clinician must sign what he is told, and how many sessions are kept for a man who has started, before the general pool is set up",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/clinician/HP-25.md",
+        "quote": "Then other men can use them. He can still book if any are free"
+      }
+    },
+    {
       "id": "sponsor-report-lawyer",
       "title": "A sponsor can be a man's employer. A lawyer must say whether it may read how many of its men had a session, before a real sponsor gets a link",
       "owner": "Lawyer",

@@ -6,6 +6,7 @@ import dm from '../../../config/dm.v0.json';
 import crews from '../../../config/crews-community.v0.json';
 import followups from '../../../config/booking-followups.v0.json';
 import burst from '../../../config/spam-burst.v0.json';
+import course from '../../../config/session-course.v0.json';
 import breaks from '../../../config/expert-breaks.v0.json';
 import type { Setting } from './grootman-settings';
 import { MOST_OPEN } from './ask-expert';
@@ -21,6 +22,7 @@ export const appSettings = (): Setting[] => [
   { name: 'Money for AI each month', state: 'open', value: null, what: 'AI is not paid for by the app today.' },
   { name: 'Free sessions from one sponsor', state: 'open', value: null, what: 'There is no limit for all sponsors. An admin types the number when he adds one.' },
   { name: 'How often a man can say he is worried about another', state: 'open', value: null, what: 'The app cannot send this yet, so there is nothing to limit.' },
+  { name: 'Sessions kept for a man who has started', state: 'standIn', value: `${course.sessions} in all, until ${course.holdDays} days after his last one`, what: 'You and the clinical lead decide this.' },
   { name: 'When a professional is offered a break', state: breaks.offerAfter.hoursOnCall === null && breaks.offerAfter.reviewedToday === null ? 'open' : 'standIn',
     value: [none(breaks.offerAfter.hoursOnCall, 'hours on call'), none(breaks.offerAfter.reviewedToday, 'posts looked at')].filter(Boolean).join(', or ') || null, what: 'He can always take one himself. You and the clinical lead decide this.' },
   { name: 'Time to undo deleting an account', state: 'standIn', value: `${retention.deletionGraceDays} days`, what: 'The lawyer sets this one.' },

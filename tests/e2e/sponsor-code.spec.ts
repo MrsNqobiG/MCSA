@@ -118,7 +118,7 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; no
     await expect(a.locator('#sc-done')).toBeFocused();
     await expect(a.locator('main[data-sponsor="on"]')).toContainText(name);
     await expect(a.locator('main')).toContainText('6 a year for each man');
-    await expect(a.locator('main')).toContainText("You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.");
+    await expect(a.locator('main')).toContainText('When you book, the session comes from your sponsor first.');
     await expect(a.locator('main')).not.toContainText(/Paid by|of 6|used up|left this year/);
     expect(await mine()).toEqual([name]);
     await clean(a);

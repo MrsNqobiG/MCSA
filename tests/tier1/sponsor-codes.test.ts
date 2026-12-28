@@ -91,7 +91,7 @@ describe.skipIf(!HAVE_DB)('F65: sponsor codes', async () => {
     expect(await s.setPool(admin, '00000000-0000-4000-8000-000000000000', 1)).toBe(false);
   });
 
-  it('bookings he made himself are never counted against the sponsor: no booking records who paid for it (F136)', async () => {
+  it('bookings he made before he had the code are not counted against the sponsor (F136, F384)', async () => {
     const admin = await man(), a = await man(), pro = await man(), id = await sponsor(admin);
     for (let i = 0; i < 6; i++) await owner.query("INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, status) VALUES ($1, $2, 'Call', 'Mon', '10:00', 'confirmed')", [a, pro]);
     const r = await s.enterCode(a, await code(admin, id));
@@ -106,7 +106,7 @@ describe.skipIf(!HAVE_DB)('F65: sponsor codes', async () => {
     for (const m of men.slice(0, 9)) await s.enterCode(m, c);
     let desk = await s.sponsorDesk();
     expect(desk.sponsors).toHaveLength(1);
-    expect(desk.sponsors[0]).toMatchObject({ name: 'Synthetic Works', perYear: 6, sessionsLeft: 40, men: null });
+    expect(desk.sponsors[0]).toMatchObject({ name: 'Synthetic Works', perYear: 6, sessionsSet: 40, left: 'At least 40 left.', men: null });
     expect(desk.sponsors[0].codes).toMatchObject([{ state: 'live' }]);
     await s.enterCode(men[9], c);
     desk = await s.sponsorDesk();

@@ -20,6 +20,8 @@
     "sharedDetailsNote": "F155: the real name and area a man shares with one professional (operational.shared_details). Deleted when he stops, when his last live booking with that professional is cancelled or declined, or with either account. How long a copy may stay after the session is OPEN (lawyer), not invented.",
     "supervision": null,
     "supervisionNote": "F267: a professional's flag on a conversation he holds (clinical.supervision_flags). Deleted when he takes it off, with the request, or with his account; that he flagged it stays in the audit log. Supervision times and asks for support go with the account. Their own durations are OPEN (clinician + lawyer), not invented.",
+    "bookingFunding": null,
+    "bookingFundingNote": "F384: which pool paid for a booking (operational.booking_funding). It names no man; it points at his booking, and stays with no booking once that is deleted. A place on the list for a free session (operational.session_waits) goes when he books, leaves it, or 7 days after he is told (a stand-in). How long the funding row stays is OPEN (lawyer), not invented.",
     "sponsorReports": null,
     "sponsorReportsNote": "F368: a sponsor's two checked totals for a quarter (operational.sponsor_reports). No man is in it. The link runs out after 30 days (a stand-in); how long the row stays is OPEN (lawyer), not invented.",
     "researchRequests": null,

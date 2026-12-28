@@ -2,14 +2,15 @@ import { createHmac, randomInt } from 'node:crypto';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { env } from './env';
+import { leftWords, poolNow } from './session-pools';
 
 /**
  * F65 — sponsor codes (ST-20; operator 19 Oct "1+2+3", Δ186). An admin adds a sponsor and issues codes; a man enters one and
  * is saved with that sponsor. The sponsor never learns who joined: nothing here is read by a sponsor, the desk gets
  * a total only from MIN_GROUP men up, in tens, and the audit log names neither the man nor the sponsor when he joins or leaves
  * (with one sponsor, or a count that moves by one, a named join would say whose it was). A code is kept as a keyed hash.
- * `sessions_left` is the sponsor's pool as the admin last set it; booking does not draw on it yet (professionals' stage).
- * F136: no booking records who paid for it, so nothing here counts his bookings against a sponsor or says one is covered.
+ * `sessions_left` is the sponsor's pool as the admin last set it, on `pool_set_at`. F384: a booking takes a session from it
+ * (session-pools.ts), and the desk sees what is left in tens only.
  * One code per man would let an employer's list and this table together name him (`code_id`): the desk asks for one per group.
  * Codes are keyed with SESSION_SECRET, so changing that secret ends every code that has not been used yet.
  * OPERATIONAL store. ⟦OPEN-OPERATOR⟧ sessions per man per year (per contract); men already in when a code expires stay in.
@@ -68,13 +69,14 @@ export async function removeCode(me: string): Promise<boolean> {
 export async function sponsorDesk() {
   const pool = getPool('operational');
   const sponsors = (await pool.query(
-    `SELECT s.id, s.name, s.sessions_per_year, s.sessions_left, s.starts_on::text AS starts_on, s.ends_on::text AS ends_on, ${STATE} AS contract, (SELECT count(*)::int FROM operational.sponsor_members m WHERE m.sponsor_id = s.id) AS men
+    `SELECT s.id, s.name, s.sessions_per_year, s.sessions_left, s.pool_set_at, s.starts_on::text AS starts_on, s.ends_on::text AS ends_on, ${STATE} AS contract, (SELECT count(*)::int FROM operational.sponsor_members m WHERE m.sponsor_id = s.id) AS men
        FROM operational.sponsors s ORDER BY lower(s.name)`)).rows;
   const codes = (await pool.query('SELECT id, sponsor_id, expires_at, expires_at > now() AS live, revoked_at FROM operational.sponsor_codes ORDER BY captured_at')).rows;
+  const left = await Promise.all(sponsors.map((s) => poolNow(pool, s.id)));
   return {
     minGroup: MIN_GROUP, maxDays: MAX_CODE_DAYS,
-    sponsors: sponsors.map((s) => ({
-      id: s.id as string, name: s.name as string, perYear: s.sessions_per_year as number, sessionsLeft: s.sessions_left as number, startsOn: s.starts_on as string | null, endsOn: s.ends_on as string | null, contract: s.contract as Contract,
+    sponsors: sponsors.map((s, i) => ({
+      id: s.id as string, name: s.name as string, perYear: s.sessions_per_year as number, sessionsSet: s.sessions_left as number, setOn: s.pool_set_at as Date, ...leftWords(left[i]!), startsOn: s.starts_on as string | null, endsOn: s.ends_on as string | null, contract: s.contract as Contract,
       men: (s.men as number) < MIN_GROUP ? null : Math.floor((s.men as number) / MIN_GROUP) * MIN_GROUP,
       codes: codes.filter((c) => c.sponsor_id === s.id).map((c) => ({ id: c.id as string, expiresAt: (c.expires_at as Date).toISOString(), state: c.revoked_at ? 'taken back' as const : c.live ? 'live' as const : 'expired' as const }))
     }))
@@ -91,7 +93,7 @@ export async function addSponsor(admin: string, name: string, perYear: number, s
 
 /** The pool as the admin counts it now. */
 export async function setPool(admin: string, sponsorId: string, sessions: number): Promise<boolean> {
-  const r = await getPool('operational').query('UPDATE operational.sponsors SET sessions_left = $2 WHERE id = $1', [sponsorId, sessions]);
+  const r = await getPool('operational').query('UPDATE operational.sponsors SET sessions_left = $2, pool_set_at = now() WHERE id = $1', [sponsorId, sessions]);
   if (r.rowCount) await auditEvent(admin, 'sponsor.pool_set', { sponsorId, sessions });
   return !!r.rowCount;
 }

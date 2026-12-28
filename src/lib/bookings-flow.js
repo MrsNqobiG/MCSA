@@ -7,7 +7,7 @@ import after from '../../config/booking-followups.v0.json';
 
 /**
  * @typedef {'requested' | 'confirmed' | 'declined' | 'cancelled'} BookingStatus
- * @typedef {{ id: string, expertHandle: string, mode: string, day: string, time: string, startsAt: string | null, status: BookingStatus, remindDay: boolean, remindHour: boolean, offered?: boolean, notMet?: boolean, suggests?: string, passOn?: string, rating: 'good' | 'okay' | 'not_good' | null, chips: string[], askFirst: boolean }} Booking
+ * @typedef {{ id: string, expertHandle: string, mode: string, day: string, time: string, startsAt: string | null, status: BookingStatus, remindDay: boolean, remindHour: boolean, offered?: boolean, notMet?: boolean, suggests?: string, paidBy?: string, passOn?: string, rating: 'good' | 'okay' | 'not_good' | null, chips: string[], askFirst: boolean }} Booking
  * @typedef {{ state: 'ok', bookings: Booking[] } | { state: 'signed_out' } | { state: 'error' }} LoadResult
  * @typedef {(input: string, init?: RequestInit) => Promise<Response>} FetchFn
  */
@@ -66,6 +66,7 @@ export function cleanBookings(rows) {
       time: str(r.time),
       startsAt: typeof r.startsAt === 'string' && !Number.isNaN(Date.parse(r.startsAt)) ? r.startsAt : null,
       status: r.status,
+      ...(typeof r.paidBy === 'string' ? { paidBy: r.paidBy.slice(0, 80) } : {}),
       remindDay: r.remindDay === true,
       remindHour: r.remindHour === true,
       rating: ['good', 'okay', 'not_good'].includes(r.rating) ? r.rating : null,

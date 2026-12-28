@@ -152,6 +152,7 @@ export const lines = {
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,
   bookingMoved: (member: string, day: string, time: string) => `${member} moved his session. New time to answer: ${day}, ${time}.`,
   bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
+  freeSession: () => 'Something you asked to be told about is open. Look under your bookings.',
   bookingSoon: () => 'You have something booked soon. Open it for the time.',
   notesAsked: () => 'A man asked about the notes you keep.', // F352: never which man, nor what about
   handoverNote: () => 'A professional wrote a note you can read and pass on. Nobody else has it.', // F357: never who, nor what about
@@ -280,6 +281,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';
     case 'booking': return '/profile/pros';
+    case 'free_session': return '/bookings/sessions';
     case 'booking_for_you': return '/expert/bookings';
     case 'booking_reminder': case 'booking_offer': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
     default: return null;

@@ -70,6 +70,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   bookingMoved: () => [lines.bookingMoved('Thabo_Rise', 'Thursday', '7pm')],
   bookingCalledOff: () => [lines.bookingCalledOff('Dr_Demo', 'Thursday', '7pm'), lines.bookingCalledOff('Dr_Demo', 'Thursday', '7pm', 'Dr Mokoena')],
   bookingCancelled: () => [lines.bookingCancelled('Thabo_Rise', 'Thursday', '7pm')],
+  freeSession: () => [lines.freeSession()],
   bookingSoon: () => [lines.bookingSoon()],
   bookingNotMet: () => [lines.bookingNotMet('Dr_Demo', 'Thu 18', '10:00')],
   bookingOffered: () => [lines.bookingOffered('Dr_Demo', 'Thu 18, 10:00', 'Fri 19, 14:00')],

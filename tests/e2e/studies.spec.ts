@@ -1,8 +1,8 @@
-import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settled, signInAsSyntheticAdmin } from './targets';
+import { letters } from './made-up';
 
 /** F270 (RS-02, ST-10 to ST-13) — two admins open a study, a man joins it, and leaves it. Real screens at 320 px. */
 const clean = async (page: Page) => {
@@ -12,7 +12,7 @@ const clean = async (page: Page) => {
 };
 test('a study needs two admins; a man joins it by his own press, and leaving is one press more', async ({ page, browser, baseURL }) => {
   test.setTimeout(150_000); await page.setViewportSize({ width: 320, height: 640 });
-  const VP = { ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL, viewport: { width: 320, height: 640 } }, bc = await browser.newContext(VP), mc = await browser.newContext(VP), tag = randomBytes(4).toString('hex'), title = `Synthetic sleep study ${tag}`, handle = `ste_${tag}`;
+  const VP = { ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL, viewport: { width: 320, height: 640 } }, bc = await browser.newContext(VP), mc = await browser.newContext(VP), tag = letters(), title = `Synthetic sleep study ${tag}`, handle = `ste_${tag}`;
   try {
     const a = await signInAsSyntheticAdmin(page); test.skip(!a, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); const other = await bc.newPage(); expect(await signInAsSyntheticAdmin(other)).toBeTruthy();
     const write = async (name: string, kind: string) => {
@@ -39,7 +39,7 @@ test('a study needs two admins; a man joins it by his own press, and leaving is 
 /** F272 (ST-14): what a study found, written by one admin and shown by another; only the men in it read it */
 test('the men in a study read what it found, once a second admin has shown it', async ({ page, browser, baseURL }) => {
   test.setTimeout(150_000); await page.setViewportSize({ width: 320, height: 640 }); test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
-  const VP = { ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL, viewport: { width: 320, height: 640 } }, bc = await browser.newContext(VP), mc = await browser.newContext(VP), tag = randomBytes(4).toString('hex'), title = `Synthetic findings study ${tag}`, handle = `stf_${tag}`;
+  const VP = { ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL, viewport: { width: 320, height: 640 } }, bc = await browser.newContext(VP), mc = await browser.newContext(VP), tag = letters(), title = `Synthetic findings study ${tag}`, handle = `stf_${tag}`;
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
   try {
     const a = await signInAsSyntheticAdmin(page); test.skip(!a, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); const other = await bc.newPage(); expect(await signInAsSyntheticAdmin(other)).toBeTruthy();

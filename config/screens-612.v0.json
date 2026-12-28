@@ -1882,9 +1882,9 @@
       "note": "F271: hidden under 10, zeros, rounding, a second hidden group, overlap with an earlier release. Not built: running code by itself, dominance, a researcher console"
     },
     "N68": {
-      "status": "partly",
-      "evidence": "/admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
-      "note": "F271: two admins for research tables. Not built: one page with every kind of release"
+      "status": "works",
+      "evidence": "/admin/releases — tests/tier1/releases.test.ts, tests/e2e/releases.spec.ts",
+      "note": "F271, F366: the three kinds that exist (transparency report, research table, what a study found) in one list: what waits, what went out, who checked and who agreed. The yes is given on the release's own page, where the checks run again. A sponsor's report joins the list when it is built (SP-05). The dominance check can't be made on a research table: the app sees only its totals, and the page says so"
     },
     "ST-14": {
       "status": "works",

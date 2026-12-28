@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { settled, signInAsSyntheticAdmin } from './targets';
+import { letters } from './made-up';
 
 /** F271 (N76) — a researcher sends code through his link; one admin checks the table, another releases it; he reads only the checked table. 320 px. */
 const clean = async (page: Page) => {
@@ -10,7 +10,7 @@ const clean = async (page: Page) => {
 };
 test('code goes in through a link, and only a table two admins agreed on comes back', async ({ page, browser, baseURL }) => {
   test.setTimeout(150_000); await page.setViewportSize({ width: 320, height: 640 });
-  const VP = { ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL, viewport: { width: 320, height: 640 } }, bc = await browser.newContext(VP), rc = await browser.newContext(VP), title = `Synthetic request study ${randomBytes(4).toString('hex')}`;
+  const VP = { ignoreHTTPSErrors: true, serviceWorkers: 'block' as const, baseURL, viewport: { width: 320, height: 640 } }, bc = await browser.newContext(VP), rc = await browser.newContext(VP), title = `Synthetic request study ${letters()}`;
   try {
     const a = await signInAsSyntheticAdmin(page); test.skip(!a, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); const other = await bc.newPage(); expect(await signInAsSyntheticAdmin(other)).toBeTruthy();
     await page.goto('/admin/studies'); await page.getByLabel('Name men will see').fill(title); await page.getByRole('radio', { name: 'Questions over some time' }).check(); await page.getByRole('button', { name: 'Start the draft' }).click();

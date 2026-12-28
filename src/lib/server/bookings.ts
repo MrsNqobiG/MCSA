@@ -35,6 +35,19 @@ export function nextSlot(day: string, time: string, now: Date = new Date()): Dat
 }
 export type Mode = (typeof MODES)[number];
 
+/** N45 (L1140): "mon 08:00", in South African time */
+const slotKey = (at: Date): string => { const l = new Date(at.getTime() + timeCfg.utcOffsetMinutes * 60_000); return `${WEEKDAYS[l.getUTCDay()]} ${l.toISOString().slice(11, 16)}`; };
+/** the times in a week this professional takes sessions; null: never set, so every time the app offers */
+export const openHours = async (expertId: string): Promise<string[] | null> => (await getPool('operational').query(`SELECT open_slots FROM operational.expert_hours WHERE account_id = $1`, [expertId])).rows[0]?.open_slots ?? null;
+const closedThen = async (expertId: string, at: Date): Promise<boolean> => { const h = await openHours(expertId); return !!h && !h.includes(slotKey(at)); };
+export const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+/** Only for new requests: what is already asked for or confirmed stays as it is. */
+export async function setOpenHours(expertId: string, slots: string[]): Promise<void> {
+  const known = WEEK.flatMap((d) => BOOK_TIMES.map((t) => `${d} ${t}`)).filter((s) => slots.includes(s));
+  await getPool('operational').query(`INSERT INTO operational.expert_hours (account_id, open_slots) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET open_slots = $2, updated_at = now()`, [expertId, known]);
+  await auditEvent(expertId, 'booking.hours_set', { open: known.length });
+}
+
 export async function requestBooking(memberId: string, expertHandle: string, slot: { mode: Mode; day: string; time: string })
   : Promise<{ ok: true; id: string; expertHandle: string } | { ok: false; reason: string }> {
   if (!(MODES as readonly string[]).includes(slot.mode)) return { ok: false, reason: 'bad_mode' };
@@ -44,6 +57,7 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
   if (ex.id === memberId) return { ok: false, reason: 'self' };
+  if (await closedThen(ex.id, startsAt)) return { ok: false, reason: 'bad_slot' }; // N45
   // L809: counted and saved in one go, one request at a time per man, so taps at the same moment cannot pass the limit together
   let rows: { id: string }[];
   const client = await op.connect();
@@ -145,6 +159,8 @@ export async function moveBooking(memberId: string, bookingId: string, to: { day
   const startsAt = nextSlot(to.day, to.time);
   if (!startsAt || startsAt.getTime() !== Date.parse(to.at)) return { ok: false, reason: 'bad_slot' };
   const op = getPool('operational');
+  const pro = (await op.query(`SELECT expert_account_id AS id FROM operational.bookings WHERE id = $1 AND member_account_id = $2`, [bookingId, memberId])).rows[0];
+  if (pro && (await closedThen(pro.id, startsAt))) return { ok: false, reason: 'bad_slot' }; // N45
   let r;
   try {
     r = await op.query(
@@ -246,8 +262,8 @@ export type AvailDay = { dow: string; d: string; date: string; times: { time: st
 /**
  * L610 (A24 "real availability"): the next five real days in South African time, the design's six times each. A time is
  * off when this expert already holds an active session then, or when it is inside the lead time (nextSlot would roll it
- * to next week, so the screen must not offer it). Expert-set hours are not modelled yet (Pro spec P23): every other time
- * is offered. Only a verified expert has a calendar; anything else is "no_such_expert", never a demo calendar.
+ * to next week, so the screen must not offer it). Of the rest, a professional who set hours
+ * (N45) offers only those; one who never did offers every time. Only a verified expert has a calendar; anything else is "no_such_expert", never a demo calendar.
  */
 export async function availability(expertHandle: string, now: Date = new Date()): Promise<{ ok: true; days: AvailDay[] } | { ok: false; reason: 'no_such_expert' }> {
   const op = getPool('operational');
@@ -261,6 +277,7 @@ export async function availability(expertHandle: string, now: Date = new Date())
   const taken = new Set((await op.query(
     `SELECT starts_at FROM operational.bookings WHERE expert_account_id = $1 AND status IN ('requested', 'confirmed') AND starts_at >= $2 AND starts_at < $3`,
     [ex.id, from, until])).rows.map((r) => (r.starts_at as Date).getTime()));
+  const hours = await openHours(ex.id);
   const days: AvailDay[] = [];
   for (let i = 0; i < 5; i++) {
     const day = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + i));
@@ -270,7 +287,7 @@ export async function availability(expertHandle: string, now: Date = new Date())
       times: BOOK_TIMES.map((time) => {
         const [h, m] = time.split(':').map(Number);
         const at = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), h, m) - off;
-        return { time, at: new Date(at).toISOString(), off: at < earliest || taken.has(at) };
+        return { time, at: new Date(at).toISOString(), off: at < earliest || taken.has(at) || (!!hours && !hours.includes(slotKey(new Date(at)))) };
       })
     });
   }

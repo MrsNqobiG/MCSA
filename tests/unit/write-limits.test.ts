@@ -21,7 +21,7 @@ const NO_LIMIT: Record<string, string> = {
   'POST /api/passkeys/register/verify': 'needs a fresh question from /options, which is limited, and uses it up'
 };
 /** The same for forms on pages. Staff and admin forms are listed by page: a named person, a second sign-in step, every act audited. */
-const STAFF_PAGES = ['verify', 'review', 'moderate', 'expert', 'expert/care/[id]', 'expert/alerts', 'expert/sessions', 'admin/security', 'admin/goodbyes', 'admin/fund', 'admin/decrypt', 'admin/contact', 'admin/chain', 'admin/invites'];
+const STAFF_PAGES = ['verify', 'review', 'moderate', 'expert', 'expert/care/[id]', 'expert/alerts', 'expert/sessions', 'expert/hours', 'admin/security', 'admin/goodbyes', 'admin/fund', 'admin/decrypt', 'admin/contact', 'admin/chain', 'admin/invites'];
 const NO_LIMIT_FORMS: Record<string, string> = {
   'signin default': 'counted in auth.passphraseStep, by name',
   'recover regenerate': 'needs his passphrase, and those tries are counted (confirm.ts whyNotHim)',

@@ -122,6 +122,7 @@ export async function exportData(accountId: string) {
   const menYouMuted = await mutedMen(accountId); // F19
   const countsShownOnNewPosts = await countsDefault(accountId);
   const menYouBlocked = await listBlocked(accountId);
+  const expertHours = (await op.query(`SELECT open_slots AS open, updated_at AS "setAt" FROM operational.expert_hours WHERE account_id = $1`, [accountId])).rows[0] ?? null; // N45
   const expertProfile = (await op.query(`SELECT profession, years_band, languages, registration_number_enc, submitted_at FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const expertFile = expertProfile ? {
     profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages,
@@ -191,7 +192,7 @@ export async function exportData(accountId: string) {
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     reportsYouMade, lessons, ralliesYouAskedFor, notifications, signIn, staffDuty,
-    postsShownToAReviewer: reviewed, grootman, expertFile, staffAlerts,
+    postsShownToAReviewer: reviewed, grootman, expertFile, sessionHours: expertHours, staffAlerts,
     whoHasSeenYourRecord, accessLog
   };
 }

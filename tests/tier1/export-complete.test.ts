@@ -21,7 +21,7 @@ const IN_FILE: Record<string, string> = {
   man_power: 'manPower', man_power_earned: 'manPower', challenge_parts: 'challenges', challenge_hidden: 'challenges',
   plan_backers: 'planCosigns', fund_requests: 'brothersFund', contact_notes: 'whatYouWroteToTheTeam', talk_requests: 'talkRequests', mentorship: 'grootman', goal_shares: 'grootman',
   dm_messages: 'messagesYouWrote', dm_threads: 'messagesYouWrote', dm_edits: 'messagesBeforeEdits', dm_removed: 'conversationsRemoved', dm_blocks: 'menYouBlocked', mutes: 'menYouMuted', message_settings: 'readReceipts',
-  expert_profiles: 'expertFile', expert_credentials: 'expertFile', verification_decisions: 'expertFile', staff_alert_devices: 'staffAlerts', staff_alert_phones: 'staffAlerts',
+  expert_hours: 'sessionHours', expert_profiles: 'expertFile', expert_credentials: 'expertFile', verification_decisions: 'expertFile', staff_alert_devices: 'staffAlerts', staff_alert_phones: 'staffAlerts',
   recovery_codes: 'signIn', webauthn_credentials: 'signIn', on_call: 'staffDuty', staff_holds: 'staffDuty',
   'clinical.checkins': 'checkIns', 'clinical.crisis_tickets': 'helpRequests', 'clinical.care_messages': 'careMessages', 'clinical.expert_questions': 'expertQuestions', 'clinical.review_items': 'postsShownToAReviewer'
 };

@@ -1038,8 +1038,8 @@
     },
     "N45": {
       "status": "partly",
-      "evidence": "/expert/sessions — tests/e2e/recovered-batch-8.spec.ts (chromium pass 24 Dec 2026, Postgres 16); on-call switch on /expert",
-      "note": "shows the times men can really ask for; a professional cannot set hours yet; no rota, shifts, caps or swaps"
+      "evidence": "/expert/hours and /expert/sessions — tests/e2e/expert-hours.spec.ts, tests/tier1/booking-availability.test.ts (chromium pass 28 Dec 2026, Postgres 16); on-call switch on /expert",
+      "note": "L1140: weekly hours, held by the server when a man asks or moves; the on-call switch is real. No rota, shifts, caps or swaps, and no calendar sync (section 12.3)"
     },
     "BM-27": {
       "status": "demo",

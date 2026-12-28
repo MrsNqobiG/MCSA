@@ -56,4 +56,5 @@ Things found while building features that belong to the test setup. Nothing in t
 
 ## F66 again, in a test that shows it often (28 Dec 2026)
 - `access-settings.spec.ts:93` in Firefox: `waitForLoadState('networkidle')` never ends on Home. 2 of 3 on 4940baec, 1 of 5 on cabfbab0, 0 of 5 on c4a951ac, 1 of 1 in the part 1 run of 5c9fd048. `never-quiet.ts` says each time: nothing still open of the last 96 requests, page complete, the service worker in charge.
+- Two more later the same day, in the part 1 runs of 6da9c1f8 and 642f2012, with the same words from `never-quiet.ts`. The run stops before the test's own check (no setting is ever sent), so in those Firefox runs that check was not made.
 - So the page is done, and Firefox under Playwright does not say so. No limit was raised and the test was not changed: it is a quick way to see F66, if you want to look for it.

@@ -2204,6 +2204,16 @@
       "status": "partly",
       "evidence": "/indicators, /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/indicators.spec.ts",
       "note": "F374: men who asked for a session, had one, got a grootman, did a task, were at a crew huddle; only men whose Research switch is on, to the ten below, after two admins agreed. Waits for the lawyer's signature. Not built: where men stop on the way to a person, \"What nearly stopped you?\" in public, and the first way in (not stored)"
+    },
+    "RS-01": {
+      "status": "partly",
+      "evidence": "/admin/research — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
+      "note": "F376: the studies, every question a researcher asked, the rules for a result, who said yes, and what is public. For admins: a researcher has no sign-in, only the link for one request (N76). Not built: suggested topics, which are made outside the app and none is supplied"
+    },
+    "RS-03": {
+      "status": "blocked",
+      "evidence": "",
+      "note": "A researcher sends code through a link and a person runs it on made-up data outside the app (N76). Running somebody else's code inside the app needs a walled-off runner: a paid resource or a new dependency, so the operator decides"
     }
   }
 }

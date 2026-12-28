@@ -37,6 +37,13 @@ describe.skipIf(!HAVE_DB)('research requests', () => {
     const shut = await link(id); await T.closeStudy(a, id); expect(await R.sendCode(shut.code, 'q', 'x')).toEqual({ ok: false, reason: 'moved' });
   });
 
+  it('F376 (RS-01): the log holds every request of every study, what waits for a person first; admins only', async () => {
+    const [s1, s2] = [await study(), await study()], before = await R.requestLog(a), idle = await link(s1), asked = await sent(s2), later = await link(s2), now = await R.requestLog(a); expect({ total: now.total - before.total, open: now.open - before.open }).toEqual({ total: 3, open: 1 });
+    const all = []; for (let p = 1; ; p++) { const r = await R.requestLog(a, p); if (!r.list.length) break; expect(r.list.length).toBeLessThanOrEqual(R.LOG_PAGE); all.push(...r.list); } const ids = all.map((x) => x.id); expect(ids).toHaveLength(now.total); expect(new Set(ids).size).toBe(now.total);
+    expect(ids.indexOf(asked.id)).toBeLessThan(ids.indexOf(later.id)); expect(ids.indexOf(later.id)).toBeLessThan(ids.indexOf(idle.id)); expect(all.find((x) => x.id === asked.id)).toMatchObject({ question: 'Do groups differ?', team: 'Made-up team', state: 'submitted' }); expect(JSON.stringify(all)).not.toContain('SELECT 1');
+    for (const who of [await one(), await one('expert'), await one('moderator'), { accountId: (await one()).accountId, role: 'admin' }]) await expect(R.requestLog(who)).rejects.toThrow('forbidden');
+  });
+
   it('one admin checks, a different one releases; the researcher sees nothing before that, and the uncovered numbers are kept nowhere', async () => {
     const r = await sent(await study()); expect(await R.setResult(a, r.id, 'How often', 'A, 40')).toEqual({ ok: false, reason: 'moved' }); expect(await R.startRun(a, r.id)).toBe(true); expect((await R.readRequest(r.code))!.state).toBe('running');
     expect(await R.setResult(a, r.id, 'Made-up counts', 'North, 7\nSouth, 43\nEast, 58')).toEqual({ ok: true }); expect(await R.readRequest(r.code)).toMatchObject({ state: 'checking', method: null, rows: null });

@@ -33,6 +33,7 @@
       { href: '/admin/contact', title: 'Messages to the team', what: 'What men wrote to us, and our answers.', waits: [['contact', (n) => `${n} waiting for an answer.`]] },
       { href: '/admin/fund', title: "Brother's fund", what: 'Requests, and the money in it.', waits: [['fund', (n) => `${n} waiting for an answer.`]] },
       { href: '/admin/goodbyes', title: 'What men said when they left', what: 'No names.', waits: [['goodbyes', (n) => `${n} to read.`]] },
+      { href: '/admin/research', title: 'Research', what: 'Every question a researcher asked, and the rules for a result.' },
       { href: '/admin/studies', title: 'Studies', what: 'Each study with its ethics approval. A second admin opens it to men.' },
       { href: '/admin/partners', title: 'Community partners', what: 'Links to join, the check of who somebody is, and the listings men see.', waits: [['partners', (n) => `${n} waiting for your check.`]] },
       { href: '/admin/content', title: 'What men can read', what: 'Every lesson, talk, event and listing, and where it stands.' },

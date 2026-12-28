@@ -21,7 +21,9 @@ test('code goes in through a link, and only a table two admins agreed on comes b
     const he = await rc.newPage(); await he.goto('/studies/request/not-a-link'); await expect(he.locator('main')).toContainText('We do not know this link.'); await clean(he);
     await he.goto(new URL(link).pathname); await clean(he); await he.getByLabel('What do you want to find out?').fill('Do groups sleep differently?'); await he.getByLabel('Your code').fill('<b>count</b> by province'); await he.getByRole('button', { name: 'Send the code' }).click(); await expect(he.getByRole('status')).toContainText('Your code is in.'); await clean(he);
 
-    await page.goto(at); await page.getByRole('link', { name: 'Synthetic university' }).click(); await page.locator('summary').click(); await expect(page.locator('pre')).toHaveText('<b>count</b> by province'); await clean(page); await page.getByRole('button', { name: 'Mark it as running' }).click();
+    // F376 (RS-01): his question is in the log of every question, and leads to it
+    await page.goto('/admin/research'); const q = page.locator('li[data-request]', { hasText: title }); await expect(q).toContainText('Do groups sleep differently?'); await expect(q).toContainText('Submitted.'); await clean(page);
+    await q.getByRole('link', { name: 'Synthetic university' }).click(); await page.locator('summary').click(); await expect(page.locator('pre')).toHaveText('<b>count</b> by province'); await clean(page); await page.getByRole('button', { name: 'Mark it as running' }).click();
     await page.getByLabel('How the numbers were made').fill('Counted made-up men.'); await page.getByLabel(/^The table/).fill('Total, 108'); await page.getByRole('button', { name: 'Check the table' }).click(); await expect(page.getByRole('alert')).toContainText('Leave out totals.'); await expect(page.getByLabel('How the numbers were made')).toHaveValue('Counted made-up men.');
     await page.getByLabel(/^The table/).fill('North, 7\nSouth, 1043\nEast, 1058'); await clean(page);
     // no signal: nothing goes, and what was typed stays. The form has a field called "method", which hid the form's own from plain-forms.js

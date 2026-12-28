@@ -2,16 +2,16 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 254,
-    "partly": 181,
+    "partly": 182,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 68,
+    "not-found": 66,
     "stub": 3,
     "not-started": 31,
-    "blocked": 12,
+    "blocked": 13,
     "roadmap": 4,
     "closed": 27
   },
@@ -5863,10 +5863,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/admin/research — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
+      "note": "F376: the studies, every question a researcher asked, the rules for a result, who said yes, and what is public. For admins: a researcher has no sign-in, only the link for one request (N76). Not built: suggested topics, which are made outside the app and none is supplied"
     },
     {
       "code": "RS-02",
@@ -5885,10 +5885,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "A researcher sends code through a link and a person runs it on made-up data outside the app (N76). Running somebody else's code inside the app needs a walled-off runner: a paid resource or a new dependency, so the operator decides"
     },
     {
       "code": "RS-08",

@@ -9,16 +9,16 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 254 |
-| partly works | 181 |
+| partly works | 182 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 68 |
+| not found in code | 66 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
-| blocked on a decision | 12 |
+| blocked on a decision | 13 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 13 | 20 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 17 | 26 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 2 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 17 | 27 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 2 | 5 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -620,9 +620,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | SP-05 | Group-total report download | [P] changed | partly works | set by hand | /admin/sponsors/report, /sponsors/report/[code] — tests/tier1/sponsor-report.test.ts, tests/e2e/sponsor-report.spec.ts — F368: the same report as a small text file, two admins first. The admin picks the months; the sponsor can't, as it has no sign-in (SP-01). Waits for the lawyer's signature |
 | SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | blocked on a decision | set by hand | No booking uses a pool yet, and the size of a man's set of sessions is open (clinical lead). A count nothing feeds would only look finished |
 | AD-17 | Brother's fund requests | [D] NEW | works (checked) | set by hand | /admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision |
-| RS-01 | Research console home | [D] changed | not found in code | text search |  |
+| RS-01 | Research console home | [D] changed | partly works | set by hand | /admin/research — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F376: the studies, every question a researcher asked, the rules for a result, who said yes, and what is public. For admins: a researcher has no sign-in, only the link for one request (N76). Not built: suggested topics, which are made outside the app and none is supplied |
 | RS-02 | Study register and ethics gate | [D] changed | partly works | set by hand | /admin/studies, /admin/studies/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: register, two admins, ethics reference. Not built: the letter as a file, the questions R1 to R9, and micro-survey settings, as nothing is collected |
-| RS-03 | Synthetic twin workspace | [D] changed | not found in code | text search |  |
+| RS-03 | Synthetic twin workspace | [D] changed | blocked on a decision | set by hand | A researcher sends code through a link and a person runs it on made-up data outside the app (N76). Running somebody else's code inside the app needs a walled-off runner: a paid resource or a new dependency, so the operator decides |
 | RS-08 | Coding workspace (codebook suggestions) | [R] NEW | roadmap, not in scope now | list tag [R] |  |
 | RS-04 | Run on real data and disclosure check [D design; R real data] | [-] changed | partly works | set by hand | /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F271: hidden under 10, zeros, rounding, a second hidden group, overlap with an earlier release. Not built: running code by itself, dominance, a researcher console |
 | N68 | Data releases | [D] changed | works (checked) | set by hand | /admin/releases — tests/tier1/releases.test.ts, tests/e2e/releases.spec.ts — F271, F366: the four kinds that exist (transparency report, research table, what a study found, sponsor report) in one list: what waits, what went out, who checked and who agreed. The yes is given on the release's own page, where the checks run again. The dominance check can't be made on a research table: the app sees only its totals, and the page says so |

@@ -58,6 +58,14 @@ export interface Request { id: string; studyId: string; study: string; team: str
 const shape = (me: Me) => (r: Record<string, never>): Request => ({ id: r.id, studyId: r.study_id, study: r.title, team: r.team, state: r.state, late: r.late, question: r.question, code: r.code, method: r.method, rows: r.rows, note: r.note, mine: r.checked_by === me.accountId });
 const READ = 'SELECT r.*, r.runs_out_at <= now() AS late, s.title FROM operational.research_requests r JOIN operational.studies s ON s.id = r.study_id WHERE';
 export async function requestsOf(me: Me, studyId: string): Promise<Request[]> { if (!(await isAdmin(me))) throw new Error('forbidden'); return UUID.test(studyId) ? (await op().query(`${READ} r.study_id = $1 ORDER BY r.captured_at DESC LIMIT 200`, [studyId])).rows.map(shape(me)) : []; }
+/** F376 (RS-01): every question that was asked of the numbers, of every study: the ones that wait for a person here first, then the newest. The code and the table are on the request's own page. */
+export interface Asked { id: string; study: string; team: string; question: string; state: State; late: boolean; at: string }
+export const LOG_PAGE = 20;
+export async function requestLog(me: Me, page = 1): Promise<{ list: Asked[]; total: number; open: number }> {
+  if (!(await isAdmin(me))) throw new Error('forbidden');
+  const [r, n] = await Promise.all([op().query(`${READ} true ORDER BY (r.state IN ('submitted', 'running', 'checking')) DESC, r.captured_at DESC, r.id LIMIT ${LOG_PAGE} OFFSET $1`, [(page - 1) * LOG_PAGE]), op().query(`SELECT count(*)::int AS n, count(*) FILTER (WHERE state IN ('submitted', 'running', 'checking'))::int AS open FROM operational.research_requests`)]);
+  return { list: r.rows.map((x) => ({ id: x.id, study: x.title, team: x.team, question: x.question, state: x.state, late: x.late, at: x.captured_at.toISOString() })), total: n.rows[0].n, open: n.rows[0].open };
+}
 export async function requestFor(me: Me, id: string): Promise<Request | null> { if (!(await isAdmin(me))) throw new Error('forbidden'); return UUID.test(id) ? ((await op().query(`${READ} r.id = $1`, [id])).rows.map(shape(me))[0] ?? null) : null; }
 /** a person runs it, on made-up data, outside the app */
 export async function startRun(me: Me, id: string): Promise<boolean> {

@@ -431,6 +431,7 @@
     "admin/lessons/partner/[id]",
     "admin/releases",
     "admin/content",
+    "admin/research",
     "admin/studies/consent",
     "admin/sponsors/report",
     "admin/transparency",

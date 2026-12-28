@@ -24,12 +24,11 @@ const clean = async (page: Page) => {
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };
 
-signalTest.use({ viewport: { width: 320, height: 640 } });
+signalTest.use({ viewport: { width: 320, height: 640 }, serviceWorkers: 'allow' }); // off by default on Safari's engine, where this test then skipped (F409)
 signalTest('with no signal: shared words land in the box, are his to save or leave out, and never replace what he had', async ({ page, signal }) => {
   signalTest.setTimeout(90_000);
   await page.goto('/journal');
   const worker = await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true).then(() => true, () => false);
-  signalTest.skip(!worker && signalTest.info().project.use.serviceWorkers === 'block', 'NO SERVICE WORKER in this project: the share leg DID NOT RUN');
   expect(worker, 'the worker is running').toBe(true);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();

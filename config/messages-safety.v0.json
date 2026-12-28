@@ -75,6 +75,7 @@
       "supervisionFlag": "You see this because you supervise the professionals.",
       "supervisionTime": "You see this because you gave, booked or asked for supervision.",
       "approvalDone": "You see this because you asked for it.",
+      "talk_question": "You see this because you sent a question for a live talk.",
       "eventOff": "You see this because you said you were coming to this event.",
       "grootOver": "You see this because you had him as your grootman, and that has ended.",
       "grootEnded": "You see this because you walked with him as his grootman, and that has ended.",

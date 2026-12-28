@@ -37,6 +37,17 @@
       ]
     },
     {
+      "name": "Questions men send ahead of a live talk",
+      "men": "Him. The professional sees only the ones a moderator lets through.",
+      "expert": "no",
+      "moderator": "reason",
+      "admin": "reason",
+      "note": "Nobody on these pages sees who asked. For his own talk a professional reads the ones let through, on his own page.",
+      "doors": [
+        "moderate/questions"
+      ]
+    },
+    {
       "name": "Bans that were asked for",
       "men": "He sees his own ban, once it holds, and never who asked.",
       "expert": "no",
@@ -448,6 +459,7 @@
     "expert/registration",
     "expert/agreement",
     "expert/talks",
+    "expert/talks/[id]",
     "expert/thanks",
     "expert/check-in",
     "expert/lessons/from-paper",

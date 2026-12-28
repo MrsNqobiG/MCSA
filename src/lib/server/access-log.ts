@@ -51,6 +51,7 @@ const PURPOSE: Record<Kind, string> = {
   session_note: 'opened the notes about your session', // F352 ⟦COPY-UNREVIEWED⟧
   journal_copy: 'opened journal entries you sent', // F361 ⟦COPY-UNREVIEWED⟧
   tool_count: 'opened the tool count you sent', // F364 ⟦COPY-UNREVIEWED⟧
+  talk_question: 'read a question you sent for a live talk, without your name', // F387 ⟦COPY-UNREVIEWED⟧
   supervision: 'read your messages with the on-call team, to support the professional who helps you', // F267 ⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧
   expert_question: 'opened the question you asked, to answer it' // ⟦COPY-UNREVIEWED⟧
 };

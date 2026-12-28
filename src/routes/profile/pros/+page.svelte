@@ -79,7 +79,7 @@
       <section class="panel" aria-labelledby="pf07-pros">
         <h2 id="pf07-pros">Professionals who confirmed with you</h2>
         <ul class="list">
-          {#each groups.pros as h (h)}<li class="item"><p class="who">{h}</p><a class="back" href="/pros/{encodeURIComponent(h)}" aria-label="Refer a brother to {h}">Refer a brother</a></li>{/each}
+          {#each groups.pros as h (h)}<li class="item"><p class="who">{h}</p><a class="lk-btn ghost" href="/pros/{encodeURIComponent(h)}" aria-label="Refer a brother to {h}">Refer a brother</a></li>{/each}
         </ul>
         <a class="lk-btn ghost wide" href="/?screen=experts">Book again</a>
       </section>

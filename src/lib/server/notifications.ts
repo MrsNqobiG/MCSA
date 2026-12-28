@@ -85,6 +85,7 @@ export const lines = {
   partnerBack: () => 'Your listing came back with a note.',
   partnerOff: () => 'Your listing was taken off. The note says why.',
   lessonLive: () => 'Your lesson is live. Men can read it now.',
+  questionRead: () => 'The team read a question you sent.', // F387: the same for every answer
   talkReturned: () => 'Your live talk came back with a note.',
   talkPlanned: () => 'Your live talk has a time. Men can see it now.',
   qualityAsked: () => 'The team asks how your work here goes. Open this to answer.', // F358
@@ -276,6 +277,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'rotaNo': return '/admin/rota';
     case 'incidentOpened': return '/admin/incidents';
     case 'approvalAsked': case 'approvalDone': return '/admin/approvals';
+    case 'talk_question': return ref ? `/events/on/${ref}/ask` : '/events';
     case 'eventOff': return ref ? `/events/on/${ref}` : '/events';
     case 'fund': return '/better-man/brothers-fund';
     case 'backAnswer': return '/better-man/plans';

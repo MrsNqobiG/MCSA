@@ -232,6 +232,9 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/supervision (signed in)', url: '/expert/supervision', group: 'staff' }, // F267, N48
   { name: '/expert/supervision/lead (signed in)', url: '/expert/supervision/lead', group: 'staff' }, // F267, N48
   { name: '/admin/supervision (signed in)', url: '/admin/supervision', group: 'staff' }, // F267, N48
+  { name: '/moderate/questions (signed in)', url: '/moderate/questions?why=a%20synthetic%20check', group: 'staff' }, // F387, MD-28
+  { name: '/expert/talks/[id] (not there)', url: '/expert/talks/00000000-0000-0000-0000-000000000000', group: 'staff' }, // F387, PR-39
+  { name: '/events/on/[id]/ask (signed out)', url: '/events/on/00000000-0000-0000-0000-000000000000/ask', group: 'native' }, // F387, BM-16
   { name: '/expert/talks (signed in)', url: '/expert/talks', group: 'staff' }, // F246, PR-39
   { name: '/admin/talks (signed in)', url: '/admin/talks', group: 'staff' }, // F246, PR-39
   { name: '/expert/thanks (signed in)', url: '/expert/thanks', group: 'staff' }, // F247, PR-44

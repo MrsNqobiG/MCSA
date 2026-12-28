@@ -25,6 +25,7 @@
   {:else if data.talks.length}<ul class="rows">{#each data.talks as t (t.id)}<li data-talk={t.title}>
       {#if t.event}<a href="/events/on/{t.event}">{t.title}</a>{:else}<b>{t.title}</b>{/if}
       <span>{TALK[t.state]}. {WHEN.format(new Date(t.from))}, {t.minutes} minutes.</span>
+      {#if t.event && t.questions && t.state !== 'off'}<a href="/expert/talks/{t.event}">Questions for {t.title}</a>{/if}
       {#if t.note}<span>“{t.note}”</span>{/if}
       {#if t.state === 'proposed' || t.state === 'returned'}<form method="POST" action="?/back"><input type="hidden" name="id" value={t.id} /><button class="ghost">Take back {t.title}</button></form>
       {:else if t.state === 'scheduled' || t.state === 'live'}<details><summary>Call it off</summary><form method="POST" action="?/back" class="fields"><input type="hidden" name="id" value={t.id} /><label>Why (the men read this)<input name="why" required minlength="3" maxlength="200" /></label><button>Call off {t.title}</button></form></details>{/if}

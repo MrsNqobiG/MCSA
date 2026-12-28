@@ -12,9 +12,9 @@ const known = (id: string) => z.uuid().safeParse(id).success;
 export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   let e = null;
-  if (known(params.id)) try { e = await oneEvent(locals.session?.accountId ?? null, params.id); } catch { return { state: 'down' as const, e: null, over: false, signedIn: !!locals.session, saved: false }; }
+  if (known(params.id)) try { e = await oneEvent(locals.session?.accountId ?? null, params.id); } catch { return { state: 'down' as const, e: null, over: false, ahead: false, signedIn: !!locals.session, saved: false }; }
   if (!e) throw error(404, 'That event is not here.');
-  return { state: 'ok' as const, e, over: Date.parse(e.to) < Date.now(), signedIn: !!locals.session, saved: url.searchParams.has('saved') };
+  return { state: 'ok' as const, e, over: Date.parse(e.to) < Date.now(), ahead: Date.parse(e.from) > Date.now(), signedIn: !!locals.session, saved: url.searchParams.has('saved') };
 };
 const Here = z.object({ code: z.string().trim().min(1).max(20) });
 const WHY_NOT = { wrong_code: 'That is not the code. Check the code at the venue, or ask the host.', not_open: 'Codes work from 15 minutes after the start until the end.', already: 'You are already checked in.' };

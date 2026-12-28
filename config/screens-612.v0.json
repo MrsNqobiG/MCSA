@@ -1672,9 +1672,9 @@
       "note": "F66: the forecast works and he can switch it off. Nothing is saved ahead, by the operator's decision of 23 Dec (Forecast only)"
     },
     "MD-28": {
-      "status": "blocked",
-      "evidence": "",
-      "note": "Blocked: live talks happen on an outside page (PR-39), so there are no questions in the app to moderate until the app hosts talks itself"
+      "status": "partly",
+      "evidence": "/moderate/questions — tests/tier1/talk-questions.test.ts, tests/e2e/talk-questions.spec.ts (28 Dec 2026)",
+      "note": "F387: every question is read before the talk, without a name: pass on, hold with a reason, or he may need help. Not built: the distress queue takes posts only (needs-crisis.md), and nothing during the talk, which is on another website"
     },
     "PR-44": {
       "status": "partly",
@@ -1757,9 +1757,9 @@
       "note": "F268: offer, cost, languages, province, lessons, a report a person reads, \"No longer listed\". Not kept on the phone; talks by a partner are not built"
     },
     "BM-16": {
-      "status": "partly",
-      "evidence": "/events/on/[id] — tests/tier1/events.test.ts, tests/e2e/events.spec.ts, tests/e2e/pro-talks.spec.ts",
-      "note": "F173, F247: what, who, when, \"I'm coming\", a calendar file, called off and told; staff see a count, not names. Not built: sending a question ahead"
+      "status": "works",
+      "evidence": "/events/on/[id], /events/on/[id]/ask — tests/tier1/events.test.ts, tests/tier1/talk-questions.test.ts, tests/e2e/talk-questions.spec.ts, tests/e2e/pro-talks.spec.ts (28 Dec 2026)",
+      "note": "F173, F247, F387: what, who, when, \"I'm coming\", a calendar file, called off and told, and a question ahead that a moderator reads first; staff see a count, not names. The help words wait for the clinician's signature"
     },
     "N5": {
       "status": "demo",

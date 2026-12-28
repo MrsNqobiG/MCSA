@@ -133,6 +133,7 @@
     "/events": "events",
     "/events/[id]": "events",
     "/events/[id]/rsvp": "events",
+    "/events/on/[id]/ask": "his questions for a talk; never kept on the phone",
     "/events/linkups": "events",
     "/events/linkups/new": "events",
     "/majita/map": "today's count",

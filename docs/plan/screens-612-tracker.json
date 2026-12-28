@@ -1,7 +1,7 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 264,
+    "works": 265,
     "partly": 178,
     "demo": 5,
     "listed-built": 5,
@@ -11,7 +11,7 @@
     "not-found": 62,
     "stub": 3,
     "not-started": 31,
-    "blocked": 11,
+    "blocked": 10,
     "roadmap": 4,
     "closed": 27
   },
@@ -1683,10 +1683,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/events/on/[id] — tests/tier1/events.test.ts, tests/e2e/events.spec.ts, tests/e2e/pro-talks.spec.ts",
-      "note": "F173, F247: what, who, when, \"I'm coming\", a calendar file, called off and told; staff see a count, not names. Not built: sending a question ahead"
+      "evidence": "/events/on/[id], /events/on/[id]/ask — tests/tier1/events.test.ts, tests/tier1/talk-questions.test.ts, tests/e2e/talk-questions.spec.ts, tests/e2e/pro-talks.spec.ts (28 Dec 2026)",
+      "note": "F173, F247, F387: what, who, when, \"I'm coming\", a calendar file, called off and told, and a question ahead that a moderator reads first; staff see a count, not names. The help words wait for the clinician's signature"
     },
     {
       "code": "BM-17",
@@ -5137,10 +5137,10 @@
       "tag": "P",
       "disposition": "NEW",
       "section": "§9 Moderators",
-      "status": "blocked",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "",
-      "note": "Blocked: live talks happen on an outside page (PR-39), so there are no questions in the app to moderate until the app hosts talks itself"
+      "evidence": "/moderate/questions — tests/tier1/talk-questions.test.ts, tests/e2e/talk-questions.spec.ts (28 Dec 2026)",
+      "note": "F387: every question is read before the talk, without a name: pass on, hold with a reason, or he may need help. Not built: the distress queue takes posts only (needs-crisis.md), and nothing during the talk, which is on another website"
     },
     {
       "code": "MD-13",

@@ -32,6 +32,7 @@
       {:else}<p><a href="/signin">Sign in</a> to say you're coming.</p>{/if}
       <a class="back" href="/events/on/{e.id}/calendar" download>Add to my calendar</a>
       <p>Your calendar will show the event's name.</p>
+      {#if e.talk?.questions && data.ahead}<a class="back" href="/events/on/{e.id}/ask">Send a question ahead</a>{/if}
       {#if e.tickets && !e.place}
         <h2>Before you join</h2>
         <!-- F264: what joining gives away. ⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧ for the lines on recording. -->

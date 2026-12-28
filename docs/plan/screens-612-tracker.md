@@ -8,7 +8,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 264 |
+| works (checked) | 265 |
 | partly works | 178 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
@@ -18,7 +18,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | not found in code | 62 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
-| blocked on a decision | 11 |
+| blocked on a decision | 10 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -29,13 +29,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 16 | 14 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 49 | 6 | 0 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 19 | 23 | 4 | 0 | 0 | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 20 | 22 | 4 | 0 | 0 | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 22 | 12 | 0 | 0 | 2 | 1 | 1 | 1 | 0 | 11 | 3 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 36 | 14 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 14 | 19 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
+| §9 Moderators | 6 | 24 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 20 | 27 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
@@ -205,7 +205,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-42 | Share into my journal (from another app) | [D] NEW | partly works | set by hand | /journal/shared, /journal — tests/e2e/journal-share-in.spec.ts, tests/unit/share-in.test.ts — F145: works from the moment a phone hands the words over; a real Android share sheet is not tried yet, and iPhone does not offer it to web apps |
 | BM-43 | Share my story (lived-experience consent) | [D] NEW | named in code, no test (unchecked) | text search | src/routes/better-man/courses/[id]/lesson/[lessonId]/+page.svelte |
 | N26 | Indaba: live talks and webinars | [D] changed | not found in code | text search |  |
-| BM-16 | Talk detail and sign-up | [P] changed | partly works | set by hand | /events/on/[id] — tests/tier1/events.test.ts, tests/e2e/events.spec.ts, tests/e2e/pro-talks.spec.ts — F173, F247: what, who, when, "I'm coming", a calendar file, called off and told; staff see a count, not names. Not built: sending a question ahead |
+| BM-16 | Talk detail and sign-up | [P] changed | works (checked) | set by hand | /events/on/[id], /events/on/[id]/ask — tests/tier1/events.test.ts, tests/tier1/talk-questions.test.ts, tests/e2e/talk-questions.spec.ts, tests/e2e/pro-talks.spec.ts (28 Dec 2026) — F173, F247, F387: what, who, when, "I'm coming", a calendar file, called off and told, and a question ahead that a moderator reads first; staff see a count, not names. The help words wait for the clinician's signature |
 | BM-17 | Live talk | [D] changed | named in code, no test (unchecked) | text search | src/routes/events/[id]/+page.svelte |
 | BM-18 | Recorded talk player | [D] keep | named in code, no test (unchecked) | text search | src/lib/better-man-more.js, src/routes/events/[id]/rsvp/+page.svelte |
 | BM-40 | Better Man: Pros | [D] NEW | partly works | set by hand | /better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build) — courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept |
@@ -549,7 +549,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-10 | Member actions panel [D/P] | [-] keep | partly works | set by hand | /moderate/report/[id], /moderate/bans, /banned — tests/tier1/notices.test.ts, tests/e2e/report-detail.spec.ts, tests/tier1/bans.test.ts, tests/e2e/ban.spec.ts — F194: what he was told before, warn, pause in this room, and remove on the reports page. F200: a ban is asked for and one admin decides. Not here: opening it from a member's handle; reasons and length of a ban are the moderation lead's |
 | MD-11 | Timeout sheet | [D] changed | partly works | set by hand | /moderate, /moderate/report/[id] — tests/e2e/notices.spec.ts, tests/e2e/report-detail.spec.ts, tests/tier1/notices.test.ts — One room, a length, the reason he reads. F194: with a removal, or on its own while the post stays up. Only from a report, never from a man's name. The lengths wait for the moderation lead |
 | MD-12 | Rally requests | [D] changed | partly works | set by hand | /moderate — tests/e2e/rally.spec.ts — The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided) |
-| MD-28 | Live talk moderation | [P] NEW | blocked on a decision | set by hand | Blocked: live talks happen on an outside page (PR-39), so there are no questions in the app to moderate until the app hosts talks itself |
+| MD-28 | Live talk moderation | [P] NEW | partly works | set by hand | /moderate/questions — tests/tier1/talk-questions.test.ts, tests/e2e/talk-questions.spec.ts (28 Dec 2026) — F387: every question is read before the talk, without a name: pass on, hold with a reason, or he may need help. Not built: the distress queue takes posts only (needs-crisis.md), and nothing during the talk, which is on another website |
 | MD-13 | Next-shift review of auto-opened words | [D] keep | not found in code | text search |  |
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
 | MD-15 | Edit history (staff only) | [D] keep | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: earlier versions with their times. Sending them is MD-16 (F227). How long they are kept is not decided |

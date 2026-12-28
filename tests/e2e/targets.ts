@@ -197,6 +197,17 @@ export const TARGETS: Target[] = [
   { name: '/wins', url: '/wins', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/wins/new', url: '/wins/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/worried', url: '/worried', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/bookings/handover (signed out)', url: '/bookings/handover', group: 'native' }, // F357
+  { name: '/pros/[handle] (not there)', url: '/pros/nobody_here', group: 'native' }, // F386, N110
+  { name: '/bookings/sessions (signed out)', url: '/bookings/sessions', group: 'native' }, // F384, HP-24, HP-25
+  { name: '/bookings/notes (signed out)', url: '/bookings/notes', group: 'native' }, // F352
+  { name: '/journal/send (signed out)', url: '/journal/send', group: 'native' }, // F361, BM-33
+  { name: '/better-man/share-tools (signed out)', url: '/better-man/share-tools', group: 'native' }, // F364, BM-41
+  { name: '/events/on/[id]/ask (signed out)', url: '/events/on/00000000-0000-0000-0000-000000000000/ask', group: 'native' }, // F387, BM-16
+  { name: '/sponsors/report/[code]', url: '/sponsors/report/synthetic-link', group: 'native' }, // F368, N75: opened by a sponsor, no account
+  { name: '/studies/request/[code]', url: '/studies/request/synthetic-link', group: 'native' }, // F271, N76: opened by a researcher, no account
+  { name: '/partner/join/[code]', url: '/partner/join/synthetic-link', group: 'native' }, // F268, N123: opened by anybody
+  { name: '/staff/join/[code]', url: '/staff/join/synthetic-link', group: 'native' }, // F219, MD-26: opened by anybody
 ];
 /** Visited only once a synthetic expert session exists (needs the database). */
 export const STAFF_TARGETS: Target[] = [
@@ -204,12 +215,6 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // F95, PR-20
   { name: '/expert/welcome (signed in)', url: '/expert/welcome', group: 'staff' }, // F176, N107
-  { name: '/bookings/handover (signed out)', url: '/bookings/handover', group: 'native' }, // F357
-  { name: '/pros/[handle] (not there)', url: '/pros/nobody_here', group: 'native' }, // F386, N110
-  { name: '/bookings/sessions (signed out)', url: '/bookings/sessions', group: 'native' }, // F384, HP-24, HP-25
-  { name: '/bookings/notes (signed out)', url: '/bookings/notes', group: 'native' }, // F352
-  { name: '/journal/send (signed out)', url: '/journal/send', group: 'native' }, // F361, BM-33
-  { name: '/better-man/share-tools (signed out)', url: '/better-man/share-tools', group: 'native' }, // F364, BM-41
   { name: '/expert/journal (signed in)', url: '/expert/journal', group: 'staff' }, // F361, PR-48
   { name: '/expert/tool-use (signed in)', url: '/expert/tool-use', group: 'staff' }, // F364, PR-52
   { name: '/expert/tasks (signed in)', url: '/expert/tasks', group: 'staff' }, // F360, PR-50
@@ -223,7 +228,6 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/pause (signed in)', url: '/expert/pause', group: 'staff' }, // F166, PR-45
   { name: '/admin/health (signed in)', url: '/admin/health', group: 'staff' }, // F225, N67
   { name: '/expert/edits (signed in)', url: '/expert/edits', group: 'staff' }, // F227, PR-31, PR-32
-  { name: '/moderate/edits (signed in)', url: '/moderate/edits?why=a%20synthetic%20check', group: 'staff' }, // F227, MD-16
   { name: '/staff/look-again (signed in)', url: '/staff/look-again', group: 'staff' }, // F228, N57
   { name: '/admin/clinical (signed in)', url: '/admin/clinical', group: 'staff' }, // F229, N71
   { name: '/admin/power-cuts (signed in)', url: '/admin/power-cuts', group: 'staff' }, // F243, AD-15
@@ -232,9 +236,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/supervision (signed in)', url: '/expert/supervision', group: 'staff' }, // F267, N48
   { name: '/expert/supervision/lead (signed in)', url: '/expert/supervision/lead', group: 'staff' }, // F267, N48
   { name: '/admin/supervision (signed in)', url: '/admin/supervision', group: 'staff' }, // F267, N48
-  { name: '/moderate/questions (signed in)', url: '/moderate/questions?why=a%20synthetic%20check', group: 'staff' }, // F387, MD-28
   { name: '/expert/talks/[id] (not there)', url: '/expert/talks/00000000-0000-0000-0000-000000000000', group: 'staff' }, // F387, PR-39
-  { name: '/events/on/[id]/ask (signed out)', url: '/events/on/00000000-0000-0000-0000-000000000000/ask', group: 'native' }, // F387, BM-16
   { name: '/expert/talks (signed in)', url: '/expert/talks', group: 'staff' }, // F246, PR-39
   { name: '/admin/talks (signed in)', url: '/admin/talks', group: 'staff' }, // F246, PR-39
   { name: '/expert/thanks (signed in)', url: '/expert/thanks', group: 'staff' }, // F247, PR-44
@@ -263,10 +265,6 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/admin/pilot (signed in)', url: '/admin/pilot', group: 'staff' }, // F223
   { name: '/staff/status (signed in)', url: '/staff/status', group: 'staff' }, // F220, PR-06
   { name: '/admin/invites (signed in)', url: '/admin/invites', group: 'staff' }, // F219, MD-26
-  { name: '/sponsors/report/[code]', url: '/sponsors/report/synthetic-link', group: 'native' }, // F368, N75: opened by a sponsor, no account
-  { name: '/studies/request/[code]', url: '/studies/request/synthetic-link', group: 'native' }, // F271, N76: opened by a researcher, no account
-  { name: '/partner/join/[code]', url: '/partner/join/synthetic-link', group: 'native' }, // F268, N123: opened by anybody
-  { name: '/staff/join/[code]', url: '/staff/join/synthetic-link', group: 'native' }, // F219, MD-26: opened by anybody
   { name: '/expert/referrals (signed in)', url: '/expert/referrals', group: 'staff' }, // F222, PR-33, PR-34
   { name: '/expert/reports (signed in)', url: '/expert/reports', group: 'staff' }, // F218, PR-54
   { name: '/expert/breaks (signed in)', url: '/expert/breaks', group: 'staff' }, // F209, PR-43
@@ -294,7 +292,9 @@ export const MODERATOR_TARGETS: Target[] = [
   { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2
   { name: '/verify/names (signed in)', url: '/verify/names', group: 'staff' }, // F346, N49
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
-  { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }
+  { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' },
+  { name: '/moderate/edits (signed in)', url: '/moderate/edits?why=a%20synthetic%20check', group: 'staff' }, // F227, MD-16
+  { name: '/moderate/questions (signed in)', url: '/moderate/questions?why=a%20synthetic%20check', group: 'staff' }, // F387, MD-28
 ];
 /** L351/L352: the admin pages — visited signed in as a synthetic admin (signInAsSyntheticAdmin; needs the database). */
 export const ADMIN_TARGETS: Target[] = [

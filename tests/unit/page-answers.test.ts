@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render } from 'svelte/server';
 
 /**
  * L941: what each page and form answers in every state: signed out, not known, a store that is down, a refusal, and done. A failure
@@ -170,5 +171,32 @@ describe('a consent answer that waited on his phone', () => {
     for (const bad of ['{', {}, { ...no, purpose: 'x' }, { purpose: no.purpose }]) expect(await post(bad)).toEqual([400, { ok: false }]);
     expect(await post({ ...no, queuedBy: 'another' })).toEqual([409, expect.objectContaining({ ok: false, reason: 'queued_by_someone_else' })]);
     expect(f.record).not.toHaveBeenCalled();
+  });
+});
+
+describe('nobody knows just now who pressed: nothing is done, and each form says what still stands', () => {
+  const NOT_SENT = 'Not sent. Please try again.', COPY = 'MCSA could not do that. He still has the copy. Try again.', CODES = { renew: true, message: 'We could not make new codes just now. The codes you have still work. Try again.' };
+  it.each([
+    ['grootman/[id]/+page.server.ts', 'cosign', { message: NOT_SENT }], ['grootman/[id]/+page.server.ts', 'tweak', { message: NOT_SENT }],
+    ['grootman/[id]/cosign/[shareId]/+page.server.ts', 'cosign', { message: NOT_SENT }], ['grootman/[id]/cosign/[shareId]/+page.server.ts', 'tweak', { message: NOT_SENT }],
+    ['cosign/+page.server.ts', 'takeBack', { message: COPY }], ['cosign/[id]/+page.server.ts', 'cosign', { bad: true, line: '', message: NOT_SENT }], ['cosign/[id]/+page.server.ts', 'tweak', { bad: true, line: 'his line', message: NOT_SENT }],
+    ['better-man/plans/cosign/choose/+page.server.ts', 'brother', { message: NOT_SENT }], ['better-man/plans/cosign/choose/+page.server.ts', 'share', { message: NOT_SENT }], ['better-man/plans/cosign/sent/+page.server.ts', 'cancel', { message: 'The request was not cancelled. Try again.' }],
+    ['recover/+page.server.ts', 'regenerate', CODES]
+  ])('%s, %s', async (path, action, said) => {
+    const { actions } = await import(/* @vite-ignore */ `../../src/routes/${path}`), url = new URL('https://mcsa.test/x'), body = new URLSearchParams({ line: 'his line', tweak: 'his line', shareId: ID, id: ID });
+    const r = await actions[action]({ locals: unknown, params: { id: ID, shareId: ID }, url, cookies: { get: () => undefined }, request: new Request(url, { method: 'POST', body }) }) as Out;
+    expect([r.status, r.data]).toEqual([503, said]);
+  });
+});
+
+describe('his shares could not be loaded: each co-sign page says so, and never that nobody was asked', () => {
+  it.each([
+    ['sent', "The request couldn't load just now. Your Plan carries on."], ['answer', "The answer couldn't load just now. Your Plan carries on."],
+    ['choose', "We couldn't load your grootman and your brothers just now, so a co-signer can't be asked. Your Plan carries on."]
+  ])('%s', async (name, line) => {
+    vi.doMock('$app/state', () => ({ page: { url: new URL('https://mcsa.test/x?plan=1'), params: {}, data: {}, status: 200, form: null } }));
+    const Page = (await import(/* @vite-ignore */ `../../src/routes/better-man/plans/cosign/${name}/+page.svelte`)).default;
+    const html = (data: object) => render(Page, { props: { data: { signedIn: true, grootman: null, brothers: [], shares: [], sharesFailed: true, ...data }, form: null } }).body;
+    expect(html({})).toMatch(new RegExp(`<p role="alert"[^>]*>${line}</p>`)); expect(html({ sharesFailed: false })).not.toContain(line); expect(html({ signedIn: false })).not.toContain(line);
   });
 });

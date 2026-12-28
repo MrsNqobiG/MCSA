@@ -20,7 +20,7 @@ const inStudy = async (page: Page, baseURL: string) => {
   expect((await page.request.post('/api/auth/signup', { headers: { origin: baseURL }, data: { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } })).status()).toBe(200);
   const me = (await sql('SELECT id FROM operational.accounts WHERE handle = $1', [handle]))[0].id;
   await sql(`INSERT INTO operational.studies (id, tier, title, about, collects, ethics_by, ethics_ref, checked_how, status, opened_at, version, questions) VALUES ($1, 'B', $2, 'How men sleep.', 'One question a day.', 'Made-up ethics committee', 'MADE-UP-3', 'x', 'open', now(), 1, $3)`, [study, title, JSON.stringify([{ ask: 'How did you sleep?', choices: ['Badly', 'So so', 'Well'], at: 0 }])]);
-  await sql(`INSERT INTO operational.study_people (study_id, account_id, said, research_id, version, said_at) VALUES ($1, $2, 'yes', $3, 1, now() - interval '30 hours')`, [study, me, rid]);
+  await sql(`INSERT INTO operational.study_people (study_id, account_id, said, research_id, version, said_at) VALUES ($1, $2, 'yes', $3, 1, (date_trunc('day', now() AT TIME ZONE 'Africa/Johannesburg') - interval '1 hour') AT TIME ZONE 'Africa/Johannesburg')`, [study, me, rid]);
   await sql('INSERT INTO operational.my_reminders (account_id, at_minute, quiet_from, quiet_to) VALUES ($1, 1080, 0, 0)', [me]);
   return { title, study, me, answers: () => sql('SELECT question, choice FROM analytics.study_answers WHERE research_id = $1', [rid]), asked: () => sql('SELECT question FROM operational.study_asks WHERE account_id = $1', [me]), end: () => sql('DELETE FROM operational.studies WHERE id = $1', [study]) };
 };

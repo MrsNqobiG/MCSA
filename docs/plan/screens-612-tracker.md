@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 173 |
-| partly works | 94 |
+| works (checked) | 174 |
+| partly works | 93 |
 | demo only | 228 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
@@ -32,7 +32,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 17 | 19 | 11 | 0 | 0 | 3 | 0 | 0 | 2 | 0 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 10 | 11 | 4 | 0 | 8 | 3 | 1 | 0 | 0 | 13 | 3 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
-| §6 Profile and Settings | 27 | 15 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
+| §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 4 | 8 | 45 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
@@ -375,7 +375,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row, the PIN's (L1101) and the icon's (L1120) too; quick exit and leave-no-trace are not built, so no 'all done' line |
 | ST-24 | Choose an app icon | [D] NEW | partly works | set by hand | /settings/app-icon — tests/e2e/app-icon.spec.ts, tests/unit/icons.test.ts (chromium, 27 Dec 2026) — L1120: real for an app he has not added yet; Chrome reads the name and icon he picked. Not tried on a real phone, and one already on the home screen may keep its icon: the page says both |
 | N39 | Devices and sessions | [P] keep | partly works | set by hand | Settings, Where you are signed in — tests/e2e/devices.spec.ts, tests/tier1/my-sessions.test.ts (22 Dec 2026) — F41: signing out everywhere else works. The kind of phone and when it was last used need a change to sessions (docs/plan/needs-crisis.md) |
-| N40 | Change passphrase / new recovery codes | [P] changed | partly works | set by hand | /recover — tests/e2e/recover-early-words.spec.ts, tests/tier1/identity-consent.test.ts — a new passphrase and five new codes work with a recovery code; not from Settings with the old passphrase |
+| N40 | Change passphrase / new recovery codes | [P] changed | works (checked) | set by hand | /settings/passphrase, /recover — tests/tier1/change-passphrase.test.ts, tests/e2e/change-passphrase.spec.ts, tests/tier1/identity-consent.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1134: a new passphrase or five new codes in Settings, each with the passphrase he has now; with a recovery code on /recover. Words are COPY-UNREVIEWED |
 | N41 | About and legal | [B] keep | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — company and IO details NEEDS-SOURCE |
 | ST-27 | Contact us | [P] NEW | works (checked) | set by hand | /settings/contact, /admin/contact — tests/e2e/contact.spec.ts, tests/tier1/contact.test.ts (22 Dec 2026) — F38: he writes, an admin answers in the app, he reads it and can delete it; with no signal it waits encrypted. The promise "within two working days" is left out until a staff owner is named |
 | N38 | Log out | [B] keep | works (checked) | set by hand | the Log out panel — tests/e2e/log-out.spec.ts (chromium, 22 Dec 2026) — F42: says what goes and what has not been sent; a log-out the server did not answer is finished later |

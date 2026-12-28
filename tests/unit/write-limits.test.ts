@@ -25,6 +25,8 @@ const STAFF_PAGES = ['verify', 'review', 'moderate', 'expert', 'expert/care/[id]
 const NO_LIMIT_FORMS: Record<string, string> = {
   'signin default': 'counted in auth.passphraseStep, by name',
   'recover regenerate': 'needs his passphrase, and those tries are counted (confirm.ts whyNotHim)',
+  'settings/passphrase change': 'needs his passphrase, and those tries are counted (passphrase.ts, confirm.ts whyNotHim)',
+  'settings/passphrase codes': 'needs his passphrase, and those tries are counted (confirm.ts whyNotHim)',
   'care send': 'his words to the professional helping him: the help path is never refused',
   'care close': 'he can always close his own thread',
   'goals stopShare': 'he can always take back what he shared; sharing is limited',

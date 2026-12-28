@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 173,
-    "partly": 94,
+    "works": 174,
+    "partly": 93,
     "demo": 228,
     "listed-built": 8,
     "code+test": 12,
@@ -3388,10 +3388,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/recover — tests/e2e/recover-early-words.spec.ts, tests/tier1/identity-consent.test.ts",
-      "note": "a new passphrase and five new codes work with a recovery code; not from Settings with the old passphrase"
+      "evidence": "/settings/passphrase, /recover — tests/tier1/change-passphrase.test.ts, tests/e2e/change-passphrase.spec.ts, tests/tier1/identity-consent.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1134: a new passphrase or five new codes in Settings, each with the passphrase he has now; with a recovery code on /recover. Words are COPY-UNREVIEWED"
     },
     {
       "code": "N41",

@@ -51,7 +51,7 @@
       <p>Sign it out here, then change your passphrase too: the browser on that phone may have saved it.</p>
       <p>Until that phone has signal and opens MCSA, it can still show your last inbox and any words that hadn't gone. Your journal and goals are kept only on that phone. We can't reach or delete them, so someone who can unlock it may still read them.</p>
       <p>We don't keep what kind of phone it is or where it is, so match them by the time you signed in. If one is not yours, do the same.</p>
-      <p><a class="back" href="/recover">Change my passphrase with a recovery code</a></p>
+      <p><a class="back" href="/settings/passphrase">Change my passphrase</a></p>
     {/if}
     <p><a class="back" href="/?screen=settings" data-sveltekit-reload>Back to Settings</a></p>
   </main>

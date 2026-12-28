@@ -3621,8 +3621,8 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148: his standing, his men, co-sign requests and the break; check-ins, matches, tasks, rally words are not built"
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-places.spec.ts, tests/e2e/crew-huddles.spec.ts (28 Dec 2026)",
+      "note": "F148, F383: his standing, his men and his places, the next times to talk, men he is asked about, co-sign requests, tasks to confirm, the next huddle he stands by for, his crews, shoutouts, the break, support. Not built: rally words waiting (GM-18), his men on his own Today card, and a saved copy with no signal"
     },
     {
       "code": "GM-10",

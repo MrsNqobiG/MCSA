@@ -90,7 +90,9 @@
     {#if !data.back}<p><a class="back" href="/grootman/step-back">Step back for good</a></p>{/if}
   {/if}
   {#if data.his}<p><a class="back" href="/grootman/rules">{data.rules === 'read' ? 'Grootman rules' : data.rules === 'changed' ? 'The grootman rules changed: please read them' : 'Please read the grootman rules'}</a></p>
+  {#if data.huddle}<a class="lk-btn wide ghost" href="/crews/{data.huddle.crew}/huddle">{data.huddle.live ? `The huddle of ${data.huddle.name} is on now` : `Next huddle: ${data.huddle.name}, ${WHEN.format(new Date(data.huddle.at))}`}</a>{/if}
   <p><a class="back" href="/grootman/crews">Crews I guide</a></p>
+  <p><a class="back" href="/shoutouts">Shoutouts: yours, and give one</a></p>
   <p><a class="back" href="/grootman/awards">Your grootman award</a></p>
   <p><a class="back" href="/grootman/pay">Your pay</a></p>
   <p><a class="back" href="/grootman/support">Support for you</a></p>

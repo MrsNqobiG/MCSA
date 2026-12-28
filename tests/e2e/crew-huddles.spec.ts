@@ -57,6 +57,8 @@ test.describe('with the database', () => {
       await expect(groot.getByText('You are the backup now. The crew can see it.')).toBeVisible();
       await groot.reload(); await expect(row).toContainText('You are the backup.');
       for (const theme of ['light', 'dark']) { await groot.evaluate((x) => document.documentElement.setAttribute('data-theme', x), theme); await clean(groot); }
+      // F383: the huddle he stands by for is on his own home too
+      await groot.goto('/grootman'); await expect(groot.getByRole('link', { name: `The huddle of ${crew.name} is on now` })).toHaveAttribute('href', `/crews/${crew.id}/huddle`); await expect(groot.getByRole('link', { name: 'Shoutouts: yours, and give one' })).toBeVisible(); await clean(groot); await groot.goto('/grootman/crews'); await expect(row).toBeVisible();
       // which of the two was given the turn before he offered is not the point here: start this week afresh
       await db.query('DELETE FROM operational.crew_huddles WHERE crew_id = $1', [crew.id]);
       await a.goto(`/crews/${crew.id}/huddle`);

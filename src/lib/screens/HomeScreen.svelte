@@ -42,7 +42,7 @@
         {#if v.mood.label}<span class="mood"><Face id={v.mood.id} color={v.mood.color} />{v.mood.label}</span>{/if}
       </span>
     </button>
-    {#if v.after}{#await After() then A}<A.default fresh={v.fresh} pros={v.goExperts} rooms={v.goRooms} write={v.goComposer} newDay={v.newDay} />{:catch}{/await}{/if}
+    {#if v.after}{#await After() then A}<A.default fresh={v.fresh} pros={v.goExperts} rooms={v.goRooms} write={v.goComposer} words={v.text} say={v.onText} newDay={v.newDay} />{:catch}{/await}{/if}
 
     <button class="lk-card learn" data-action="goLearn" onclick={v.goLearn}>
       <span class="bk"><Icon name="book" /></span>

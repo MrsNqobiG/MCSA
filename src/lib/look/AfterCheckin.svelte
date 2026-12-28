@@ -7,9 +7,13 @@
 </script>
 
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { loadMine } from '$lib/crews-client';
   import { read } from '$lib/recovered-client';
-  let { fresh, pros, rooms, write, newDay }: { fresh: boolean; pros: () => void; rooms: () => void; write: () => void; newDay: () => void } = $props();
+  let { fresh, pros, rooms, write, words, say, newDay }: { fresh: boolean; pros: () => void; rooms: () => void; write: () => void; words: string; say: (e: { target: { value: string } }) => void; newDay: () => void } = $props();
+  // F391: a start waits in the majita's box too, only when it is empty. It is not his words: if he comes back without using it, it is gone
+  const START = "I'd like to talk today, if someone has time.", put = (value: string) => say({ target: { value } });
+  onMount(() => { if (words === START) put(''); });
   let open = $state(false), men = $state<number | null>(null), crews = $state<{ id: string; name: string }[]>([]), late = $state<{ id: string; name: string }[]>([]), ready = $state(false), asked = false;
   let groot = $state<string | null>(null), lateGroot = $state<string | null>(null); // F103: his grootman's handle, if he has one. Only the link is shown: nothing about his check-in goes to him
   $effect(() => {
@@ -51,7 +55,7 @@
     <summary>More</summary>
     <ul>
       <li><button onclick={rooms}>Go to a Fireside</button></li>
-      <li><button onclick={write}>Say it to the majita</button></li>
+      <li><button onclick={() => { if (!words.trim()) put(START); write(); }}>Say it to the majita</button></li>
       <li><a href="/?screen=map">See the map</a></li>
     </ul>
   </details>

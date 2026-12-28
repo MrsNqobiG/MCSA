@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 266 |
-| partly works | 177 |
+| works (checked) | 267 |
+| partly works | 176 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -28,7 +28,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 16 | 14 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
-| §2 Majita: the brotherhood | 49 | 6 | 0 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| §2 Majita: the brotherhood | 50 | 5 | 0 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 20 | 22 | 4 | 0 | 0 | 3 | 0 | 2 | 1 | 0 | 0 | 0 | 6 |
 | §4 Help: the human safety net | 22 | 12 | 0 | 0 | 2 | 1 | 1 | 1 | 0 | 11 | 3 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 3 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 2 | 0 | 0 | 2 |
@@ -105,7 +105,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | A9 | Daily check-in (overlay) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MJ-01 | First check-in: what happens to your face | [D] changed | named in code and tests (unchecked) | text search | src/lib/majita.js, tests/e2e/majita-batch-05-part1.spec.ts |
 | MJ-02 | Checked in | [D] changed | works (checked) | set by hand | Home, after a check-in — tests/e2e/after-checkin.spec.ts, tests/tier1/checkin-today.test.ts (22 Dec 2026) — F40: rounded down to 5, nothing under 10, only for a man who checked in. The link to today's map waits for the map (A13) |
-| MJ-22 | Want to talk about it? (after a check-in) | [D] NEW | partly works | set by hand | Home, after a check-in — tests/e2e/after-checkin.spec.ts (22 Dec 2026) — F40: journal, crew, professional, Fireside and majita work. F103: a man with a grootman is offered him by name, and the link opens My grootman (nothing about the check-in is sent to him). Left: the majita box opens empty |
+| MJ-22 | Want to talk about it? (after a check-in) | [D] NEW | works (checked) | set by hand | Home, after a check-in — tests/e2e/after-checkin.spec.ts (28 Dec 2026) — F40, F103, F391: his journal, his crew, a professional, a Fireside, the majita and his grootman; a start waits in the box and goes only on his tap. Nothing about the check-in is sent to his grootman |
 | MJ-23 | Your week | [D] NEW | works (checked) | set by hand | /majita/week — tests/e2e/progress.spec.ts, tests/tier1/progress.test.ts (22 Dec 2026) — F3: real; Plan steps are added on the phone. "Can we talk?" joins the backed count with M18 |
 | MJ-24 | Your week in check-ins (opt-in) | [D] NEW | works (checked) | set by hand | /majita/week/check-ins — tests/e2e/week-checkins.spec.ts (chromium, 23 Dec 2026) — F46: opt-in, on this phone only, encrypted, with his health consent |
 | MJ-03 | Heavy-day help card (heaviest face) | [D] changed | partly works | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — numbers, breathing, the honest line about his check-in, a person, Not now; no Net (N17), safety plan (N24) or encouragement line; words unsigned |

@@ -897,9 +897,9 @@
       "note": "F40: rounded down to 5, nothing under 10, only for a man who checked in. The link to today's map waits for the map (A13)"
     },
     "MJ-22": {
-      "status": "partly",
-      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts (22 Dec 2026)",
-      "note": "F40: journal, crew, professional, Fireside and majita work. F103: a man with a grootman is offered him by name, and the link opens My grootman (nothing about the check-in is sent to him). Left: the majita box opens empty"
+      "status": "works",
+      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts (28 Dec 2026)",
+      "note": "F40, F103, F391: his journal, his crew, a professional, a Fireside, the majita and his grootman; a start waits in the box and goes only on his tap. Nothing about the check-in is sent to his grootman"
     },
     "N39": {
       "status": "partly",

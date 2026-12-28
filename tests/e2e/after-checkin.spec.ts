@@ -222,3 +222,22 @@ test('F103: a man with a grootman is offered him by name; the link opens My groo
     expect((await sql.query(`SELECT count(*)::int AS n FROM operational.notifications n JOIN operational.accounts a ON a.id = n.account_id WHERE a.handle = $1`, [him]).catch(() => ({ rows: [{ n: 0 }] }))).rows[0].n).toBe(0);
   } finally { await sql.end(); }
 });
+
+test('F391: a start waits in the majita\'s box; left unused it is gone, his own words are never replaced, and it goes only when he sends it', async ({ page }) => {
+  const me = await join(page), START = "I'd like to talk today, if someone has time.", posted: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/posts')) posted.push(r.url()); });
+  const box = page.locator('.phone[data-screen="composer"] textarea'), back = () => page.locator('.phone[data-screen="composer"] [data-action="back"]').click();
+  const toBox = async () => {
+    if (!(await row(page).getByText('More', { exact: true }).isVisible())) await row(page).getByText('Want to talk about it?').click();
+    const go = row(page).getByRole('button', { name: 'Say it to the majita' }); if (!(await go.isVisible())) await row(page).getByText('More', { exact: true }).click();
+    await go.click();
+  };
+  await tap(page, 2); await expect(asked(page)).toBeVisible();
+  await toBox(); await expect(box).toHaveValue(START); await back();
+  await expect(row(page)).toBeVisible(); await page.locator('[data-action="goComposer"]').click(); await expect(box).toHaveValue(''); // left unused: gone
+  await box.fill('made up: my own words'); await back(); await toBox(); await expect(box).toHaveValue('made up: my own words');
+  await box.fill(''); await back(); await toBox(); await expect(box).toHaveValue(START); expect(posted).toEqual([]);
+  await page.locator('[data-action="r.pick"]', { hasText: 'Fatherhood' }).click(); await page.locator('[data-action="share"]').click();
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try { await expect.poll(async () => (await db.query('SELECT p.body FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id WHERE a.handle = $1', [me])).rows.map((r) => r.body)).toEqual([START]); } finally { await db.end(); }
+});

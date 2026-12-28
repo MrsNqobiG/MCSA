@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 266,
-    "partly": 177,
+    "works": 267,
+    "partly": 176,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
@@ -638,10 +638,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§2 Majita: the brotherhood",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts (22 Dec 2026)",
-      "note": "F40: journal, crew, professional, Fireside and majita work. F103: a man with a grootman is offered him by name, and the link opens My grootman (nothing about the check-in is sent to him). Left: the majita box opens empty"
+      "evidence": "Home, after a check-in — tests/e2e/after-checkin.spec.ts (28 Dec 2026)",
+      "note": "F40, F103, F391: his journal, his crew, a professional, a Fireside, the majita and his grootman; a start waits in the box and goes only on his tap. Nothing about the check-in is sent to his grootman"
     },
     {
       "code": "MJ-23",

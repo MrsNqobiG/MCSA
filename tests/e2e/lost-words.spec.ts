@@ -64,7 +64,7 @@ test('a goal he shared: a lost suggestion is said, a lost name is said on both s
   await a.getByRole('link', { name: /Guided journal and co-signers/ }).click();
   await expect(a.locator('main[data-screen-code="BM-09"] h1')).toHaveText('Walk every morning');
   await pressInView(a.getByRole('button', { name: /^Delete/ }).first());
-  await expect(a.getByRole('alert')).toContainText('The copy you shared goes too. Another copy could not be read and may still be there.');
+  await expect(a.getByRole('alert').filter({ hasText: 'Delete this Plan' })).toContainText('The copy you shared goes too. Another copy could not be read and may still be there.');
   await pressInView(a.getByRole('button', { name: /^Yes, delete/ }));
   await expect(a).toHaveURL(/\/cosign\?left=1$/);
   await expect(a.getByRole('alert')).toContainText('The Plan is deleted from this phone, but a copy you shared may not be.');

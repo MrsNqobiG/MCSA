@@ -56,6 +56,10 @@ describe('the cover (static/theme-boot.js)', () => {
     const { marks, T, document } = run('/?screen=home', { cookie: 'a=1; mcsa_in=1' });
     expect(marks).toEqual([]); expect(T.getItem('mcsa.open.v1')).toBe('1'); expect(document.cookie).toContain('max-age=0');
   });
+  it('L1136: with no PIN the note goes too, and nothing else is written', () => {
+    const { marks, T, document } = run('/?screen=home', { pin: false, cookie: 'a=1; mcsa_in=1' });
+    expect(marks).toEqual([]); expect(T.m.size).toBe(0); expect(document.cookie).toBe('mcsa_in=; path=/; max-age=0; secure; samesite=strict');
+  });
   it('the script and the app use one list of open pages and one time', () => {
     const list = /\/\^\\\/\((help[^)]*)\)/;
     expect(list.exec(boot)![1]).toBe(list.exec(fs.readFileSync('src/lib/pin-gate.svelte.js', 'utf8'))![1]);

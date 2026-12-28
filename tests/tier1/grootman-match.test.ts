@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { startsWithAtMost as CEILING } from '../../config/grootman.v0.json';
 
 /** F149 (A25, GM-10, GM-40 to GM-42) — asking for a grootman, a suggestion by a person, two yeses. Real database, synthetic men. */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.CLINICAL_FIELD_KEY);
@@ -96,7 +97,7 @@ describe.skipIf(!HAVE_DB)('a man asks for a grootman', () => {
   });
 
   it('three places: walking with, and asked about, both count; two admins at once cannot overfill him', async () => {
-    const g = await grootman(x.MOST - 1), men = [await join(), await join()];
+    const g = await grootman(CEILING - 1), men = [await join(), await join()];
     for (const m of men) await x.askForGrootman(m.id, null);
     const asks = await Promise.all(men.map(async (m) => (await seen(m))!.askId));
     const done = await Promise.all(asks.map((a) => x.suggest(admin.id, a, g.handle)));
@@ -129,7 +130,7 @@ describe.skipIf(!HAVE_DB)('a man asks for a grootman', () => {
     await x.askForGrootman(m.id, 'isiZulu');
     const free = (await seen(m))!.free;
     expect(free.findIndex((f) => f.handle === speaks.handle)).toBeLessThan(free.findIndex((f) => f.handle === plain.handle));
-    expect(free.find((f) => f.handle === speaks.handle)).toMatchObject({ speaksIt: true, province: 'Gauteng', places: `1 of ${x.MOST}` });
+    expect(free.find((f) => f.handle === speaks.handle)).toMatchObject({ speaksIt: true, province: 'Gauteng', places: `1 of ${CEILING}` });
     const askId = (await seen(m))!.askId;
     await x.suggest(admin.id, askId, plain.handle);
     expect((await seen(m))!.offer).toMatchObject({ handle: plain.handle });

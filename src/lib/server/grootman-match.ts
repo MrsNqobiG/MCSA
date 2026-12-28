@@ -1,9 +1,9 @@
 import type { PoolClient } from 'pg';
-import cfg from '../../../config/grootman.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { onBreak } from './grootman-break';
 import { paused } from './grootman-pause';
+import { room } from './grootman-places';
 import { stepsBack } from './grootman-step-back';
 import { lines, notify, type Why } from './notifications';
 import { recordStaffRead } from './staff-read';
@@ -15,7 +15,6 @@ import { recordStaffRead } from './staff-read';
  * says no, the other is told that and nothing more.
  * A grootman here is a man who has walked with someone before: making a new one (references, checks, training) is not in the app.
  */
-export const MOST = cfg.startsWithAtMost;
 /** one change at a time for all of matching: it is rare, and this way no grootman can be given one man too many */
 const LOCK = `SELECT pg_advisory_xact_lock(hashtext('grootman-match'))`;
 async function inTurn<T>(job: (c: PoolClient) => Promise<T>): Promise<T> {
@@ -113,7 +112,7 @@ export async function answerMatch(who: { member: string } | { grootman: string; 
 }
 
 export interface Waiting { askId: string; handle: string; at: string; language: string | null; province: string | null; offer: { handle: string; at: string } | null; free: { handle: string; places: string; languages: string[]; speaksIt: boolean; province: string | null }[] }
-const FREE = `SELECT g.id, g.handle, ${PLACES('g.id')} AS taken, p.shown_province AS province, coalesce(p.languages, '{}') AS languages
+const FREE = `SELECT g.id, g.handle, ${PLACES('g.id')} AS taken, ${room('g.id')} AS room, p.shown_province AS province, coalesce(p.languages, '{}') AS languages
    FROM operational.accounts g LEFT JOIN operational.profiles p ON p.account_id = g.id
   WHERE g.role = 'member' AND g.deletion_requested_at IS NULL AND NOT ${onBreak('g.id')} AND NOT ${stepsBack('g.id')}
     AND EXISTS (SELECT 1 FROM operational.mentorship h WHERE h.grootman_id = g.id)`;
@@ -132,12 +131,12 @@ export async function waitingMen(admin: { accountId: string; role: string }): Pr
       WHERE k.closed_at IS NULL AND a.deletion_requested_at IS NULL ORDER BY k.captured_at LIMIT 50`)).rows;
   const open = asks.filter((k) => !k.offered).map((k) => k.id);
   const free = open.length ? (await op.query(
-    `SELECT k.id AS ask, g.* FROM operational.grootman_asks k JOIN (${FREE}) g ON ${FITS} WHERE k.id = ANY($1) AND g.taken < $2 ORDER BY g.taken, g.handle`, [open, MOST])).rows : [];
+    `SELECT k.id AS ask, g.* FROM operational.grootman_asks k JOIN (${FREE}) g ON ${FITS} WHERE k.id = ANY($1) AND g.taken < g.room ORDER BY g.taken, g.handle`, [open])).rows : [];
   await recordStaffRead(admin, [...asks.flatMap((k) => [k.member_id, k.grootman_id]), ...free.map((f) => f.id)], 'grootman_match');
   return asks.map((k) => ({
     askId: k.id, handle: k.handle, at: k.captured_at.toISOString(), language: k.language, province: k.province,
     offer: k.offered ? { handle: k.offered, at: k.offered_at.toISOString() } : null,
-    free: free.filter((f) => f.ask === k.id).map((f) => ({ handle: f.handle, places: `${f.taken} of ${MOST}`, languages: f.languages, province: f.province, speaksIt: !!k.language && f.languages.includes(k.language) }))
+    free: free.filter((f) => f.ask === k.id).map((f) => ({ handle: f.handle, places: `${f.taken} of ${f.room}`, languages: f.languages, province: f.province, speaksIt: !!k.language && f.languages.includes(k.language) }))
       .sort((a, b) => Number(b.speaksIt) - Number(a.speaksIt))
   }));
 }
@@ -150,8 +149,8 @@ export async function suggest(admin: string, askId: string, grootman: string): P
   const r = await inTurn(async (c) => (await c.query(
     `INSERT INTO operational.grootman_matches (ask_id, grootman_id, suggested_by)
      SELECT k.id, g.id, $3 FROM operational.grootman_asks k JOIN operational.accounts a ON a.id = k.member_id AND a.deletion_requested_at IS NULL JOIN (${FREE}) g ON ${FITS}
-      WHERE k.id = $1 AND k.closed_at IS NULL AND g.handle = $2 AND g.taken < $4 ON CONFLICT (ask_id) WHERE closed_at IS NULL DO NOTHING
-     RETURNING grootman_id, (SELECT member_id FROM operational.grootman_asks WHERE id = $1) AS member_id`, [askId, grootman, admin, MOST])).rows[0]);
+      WHERE k.id = $1 AND k.closed_at IS NULL AND g.handle = $2 AND g.taken < g.room ON CONFLICT (ask_id) WHERE closed_at IS NULL DO NOTHING
+     RETURNING grootman_id, (SELECT member_id FROM operational.grootman_asks WHERE id = $1) AS member_id`, [askId, grootman, admin])).rows[0]);
   if (!r) return false;
   await auditEvent(admin, 'grootman.suggested', { askId });
   tell(r.member_id, 'grootOffer', lines.grootOffer()); tell(r.grootman_id, 'grootOfferHis', lines.grootOfferHis());

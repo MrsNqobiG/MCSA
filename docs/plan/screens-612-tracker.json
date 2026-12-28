@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 256,
-    "partly": 181,
+    "works": 257,
+    "partly": 180,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
@@ -4026,10 +4026,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
-      "note": "F149: the men who wait and since when; places are a fixed 3, not changeable per grootman yet"
+      "evidence": "/admin/grootmen/places, /admin/grootmen — tests/tier1/grootman-places.test.ts, tests/e2e/grootman-places.spec.ts, tests/tier1/grootman-match.test.ts, tests/e2e/grootman-match.spec.ts (28 Dec 2026)",
+      "note": "F149, F382: every grootman against his places, the men who wait and since when, and a link to match the next man. An admin can give one grootman 1, 2 or 3 places; 3 stays the most until the operator says otherwise. Needs signal"
     },
     {
       "code": "GM-42",

@@ -1097,9 +1097,9 @@
       "note": "F149: an admin picks by hand; free places, language and province shown as facts, never a score; no match note yet"
     },
     "GM-41": {
-      "status": "partly",
-      "evidence": "/admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts",
-      "note": "F149: the men who wait and since when; places are a fixed 3, not changeable per grootman yet"
+      "status": "works",
+      "evidence": "/admin/grootmen/places, /admin/grootmen — tests/tier1/grootman-places.test.ts, tests/e2e/grootman-places.spec.ts, tests/tier1/grootman-match.test.ts, tests/e2e/grootman-match.spec.ts (28 Dec 2026)",
+      "note": "F149, F382: every grootman against his places, the men who wait and since when, and a link to match the next man. An admin can give one grootman 1, 2 or 3 places; 3 stays the most until the operator says otherwise. Needs signal"
     },
     "GM-42": {
       "status": "works",

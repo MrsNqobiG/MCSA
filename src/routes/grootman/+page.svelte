@@ -71,7 +71,7 @@
       </section>
     {/if}
     <p class="lede">Walk beside them. You check in and co-sign goals. You never carry a crisis alone, and you never see a man's journal or his check-ins.</p>
-    <p class="small">You walk with {data.men.length === 1 ? 'one man' : `${data.men.length} men`}. A grootman starts with at most {data.most}.</p>
+    <p class="small">You walk with {data.men.length === 1 ? 'one man' : `${data.men.length} men`}. {!data.paused && data.most < data.start ? `The team set ${data.most} as the most for you.` : `A grootman starts with at most ${data.most}.`}</p>
     <ul>
       {#each data.men as m (m.mentorshipId)}
         <li><a class="lk-card lk-pad" href="/grootman/{m.mentorshipId}" data-sveltekit-preload-data="off">

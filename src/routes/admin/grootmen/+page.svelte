@@ -51,7 +51,8 @@
     {/each}</ul>
   {/if}
   <h2>Men who asked for a grootman</h2>
-  <p>The longest wait first. You suggest; both men must say yes. A grootman walks with at most {data.most}.</p>
+  <p>The longest wait first. You suggest; both men must say yes. A grootman walks with at most {data.most}, or fewer where you set it.</p>
+  <p><a href="/admin/grootmen/places">Grootmen and their places</a></p>
   {#if data.waiting.length}
     <ul>{#each data.waiting as w (w.askId)}
       <li class="lk-card lk-pad" data-ask={w.handle}>

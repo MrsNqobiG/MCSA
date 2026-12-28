@@ -252,7 +252,8 @@
       "note": "",
       "doors": [
         "admin/grootmen",
-        "admin/grootmen/support"
+        "admin/grootmen/support",
+        "admin/grootmen/places"
       ]
     },
     {

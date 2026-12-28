@@ -2,6 +2,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { bannedNow } from './bans';
 import { leadsOut } from './experts';
+import { letterOf } from './study-letter';
 import { forgetAnswers, type Question } from './study-questions';
 
 /**
@@ -9,14 +10,16 @@ import { forgetAnswers, type Question } from './study-questions';
  * One admin writes a study down; a different one opens it, after saying how he checked the ethics approval. Its words can't change after that.
  * A man is never picked: every open study stands on one page, and nothing is sent to him. His yes makes a random research ID that no page, file or
  * function here gives out. Leaving destroys it. Staff see how many joined, rounded to 5 and never under 10, and never who.
+ * F400: it opens only for an admin who has opened the ethics letter that is there now (study-letter.ts).
  * F395: a study may carry short questions with fixed answers (study-questions.ts); leaving deletes his answers. There is no recording and no export of rows.
  */
 export const FEWEST = 10, ROUND = 5; // decided: cells under 10 hidden, the rest rounded to 5
 export const MOST = { title: 80, about: 1200, collects: 600, by: 120, ref: 80, how: 300, format: 120, recorded: 200 };
+export const ASKS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'] as const;
 type Me = { accountId: string; role: string };
 export type Tier = 'B' | 'C';
-export interface Words { title: string; about: string; collects: string; ethicsBy: string; ethicsRef: string }
-export type No = 'forbidden' | 'gone' | 'moved' | 'no_title' | 'too_long' | 'leads_out' | 'not_ready' | 'no_check' | 'yours' | 'past' | 'banned' | 'staff';
+export interface Words { title: string; about: string; collects: string; ethicsBy: string; ethicsRef: string; /** which of the research questions (R1 to R7) it answers */ answers?: string[] }
+export type No = 'forbidden' | 'gone' | 'moved' | 'no_title' | 'too_long' | 'leads_out' | 'not_ready' | 'no_check' | 'no_letter' | 'not_read' | 'yours' | 'past' | 'banned' | 'staff';
 type Said = { ok: true } | { ok: false; reason: No };
 const no = (reason: No) => ({ ok: false as const, reason }), op = () => getPool('operational');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,11 +28,11 @@ export const total = (n: number): number | null => (n < FEWEST ? null : Math.rou
 
 export interface Session { id: string; at: string; format: string; recorded: string }
 export interface Study extends Words { questions: Question[]; id: string; tier: Tier; version: number; status: 'draft' | 'open' | 'closed'; checkedHow: string; mine: boolean; openedAt: string | null; joined: number | null; sessions: (Session & { joined: number | null; past: boolean })[] }
-type Row = { questions: Question[]; id: string; tier: Tier; title: string; about: string; collects: string; ethics_by: string; ethics_ref: string; checked_how: string; version: number; status: Study['status']; made_by: string | null; opened_at: Date | null };
-const words = (r: Row): Words => ({ title: r.title, about: r.about, collects: r.collects, ethicsBy: r.ethics_by, ethicsRef: r.ethics_ref });
+type Row = { questions: Question[]; id: string; tier: Tier; title: string; about: string; collects: string; ethics_by: string; ethics_ref: string; answers: string[]; checked_how: string; version: number; status: Study['status']; made_by: string | null; opened_at: Date | null };
+const words = (r: Row): Words => ({ title: r.title, about: r.about, collects: r.collects, ethicsBy: r.ethics_by, ethicsRef: r.ethics_ref, answers: r.answers });
 
 function check(w: Words): { ok: true; w: Words } | { ok: false; reason: No } {
-  const line = (s: string) => s.replace(/\s+/g, ' ').trim(), text = (s: string) => s.replace(/\r\n/g, '\n').trim(), c = { title: line(w.title), about: text(w.about), collects: text(w.collects), ethicsBy: line(w.ethicsBy), ethicsRef: line(w.ethicsRef) };
+  const line = (s: string) => s.replace(/\s+/g, ' ').trim(), text = (s: string) => s.replace(/\r\n/g, '\n').trim(), c = { title: line(w.title), about: text(w.about), collects: text(w.collects), ethicsBy: line(w.ethicsBy), ethicsRef: line(w.ethicsRef), answers: ASKS.filter((x) => w.answers?.includes(x)) };
   if (!c.title) return no('no_title'); if (c.title.length > MOST.title || c.about.length > MOST.about || c.collects.length > MOST.collects || c.ethicsBy.length > MOST.by || c.ethicsRef.length > MOST.ref) return no('too_long');
   return [c.title, c.about, c.collects, c.ethicsBy].some(leadsOut) ? no('leads_out') : { ok: true, w: c };
 }
@@ -42,12 +45,13 @@ export async function startStudy(me: Me, tier: Tier, title: string): Promise<{ o
 /** who last changed the words is who wrote it down: a different admin must open it */
 export async function saveStudy(me: Me, id: string, version: number, w: Words): Promise<Said> {
   if (!(await isAdmin(me))) return no('forbidden'); const c = check(w); if (!c.ok) return c; if (!UUID.test(id)) return no('gone'); const x = c.w;
-  return (await op().query(`UPDATE operational.studies SET title = $3, about = $4, collects = $5, ethics_by = $6, ethics_ref = $7, version = version + 1, made_by = $8 WHERE id = $1 AND version = $2 AND status = 'draft'`, [id, version, x.title, x.about, x.collects, x.ethicsBy, x.ethicsRef, me.accountId])).rowCount ? { ok: true } : no('moved');
+  return (await op().query(`UPDATE operational.studies SET title = $3, about = $4, collects = $5, ethics_by = $6, ethics_ref = $7, version = version + 1, made_by = $8, answers = $9 WHERE id = $1 AND version = $2 AND status = 'draft'`, [id, version, x.title, x.about, x.collects, x.ethicsBy, x.ethicsRef, me.accountId, x.answers])).rowCount ? { ok: true } : no('moved');
 }
 export async function openStudy(me: Me, id: string, version: number, how: string): Promise<Said> {
   const h = how.trim(); if (!(await isAdmin(me))) return no('forbidden'); if (!h) return no('no_check'); if (h.length > MOST.how) return no('too_long'); if (!UUID.test(id)) return no('gone');
   const s = (await op().query('SELECT * FROM operational.studies WHERE id = $1', [id])).rows[0] as Row | undefined; if (!s) return no('gone'); if (s.status !== 'draft' || s.version !== version) return no('moved'); if (s.made_by === me.accountId) return no('yours');
   if (!(s.about && s.collects && s.ethics_by && s.ethics_ref)) return no('not_ready');
+  const l = await letterOf(me, id); if (!l) return no('no_letter'); if (!l.read) return no('not_read');
   if (!(await op().query(`UPDATE operational.studies SET status = 'open', checked_how = $3, opened_by = $4, opened_at = now() WHERE id = $1 AND version = $2 AND status = 'draft' AND made_by IS DISTINCT FROM $4`, [id, version, h, me.accountId])).rowCount) return no('moved');
   await auditEvent(me.accountId, 'study.opened', { study: id }); return { ok: true };
 }

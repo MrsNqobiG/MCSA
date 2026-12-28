@@ -3,7 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { letters } from './made-up';
-import { settled, signInAsSyntheticAdmin } from './targets';
+import { LETTER } from '../helpers/made-up-letter';
+import { settled, signInAsSyntheticAdmin, submitForm } from './targets';
 
 /** F395 (ST-26): the short research question on Home. Made-up study; quiet hours are set to none so the test does not depend on the clock. */
 test.use({ contextOptions: { reducedMotion: 'reduce' }, viewport: { width: 320, height: 640 } });
@@ -52,7 +53,7 @@ test('an admin writes the questions, a different one opens them, and a man reads
     const one = page.getByRole('group', { name: 'Question 1' }); await one.getByLabel('What he is asked').fill('Did you eat today?'); await one.getByLabel(/^Answers/).fill('Yes'); await page.getByRole('button', { name: 'Save the questions' }).click();
     await expect(page.getByRole('alert')).toContainText('at least two answers'); await expect(one.getByLabel('What he is asked')).toHaveValue('Did you eat today?'); await clean(page); // what was typed is still there
     await one.getByLabel(/^Answers/).fill('Yes\nNo'); await one.getByLabel('From what time').selectOption('12:00'); await page.getByRole('button', { name: 'Save the questions' }).click(); await expect(page.getByRole('status')).toContainText('The questions are saved.'); await expect(one.getByLabel(/^Answers/)).toHaveValue('Yes\nNo'); await clean(page);
-    await other.goto(page.url().split('?')[0]); await other.getByLabel('How did you check the ethics approval?').fill('I read the letter.'); await other.getByRole('button', { name: 'Open it to men' }).click(); await expect(other.locator('main')).toContainText('Yes · No. From 12:00.'); await expect(other.locator('main')).toContainText('The totals show here once the study is closed.'); await clean(other);
+    await page.getByLabel(/^PDF, JPG or PNG/).setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: LETTER }); await submitForm(page, page.getByRole('button', { name: 'Save the letter' })); await expect(page.getByRole('status')).toContainText('The letter is saved.'); await other.goto(page.url().split('?')[0]); await Promise.all([other.waitForEvent('download'), other.getByRole('link', { name: 'Open the ethics letter' }).click()]); await other.getByLabel('How did you check the ethics approval?').fill('I read the letter.'); await other.getByRole('button', { name: 'Open it to men' }).click(); await expect(other.locator('main')).toContainText('Yes · No. From 12:00.'); await expect(other.locator('main')).toContainText('The totals show here once the study is closed.'); await clean(other);
     const id = other.url().match(/studies\/([\w-]+)/)![1], man = await mc.newPage(); expect((await mc.request.post('/api/auth/signup', { headers: { origin: baseURL! }, data: { handle: 'sqm_' + letters(), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] } })).status()).toBe(200);
     await man.goto(`/privacy/research/${id}`); await expect(man.locator('[data-questions]')).toContainText('Did you eat today?'); await expect(man.locator('main')).toContainText('MCSA asks these on Home'); await expect(man.locator('main')).not.toContainText('collects nothing'); await clean(man);
     await other.getByRole('checkbox', { name: /^Yes, close it/ }).check(); await other.getByRole('button', { name: 'Close the study' }).click(); await expect(other.locator('[data-totals]')).toContainText('Answered by: fewer than 10.'); await clean(other);

@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 273 |
-| partly works | 177 |
+| works (checked) | 274 |
+| partly works | 176 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 24 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 20 | 27 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 21 | 26 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 23 | 18 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -355,7 +355,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N32 | Notifications and quiet hours | [D] changed | partly works | set by hand | /settings/notifications, /settings/reminders — tests/e2e/recovered-batch-2.spec.ts, tests/e2e/my-reminders.spec.ts (28 Dec 2026) — F392: per-room switches, his phone, its time and his quiet hours are real. Supportive messages and SMS are named on the page as not built |
 | ST-09 | SMS reminders | [D] keep | not found in code | text search |  |
 | S2 | Privacy centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ST-10 | Research: your say | [D] changed | partly works | set by hand | /privacy/research — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; "Your data helped" (ST-14) is not built |
+| ST-10 | Research: your say | [D] changed | partly works | set by hand | /privacy/research — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; "Your data helped" is ST-14 |
 | ST-11 | Join a study (Tier B) | [R] changed | works (checked) | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: plain words, what is collected, who sees it, how to leave, ethics reference, read aloud; yes with a receipt, no is never asked again. Wording waits for a lawyer and an ethics committee |
 | ST-12 | Interview or group consent (Tier C) | [R] keep | works (checked) | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: a yes for one session at a time; a passed session is closed. Nothing is recorded by the app |
 | ST-13 | Leave a study | [D] changed | partly works | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: leaving destroys the link at once. Not built: leaving with no signal, sent later |
@@ -621,7 +621,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | works (checked) | set by hand | /admin/sponsors — tests/e2e/session-pools.spec.ts, tests/tier1/session-pools.test.ts (28 Dec 2026) — F384: an admin sets it; about how many are left and wait, in tens. Not set up: no booking is refused |
 | AD-17 | Brother's fund requests | [D] NEW | works (checked) | set by hand | /admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision |
 | RS-01 | Research console home | [D] changed | partly works | set by hand | /admin/research — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F376: the studies, every question a researcher asked, the rules for a result, who said yes, and what is public. For admins: a researcher has no sign-in, only the link for one request (N76). Not built: suggested topics, which are made outside the app and none is supplied |
-| RS-02 | Study register and ethics gate | [D] changed | partly works | set by hand | /admin/studies, /admin/studies/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: register, two admins, ethics reference. Not built: the letter as a file, the questions R1 to R9, and micro-survey settings, as nothing is collected |
+| RS-02 | Study register and ethics gate | [D] changed | works (checked) | set by hand | /admin/studies, /admin/studies/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270, F400: register, two admins, the ethics letter as a file that the second admin must open before men see the study (the database refuses it otherwise), the research questions it answers (R1 to R7), and the short questions with their limits (F395). R8 is about staff and R9 waits (RS-07), so neither can be picked |
 | RS-03 | Synthetic twin workspace | [D] changed | blocked on a decision | set by hand | A researcher sends code through a link and a person runs it on made-up data outside the app (N76). Running somebody else's code inside the app needs a walled-off runner: a paid resource or a new dependency, so the operator decides |
 | RS-08 | Coding workspace (codebook suggestions) | [R] NEW | roadmap, not in scope now | list tag [R] |  |
 | RS-04 | Run on real data and disclosure check [D design; R real data] | [-] changed | partly works | set by hand | /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F271: hidden under 10, zeros, rounding, a second hidden group, overlap with an earlier release. Not built: running code by itself, dominance, a researcher console |
@@ -632,7 +632,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | RS-05 | Consent tiers overview | [P] keep | works (checked) | set by hand | /admin/studies/consent — tests/tier1/research-consent.test.ts, tests/e2e/research-consent.spec.ts — F371: the app's switch (tier A), studies over time (B), interviews (C) and who stopped, as totals: under ten hidden, the rest to the nearest five. An admin reads it: there is no data custodian role yet (RS-06) |
 | RS-06 | Research ID custodian [D separation; P screen] | [-] keep | blocked on a decision | set by hand | F270: the link between a man and his research number is made and destroyed by the app (ST-13), so nobody has withdrawals to apply. A page that shows the links would let its reader name the men in a study: who may be custodian, apart from the admins and the researchers, is the operator's to decide |
 | RS-07 | R9 sub-study governance | [D] changed | blocked on a decision | set by hand | Needs an ethics approval and a clinician who governs the study. The crisis route for the questionnaire is the clinician's |
-| N76 | Research request (Tier 2) | [R] keep | partly works | set by hand | /studies/request/[code], /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter as a file is not built: its reference is on the study |
+| N76 | Research request (Tier 2) | [R] keep | partly works | set by hand | /studies/request/[code], /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter is kept with the study (F400) |
 
 ## §11 Screens and states that cut across every journey
 

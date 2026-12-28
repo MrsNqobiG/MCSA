@@ -1,3 +1,4 @@
+import { letterRead } from '../helpers/made-up-letter';
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
@@ -13,7 +14,7 @@ if (!HAVE_DB) console.error('TIER-1 research requests SKIPPED: databases not con
 describe.skipIf(!HAVE_DB)('research requests', () => {
   let T: typeof import('../../src/lib/server/studies'), R: typeof import('../../src/lib/server/research-requests'), db: pg.Client; type Me = { accountId: string; role: string }; let a: Me, b: Me;
   const one = async (role = 'member'): Promise<Me> => ({ role, accountId: (await db.query(`INSERT INTO operational.accounts (handle, role, pass_hash) VALUES ($1, $2, 'x') RETURNING id`, [`rq_${randomBytes(5).toString('hex')}`, role])).rows[0].id });
-  const study = async (open = true) => { const r = await T.startStudy(a, 'B', 'Made-up request study'); if (!r.ok) throw new Error(r.reason); await T.saveStudy(a, r.id, 1, { title: 'Made-up request study', about: 'x', collects: 'x', ethicsBy: 'x', ethicsRef: 'x' }); if (open) expect(await T.openStudy(b, r.id, 2, 'x')).toEqual({ ok: true }); return r.id; };
+  const study = async (open = true) => { const r = await T.startStudy(a, 'B', 'Made-up request study'); if (!r.ok) throw new Error(r.reason); await T.saveStudy(a, r.id, 1, { title: 'Made-up request study', about: 'x', collects: 'x', ethicsBy: 'x', ethicsRef: 'x' }); if (open) await letterRead(a, b, r.id); if (open) expect(await T.openStudy(b, r.id, 2, 'x')).toEqual({ ok: true }); return r.id; };
   const link = async (sid: string) => { const r = await R.makeRequest(a, sid, 'Made-up team'); if (!r.ok) throw new Error(r.reason); return r; };
   const sent = async (sid: string) => { const r = await link(sid); expect(await R.sendCode(r.code, 'Do groups differ?', 'SELECT 1')).toEqual({ ok: true }); return r; };
   const row = async (id: string) => (await db.query('SELECT * FROM operational.research_requests WHERE id = $1', [id])).rows[0];

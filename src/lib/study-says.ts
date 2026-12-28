@@ -1,11 +1,22 @@
 import type { No } from '$lib/server/studies';
 import type { NoFinding } from '$lib/server/study-findings';
+import type { NoLetter } from '$lib/server/study-letter';
 import type { NoQuestion } from '$lib/server/study-questions';
 /** F270: the plain words an admin reads. ⟦COPY-UNREVIEWED⟧ */
 export const STATE = { draft: 'Draft. Men do not see it', open: 'Open. Men can join', closed: 'Closed. Nobody can join' };
 export const NO: Record<No, string> = {
   forbidden: 'You are not an admin any more, so nothing changed.', gone: 'This study is not there any more. Nothing changed.', moved: 'This changed while you had it open. Nothing was saved. Open it again and look at it first.', no_title: 'Give it a name men understand. Nothing was saved.', too_long: 'One part is too long. Nothing was saved.',
-  leads_out: 'Leave out phone numbers, links, email addresses and other apps. Nothing was saved.', not_ready: 'Something is still missing. Nothing changed.', no_check: 'Write how you checked the approval. Nothing changed.', yours: 'You wrote or changed this. A different admin must open it.', past: 'Choose a time that is still to come. Nothing was saved.', banned: 'Nothing was saved.', staff: 'Nothing was saved.'
+  leads_out: 'Leave out phone numbers, links, email addresses and other apps. Nothing was saved.', not_ready: 'Something is still missing. Nothing changed.', no_check: 'Write how you checked the approval. Nothing changed.', no_letter: 'The ethics letter is not here yet. Nothing changed.', not_read: 'Open the ethics letter first, then come back. Nothing changed.', yours: 'You wrote or changed this. A different admin must open it.', past: 'Choose a time that is still to come. Nothing was saved.', banned: 'Nothing was saved.', staff: 'Nothing was saved.'
+};
+/** F400 (RS-02) */
+export const NO_LETTER: Record<NoLetter, string> = {
+  forbidden: 'You are not an admin any more, so nothing changed.', moved: 'This changed while you had it open. Nothing was saved. Open it again and look at it first.', no_file: 'Choose the letter first. Nothing was saved.',
+  too_big: 'That file is bigger than 900 kB. Save a smaller copy and choose that one. Nothing was saved.', wrong_kind: 'That is not a PDF, JPG or PNG. Nothing was saved.'
+};
+/** the research programme's questions, in plain words */
+export const RESEARCH: Record<string, string> = {
+  R1: 'How long it takes a man to reach a person', R2: 'How many men who are sent on to a service get there, and come back', R3: 'If crews, rallies and grootmen go together with feeling better', R4: 'If men become more willing to ask for help',
+  R5: 'How men look for help with little or no signal', R6: 'Who MCSA reaches, and who it does not', R7: 'What men value, and why they leave'
 };
 /** F272 (ST-14) */
 export const NO_FINDING: Record<NoFinding, string> = {

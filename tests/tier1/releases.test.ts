@@ -1,3 +1,4 @@
+import { letterRead } from '../helpers/made-up-letter';
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
@@ -18,7 +19,7 @@ describe.skipIf(!HAVE_DB)('data releases', () => {
   });
 
   it('every kind waits here once it is checked, never before; after the second yes it is out, with both names', async () => {
-    const s = await T.startStudy(a, 'B', 'Releases made-up study'); if (!s.ok) throw new Error(s.reason); await T.saveStudy(a, s.id, 1, { title: 'Releases made-up study', about: 'x', collects: 'x', ethicsBy: 'x', ethicsRef: 'x' }); await T.openStudy(b, s.id, 2, 'Read it.');
+    const s = await T.startStudy(a, 'B', 'Releases made-up study'); if (!s.ok) throw new Error(s.reason); await T.saveStudy(a, s.id, 1, { title: 'Releases made-up study', about: 'x', collects: 'x', ethicsBy: 'x', ethicsRef: 'x' }); await letterRead(a, b, s.id); await T.openStudy(b, s.id, 2, 'Read it.');
     const id = await table(s.id), find = async (who: Me) => { const r = await L.releases(who); return { waiting: r.waiting.filter((x) => x.study === s.id || x.name === '2031-Q1'), decided: r.decided.filter((x) => x.study === s.id || x.name === '2031-Q1') }; };
     expect(await find(a), 'not checked yet, so it is no release').toEqual({ waiting: [], decided: [] }); const before = await L.releasesWaiting();
     expect(await R.setResult(a, id, 'made-up data', 'A, 12\nB, 31')).toEqual({ ok: true }); expect(await F.writeFinding(b, s.id, { quarter: F.quarters()[0], found: 'Most slept badly.', did: 'Quiet hours start earlier.' })).toEqual({ ok: true });

@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 273,
-    "partly": 177,
+    "works": 274,
+    "partly": 176,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
@@ -3171,7 +3171,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/privacy/research — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
-      "note": "F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; \"Your data helped\" (ST-14) is not built"
+      "note": "F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; \"Your data helped\" is ST-14"
     },
     {
       "code": "ST-11",
@@ -5874,10 +5874,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
       "evidence": "/admin/studies, /admin/studies/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
-      "note": "F270: register, two admins, ethics reference. Not built: the letter as a file, the questions R1 to R9, and micro-survey settings, as nothing is collected"
+      "note": "F270, F400: register, two admins, the ethics letter as a file that the second admin must open before men see the study (the database refuses it otherwise), the research questions it answers (R1 to R7), and the short questions with their limits (F395). R8 is about staff and R9 waits (RS-07), so neither can be picked"
     },
     {
       "code": "RS-03",
@@ -5998,7 +5998,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/studies/request/[code], /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
-      "note": "F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter as a file is not built: its reference is on the study"
+      "note": "F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter is kept with the study (F400)"
     },
     {
       "code": "X-01",

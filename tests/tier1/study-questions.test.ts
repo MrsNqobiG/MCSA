@@ -1,3 +1,4 @@
+import { letterRead } from '../helpers/made-up-letter';
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
@@ -12,7 +13,7 @@ describe.skipIf(!HAVE_DB)('short research questions (Tier 1)', () => {
   let T: typeof import('../../src/lib/server/studies'), X: typeof import('../../src/lib/server/study-questions'), db: pg.Client; type Me = { accountId: string; role: string }; let a: Me, b: Me;
   const one = async (role = 'member'): Promise<Me> => ({ role, accountId: (await db.query(`INSERT INTO operational.accounts (handle, role, pass_hash) VALUES ($1, $2, 'x') RETURNING id`, ['sq_' + randomBytes(5).toString('hex'), role])).rows[0].id });
   const draft = async (q = Q) => { const r = await T.startStudy(a, 'B', 'Made-up question study'); if (!r.ok) throw new Error(r.reason); await T.saveStudy(a, r.id, 1, { title: 'Made-up question study', about: 'x', collects: 'x', ethicsBy: 'Made-up ethics committee', ethicsRef: 'MADE-UP-2' }); expect(await X.saveQuestions(a, r.id, 2, q)).toEqual({ ok: true }); return r.id; };
-  const open = async (q = Q) => { const id = await draft(q); expect(await T.openStudy(b, id, 3, 'I read the letter.')).toEqual({ ok: true }); return id; };
+  const open = async (q = Q) => { const id = await draft(q); await letterRead(a, b, id); expect(await T.openStudy(b, id, 3, 'I read the letter.')).toEqual({ ok: true }); return id; };
   const join = async (id: string, m?: Me) => { m ??= await one(); expect(await T.answerStudy(m, id, null, true, 3)).toEqual({ ok: true }); await db.query('UPDATE operational.study_people SET said_at = $3 WHERE study_id = $1 AND account_id = $2', [id, m.accountId, at(0, '12:00')]); return m; };
   const say = (m: Me, study: string, q: number, day: number, choice: number | null, hm = '20:00') => X.answerQuestion(m.accountId, { study, q, day: at(day, hm).toISOString().slice(0, 10), choice }, at(day, hm));
   const kept = async (study: string) => (await db.query('SELECT question, day, choice FROM analytics.study_answers WHERE study_id = $1 ORDER BY day, question', [study])).rows;
@@ -25,7 +26,7 @@ describe.skipIf(!HAVE_DB)('short research questions (Tier 1)', () => {
     const bad = (x: object) => X.checkQuestions([{ ...Q[0], ...x }]); expect(bad({ choices: ['Yes'] })).toEqual({ ok: false, reason: 'few_answers' }); expect(bad({ choices: ['Yes', 'yes'] })).toEqual({ ok: false, reason: 'same_answer' }); expect(bad({ choices: 'abcdefg'.split('') })).toEqual({ ok: false, reason: 'many_answers' });
     expect(bad({ ask: '' })).toEqual({ ok: false, reason: 'no_ask' }); expect(bad({ ask: 'Find us on WhatsApp' })).toEqual({ ok: false, reason: 'leads_out' }); expect(bad({ at: 1320 })).toEqual({ ok: false, reason: 'bad_time' }); expect(bad({ at: 481 })).toEqual({ ok: false, reason: 'bad_time' }); expect(bad({ ask: 'x'.repeat(141) })).toEqual({ ok: false, reason: 'too_long' });
     const id = await draft(); for (const who of [await one(), await one('expert'), await one('moderator'), { accountId: (await one()).accountId, role: 'admin' }]) { expect(await X.saveQuestions(who, id, 3, [])).toEqual({ ok: false, reason: 'forbidden' }); await expect(X.totalsOf(who, id)).rejects.toThrow('forbidden'); }
-    expect(await T.openStudy(a, id, 3, 'x')).toEqual({ ok: false, reason: 'yours' }); expect(await X.saveQuestions(b, id, 2, [])).toEqual({ ok: false, reason: 'moved' }); expect(await T.openStudy(b, id, 3, 'x')).toEqual({ ok: true }); expect(await X.saveQuestions(a, id, 3, [])).toEqual({ ok: false, reason: 'moved' });
+    expect(await T.openStudy(a, id, 3, 'x')).toEqual({ ok: false, reason: 'yours' }); expect(await X.saveQuestions(b, id, 2, [])).toEqual({ ok: false, reason: 'moved' }); await letterRead(a, b, id); expect(await T.openStudy(b, id, 3, 'x')).toEqual({ ok: true }); expect(await X.saveQuestions(a, id, 3, [])).toEqual({ ok: false, reason: 'moved' });
     const c = await T.startStudy(a, 'C', 'Made-up question study'); if (c.ok) expect(await X.saveQuestions(a, c.id, 1, Q)).toEqual({ ok: false, reason: 'moved' }); await expect(db.query(`UPDATE operational.studies SET questions = '[1,2,3,4]' WHERE id = $1`, [id])).rejects.toThrow('check constraint');
   });
 

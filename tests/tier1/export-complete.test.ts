@@ -35,6 +35,7 @@ const NOT_IN_FILE: Record<string, string> = {
   rating_groups: 'five or more men\'s ratings of a professional added up: no man can be told apart',
   lockdowns: 'when all staff reading was stopped: about the service, not about one person',
   lockdown_unlocks: 'which admins agreed to open it again: about the service',
+  study_letter_reads: 'work done as staff: which ethics letter he opened; that line of the audit log is in the file',
   break_glass_told: 'only how far the admins have been told about emergency access: a marker, no fact about him; what was looked at is in the file',
   'clinical.alert_outbox': 'which on-call professional was alerted about a help request: about the request'
 };

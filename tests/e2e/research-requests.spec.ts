@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { settled, signInAsSyntheticAdmin } from './targets';
+import { settled, signInAsSyntheticAdmin, submitForm } from './targets';
 import { letters } from './made-up';
+import { LETTER } from '../helpers/made-up-letter';
 
 /** F271 (N76) — a researcher sends code through his link; one admin checks the table, another releases it; he reads only the checked table. 320 px. */
 const clean = async (page: Page) => {
@@ -15,7 +16,7 @@ test('code goes in through a link, and only a table two admins agreed on comes b
     const a = await signInAsSyntheticAdmin(page); test.skip(!a, 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); const other = await bc.newPage(); expect(await signInAsSyntheticAdmin(other)).toBeTruthy();
     await page.goto('/admin/studies'); await page.getByLabel('Name men will see').fill(title); await page.getByRole('radio', { name: 'Questions over some time' }).check(); await page.getByRole('button', { name: 'Start the draft' }).click();
     for (const [l, t] of [['The study in plain words', 'We ask men how they sleep.'], ['What would be collected', 'Three questions.'], ['The ethics committee that approved it', 'Synthetic ethics committee'], ['Its reference', 'SYNTHETIC-1']]) await page.getByLabel(l).fill(t); await page.getByRole('button', { name: 'Save the draft' }).click(); await expect(page.getByRole('status')).toContainText('Saved.');
-    const at = page.url().split('?')[0]; await other.goto(at); await other.getByLabel('How did you check the ethics approval?').fill('I read the letter.'); await other.getByRole('button', { name: 'Open it to men' }).click(); await expect(other.getByRole('status')).toContainText('It is open.');
+    const at = page.url().split('?')[0]; await page.getByLabel(/^PDF, JPG or PNG/).setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: LETTER }); await submitForm(page, page.getByRole('button', { name: 'Save the letter' })); await expect(page.getByRole('status')).toContainText('The letter is saved.'); await other.goto(at); await Promise.all([other.waitForEvent('download'), other.getByRole('link', { name: 'Open the ethics letter' }).click()]); await other.getByLabel('How did you check the ethics approval?').fill('I read the letter.'); await other.getByRole('button', { name: 'Open it to men' }).click(); await expect(other.getByRole('status')).toContainText('It is open.');
     await page.goto(at); await page.getByLabel('Which team is it for?').fill('Synthetic university'); await page.getByRole('button', { name: 'Make a link' }).click(); const link = (await page.locator('[data-link]').innerText()).trim(); await clean(page);
 
     const he = await rc.newPage(); await he.goto('/studies/request/not-a-link'); await expect(he.locator('main')).toContainText('We do not know this link.'); await clean(he);

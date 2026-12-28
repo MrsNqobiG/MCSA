@@ -39,7 +39,7 @@
     "N76": {
       "status": "partly",
       "evidence": "/studies/request/[code], /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
-      "note": "F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter as a file is not built: its reference is on the study"
+      "note": "F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter is kept with the study (F400)"
     },
     "X-11": {
       "status": "works",
@@ -1862,14 +1862,14 @@
       "note": "F268: an admin types one in; the label can't be taken off; traditional healers are a kind"
     },
     "RS-02": {
-      "status": "partly",
+      "status": "works",
       "evidence": "/admin/studies, /admin/studies/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
-      "note": "F270: register, two admins, ethics reference. Not built: the letter as a file, the questions R1 to R9, and micro-survey settings, as nothing is collected"
+      "note": "F270, F400: register, two admins, the ethics letter as a file that the second admin must open before men see the study (the database refuses it otherwise), the research questions it answers (R1 to R7), and the short questions with their limits (F395). R8 is about staff and R9 waits (RS-07), so neither can be picked"
     },
     "ST-10": {
       "status": "partly",
       "evidence": "/privacy/research — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
-      "note": "F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; \"Your data helped\" (ST-14) is not built"
+      "note": "F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; \"Your data helped\" is ST-14"
     },
     "ST-13": {
       "status": "partly",

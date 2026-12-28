@@ -1,3 +1,4 @@
+import { letterRead } from '../helpers/made-up-letter';
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
@@ -10,7 +11,7 @@ describe.skipIf(!HAVE_DB)('who said yes to research', () => {
   let C: typeof import('../../src/lib/server/research-consent'), T: typeof import('../../src/lib/server/studies'), db: pg.Client; type Me = { accountId: string; role: string }; let a: Me, b: Me;
   const one = async (role = 'member'): Promise<Me> => ({ role, accountId: (await db.query(`INSERT INTO operational.accounts (handle, role, pass_hash) VALUES ($1, $2, 'x') RETURNING id`, [`rc_${randomBytes(5).toString('hex')}`, role])).rows[0].id });
   const men = (n: number) => Promise.all(Array.from({ length: n }, () => one())), say = (m: Me, yes: boolean) => db.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) VALUES ($1, 'research', $2, 'rc-test')`, [m.accountId, yes]);
-  const study = async (tier: 'B' | 'C') => { const r = await T.startStudy(a, tier, 'Made-up consent study'); if (!r.ok) throw new Error(r.reason); await T.saveStudy(a, r.id, 1, { title: 'Made-up consent study', about: 'x', collects: 'x', ethicsBy: 'x', ethicsRef: 'x' }); await T.openStudy(b, r.id, 2, 'Read it.'); return r.id; };
+  const study = async (tier: 'B' | 'C') => { const r = await T.startStudy(a, tier, 'Made-up consent study'); if (!r.ok) throw new Error(r.reason); await T.saveStudy(a, r.id, 1, { title: 'Made-up consent study', about: 'x', collects: 'x', ethicsBy: 'x', ethicsRef: 'x' }); await letterRead(a, b, r.id); await T.openStudy(b, r.id, 2, 'Read it.'); return r.id; };
   beforeAll(async () => {
     [C, T] = [await import('../../src/lib/server/research-consent'), await import('../../src/lib/server/studies')]; db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); [a, b] = [await one('admin'), await one('admin')];
     await db.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ('rc-test', 'research', 'Made-up words') ON CONFLICT DO NOTHING`);

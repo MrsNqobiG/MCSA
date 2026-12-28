@@ -1,3 +1,4 @@
+import { letterRead } from '../helpers/made-up-letter';
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -15,7 +16,7 @@ describe.skipIf(!HAVE_DB)('studies', () => {
   const one = async (role = 'member'): Promise<Me> => { const h = `st_${randomBytes(5).toString('hex')}`; return { h, role, accountId: (await db.query(`INSERT INTO operational.accounts (handle, role, pass_hash, expert_status) VALUES ($1, $2, 'x', $3) RETURNING id`, [h, role, role === 'expert' ? 'verified' : 'none'])).rows[0].id }; };
   const w = (x = {}) => ({ title: 'Made-up sleep study', about: 'We ask how men sleep.', collects: 'Three questions a day for a week.', ethicsBy: 'Made-up ethics committee', ethicsRef: 'MADE-UP-1', ...x });
   const draft = async (tier: 'B' | 'C' = 'B') => { const r = await T.startStudy(a, tier, 'Made-up sleep study'); if (!r.ok) throw new Error(r.reason); expect(await T.saveStudy(a, r.id, 1, w())).toEqual({ ok: true }); return r.id; };
-  const open = async (tier: 'B' | 'C' = 'B') => { const id = await draft(tier); expect(await T.openStudy(b, id, 2, 'I read the letter.')).toEqual({ ok: true }); return id; };
+  const open = async (tier: 'B' | 'C' = 'B') => { const id = await draft(tier); await letterRead(a, b, id); expect(await T.openStudy(b, id, 2, 'I read the letter.')).toEqual({ ok: true }); return id; };
   const link = async (id: string, m: Me) => (await db.query('SELECT said, research_id FROM operational.study_people WHERE study_id = $1 AND account_id = $2', [id, m.accountId])).rows;
   beforeAll(async () => {
     T = await import('../../src/lib/server/studies'); db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); [a, b] = [await one('admin'), await one('admin')];
@@ -27,7 +28,7 @@ describe.skipIf(!HAVE_DB)('studies', () => {
     expect(await T.openStudy(a, id, 2, 'x')).toEqual({ ok: false, reason: 'yours' }); expect(await T.openStudy(b, id, 2, ' ')).toEqual({ ok: false, reason: 'no_check' }); expect(await T.openStudy(b, id, 1, 'x')).toEqual({ ok: false, reason: 'moved' });
     for (const x of [m, await one('expert'), await one('moderator'), { accountId: m.accountId, role: 'admin' }]) { expect(await T.openStudy(x, id, 2, 'x')).toEqual({ ok: false, reason: 'forbidden' }); expect(await T.startStudy(x, 'B', 'x')).toEqual({ ok: false, reason: 'forbidden' }); expect(await T.closeStudy(x, id)).toBe(false); await expect(T.register(x)).rejects.toThrow('forbidden'); }
     await T.saveStudy(b, id, 2, w({ ethicsRef: '' })); expect(await T.openStudy(b, id, 3, 'x'), 'he changed the words last').toEqual({ ok: false, reason: 'yours' }); expect(await T.openStudy(a, id, 3, 'x')).toEqual({ ok: false, reason: 'not_ready' });
-    await expect(db.query(`UPDATE operational.studies SET status = 'open', opened_at = now(), checked_how = 'x' WHERE id = $1`, [id])).rejects.toThrow('check constraint'); await expect(db.query('UPDATE operational.studies SET opened_by = made_by WHERE id = $1', [id])).rejects.toThrow('check constraint');
+    await letterRead(a, b, id); await expect(db.query(`UPDATE operational.studies SET status = 'open', opened_at = now(), checked_how = 'x', opened_by = $2 WHERE id = $1`, [id, b.accountId])).rejects.toThrow('check constraint'); await expect(db.query('UPDATE operational.studies SET opened_by = made_by WHERE id = $1', [id])).rejects.toThrow('check constraint');
   });
 
   it('his yes is to the words he read, they can\'t change after that, and pressing twice is one yes', async () => {

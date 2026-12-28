@@ -1,8 +1,9 @@
 import pg from 'pg';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { settled, signInAsSyntheticAdmin } from './targets';
+import { settled, signInAsSyntheticAdmin, submitForm } from './targets';
 import { letters } from './made-up';
+import { LETTER } from '../helpers/made-up-letter';
 
 /** F270 (RS-02, ST-10 to ST-13) — two admins open a study, a man joins it, and leaves it. Real screens at 320 px. */
 const clean = async (page: Page) => {
@@ -19,7 +20,10 @@ test('a study needs two admins; a man joins it by his own press, and leaving is 
       await page.goto('/admin/studies'); await page.getByLabel('Name men will see').fill(name); await page.getByRole('radio', { name: kind }).check(); await clean(page); await page.getByRole('button', { name: 'Start the draft' }).click();
       await page.getByLabel('The study in plain words').fill('We ask men how they sleep.'); await page.getByLabel('What would be collected').fill('Three questions a day for a week.'); await page.getByLabel('The ethics committee that approved it').fill('Synthetic ethics committee'); await page.getByLabel('Its reference').fill('SYNTHETIC-1'); await page.getByRole('button', { name: 'Save the draft' }).click();
       await expect(page.getByRole('status')).toContainText('Saved.'); await expect(page.locator('main')).toContainText('a different admin must open it'); await expect(page.getByRole('button', { name: 'Open it to men' })).toHaveCount(0); await clean(page);
-      await other.goto(page.url().split('?')[0]); await other.getByLabel('How did you check the ethics approval?').fill('I read the letter.'); await clean(other); await other.getByRole('button', { name: 'Open it to men' }).click(); await expect(other.getByRole('status')).toContainText('It is open.'); await clean(other); return other.url().match(/studies\/([\w-]+)/)![1];
+      await page.getByRole('checkbox', { name: 'What men value, and why they leave' }).check(); await submitForm(page, page.getByRole('button', { name: 'Save the draft' }));
+      await page.getByLabel(/^PDF, JPG or PNG/).setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a letter') }); await submitForm(page, page.getByRole('button', { name: 'Save the letter' })); await expect(page.getByRole('alert')).toContainText('That is not a PDF, JPG or PNG.');
+      await page.getByLabel(/^PDF, JPG or PNG/).setInputFiles({ name: 'letter.pdf', mimeType: 'application/pdf', buffer: LETTER }); await submitForm(page, page.getByRole('button', { name: 'Save the letter' })); await expect(page.getByRole('status')).toContainText('The letter is saved.'); await clean(page); await other.goto(page.url().split('?')[0]); await other.getByLabel('How did you check the ethics approval?').fill('I read the letter.'); await submitForm(other, other.getByRole('button', { name: 'Open it to men' })); await expect(other.getByRole('alert')).toContainText('Open the ethics letter first');
+      await Promise.all([other.waitForEvent('download'), other.getByRole('link', { name: 'Open the ethics letter' }).click()]); await other.getByLabel('How did you check the ethics approval?').fill('I read the letter.'); await clean(other); await other.getByRole('button', { name: 'Open it to men' }).click(); await expect(other.getByRole('status')).toContainText('It is open.'); await expect(other.locator('main')).toContainText('What men value, and why they leave'); await clean(other); return other.url().match(/studies\/([\w-]+)/)![1];
     };
     const id = await write(title, 'Questions over some time');
     const man = await mc.newPage(); await man.goto('/privacy/research'); await expect(man.locator('main')).toContainText('Sign in to see studies.'); await clean(man);

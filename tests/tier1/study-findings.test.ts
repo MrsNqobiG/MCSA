@@ -1,3 +1,4 @@
+import { letterRead } from '../helpers/made-up-letter';
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
@@ -10,7 +11,7 @@ describe.skipIf(!HAVE_DB)('what a study found', () => {
   let T: typeof import('../../src/lib/server/studies'), F: typeof import('../../src/lib/server/study-findings'), db: pg.Client; type Me = { accountId: string; role: string }; let a: Me, b: Me, q: string;
   const one = async (role = 'member'): Promise<Me> => ({ role, accountId: (await db.query(`INSERT INTO operational.accounts (handle, role, pass_hash) VALUES ($1, $2, 'x') RETURNING id`, [`sf_${randomBytes(5).toString('hex')}`, role])).rows[0].id });
   const study = async (men: number) => {
-    const r = await T.startStudy(a, 'B', 'Findings made-up study'); if (!r.ok) throw new Error(r.reason); await T.saveStudy(a, r.id, 1, { title: 'Findings made-up study', about: 'Sleep.', collects: 'Answers.', ethicsBy: 'Made-up committee', ethicsRef: 'X' }); expect(await T.openStudy(b, r.id, 2, 'Read it.')).toEqual({ ok: true });
+    const r = await T.startStudy(a, 'B', 'Findings made-up study'); if (!r.ok) throw new Error(r.reason); await T.saveStudy(a, r.id, 1, { title: 'Findings made-up study', about: 'Sleep.', collects: 'Answers.', ethicsBy: 'Made-up committee', ethicsRef: 'X' }); await letterRead(a, b, r.id); expect(await T.openStudy(b, r.id, 2, 'Read it.')).toEqual({ ok: true });
     const who = await Promise.all(Array.from({ length: men }, () => one())); for (const m of who) expect(await T.answerStudy(m, r.id, null, true, 2)).toEqual({ ok: true }); return { id: r.id, who };
   };
   const w = (x = {}) => ({ quarter: q, found: 'Most men slept badly in the week of exams.', did: 'The quiet hours start earlier.', ...x });

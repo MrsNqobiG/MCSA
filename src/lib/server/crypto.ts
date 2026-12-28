@@ -156,7 +156,7 @@ export class NotReadable extends Error {
 export const NOT_READABLE = '(This could not be opened. The fault is on our side.)'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ (it stands in the care thread too)
 /** Read here and not where the keys are checked: a page that opens one of these must know it too. `auth.mfa_pending` is never stored. */
 export const LOST_FOR_GOOD = readLost((lostList as { values?: unknown } | null)?.values, FIELD_PURPOSES.filter((p) => p !== 'auth.mfa_pending'));
-const isLostForGood = (purpose: FieldPurpose, blob: Buffer) => LOST_FOR_GOOD.values.length > 0 && Buffer.isBuffer(blob)
+const isLostForGood = (purpose: FieldPurpose, blob: Buffer) => Buffer.isBuffer(blob)
   && LOST_FOR_GOOD.values.some((l) => l.purpose === purpose && l.sha256.toLowerCase() === createHash('sha256').update(blob).digest('hex'));
 /** What did not open while his own file was made: counted where it happens, because a man may have written our own line himself. */
 export type NotOpened = { now: number; forGood: number };

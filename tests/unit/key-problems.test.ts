@@ -89,15 +89,19 @@ describe('is every key right?', () => {
   });
   it('the pages read the same list: only that value, in that column, is lost for good; every other one counts as our fault', async () => {
     const lost = bad('staff.alert.phone', 9).v, other = bad('staff.alert.phone', 9).v, by = { ledger: 'L000', by: 'a synthetic person', on: '2026-12-27' };
-    const typed = { values: ['staff.alert.phone', 'auth.mfa_pending'].map((purpose) => ({ purpose, sha256: sha(lost).toUpperCase(), ...by })) };
+    const typed = { values: [...['staff.alert.phone', 'auth.mfa_pending'].map((purpose) => ({ purpose, sha256: sha(lost).toUpperCase(), ...by })), { purpose: 'care.message.content', sha256: 'a'.repeat(64), ...by }] };
     vi.doMock('../../config/field-values-lost.v0.json', () => ({ default: typed }));
     try {
       const { crypto } = await load(RING);
-      expect([crypto.LOST_FOR_GOOD.values.map((l) => l.purpose), crypto.LOST_FOR_GOOD.bad], 'a sign-in step is never stored, so it can never be lost').toEqual([['staff.alert.phone'], 1]);
+      expect([crypto.LOST_FOR_GOOD.values.map((l) => l.purpose), crypto.LOST_FOR_GOOD.bad], 'a sign-in step is never stored, so it can never be lost').toEqual([['staff.alert.phone', 'care.message.content'], 1]);
+      const { snapshotAndReset } = await import('../../src/lib/server/metrics'), told = () => snapshotAndReset().failOpen.field_unreadable ?? 0; told();
       const open = async (purpose: string, v: Buffer) => (await crypto.countNotOpened(async () => crypto.openOrLost(purpose as never, ROW, v)))[1];
       expect(await open('staff.alert.phone', lost)).toEqual({ now: 0, forGood: 1 });
+      expect([told(), crypto.canOpen('staff.alert.phone', ROW, lost), told()], 'recorded by a person already: no news to the monitor').toEqual([0, false, 0]);
       expect(await open('staff.alert.device', lost), 'the same bytes in another column').toEqual({ now: 1, forGood: 0 });
       expect(await open('staff.alert.phone', other), 'another value in that column').toEqual({ now: 1, forGood: 0 });
+      expect(told(), 'the other two are news').toBe(2);
+      expect([crypto.canOpen('staff.alert.phone', ROW, other), told()]).toEqual([false, 1]);
       expect(await open('staff.alert.phone', null as never), 'no bytes at all: ours, and no error').toEqual({ now: 1, forGood: 0 });
     } finally { vi.doUnmock('../../config/field-values-lost.v0.json'); }
   });

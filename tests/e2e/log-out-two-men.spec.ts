@@ -104,7 +104,7 @@ for (const asks of [false, true]) test(`another tab finishes the clearing while 
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await goHome(page);
   await expect(page.locator('body')).toContainText('This phone is cleared'); await expect(page.locator('body')).not.toContainText('nothing was deleted');
-  if (asks) await expect(page.locator('body')).toContainText('Your request for a person has not gone yet');
+  if (asks) await expect(page.locator('body')).toContainText('Your request for a person may not have gone yet');
   expect(await owed(page)).toBe('o');
 });
 
@@ -123,7 +123,7 @@ test('F305: the same, and every try is spent before he goes back from HELP: he i
   for (let i = 0; i < 80 && (await tries()) < 6; i++) { await page.clock.runFor(15_000); await page.waitForTimeout(100); }
   for (let i = 0; i < 40; i++) await page.clock.runFor(15_000);
   expect(await tries(), 'every try in config/crisis-retry.v0.json').toBe(6);
-  await goHome(page); const notice = page.getByText('This phone is cleared. Your request for a person has not gone yet. Please use a number now.');
+  await goHome(page); const notice = page.getByText('This phone is cleared. Your request for a person may not have gone yet. Please use a number now.');
   await expect(notice).toBeVisible(); await page.waitForTimeout(1500); await expect(notice, 'the page does not leave under it').toBeVisible();
   await context.unroute('**/api/crisis/tickets');
   const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);

@@ -1,3 +1,10 @@
+# Crisis and security: 28 Dec 2026, 07:11 UTC: both branches repaired after their last gates; last measurements running
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. The sign-in branch's fourth gate was a BLOCK (60 findings), the key branch's sixth was a BLOCK (40 findings). All are repaired or put to the operator; no new gate has read the repairs yet. Firefox can't run on this machine.
+- **Key branch (L942), pushed as backup `36a683ff`:** full run 3,744 passed, 1 failed (its expected answer was old; repaired and passing since, the full run not repeated yet); 377 of 377 in Chromium, mobile Chrome and WebKit each on the pages it touches; 27 of 27 audits. Planted faults: most changed parts 91% or more, a few being measured again.
+- **What the sixth gate found there, repaired:** a professional lost the team's own replies when a man's words did not open; a release set new database passwords before it saw that a key was wrong; a heavy check-in that could not be saved, though its request was on the list, was told "no connection".
+- **Sign-in branch, pushed as backup `ed40580b`:** Chromium: 745 passed, 4 failed. All four were tests that faked a lost line without the phone saying so, where the page now says "we can't tell if it was sent"; brought up to date and passing. Mobile Chrome and WebKit are running.
+- **Next:** gate 5 (sign-in) and gate 7 (keys), then L951.
+
 # Crisis and security: 28 Dec 2026, 04:25 UTC: the sign-in branch is in its fourth gate
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. Its third gate was a BLOCK (68 findings; fixed or put to the operator). Firefox can't run on this machine. WebKit's last round is still running.
 - **It must land after two others:** `gemini/next-man-typing-alone` (F320) and `gemini/kept-request-alone` (F300, F304), each with its own yes. The gate reads only what mine adds to those two and main `cd2a9c83`.

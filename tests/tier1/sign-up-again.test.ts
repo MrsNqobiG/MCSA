@@ -22,7 +22,7 @@ describe.skipIf(!HAVE_DB)('the same sign-up sent again (Tier 1)', () => {
     post = async (body) => {
       let session: string | undefined;
       const r = await POST({ request: new Request('https://localhost/', { method: 'POST', body: JSON.stringify(body) }), getClientAddress: () => randomBytes(4).join('.'),
-        cookies: { set: (_: string, v: string) => { session = v; }, get: () => undefined, delete: () => {} } });
+        cookies: { set: (n: string, v: string) => { if (n === 'mcsa_session') session = v; }, get: () => undefined, delete: () => {} } });
       return { status: r.status, body: await r.json(), session };
     };
     op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });

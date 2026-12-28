@@ -111,8 +111,8 @@ describe.skipIf(!HAVE_DB)('the Today card (Tier 1)', () => {
     const a = await man(); expect(await t.hello(a.id)).toBe('');
     await owner.query(`UPDATE operational.accounts SET created_at = now() - interval '200 days' WHERE id = $1`, [a.id]); expect(await t.hello(a.id)).toBe(`Welcome back, @${a.handle}.`);
     const tell = (n: number) => owner.query(`INSERT INTO operational.notifications (account_id, kind, text) SELECT $1, 'Mentions', 'made-up' FROM generate_series(1, $2::int)`, [a.id, n]);
-    await tell(1); expect(await t.hello(a.id)).toBe(`Welcome back, @${a.handle}. One new notification since you last looked.`);
-    await tell(2); expect(await t.hello(a.id)).toContain(' 3 new notifications '); await tell(60); expect(await t.hello(a.id)).toContain(' 50 or more new ');
+    await tell(1); expect(await t.hello(a.id)).toBe(`Welcome back, @${a.handle}. You have one unread notification.`);
+    await tell(2); expect(await t.hello(a.id)).toContain(' You have 3 unread notifications.'); await tell(60); expect(await t.hello(a.id)).toContain(' You have 50 or more unread notifications.');
     await owner.query('UPDATE operational.notifications SET read_at = now() WHERE account_id = $1', [a.id]); expect(await t.hello(a.id)).toBe(`Welcome back, @${a.handle}.`);
   });
 

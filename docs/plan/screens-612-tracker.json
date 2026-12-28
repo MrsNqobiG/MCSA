@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 174,
-    "partly": 94,
+    "works": 175,
+    "partly": 93,
     "demo": 227,
     "listed-built": 8,
     "code+test": 12,
@@ -4510,10 +4510,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§8 Professional (pro) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/expert/sessions — tests/tier1/expert-sessions.test.ts, tests/e2e/recovered-batch-8.spec.ts",
-      "note": "the request, its mode, day and time, Confirm and Decline are real there; no page of its own, and no \"Propose another time\""
+      "evidence": "/expert/sessions and his side /bookings/offer — tests/e2e/booking-offer.spec.ts, tests/tier1/booking-followups.test.ts, tests/tier1/expert-sessions.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1138: the request with its mode, day and time; Confirm, Decline and Offer another time, each told to the man. It is a card on the list, not a page of its own; \"in person\" is not a way to book here"
     },
     {
       "code": "PR-23",

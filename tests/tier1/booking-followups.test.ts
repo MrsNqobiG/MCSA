@@ -41,6 +41,36 @@ describe.skipIf(!HAVE_DB)('after a booking (Tier 1, F21)', () => {
     expect(list.slice(0, 2).map((b) => b.id)).toEqual([asked, coming]);
   });
 
+  it('L1138, PR-22: another time is offered on his own request only, he answers the time he saw, and a yes confirms it', async () => {
+    const m = await account('member'), m2 = await account('member'), e = await account('expert'), e2 = await account('expert');
+    const b = await ask(m, e, 48), seen = slot(48).at, to = slot(72), no = (reason: string) => ({ ok: false, reason });
+    expect(await bk.offerTime(e2.id, b, to, seen)).toEqual(no('not_yours_or_decided'));
+    expect(await bk.offerTime(e.id, b, to, slot(24).at)).toEqual(no('moved'));
+    expect(await bk.offerTime(e.id, b, { ...to, at: slot(96).at }, seen)).toEqual(no('bad_slot'));
+    const other = await ask(m2, e, 72); expect(await bk.offerTime(e.id, b, to, seen)).toEqual(no('slot_taken')); await bk.cancelBooking(m2.id, other);
+    expect(await bk.offerTime(e.id, b, to, seen)).toEqual({ ok: true }); expect(await bk.offerTime(e.id, b, to, seen)).toEqual({ ok: true });
+    expect(await row(b)).toMatchObject({ status: 'requested', starts_at: new Date(seen), offer_at: new Date(to.at) });
+    await expect.poll(async () => (await notes(m.id)).filter((n) => n.why === 'booking_offer').map((n) => n.ref)).toEqual([b]); // sent twice, told once
+    expect((await bk.myBookings(m.id))[0].offered).toBe(true); expect((await rights.exportData(m.id) as { timeYouBooked: { otherTimeOffered: Date }[] }).timeYouBooked[0].otherTimeOffered).toEqual(new Date(to.at));
+
+    expect(await bk.offerFor(m2.id, b)).toBeNull(); expect(await bk.answerOffer(m2.id, b, true, to.at)).toEqual(no('gone'));
+    expect(await bk.answerOffer(m.id, b, true, slot(96).at)).toEqual(no('gone')); // the offer changed since he opened the page
+    expect(await bk.answerOffer(m.id, b, false, to.at)).toEqual({ ok: true });
+    expect(await row(b)).toMatchObject({ status: 'requested', starts_at: new Date(seen), offer_at: null, decided_at: null });
+
+    await bk.offerTime(e.id, b, to, seen);
+    const quick = await ask(m2, e, 72); expect(await bk.answerOffer(m.id, b, true, to.at)).toEqual(no('slot_taken')); expect((await row(b)).starts_at).toEqual(new Date(seen)); // somebody was first: he keeps his own request
+    await bk.cancelBooking(m2.id, quick);
+    expect(await bk.answerOffer(m.id, b, true, to.at)).toEqual({ ok: true });
+    expect(await row(b)).toMatchObject({ status: 'confirmed', starts_at: new Date(to.at), day: to.day, time: to.time, offer_at: null });
+    await expect.poll(async () => (await notes(e.id)).some((n) => n.text.startsWith(`${m.handle} said yes.`))).toBe(true);
+    expect(await bk.offerTime(e.id, b, slot(96), to.at)).toEqual(no('not_yours_or_decided'));
+
+    const clears = async (h: number, act: (id: string) => Promise<unknown>) => { const x = await ask(m, e, h); await bk.offerTime(e.id, x, slot(h + 1), slot(h).at); expect((await row(x)).offer_at).not.toBeNull(); await act(x); expect((await row(x)).offer_at).toBeNull(); };
+    await clears(50, (x) => bk.decideBooking(e.id, x, 'confirmed')); await clears(53, (x) => bk.decideBooking(e.id, x, 'declined'));
+    await clears(56, (x) => bk.cancelBooking(m.id, x)); await clears(59, (x) => bk.moveBooking(m.id, x, slot(62)));
+  });
+
   it('HP-28: a move keeps one booking, needs a new yes, tells the pro, and never costs him the old time', async () => {
     const m = await account('member'), m2 = await account('member'), e = await account('expert');
     const b = await ask(m, e, 48); await bk.decideBooking(e.id, b, 'confirmed');

@@ -5,6 +5,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   let { data, form } = $props();
+  const open = $derived(data.days.some((d) => d.times.length));
 </script>
 
 <svelte:head><title>Your sessions · Expert</title></svelte:head>
@@ -15,7 +16,7 @@
     <h1>Your sessions</h1>
     <p class="lede">You see each man's username, the day, the time and how he wants to talk. Nothing else is kept with a booking.</p>
     {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
-    {#if form?.done}<p role="status">{form.done === 'confirmed' ? 'Session confirmed.' : 'Request declined.'}</p>{/if}
+    {#if form?.done}<p role="status">{form.done === 'confirmed' ? 'Session confirmed.' : form.done === 'offered' ? 'Sent. He can say yes or no to the new time.' : 'Request declined.'}</p>{/if}
 
     <section aria-labelledby="n46-wait">
       <h2 id="n46-wait">Waiting for your answer</h2>
@@ -30,6 +31,22 @@
               {#if !b.past}<button class="primary" name="decision" value="confirmed" aria-label="Confirm {b.handle}, {b.when}">Confirm</button>{/if}
               <button class="ghost" name="decision" value="declined" aria-label="Decline {b.handle}, {b.when}">Decline</button>
             </form>
+            {#if b.offer}<p class="small">You asked if he can do {b.offer}. He hasn't answered yet. Nothing holds that time until he does.</p>{/if}
+            {#if !b.past && b.startsAt && open}
+              <details>
+                <summary>{b.offer ? 'Offer a different time' : 'Offer another time'}<span class="vh">: {b.handle}, {b.when}</span></summary>
+                <form method="POST" action="?/offer">
+                  <input type="hidden" name="id" value={b.id} /><input type="hidden" name="startsAt" value={b.startsAt} />
+                  <label for="to-{b.id}">A time you can do</label>
+                  <select id="to-{b.id}" name="to" required>
+                    <option value="">Pick a time</option>
+                    {#each data.days.filter((d) => d.times.length) as d (d.date)}<optgroup label={d.label}>{#each d.times as t (t.to)}<option value={t.to}>{d.label}, {t.time}</option>{/each}</optgroup>{/each}
+                  </select>
+                  <button class="ghost">Ask him</button>
+                  <p class="small">If he says yes, the session is confirmed for that time. If not, his own request still waits for your answer.</p>
+                </form>
+              </details>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -56,7 +73,7 @@
       <h2 id="n45-open">Times men can ask for</h2>
       <p>You can't set your own hours yet. Men can ask for any time below, so decline the ones you can't do.</p>
       <ul class="days">
-        {#each data.days as d (d.date)}<li><strong>{d.label}</strong> <span>{d.times.length ? d.times.join(', ') : 'Nothing open'}</span></li>{/each}
+        {#each data.days as d (d.date)}<li><strong>{d.label}</strong> <span>{d.times.length ? d.times.map((t) => t.time).join(', ') : 'Nothing open'}</span></li>{/each}
       </ul>
     </section>
     <nav aria-label="More for professionals">
@@ -75,6 +92,8 @@
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .card { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
   form { display: flex; flex-direction: column; gap: 8px; }
+  select { width: 100%; min-height: 48px; padding: 0 12px; font: inherit; color: var(--t-text); background: var(--t-surface); border: 1.5px solid var(--t-line); border-radius: var(--lk-radius-btn); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
   nav, nav details { display: flex; flex-direction: column; gap: 0; }
   nav a { min-height: 48px; display: flex; align-items: center; font-weight: 700; }

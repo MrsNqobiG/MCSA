@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 174 |
-| partly works | 94 |
+| works (checked) | 175 |
+| partly works | 93 |
 | demo only | 227 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 4 | 8 | 45 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
+| §8 Professional (pro) journey | 5 | 7 | 45 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
@@ -487,7 +487,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-20 | Ask an expert inbox | [D] changed | demo only | set by hand | /expert/questions — tests/e2e/expert-demo.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up questions; no question can be sent, so no Answer button |
 | PR-21 | Answer a question | [D] keep | demo only | set by hand | /expert/demo/answer — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | N46 | Bookings list | [P] changed | partly works | set by hand | /expert/sessions — tests/e2e/recovered-batch-8.spec.ts, tests/tier1/expert-sessions.test.ts (chromium pass 24 Dec 2026, Postgres 16) — requests, confirmed and past from the server, confirm and decline work; no filter, funded or waitlist tag, or calendar |
-| PR-22 | Booking request detail | [P] keep | partly works | set by hand | /expert/sessions — tests/tier1/expert-sessions.test.ts, tests/e2e/recovered-batch-8.spec.ts — the request, its mode, day and time, Confirm and Decline are real there; no page of its own, and no "Propose another time" |
+| PR-22 | Booking request detail | [P] keep | works (checked) | set by hand | /expert/sessions and his side /bookings/offer — tests/e2e/booking-offer.spec.ts, tests/tier1/booking-followups.test.ts, tests/tier1/expert-sessions.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1138: the request with its mode, day and time; Confirm, Decline and Offer another time, each told to the man. It is a card on the list, not a page of its own; "in person" is not a way to book here |
 | PR-23 | Reschedule, cancel or no-show | [P] keep | demo only | set by hand | /expert/demo/booking-change — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-24 | Details he shared with you | [D] changed | demo only | set by hand | /expert/demo/his-details — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-48 | Request journal entries | [D] NEW | demo only | set by hand | /expert/demo/ask-journal — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |

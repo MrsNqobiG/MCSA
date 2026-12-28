@@ -24,7 +24,7 @@ describe('G51: recovered pages, batch 7', () => {
     const src = fs.readFileSync('src/lib/server/bookings.ts', 'utf8');
     expect(src).toMatch(/export async function expertBookings\b[\s\S]{0,200}expertBookingsWithMembers/); // the same rows, less the account id
     const sql = src.match(/export async function expertBookingsWithMembers[\s\S]*?SELECT ([\s\S]*?)\n\s+FROM/)?.[1] ?? '';
-    expect(sql.split(',').map((c) => c.trim().split(' ')[0])).toEqual(['b.id', 'a.handle', 'b.member_account_id::text', 'b.mode', 'b.day', 'b.time', 'b.starts_at', 'b.status', 'b.created_at']);
+    expect(sql.split(',').map((c) => c.trim().split(' ')[0])).toEqual(['b.id', 'a.handle', 'b.member_account_id::text', 'b.mode', 'b.day', 'b.time', 'b.starts_at', 'b.status', 'b.created_at', 'b.offer_at']); // offer_at: the other time the professional offered (L1138), nothing of his
   });
 
   it('three waiting requests is still the server limit HP-24 states', () => {

@@ -18,7 +18,9 @@ describe.skipIf(!HAVE_DB)('F65: sponsor codes', async () => {
     if (!r.ok) throw new Error(r.reason);
     return r.accountId;
   };
-  const sponsor = async (admin: string, name = 'Synthetic Works', sessions = 40) => { const r = await s.addSponsor(admin, name, 6, sessions); if (!r.ok) throw new Error('not added'); return r.id; };
+  /** a day from today in South Africa */
+  const day = (n: number) => new Date(Date.now() + 2 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
+  const sponsor = async (admin: string, name = 'Synthetic Works', sessions = 40, from = day(-1), to = day(365)) => { const r = await s.addSponsor(admin, name, 6, sessions, from, to); if (!r.ok) throw new Error('not added'); return r.id; };
   const code = async (admin: string, id: string, days = 30) => { const r = await s.issueCode(admin, id, days); if (!r.ok) throw new Error('no code'); return r.code; };
 
   it('a code is 12 letters and numbers in three groups, kept only as a hash, and typed any way it still works', async () => {
@@ -71,6 +73,17 @@ describe.skipIf(!HAVE_DB)('F65: sponsor codes', async () => {
     expect((await owner.query('SELECT 1 FROM operational.sponsor_members WHERE account_id = $1', [a])).rowCount).toBe(0);
   });
 
+  it('F377 (SP-02): a code works from the first day of the contract to the last, both in it, and never outlives it', async () => {
+    const [admin, a, b, late] = await Promise.all([man(), man(), man(), man()]), id = await sponsor(admin, 'Synthetic Works', 40, day(1), day(5)), c = await code(admin, id, 700);
+    const ends = async () => (await owner.query(`SELECT (max(expires_at) AT TIME ZONE 'Africa/Johannesburg')::text AS t FROM operational.sponsor_codes WHERE sponsor_id = $1`, [id])).rows[0].t; expect(await ends()).toBe(`${day(5)} 23:59:59`);
+    expect(await s.enterCode(a, c), 'not started').toEqual({ ok: false, reason: 'not_yet' }); expect((await s.sponsorDesk()).sponsors[0]).toMatchObject({ contract: 'coming', startsOn: day(1), endsOn: day(5) });
+    expect(await s.setDates(admin, id, day(0), day(0))).toBe(true); expect((await s.sponsorDesk()).sponsors[0].contract, 'its only day').toBe('active'); expect(await s.enterCode(a, c)).toMatchObject({ ok: true, mine: { over: null } });
+    expect(await s.setDates(admin, id, day(-9), day(-1))).toBe(true); expect(await s.enterCode(b, c), 'ended').toEqual({ ok: false, reason: 'expired' }); expect(await s.issueCode(admin, id, 30)).toEqual({ ok: false, reason: 'no_contract' });
+    expect(await s.mySponsor(a), 'he stays in, and is told').toMatchObject({ sponsor: 'Synthetic Works', over: day(-1) }); expect(await s.enterCode(a, c), 'the same code again is still on').toMatchObject({ ok: true, mine: { over: day(-1) } });
+    await owner.query('UPDATE operational.sponsors SET starts_on = NULL, ends_on = NULL WHERE id = $1', [id]); expect((await s.sponsorDesk()).sponsors[0].contract).toBe('draft'); expect(await s.enterCode(late, c)).toEqual({ ok: false, reason: 'not_yet' }); expect(await s.issueCode(admin, id, 30)).toEqual({ ok: false, reason: 'no_contract' });
+    await expect(s.setDates(admin, id, day(2), day(1))).rejects.toThrow('sponsors_dates'); expect((await owner.query('SELECT account_id FROM operational.sponsor_members')).rows).toEqual([{ account_id: a }]);
+  });
+
   it('an empty pool still takes his code; the admin can set the count again', async () => {
     const admin = await man(), a = await man(), id = await sponsor(admin, 'Synthetic Works', 0);
     expect(await s.enterCode(a, await code(admin, id))).toMatchObject({ ok: true, mine: { sponsor: 'Synthetic Works' } });
@@ -83,12 +96,12 @@ describe.skipIf(!HAVE_DB)('F65: sponsor codes', async () => {
     for (let i = 0; i < 6; i++) await owner.query("INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, status) VALUES ($1, $2, 'Call', 'Mon', '10:00', 'confirmed')", [a, pro]);
     const r = await s.enterCode(a, await code(admin, id));
     expect(r).toMatchObject({ ok: true });
-    expect(Object.keys((await s.mySponsor(a))!).sort()).toEqual(['joinedAt', 'perYear', 'sponsor']); // what the sponsor offers, and nothing about use
+    expect(Object.keys((await s.mySponsor(a))!).sort()).toEqual(['joinedAt', 'over', 'perYear', 'sponsor']); // what the sponsor offers, and nothing about use
   });
 
   it('the desk shows a total only from 10 men up, never who; a second sponsor of the same name is refused', async () => {
     const admin = await man(), id = await sponsor(admin), c = await code(admin, id);
-    expect(await s.addSponsor(admin, 'synthetic works', 6, 1)).toEqual({ ok: false, reason: 'already' });
+    expect(await s.addSponsor(admin, 'synthetic works', 6, 1, day(0), day(1))).toEqual({ ok: false, reason: 'already' });
     const men = await Promise.all(Array.from({ length: 10 }, man));
     for (const m of men.slice(0, 9)) await s.enterCode(m, c);
     let desk = await s.sponsorDesk();

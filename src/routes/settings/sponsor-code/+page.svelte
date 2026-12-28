@@ -7,12 +7,14 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { read, send } from '$lib/recovered-client';
+  import { dayOf } from '$lib/sa-time';
   import type { Mine } from '$lib/server/sponsor-codes';
 
   let got = $state<'loading' | 'ok' | 'signed_out' | 'not_found' | 'error'>('loading');
   let mine = $state<Mine | null>(null), code = $state(''), busy = $state(false), said = $state(''), done = $state(''), asking = $state(false);
   const WHY: Record<string, string> = {
     not_valid: 'That code is not one of ours. Check it and type it again. Nothing changed.',
+    not_yet: "That code doesn't work yet. Ask whoever gave it to you when it starts. Nothing changed.",
     expired: 'That code has run out. Ask whoever gave it to you for a new one. Nothing changed.',
     rate_limited: 'Too many tries. Wait an hour and try again. Nothing changed.',
     bad_request: 'Type the code you were given. It is 12 letters and numbers.',
@@ -64,9 +66,10 @@
     {:else if mine}
       <dl>
         <div><dt>Your sponsor</dt><dd>{mine.sponsor}</dd></div>
-        <div><dt>Sessions they offer</dt><dd>{mine.perYear} a year for each man</dd></div>
+        {#if !mine.over}<div><dt>Sessions they offer</dt><dd>{mine.perYear} a year for each man</dd></div>{/if}
       </dl>
-      <p>You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.</p>
+      {#if mine.over}<p data-over>Your sponsor's sessions ended on {dayOf(mine.over)}. You can still book a professional yourself.</p>
+      {:else}<p>You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.</p>{/if}
       <a class="quiet" href="/directory">See free services near you</a>
       <p class="small">Your sponsor never learns who joined. They only get group totals.</p>
       <p class="small">Those are about how many men joined, and about how many of them had a session with a professional, in three months. A number shows only when 10 or more men are in it and 10 or more are not.</p>

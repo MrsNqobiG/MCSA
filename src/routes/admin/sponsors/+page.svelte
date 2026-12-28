@@ -5,11 +5,13 @@
   import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import { dayOf } from '$lib/sa-time';
   import type { SubmitFunction } from './$types';
 
   let { data, form } = $props();
   let busy = $state(false), lost = $state(''); // a refusal is said as one; only no answer is "can't say"
   const day = (iso: string) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' });
+  const STATE = { draft: 'Draft: no dates yet, so no code works', coming: 'Not started', active: 'Active', ended: 'Ended' };
   const send: SubmitFunction = ({ cancel }) => {
     if (busy) { cancel(); return; }
     busy = true; lost = '';
@@ -35,12 +37,21 @@
   {#each data.sponsors as s (s.id)}
     <section aria-labelledby={'s-' + s.id}>
       <h2 id={'s-' + s.id}>{s.name}</h2>
+      <p data-contract={s.contract}><b>{STATE[s.contract]}.</b>{s.startsOn && s.endsOn ? ` ${dayOf(s.startsOn)} to ${dayOf(s.endsOn)}.` : ''}{s.contract === 'ended' ? ' No new man can join. Men already in stay in, and their page says the sessions are over.' : ''}</p>
       <p>{s.perYear} sessions a man a year. {s.men === null ? `Fewer than ${data.minGroup} men have joined, so no number is shown.` : `${s.men} or more men have joined.`}</p>
       <form method="POST" action="?/pool" use:enhance={send}>
         <input type="hidden" name="sponsorId" value={s.id} />
         <label for={'p-' + s.id}>Sessions left for {s.name}</label>
         <input id={'p-' + s.id} class="num" name="sessions" inputmode="numeric" autocomplete="off" value={s.sessionsLeft} required />
         <button type="submit" class="lk-btn ghost" disabled={busy}>Save sessions left for {s.name}</button>
+      </form>
+      <form method="POST" action="?/dates" use:enhance={send}>
+        <input type="hidden" name="sponsorId" value={s.id} />
+        <label for={'f-' + s.id}>First day of the contract with {s.name}</label>
+        <input id={'f-' + s.id} class="day" type="date" name="from" value={s.startsOn ?? ''} required />
+        <label for={'t-' + s.id}>Last day of the contract with {s.name}</label>
+        <input id={'t-' + s.id} class="day" type="date" name="to" value={s.endsOn ?? ''} required />
+        <button type="submit" class="lk-btn ghost" disabled={busy}>Save the dates for {s.name}</button>
       </form>
       {#if s.codes.length}
         <ul>
@@ -57,13 +68,13 @@
           {/each}
         </ul>
       {:else}<p class="meta">No codes yet.</p>{/if}
-      <p class="meta">Issue one code for a whole group, never one for each man. A code only one man has can show who he is.</p>
+      {#if s.contract === 'coming' || s.contract === 'active'}<p class="meta">Issue one code for a whole group, never one for each man. A code only one man has can show who he is. It stops on the last day of the contract at the latest.</p>
       <form method="POST" action="?/code" use:enhance={send}>
         <input type="hidden" name="sponsorId" value={s.id} />
         <label for={'d-' + s.id}>Days a new code for {s.name} works (1 to {data.maxDays})</label>
         <input id={'d-' + s.id} class="num" name="days" inputmode="numeric" autocomplete="off" required />
         <button type="submit" class="lk-btn" disabled={busy}>Issue a code for {s.name}</button>
-      </form>
+      </form>{/if}
     </section>
   {:else}
     <p>No sponsors yet.</p>
@@ -77,6 +88,10 @@
     <input id="a-year" class="num" name="perYear" inputmode="numeric" autocomplete="off" required />
     <label for="a-pool">Sessions paid for</label>
     <input id="a-pool" class="num" name="sessions" inputmode="numeric" autocomplete="off" required />
+    <label for="a-from">First day of the contract</label>
+    <input id="a-from" class="day" type="date" name="from" required />
+    <label for="a-to">Last day of the contract</label>
+    <input id="a-to" class="day" type="date" name="to" required />
     <button type="submit" class="lk-btn" disabled={busy}>Add sponsor</button>
   </form>
 </main>
@@ -91,6 +106,7 @@
   label { font-weight: 600; }
   input:not([type='hidden']) { min-height: 48px; width: 100%; max-width: 24em; padding: 0 12px; font: inherit; color: var(--t-text); background: var(--t-surface); border: 1px solid var(--t-line); border-radius: var(--lk-radius-btn); }
   input.num { width: 8em; }
+  input.day { width: 12em; }
   .rep { display: inline-flex; align-items: center; min-height: 48px; }
   .code { letter-spacing: 0.06em; white-space: nowrap; }
   .meta { color: var(--t-muted); }

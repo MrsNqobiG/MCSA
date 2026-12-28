@@ -22,32 +22,37 @@ const plain = (typed: string) => typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
 /** keyed with the server's secret: a copy of the table alone cannot be searched for codes */
 const hashOf = (typed: string) => createHmac('sha256', env().SESSION_SECRET).update('mcsa-sponsor-code:' + plain(typed)).digest('hex');
 
-export type Mine = { sponsor: string; perYear: number; joinedAt: string };
+/** F377 (SP-02): a contract runs from its first day to its last, both in it, by the day in South Africa. No dates: a draft. */
+const TODAY = `(now() AT TIME ZONE 'Africa/Johannesburg')::date`, STATE = `CASE WHEN s.starts_on IS NULL THEN 'draft' WHEN s.ends_on < ${TODAY} THEN 'ended' WHEN s.starts_on > ${TODAY} THEN 'coming' ELSE 'active' END`;
+export type Contract = 'draft' | 'coming' | 'active' | 'ended';
+
+/** `over`: the last day, once the contract has ended. He stays in, and is told that the sessions are over. */
+export type Mine = { sponsor: string; perYear: number; joinedAt: string; over: string | null };
 /** His sponsor, if he has one, and what it offers. Never what is used or left (above). */
 export async function mySponsor(me: string): Promise<Mine | null> {
   const r = (await getPool('operational').query(
-    `SELECT s.name, s.sessions_per_year, m.captured_at
+    `SELECT s.name, s.sessions_per_year, m.captured_at, CASE WHEN ${STATE} = 'ended' THEN s.ends_on::text END AS over
        FROM operational.sponsor_members m JOIN operational.sponsors s ON s.id = m.sponsor_id WHERE m.account_id = $1`, [me])).rows[0];
-  return r ? { sponsor: r.name as string, perYear: r.sessions_per_year as number, joinedAt: (r.captured_at as Date).toISOString() } : null;
+  return r ? { sponsor: r.name as string, perYear: r.sessions_per_year as number, joinedAt: (r.captured_at as Date).toISOString(), over: r.over as string | null } : null;
 }
 
 /** One sponsor at a time. A code that was never issued and one taken back answer the same. */
-export async function enterCode(me: string, typed: string): Promise<{ ok: true; mine: Mine } | { ok: false; reason: 'not_valid' | 'expired' | 'already' }> {
+export async function enterCode(me: string, typed: string): Promise<{ ok: true; mine: Mine } | { ok: false; reason: 'not_valid' | 'expired' | 'not_yet' | 'already' }> {
   const pool = getPool('operational');
-  const code = (await pool.query('SELECT id, sponsor_id, expires_at > now() AS live, revoked_at FROM operational.sponsor_codes WHERE code_hash = $1', [hashOf(typed)])).rows[0];
+  const code = (await pool.query(`SELECT c.id, c.expires_at > now() AS live, c.revoked_at, ${STATE} AS contract FROM operational.sponsor_codes c JOIN operational.sponsors s ON s.id = c.sponsor_id WHERE c.code_hash = $1`, [hashOf(typed)])).rows[0];
   if (!code || code.revoked_at) return { ok: false, reason: 'not_valid' };
-  if (!code.live) return { ok: false, reason: 'expired' };
+  // the same code again (a lost answer, a second tap) is on, whatever its dates are now
+  const again = async () => !!(await pool.query('SELECT 1 FROM operational.sponsor_members WHERE account_id = $1 AND code_id = $2', [me, code.id])).rowCount;
+  if (!code.live || code.contract !== 'active') { if (await again()) return { ok: true, mine: (await mySponsor(me))! }; return { ok: false, reason: code.live && (code.contract === 'coming' || code.contract === 'draft') ? 'not_yet' : 'expired' }; }
   // saved only while the code is still good, in the one statement
   const { rowCount } = await pool.query(
     `INSERT INTO operational.sponsor_members (account_id, sponsor_id, code_id)
-       SELECT $1, c.sponsor_id, c.id FROM operational.sponsor_codes c WHERE c.id = $2 AND c.revoked_at IS NULL AND c.expires_at > now()
+       SELECT $1, c.sponsor_id, c.id FROM operational.sponsor_codes c JOIN operational.sponsors s ON s.id = c.sponsor_id WHERE c.id = $2 AND c.revoked_at IS NULL AND c.expires_at > now() AND ${STATE} = 'active'
      ON CONFLICT (account_id) DO NOTHING`, [me, code.id]);
   const mine = await mySponsor(me);
   if (!mine) return { ok: false, reason: 'not_valid' };
   if (!rowCount) {
-    // the same code again (a lost answer, a second tap): it is on, so say so
-    const same = (await pool.query('SELECT 1 FROM operational.sponsor_members WHERE account_id = $1 AND code_id = $2', [me, code.id])).rowCount;
-    return same ? { ok: true, mine } : { ok: false, reason: 'already' };
+    return (await again()) ? { ok: true, mine } : { ok: false, reason: 'already' };
   }
   await auditEvent('system', 'sponsor.joined', {}); // neither who nor which sponsor
   return { ok: true, mine };
@@ -63,22 +68,22 @@ export async function removeCode(me: string): Promise<boolean> {
 export async function sponsorDesk() {
   const pool = getPool('operational');
   const sponsors = (await pool.query(
-    `SELECT s.id, s.name, s.sessions_per_year, s.sessions_left, (SELECT count(*)::int FROM operational.sponsor_members m WHERE m.sponsor_id = s.id) AS men
+    `SELECT s.id, s.name, s.sessions_per_year, s.sessions_left, s.starts_on::text AS starts_on, s.ends_on::text AS ends_on, ${STATE} AS contract, (SELECT count(*)::int FROM operational.sponsor_members m WHERE m.sponsor_id = s.id) AS men
        FROM operational.sponsors s ORDER BY lower(s.name)`)).rows;
   const codes = (await pool.query('SELECT id, sponsor_id, expires_at, expires_at > now() AS live, revoked_at FROM operational.sponsor_codes ORDER BY captured_at')).rows;
   return {
     minGroup: MIN_GROUP, maxDays: MAX_CODE_DAYS,
     sponsors: sponsors.map((s) => ({
-      id: s.id as string, name: s.name as string, perYear: s.sessions_per_year as number, sessionsLeft: s.sessions_left as number,
+      id: s.id as string, name: s.name as string, perYear: s.sessions_per_year as number, sessionsLeft: s.sessions_left as number, startsOn: s.starts_on as string | null, endsOn: s.ends_on as string | null, contract: s.contract as Contract,
       men: (s.men as number) < MIN_GROUP ? null : Math.floor((s.men as number) / MIN_GROUP) * MIN_GROUP,
       codes: codes.filter((c) => c.sponsor_id === s.id).map((c) => ({ id: c.id as string, expiresAt: (c.expires_at as Date).toISOString(), state: c.revoked_at ? 'taken back' as const : c.live ? 'live' as const : 'expired' as const }))
     }))
   };
 }
 
-export async function addSponsor(admin: string, name: string, perYear: number, sessions: number): Promise<{ ok: true; id: string } | { ok: false; reason: 'already' }> {
+export async function addSponsor(admin: string, name: string, perYear: number, sessions: number, from: string, to: string): Promise<{ ok: true; id: string } | { ok: false; reason: 'already' }> {
   const r = await getPool('operational').query(
-    'INSERT INTO operational.sponsors (name, sessions_per_year, sessions_left, created_by) VALUES ($1, $2, $3, $4) ON CONFLICT (lower(name)) DO NOTHING RETURNING id', [name, perYear, sessions, admin]);
+    'INSERT INTO operational.sponsors (name, sessions_per_year, sessions_left, created_by, starts_on, ends_on) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (lower(name)) DO NOTHING RETURNING id', [name, perYear, sessions, admin, from, to]);
   if (!r.rowCount) return { ok: false, reason: 'already' };
   await auditEvent(admin, 'sponsor.added', { sponsorId: r.rows[0].id });
   return { ok: true, id: r.rows[0].id as string };
@@ -91,13 +96,20 @@ export async function setPool(admin: string, sponsorId: string, sessions: number
   return !!r.rowCount;
 }
 
-/** A new code, shown to the admin this once (XXXX-XXXX-XXXX); only its hash is kept. */
-export async function issueCode(admin: string, sponsorId: string, days: number): Promise<{ ok: true; code: string } | { ok: false; reason: 'not_found' }> {
+/** The contract's dates. A last day in the past ends it now: no new man can join, and men already in are told that the sessions are over. */
+export async function setDates(admin: string, sponsorId: string, from: string, to: string): Promise<boolean> {
+  const r = await getPool('operational').query('UPDATE operational.sponsors SET starts_on = $2, ends_on = $3 WHERE id = $1', [sponsorId, from, to]);
+  if (r.rowCount) await auditEvent(admin, 'sponsor.dates_set', { sponsorId, from, to });
+  return !!r.rowCount;
+}
+
+/** A new code, shown to the admin this once (XXXX-XXXX-XXXX); only its hash is kept. It never outlives the contract, and there is none for a draft or one that ended. */
+export async function issueCode(admin: string, sponsorId: string, days: number): Promise<{ ok: true; code: string } | { ok: false; reason: 'not_found' | 'no_contract' }> {
   const raw = Array.from({ length: 12 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
   const r = await getPool('operational').query(
     `INSERT INTO operational.sponsor_codes (sponsor_id, code_hash, expires_at, created_by)
-       SELECT s.id, $2, now() + make_interval(days => $3), $4 FROM operational.sponsors s WHERE s.id = $1 RETURNING id`, [sponsorId, hashOf(raw), days, admin]);
-  if (!r.rowCount) return { ok: false, reason: 'not_found' };
+       SELECT s.id, $2, least(now() + make_interval(days => $3), (s.ends_on + 1)::timestamp AT TIME ZONE 'Africa/Johannesburg' - interval '1 second'), $4 FROM operational.sponsors s WHERE s.id = $1 AND ${STATE} IN ('coming', 'active') RETURNING id`, [sponsorId, hashOf(raw), days, admin]);
+  if (!r.rowCount) return { ok: false, reason: (await getPool('operational').query('SELECT 1 FROM operational.sponsors WHERE id = $1', [sponsorId])).rowCount ? 'no_contract' : 'not_found' };
   await auditEvent(admin, 'sponsor.code_issued', { sponsorId, codeId: r.rows[0].id, days });
   return { ok: true, code: raw.replace(/(.{4})(?=.)/g, '$1-') };
 }

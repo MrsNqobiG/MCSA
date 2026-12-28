@@ -30,6 +30,7 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; no
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
   await db.connect();
   const tag = randomBytes(4).toString('hex'), name = `Synthetic Works ${tag}`, name2 = `Synthetic Mine ${tag}`;
+  const day = (n: number) => new Date(Date.now() + 2 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10), dates = async (p: Page, what: string, from = -1, to = 365) => { await p.getByLabel(`First day of ${what}`, { exact: true }).fill(day(from)); await p.getByLabel(`Last day of ${what}`, { exact: true }).fill(day(to)); };
   const mine = async () => (await db.query('SELECT s.name FROM operational.sponsor_members m JOIN operational.sponsors s ON s.id = m.sponsor_id JOIN operational.accounts a ON a.id = m.account_id WHERE a.handle = $1', [`sa_${tag}`])).rows.map((r) => r.name);
   try {
     await a.goto('/help'); expect(await join(a, `sa_${tag}`)).toBe(200);
@@ -46,13 +47,13 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; no
     await clean(ad);
     await ad.getByLabel("Sponsor's name (men see it on their Sponsor code page)").fill(name);
     await ad.getByLabel('Sessions a man a year (1 to 52)').fill('99');
-    await ad.getByLabel('Sessions paid for').fill('40');
+    await ad.getByLabel('Sessions paid for').fill('40'); await dates(ad, 'the contract');
     await ad.getByRole('button', { name: 'Add sponsor' }).click();
     await expect(ad.getByRole('alert')).toContainText('Nothing changed.');
     expect((await db.query('SELECT 1 FROM operational.sponsors WHERE name = $1', [name])).rowCount).toBe(0);
     await ad.getByLabel("Sponsor's name (men see it on their Sponsor code page)").fill(name);
     await ad.getByLabel('Sessions a man a year (1 to 52)').fill('6');
-    await ad.getByLabel('Sessions paid for').fill('40');
+    await ad.getByLabel('Sessions paid for').fill('40'); await dates(ad, 'the contract');
     await ad.getByRole('button', { name: 'Add sponsor' }).click();
     await expect(ad.locator('#desk-said')).toContainText(`${name} is added.`);
     await expect(ad.locator('#desk-said')).toBeFocused();
@@ -71,7 +72,7 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; no
     // a second sponsor, for "one at a time" and for the take-back
     await ad.getByLabel("Sponsor's name (men see it on their Sponsor code page)").fill(name2);
     await ad.getByLabel('Sessions a man a year (1 to 52)').fill('4');
-    await ad.getByLabel('Sessions paid for').fill('10');
+    await ad.getByLabel('Sessions paid for').fill('10'); await dates(ad, 'the contract');
     await ad.getByRole('button', { name: 'Add sponsor' }).click();
     await expect(ad.locator('#desk-said')).toContainText(`${name2} is added.`);
     await ad.getByLabel(`Days a new code for ${name2} works (1 to 730)`).fill('30');
@@ -177,6 +178,15 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; no
     await a.getByRole('button', { name: 'Remove code' }).click();
     await a.getByRole('button', { name: 'Remove code' }).click();
     await expect(a.locator('main[data-sponsor="none"]')).toBeVisible();
+
+    // F377 (SP-02): the admin ends the contract. A new man can't join, and one already in is told that its sessions are over
+    await a.getByLabel('Sponsor code').fill(code); await a.getByRole('button', { name: 'Use this code' }).click(); await expect(a.locator('main[data-sponsor="on"]')).toContainText(name);
+    await dates(ad, `the contract with ${name}`, -9, -1); await ad.getByRole('button', { name: `Save the dates for ${name}` }).click(); await expect(ad.locator('#desk-said')).toHaveText('The dates are saved.'); await expect(ad.locator('section', { hasText: name }).locator('[data-contract="ended"]')).toBeVisible(); await expect(ad.getByRole('button', { name: `Issue a code for ${name}` })).toHaveCount(0); await clean(ad);
+    await a.reload(); await expect(a.locator('[data-over]')).toContainText("Your sponsor's sessions ended on"); await expect(a.locator('main')).not.toContainText('Sessions they offer'); await clean(a);
+    await a.getByRole('button', { name: 'Remove code' }).click(); await a.getByRole('button', { name: 'Remove code' }).click(); await expect(a.locator('main[data-sponsor="none"]')).toBeVisible();
+    await a.getByLabel('Sponsor code').fill(code); await a.getByRole('button', { name: 'Use this code' }).click(); await expect(a.getByRole('alert')).toContainText('That code has run out.'); expect(await mine()).toEqual([]);
+    await dates(ad, `the contract with ${name}`, 1, 9); await ad.getByRole('button', { name: `Save the dates for ${name}` }).click(); await expect(ad.locator('[data-contract="coming"]')).toBeVisible(); await a.getByRole('button', { name: 'Use this code' }).click(); await expect(a.getByRole('alert')).toContainText("That code doesn't work yet.");
+    await dates(ad, `the contract with ${name}`); await ad.getByRole('button', { name: `Save the dates for ${name}` }).click(); await expect(ad.locator('[data-contract="coming"]')).toHaveCount(0);
 
     // a code past its date says so; one taken back at the desk reads as not one of ours
     await db.query("UPDATE operational.sponsor_codes c SET expires_at = now() - interval '1 minute' FROM operational.sponsors s WHERE s.id = c.sponsor_id AND s.name = $1", [name]);

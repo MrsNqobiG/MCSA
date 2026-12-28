@@ -9,6 +9,10 @@ describe('what his sponsor offers', () => {
     expect(offerLine(m({ perYear: 1 }))).toBe('Your code from Synthetic Works is on. They offer 1 session a year for each man.');
     expect(offerLine(m())).not.toMatch(/free|left|used|paid| of /i);
   });
+  it('F377: once the contract is over it says so, and offers nothing', () => {
+    const o = offerFrom({ mine: { ...m(), over: '2026-11-30' } }); expect(o).toEqual({ ...m(), over: '2026-11-30' }); expect(offerLine(o as Parameters<typeof offerLine>[0])).toMatch(/ended on 30 November 2026\.$/); expect(offerLine(o as Parameters<typeof offerLine>[0])).not.toContain('offer');
+    for (const over of [null, '', 'soon', 5]) expect(offerFrom({ mine: { ...m(), over } })).toEqual(m());
+  });
   it('reads the server\'s answer strictly: only a plain null is "none", and a broken answer is no answer', () => {
     expect(offerFrom({ ok: true, mine: null })).toBe('none');
     expect(offerFrom({ ok: true, mine: { ...m(), joinedAt: 'x' } })).toEqual(m());

@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 254 |
+| works (checked) | 255 |
 | partly works | 182 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 66 |
+| not found in code | 65 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
 | blocked on a decision | 13 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 13 | 20 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 17 | 27 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 2 | 5 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 18 | 27 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 5 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -613,7 +613,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | CP-04 | Partner webinar submission | [D] keep | partly works | set by hand | /admin/lessons/partner, /partner/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F251, F268: a partner writes it himself, or an admin types it in; a professional says yes, an admin publishes; men see "Not a health professional". Not built: a file or link to a recording |
 | CP-05 | Partner dashboard | [R] keep | works (checked) | set by hand | /partner — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: his listing, his lessons, totals hidden under 10, "I'm worried about him". Bookings come later, as the entry says |
 | SP-01 | Sponsor sign-in | [P] keep | not found in code | text search |  |
-| SP-02 | Sponsor contract and pool setup | [P] keep | not found in code | text search |  |
+| SP-02 | Sponsor contract and pool setup | [P] keep | works (checked) | set by hand | /admin/sponsors — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts — F65, F377: name, sessions a man a year, sessions paid for, first and last day; draft, not started, active, ended. A code works only inside the dates. What happens to men already in when it ends is open: they stay in and are told the sessions are over. No booking uses a pool yet (SP-04) |
 | N75 | Sponsor dashboard (Tier 1) | [D] changed | partly works | set by hand | /admin/sponsors/report, /sponsors/report/[code] — tests/tier1/sponsor-report.test.ts, tests/e2e/sponsor-report.spec.ts — F368: two totals for a finished quarter (men who joined, men who had a session), read through a link that runs out, after two admins agreed. Hidden under ten, and when fewer than ten men are not in it. Not built: a sign-in for sponsors (SP-01: sign-in is the Crisis builder's, and the operator chooses who gets one), and totals for huddles, goals, courses and webinars. Waits for the lawyer's signature |
 | SP-03 | Sponsor codes [D codes; P screen] | [-] keep | partly works | set by hand | /admin/sponsors, /settings/sponsor-code — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts — F65: an admin issues codes and takes them back; how many men joined shows from ten, in tens. Bookings do not use a sponsor's sessions yet, and a sponsor has no sign-in |
 | SP-04 | Session pool counts | [D] changed | blocked on a decision | set by hand | F368: no booking records which sponsor pays (F136), so there is no true count. An exact pool would also tell when one man had a session, so it must be hidden or rounded. The size of a man's set of sessions is open (clinical lead) |

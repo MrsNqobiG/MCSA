@@ -2214,6 +2214,11 @@
       "status": "blocked",
       "evidence": "",
       "note": "A researcher sends code through a link and a person runs it on made-up data outside the app (N76). Running somebody else's code inside the app needs a walled-off runner: a paid resource or a new dependency, so the operator decides"
+    },
+    "SP-02": {
+      "status": "works",
+      "evidence": "/admin/sponsors — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts",
+      "note": "F65, F377: name, sessions a man a year, sessions paid for, first and last day; draft, not started, active, ended. A code works only inside the dates. What happens to men already in when it ends is open: they stay in and are told the sessions are over. No booking uses a pool yet (SP-04)"
     }
   }
 }

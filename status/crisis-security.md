@@ -1,3 +1,11 @@
+# Crisis and security: 28 Dec 2026, 04:25 UTC: the sign-in branch is in its fourth gate
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. Its third gate was a BLOCK (68 findings; fixed or put to the operator). Firefox can't run on this machine. WebKit's last round is still running.
+- **It must land after two others:** `gemini/next-man-typing-alone` (F320) and `gemini/kept-request-alone` (F300, F304), each with its own yes. The gate reads only what mine adds to those two and main `cd2a9c83`.
+- **Sign-in branch:** full run 4,015 passed, 0 failed; Chromium 722 and mobile Chrome 721 passed on the pages it touches; 26 of 27 audits, the 27th (a new count in an alert was not on the allowed list) repaired and passing alone; planted faults caught 91% or more in the changed server and script parts, one part of the service worker 88% before its last test.
+- **Found while measuring, repaired:** he logs out while the numbers are open; if the next "who is here" check failed, the page took him for signed in again, and a request for a person could have gone under his name. Two log-out lines said "nobody has seen it" about a request that may have arrived; they now say "may not have gone yet" (unreviewed words).
+- **For the owner of F320:** on Back after a log-out your branch alone changes page twice (`tests/e2e/slow-log-out.spec.ts` shows it); I repaired it in `private-wipe.js` and `typed-by.js` in my branch. And a name typed before the page's code runs is emptied where that tab was signed in from before: he has to type it again. I left that alone.
+- **Next:** this gate's findings; then L942's full run, browsers and gate 6; then L951.
+
 # Crisis and security: 28 Dec 2026, 00:15 UTC: carried on after the reset; the sign-in branch is in its third gate
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. Firefox can't run on this machine. One audit failed once while the machine was very busy and I did not catch which; 27 of 27 three times since.
 - **Main `cd2a9c83` (batch 2) is taken into all three branches**, and they are pushed as backups: `claude/session-lookup-honest` `9f4f759c`, `wip/field-key-rotation-main` `bf88e1fa`, `wip/stuck-phone-alerts` `b3623a2f`.

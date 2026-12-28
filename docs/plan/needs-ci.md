@@ -53,3 +53,7 @@ Things found while building features that belong to the test setup. Nothing in t
 - `tests/e2e/better-man.spec.ts:222` (my test), Firefox 1/3, PR 46 commit `0f35067`: the goto at line 207 failed when called from line 222. The step before it was a press on "Show my patterns" on `/better-man/tools/patterns` and two checks of text. The app starts no move to another page there: no form, no `location.replace`, no reload. The test runs with `page.clock.install()`.
 - So "a goto sent while a move the app started is still under way" explains the sign-in and "Leave now" sightings (eleven of thirteen) but not this one. Treat that reading as likely for those, not as the whole cause. What this one has that the others lack: a fake clock, and a read of the phone's store (IndexedDB) started by the press just before.
 - Not reproduced, no change made: I have no cause to fix. Twelfth sighting, same day: `tests/e2e/expert-queue-paging.spec.ts:63` at `targets.ts:412` (after sign-in), Firefox 2/3, same commit.
+
+## F66 again, in a test that shows it often (28 Dec 2026)
+- `access-settings.spec.ts:93` in Firefox: `waitForLoadState('networkidle')` never ends on Home. 2 of 3 on 4940baec, 1 of 5 on cabfbab0, 0 of 5 on c4a951ac, 1 of 1 in the part 1 run of 5c9fd048. `never-quiet.ts` says each time: nothing still open of the last 96 requests, page complete, the service worker in charge.
+- So the page is done, and Firefox under Playwright does not say so. No limit was raised and the test was not changed: it is a quick way to see F66, if you want to look for it.

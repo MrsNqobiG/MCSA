@@ -88,6 +88,7 @@ test('an admin adds a sponsor and issues a code; he types it and it is saved; no
     await expect(a.locator('main[data-screen-code="ST-20"][data-sponsor="none"]')).toBeVisible();
     await expect(a.locator('main')).toContainText('Your sponsor never learns who joined. They only get group totals.');
     await expect(a.locator('main')).not.toContainText('opens their free sessions');
+    await expect(a.locator('[data-totals]')).toContainText('or came to a crew huddle'); // F399: read before he types the code
     await clean(a);
     await a.getByRole('button', { name: 'Use this code' }).click();
     await expect(a.getByRole('alert')).toContainText('Type the code you were given.');

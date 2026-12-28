@@ -4502,7 +4502,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts",
-      "note": "F163: requests, coming up, past; by how they talk; a calendar file per session. No Funded or Waitlisted tag; calendar sync is roadmap"
+      "note": "F163: requests, coming up, past; by how they talk; a calendar file per session. The Funded tag is left out on purpose: with no general pool it would tell a professional which men have a sponsor, and with one every booking would carry it. A man on the waiting list has no booking to tag; calendar sync is roadmap"
     },
     {
       "code": "PR-22",
@@ -5371,7 +5371,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin — tests/tier1/admin-cockpit.test.ts, tests/e2e/admin-cockpit.spec.ts",
-      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents (F237) and planned shifts somebody can't do (F238) are counted. Data requests are counted (F239). Not built: published response hours, partners and the research console; no separate admin app; the 15-minute idle limit is the sign-in builder's"
+      "note": "F234: what waits comes first with its count, then every tool that works, and today's status line. Incidents (F237) and planned shifts somebody can't do (F238) are counted. Data requests are counted (F239). Partners and research are on the page. Not built: published response hours, as nobody has decided the hours MCSA promises; no separate admin app; the 15-minute idle limit is the sign-in builder's"
     },
     {
       "code": "N72",
@@ -5800,7 +5800,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin/sponsors/report, /sponsors/report/[code] — tests/tier1/sponsor-report.test.ts, tests/e2e/sponsor-report.spec.ts",
-      "note": "F368: two totals for a finished quarter (men who joined, men who had a session), read through a link that runs out, after two admins agreed. Hidden under ten, and when fewer than ten men are not in it. Not built: a sign-in for sponsors (SP-01: sign-in is the Crisis builder's, and the operator chooses who gets one), and totals for huddles, goals, courses and webinars. Waits for the lawyer's signature"
+      "note": "F368: totals for a finished quarter: men who joined, had a session, or (F399) came to a crew huddle, that last one only for men who read it before they typed the code, read through a link that runs out, after two admins agreed. Hidden under ten, and when fewer than ten men are not in it. Not built: a sign-in for sponsors (SP-01: sign-in is the Crisis builder's, and the operator chooses who gets one), and totals for goals (they stay on his phone), courses (the server does not know how long one is) and webinars (nobody writes down who came). Waits for the lawyer's signature"
     },
     {
       "code": "SP-03",

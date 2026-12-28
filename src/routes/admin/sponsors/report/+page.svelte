@@ -4,7 +4,7 @@
   import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME, FMT_DAY } from '$lib/sa-time';
   import { quarterName as name } from '$lib/quarter';
-  import { LINES, say, WHY_HIDDEN } from '$lib/sponsor-report-says';
+  import { LINES, say, HUDDLES_FROM, WHY_HIDDEN } from '$lib/sponsor-report-says';
   let { data, form } = $props();
   const at = (d: string | null) => (d ? FMT_DATE_TIME.format(new Date(d)) : ''), gone = 'an admin whose account is gone';
   const DID: Record<string, string> = { sent: 'Sent. A different admin must agree.', agreed: 'You agreed. Now make the link for the sponsor.', refused: 'You said no. The one who sent it can read why.', withdrawn: 'Taken back.', stopped: 'The link does not work any more.' };
@@ -15,7 +15,7 @@
 </script>
 
 <!-- SP-05, N75 A sponsor's report (F368). ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ Plain (a staff surface). Server-only (csr = false). -->
-{#snippet table(t: { joined: number | null; sessions: number | null })}<dl>{#each LINES as [k, label] (k)}<div data-figure={k}><dt>{label}</dt><dd>{say(t[k])}</dd></div>{/each}</dl>{/snippet}
+{#snippet table(t: { joined: number | null; sessions: number | null; huddles: number | null })}<dl>{#each LINES as [k, label] (k)}<div data-figure={k}><dt>{label}</dt><dd>{say(t[k])}</dd></div>{/each}</dl>{/snippet}
 {#snippet press(action: string, label: string, id: string, quiet = false)}<form method="POST" action="?/{action}&{here}"><input type="hidden" name="id" value={id} /><input type="hidden" name="sponsor" value={data.sponsor?.id} /><button class={quiet ? 'ghost' : undefined}>{label}</button></form>{/snippet}
 <svelte:head><title>Reports for sponsors</title></svelte:head>
 <HelpLink />
@@ -27,8 +27,8 @@
   {#if data.down}<p class="box" role="alert">This page could not be loaded. Open it again in a moment.</p>
   {:else if !data.sponsor}<p>No sponsors yet. Add one first.</p>
   {:else}
-    <p>Two totals for one sponsor, for months that are over. Never who. One admin sends it, and a different admin agrees before a link can be made.</p>
-    <p>{WHY_HIDDEN} The sponsor knows its own people, so "everybody" would give each of them away.</p>
+    <p>Three totals for one sponsor, for months that are over. Never who. One admin sends it, and a different admin agrees before a link can be made.</p>
+    <p>{WHY_HIDDEN} The sponsor knows its own people, so "everybody" would give each of them away. {HUDDLES_FROM}</p>
     <h2>Build one</h2>
     <form method="GET" class="fields">
       <label>Sponsor<select name="sponsor">{#each data.sponsors as s (s.id)}<option value={s.id} selected={s.id === data.sponsor.id}>{s.name}</option>{/each}</select></label>

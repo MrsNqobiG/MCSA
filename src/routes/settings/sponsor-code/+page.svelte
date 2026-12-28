@@ -32,7 +32,7 @@
     if (busy) return;
     if (!code.trim()) { said = WHY.bad_request; done = ''; return say('sc-said'); }
     busy = true; said = ''; done = '';
-    const r = await send(fetch, 'POST', '/api/sponsor-code', { code });
+    const r = await send(fetch, 'POST', '/api/sponsor-code', { code, told: 2 }); // F399: this page says huddles are counted
     busy = false;
     if (r.ok) { mine = r.body.mine as Mine; code = ''; done = 'Code accepted.'; return say('sc-done'); }
     if (r.reason === 'signed_out') { got = 'signed_out'; return; }
@@ -57,6 +57,7 @@
 <svelte:head><title>Sponsor code · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
+{#snippet totals(huddles: boolean)}<p class="small" data-totals>Those are about how many men joined, and about how many of them had a session with a professional{huddles ? ' or came to a crew huddle' : ''}, in three months. A number shows only when 10 or more men are in it and 10 or more are not.</p>{/snippet}
 <LookPage>
   <main data-screen-code="ST-20" data-state={got} data-sponsor={got === 'ok' ? (mine ? 'on' : 'none') : undefined}>
     <h1>Sponsor code</h1>
@@ -72,7 +73,7 @@
       {:else}<p>When you book, the session comes from your sponsor first. <a href="/bookings/sessions">See your free sessions</a></p>{/if}
       <a class="quiet" href="/directory">See free services near you</a>
       <p class="small">Your sponsor never learns who joined. They only get group totals.</p>
-      <p class="small">Those are about how many men joined, and about how many of them had a session with a professional, in three months. A number shows only when 10 or more men are in it and 10 or more are not.</p>
+      {@render totals(mine.told === 2)}
       {#if asking}
         <p id="sc-ask" tabindex="-1">Remove your sponsor code? You can type it in again later, while the code still works.</p>
         <button type="button" class="lk-btn wide" aria-disabled={busy} onclick={remove}>{busy ? 'Removing…' : 'Remove code'}</button>
@@ -88,7 +89,7 @@
         <button type="submit" class="lk-btn wide" aria-disabled={busy}>{busy ? 'Checking…' : 'Use this code'}</button>
       </form>
       <p class="small">Your sponsor never learns who joined. They only get group totals.</p>
-      <p class="small">Those are about how many men joined, and about how many of them had a session with a professional, in three months. A number shows only when 10 or more men are in it and 10 or more are not.</p>
+      {@render totals(true)}
       <p class="small">No code? You lose nothing. Help in a crisis is never limited.</p>
     {/if}
     <a class="quiet" href="/profile/pros">Back to my pros and bookings</a>

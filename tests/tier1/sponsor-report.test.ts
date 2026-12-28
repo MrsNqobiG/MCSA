@@ -32,10 +32,10 @@ describe.skipIf(!HAVE_DB)('sponsor report', () => {
     for (let m = 0; m < 70; m++) for (let s = 0; s <= m; s++) { const x = R.safeTotals(m, s); if (x.sessions !== null) { expect(s).toBeGreaterThanOrEqual(10); expect(m - s).toBeGreaterThanOrEqual(10); expect(x.sessions).toBeLessThan(x.joined!); } }
   });
   it('only sessions that happened, in those months, after he joined; and a man who asked to be deleted is not counted', async () => {
-    const { id, who } = await sponsor(24, 12); expect(await R.draft(a, id, q)).toEqual({ joined: 20, sessions: 10 });
+    const { id, who } = await sponsor(24, 12); expect(await R.draft(a, id, q)).toEqual({ joined: 20, sessions: 10, huddles: null });
     await db.query(`UPDATE operational.bookings SET not_met_at = now() WHERE member_account_id = ANY($1)`, [who.slice(0, 3).map((m) => m.accountId)]); expect((await R.draft(a, id, q))!.sessions, 'nine are left').toBeNull();
     for (const m of who.slice(12, 15)) { await book(m, day, 'cancelled'); await book(m, '2020-02-10'); } expect((await R.draft(a, id, q))!.sessions).toBeNull(); await book(who[12], day); expect((await R.draft(a, id, q))!.sessions).toBe(10);
-    await db.query('UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = ANY($1)', [who.slice(18).map((m) => m.accountId)]); expect(await R.draft(a, id, q)).toEqual({ joined: 10, sessions: null });
+    await db.query('UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = ANY($1)', [who.slice(18).map((m) => m.accountId)]); expect(await R.draft(a, id, q)).toEqual({ joined: 10, sessions: null, huddles: null });
     const late = await sponsor(24, 12, day, '2020-02-10'); expect((await R.draft(a, late.id, q))!.sessions, 'before he joined').toBeNull(); const next = await sponsor(12, 0, new Date().toISOString().slice(0, 10)); expect((await R.draft(a, next.id, q))!.joined, 'joined after those months').toBeNull();
   });
   it('two admins, one report for a quarter, then a link that is kept as a fingerprint', async () => {
@@ -44,7 +44,7 @@ describe.skipIf(!HAVE_DB)('sponsor report', () => {
     expect(await R.makeLink(b, r.id), 'nobody agreed yet').toEqual({ ok: false, reason: 'gone' }); expect(await R.decideReport(a, r.id, 'agreed')).toEqual({ ok: false, reason: 'own' }); expect(await R.decideReport(b, r.id, 'withdrawn')).toEqual({ ok: false, reason: 'gone' }); expect(await R.decideReport(b, r.id, 'refused')).toEqual({ ok: false, reason: 'no_reason' });
     await expect(db.query(`UPDATE operational.sponsor_reports SET outcome = 'agreed', decided_at = now(), decided_by = sent_by WHERE id = $1`, [r.id]), 'the database refuses it too').rejects.toThrow(/check constraint/);
     expect(await R.decideReport(b, r.id, 'agreed')).toEqual({ ok: true }); expect(await find()).toEqual([]); const k = await R.makeLink(a, r.id); if (!k.ok) throw new Error(k.reason); expect(JSON.stringify(await row())).not.toContain(k.code);
-    const seen = (await R.readReport(k.code))!; expect(seen).toMatchObject({ joined: 20, sessions: 10, quarter: q }); expect(Object.keys(seen).sort()).toEqual(['at', 'joined', 'quarter', 'sessions', 'sponsor', 'until']);
+    const seen = (await R.readReport(k.code))!; expect(seen).toMatchObject({ joined: 20, sessions: 10, quarter: q }); expect(Object.keys(seen).sort()).toEqual(['at', 'huddles', 'joined', 'quarter', 'sessions', 'sponsor', 'until']);
     const k2 = await R.makeLink(b, r.id); if (!k2.ok) throw new Error(k2.reason); expect(await R.readReport(k.code), 'a new link ends the old one').toBeNull(); expect(await R.readReport(k2.code)).not.toBeNull();
     await db.query(`UPDATE operational.sponsor_reports SET link_until = now() - interval '1 minute' WHERE id = $1`, [r.id]); expect(await R.readReport(k2.code)).toBeNull(); const k3 = await R.makeLink(a, r.id); if (!k3.ok) throw new Error(k3.reason);
     expect(await R.endLink(b, r.id)).toEqual({ ok: true }); expect(await R.readReport(k3.code)).toBeNull(); expect(await R.endLink(b, r.id)).toEqual({ ok: false, reason: 'gone' }); expect(await R.readReport('never-made')).toBeNull();

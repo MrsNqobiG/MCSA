@@ -23,7 +23,7 @@
     "bookingFunding": null,
     "bookingFundingNote": "F384: which pool paid for a booking (operational.booking_funding). It names no man; it points at his booking, and stays with no booking once that is deleted. A place on the list for a free session (operational.session_waits) goes when he books, leaves it, or 7 days after he is told (a stand-in). How long the funding row stays is OPEN (lawyer), not invented.",
     "sponsorReports": null,
-    "sponsorReportsNote": "F368: a sponsor's two checked totals for a quarter (operational.sponsor_reports). No man is in it. The link runs out after 30 days (a stand-in); how long the row stays is OPEN (lawyer), not invented.",
+    "sponsorReportsNote": "F368: a sponsor's checked totals (three since F399) for a quarter (operational.sponsor_reports). No man is in it. The link runs out after 30 days (a stand-in); how long the row stays is OPEN (lawyer), not invented.",
     "researchRequests": null,
     "researchRequestsNote": "F271: a researcher's question, code and checked table (operational.research_requests). Made-up data only. How long is OPEN (lawyer), not invented.",
     "studyAnswers": null,

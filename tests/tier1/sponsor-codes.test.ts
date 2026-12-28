@@ -96,7 +96,7 @@ describe.skipIf(!HAVE_DB)('F65: sponsor codes', async () => {
     for (let i = 0; i < 6; i++) await owner.query("INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, status) VALUES ($1, $2, 'Call', 'Mon', '10:00', 'confirmed')", [a, pro]);
     const r = await s.enterCode(a, await code(admin, id));
     expect(r).toMatchObject({ ok: true });
-    expect(Object.keys((await s.mySponsor(a))!).sort()).toEqual(['joinedAt', 'over', 'perYear', 'sponsor']); // what the sponsor offers, and nothing about use
+    expect(Object.keys((await s.mySponsor(a))!).sort()).toEqual(['joinedAt', 'over', 'perYear', 'sponsor', 'told']); // what the sponsor offers, and nothing about use
   });
 
   it('the desk shows a total only from 10 men up, never who; a second sponsor of the same name is refused', async () => {

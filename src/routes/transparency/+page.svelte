@@ -32,7 +32,7 @@
     {#if data.all.length}<p>"Not shown" means fewer than {data.least}, which can be none, or that most of them are one person. A total is also not shown when a part of it is not.</p>{/if}
     {#if data.out.length}
       <section aria-labelledby="out"><h2 id="out">What went to somebody else</h2>
-        <ul>{#each data.out as o, i (i)}<li data-out={o.kind}>{o.kind === 'sponsor' ? `Two totals for a sponsor, ${quarterName(o.quarter!)}: about how many men joined with its code, and about how many had a session.` : 'A table for a researcher, from made-up data only.'} Agreed on {FMT_DAY.format(new Date(o.at))}. {o.kind === 'sponsor' ? 'Why: so a sponsor can see what it pays for.' : 'Why: a study an ethics committee approved.'}</li>{/each}</ul></section>
+        <ul>{#each data.out as o, i (i)}<li data-out={o.kind}>{o.kind === 'sponsor' ? `Totals for a sponsor, ${quarterName(o.quarter!)}: about how many men joined with its code, had a session, or came to a crew huddle.` : 'A table for a researcher, from made-up data only.'} Agreed on {FMT_DAY.format(new Date(o.at))}. {o.kind === 'sponsor' ? 'Why: so a sponsor can see what it pays for.' : 'Why: a study an ethics committee approved.'}</li>{/each}</ul></section>
     {/if}
   {/if}
   <p class="links"><a href="/indicators">What men did with other people</a> <a href="/numbers">How our numbers are made</a> <a href="/settings/contact">Ask us about it</a> <a href="/settings/about">About MCSA</a></p>

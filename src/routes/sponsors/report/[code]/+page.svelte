@@ -3,7 +3,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import { FMT_DAY } from '$lib/sa-time';
   import { quarterName } from '$lib/quarter';
-  import { LINES, say, WHY_HIDDEN } from '$lib/sponsor-report-says';
+  import { LINES, say, HUDDLES_FROM, WHY_HIDDEN } from '$lib/sponsor-report-says';
   let { data } = $props();
   const r = $derived(data.r), day = (d: string) => FMT_DAY.format(new Date(d));
 </script>
@@ -23,6 +23,7 @@
       <li>MCSA never shares who joined.</li>
       <li>Numbers are rounded down to the nearest 10.</li>
       <li>{WHY_HIDDEN}</li>
+      <li>{HUDDLES_FROM}</li>
       <li>These numbers do not say why a man had a session, or if it helped.</li>
       <li>Please don't ask your people if they are one of these men.</li>
     </ul>

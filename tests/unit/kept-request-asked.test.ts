@@ -29,6 +29,10 @@ it('his answer is written into that copy, and only that one: closing the app now
   expect(by.one).toMatchObject({ askedNow: true, yesSeconds: 0, attemptedSeconds: 60, queuedBy: MAN, consented: true }); expect(by.one).not.toHaveProperty('yesAt'); expect(by.two).not.toHaveProperty('askedNow');
   expect(await q.markKept('one', {}), 'gone: never put back').toBe(false);
 });
+it('the answer for a later request leaves the earlier one alone, and one kept with no body does no harm', async () => {
+  await q.enqueue('/api/checkin', { clientRef: 'two' }, MAN); await q.enqueue(HELP, undefined as never, MAN); await press('one'); await press('two'); expect(await q.markKept('two', { askedNow: true })).toBe(true);
+  expect((await run(() => 'sent')).went.map(([, b]) => [b.clientRef, b.askedNow])).toEqual([[undefined, undefined], ['one', undefined], ['two', true], ['two', undefined]]);
+});
 it('it was sent or cleared while his answer was being written: it is not put back', async () => {
   await press('one'); let once = false;
   hold.before = (names, mode) => { if (once || mode !== 'readwrite' || !names.includes('items')) return; once = true; return q.removeWhere(() => true); };

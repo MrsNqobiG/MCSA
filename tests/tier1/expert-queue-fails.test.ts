@@ -8,12 +8,12 @@ import pg from 'pg';
  */
 const HAVE_DB = Boolean(process.env.PG_URL_CLINICAL && process.env.PG_URL_OPERATIONAL);
 if (!HAVE_DB) console.error('TIER-1 expert-queue-fails SKIPPED: database not configured. Not closable on a skip.');
-const broken = vi.hoisted(() => ({ list: false, sweep: false, rest: false, full: false, gone: false, read: [] as unknown[][] }));
+const broken = vi.hoisted(() => ({ list: false, sweep: false, rest: false, full: false, gone: false, noKey: false, read: [] as unknown[][] }));
 vi.mock('$lib/server/queue-watch', async (real) => { const m = await real<typeof import('../../src/lib/server/queue-watch')>(); return { ...m, queueMark: (...a: Parameters<typeof m.queueMark>) => (broken.list ? Promise.reject(new Error('down')) : m.queueMark(...a)) }; });
 vi.mock('$lib/server/triage', async (real) => { const m = await real<typeof import('../../src/lib/server/triage')>(); return { ...m, sweepTimeouts: () => (broken.sweep ? Promise.reject(new Error('down')) : m.sweepTimeouts()), returnedFor: (id: string) => (broken.full ? Promise.resolve([{ id: 'r1' }]) : broken.rest ? Promise.reject(new Error('down')) : m.returnedFor(id)) }; });
 vi.mock('$lib/server/bookings', async (real) => { const m = await real<typeof import('../../src/lib/server/bookings')>(); return { ...m, expertBookingsWithMembers: async (id: string) => (broken.full ? [{ id: 'b1', memberId: 'secret-man', createdAt: new Date('2026-12-01T08:00:00Z') }] : broken.rest ? [{ memberId: 'x', memberHandle: 'synthetic_man' }] : m.expertBookingsWithMembers(id)), onCallState: (id: string) => (broken.full ? Promise.resolve({ active: true }) : broken.rest ? Promise.reject(new Error('down')) : m.onCallState(id)) }; });
 vi.mock('$lib/server/staff-read', async (real) => { const m = await real<typeof import('../../src/lib/server/staff-read')>(); return { ...m, recordStaffRead: (...a: Parameters<typeof m.recordStaffRead>) => (broken.full ? Promise.resolve(void broken.read.push(a)) : broken.rest ? Promise.reject(new Error('down')) : m.recordStaffRead(...a)) }; });
-vi.mock('$lib/server/staff-push', async (real) => { const m = await real<typeof import('../../src/lib/server/staff-push')>(); return { ...m, pushPublicKey: () => 'synthetic', devicesOf: async (id: string) => (broken.full ? [{ gone: true }, { gone: broken.gone }] : broken.rest ? Promise.reject(new Error('down')) : m.devicesOf(id)) }; });
+vi.mock('$lib/server/staff-push', async (real) => { const m = await real<typeof import('../../src/lib/server/staff-push')>(); return { ...m, pushPublicKey: () => (broken.noKey ? '' : 'synthetic'), devicesOf: async (id: string) => (broken.full ? [{ gone: true }, { gone: broken.gone }] : broken.rest ? Promise.reject(new Error('down')) : m.devicesOf(id)) }; });
 const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 const names = () => logged.mock.calls.map((c) => String(c[0])).filter((l) => /expert_queue_failed|sweep_failed|expert_page_part_failed/.test(l)).map((l) => (JSON.parse(l) as { msg: string }).msg);
 const EXPERT = '00000000-0000-4000-8000-00000000e701';
@@ -21,7 +21,7 @@ const EXPERT = '00000000-0000-4000-8000-00000000e701';
 describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
   let cl: pg.Pool, held = '', waiting = '';
   const page = async (d: unknown) => (await import('svelte/server')).render((await import('../../src/routes/expert/+page.svelte')).default as never, { props: { data: d, form: null } as never }).body.replace(/<!--.*?-->/g, '').replace(/\s+/g, ' ');
-  let load: (e: unknown) => Promise<{ noAlerts: boolean | null; onCall: unknown; bookings: unknown[]; failed: Record<string, boolean>; queueFailed: boolean; mine: { id: string }[]; tickets: { id: string }[]; mark: { open: number; latest: string | null }; queue: { total: number } }>;
+  let load: (e: unknown) => Promise<{ returned: unknown[]; noAlerts: boolean | null; onCall: unknown; bookings: unknown[]; failed: Record<string, boolean>; queueFailed: boolean; mine: { id: string }[]; tickets: { id: string }[]; mark: { open: number; latest: string | null }; queue: { total: number } }>;
   beforeAll(async () => {
     cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
     const triage = await import('../../src/lib/server/triage');
@@ -59,12 +59,15 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
     broken.rest = true;
     try {
       const d = await open();
-      expect([d.mine.map((m) => m.id), d.queueFailed, d.bookings, d.noAlerts, d.failed]).toEqual([[held], false, [], null, { mine: false, bookings: true, onCall: true, returned: true }]);
+      expect([d.mine.map((m) => m.id), d.queueFailed, d.bookings, d.returned, d.noAlerts, d.failed]).toEqual([[held], false, [], [], null, { mine: false, bookings: true, onCall: true, returned: true }]);
       expect(names().filter((n) => n === 'expert_page_part_failed')).toHaveLength(4);
       const seen = await page(d);
       for (const line of ['if you are on call', 'if a phone of yours will be alerted', 'if a ticket of yours went back', 'Session requests could not load']) expect(seen).toContain(line);
       for (const guess of ['Go on call', 'Not on the roster', 'No phone of yours', 'No session requests', 'synthetic_man']) expect(seen).not.toContain(guess);
     } finally { broken.rest = false; }
+  });
+  it('this server can alert no phone: he has none that will be alerted, and nothing failed', async () => {
+    broken.noKey = true; try { const d = await open(); expect([d.noAlerts, d.failed]).toEqual([true, { mine: false, bookings: false, onCall: false, returned: false }]); } finally { broken.noKey = false; }
   });
   it('his own tickets cannot be read: the page still opens, says so where they stand, and never that he holds none', async () => {
     const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'), real = pool.query.bind(pool);

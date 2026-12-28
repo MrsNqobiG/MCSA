@@ -23,13 +23,16 @@ function ask(path: string, o: { data?: boolean; enhanced?: boolean; method?: str
 }
 
 describe('an answer that does not say it may be kept is never kept by his browser', () => {
-  it.each(['/', '/tools', '/welcome/story', '/settings/contact', '/goals', '/goodbye', '/better-man/lookback', '/wins/new', '/messages/ask', '/bookings/share', '/bookings/questions', '/firesides'])('%s is the same for everyone: asked about again each time, but Back may bring it back with his typed words', async (path) => {
+  it.each(['/', '/tools', '/welcome/story', '/settings/contact', '/goals', '/goodbye', '/better-man/lookback', '/wins/new', '/bookings/share', '/bookings/questions'])('%s is the same for everyone: asked about again each time, but Back may bring it back with his typed words', async (path) => {
     expect((await ask(path)).res.headers.get('cache-control')).toBe('private, no-cache');
     expect((await ask(path, { method: 'POST', origin: 'https://mcsa.test' })).res.headers.get('cache-control'), 'an answer to a form').toBe('private, no-store');
     expect((await ask(path, { answer: () => new Response('', { status: 500 }) })).res.headers.get('cache-control'), 'an error').toBe('private, no-store');
   });
-  it.each(['/api/me', '/api/dm', '/api/notifications', '/messages', '/tools/private', '/firesides/request', '/wins', '/recover', '/mfa'])('%s: private, no-store', async (path) => {
+  it.each(['/firesides', '/messages/ask', '/messages', '/tools/private', '/firesides/request', '/wins', '/recover', '/mfa'])('%s: private, no-store', async (path) => {
     expect((await ask(path)).res.headers.get('cache-control')).toBe('private, no-store');
+  });
+  it.each(['/api/me', '/api/dm', '/%61pi/notifications'])('%s: no-store', async (path) => {
+    expect((await ask(path)).res.headers.get('cache-control')).toBe('no-store');
   });
   it('what is public keeps its own words', async () => {
     const answer = () => new Response('', { headers: { 'cache-control': 'public, max-age=86400' } });

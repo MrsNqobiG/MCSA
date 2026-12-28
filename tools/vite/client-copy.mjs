@@ -18,17 +18,16 @@ export const COPY_FILE = path.join('config', 'copy-overrides.v0.json');
 export const NOTES = {
   'triage.v0.json': ['note', 'claimLeaseNote', 'checkinEscalatesNote'],
   'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus'],
-  'lexicon.v2.json': ['note'],
-  'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'demoThreads.status']
+  'lexicon.v2.json': ['note', 'categories.distress.source', 'categories.gbv_experiencing.source', 'categories.gbv_witness.source', 'categories.gbv_own_behaviour.source'],
+  'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'helpFirstCard.status', 'demoThreads.status']
 };
 /** @param {string} name @param {Record<string, any>} json */
 export function withoutNotes(name, json) {
   const out = structuredClone(json);
   for (const k of NOTES[/** @type {keyof typeof NOTES} */ (name)] ?? []) {
-    const [key, inner] = k.split('.');
-    const at = inner ? out[key] : out;
-    if (typeof at?.[inner ?? key] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
-    delete at[inner ?? key];
+    const keys = k.split('.'), last = /** @type {string} */ (keys.pop()), at = keys.reduce((o, key) => o?.[key], out);
+    if (typeof at?.[last] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
+    delete at[last];
   }
   return out;
 }

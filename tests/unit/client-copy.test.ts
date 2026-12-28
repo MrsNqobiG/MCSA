@@ -42,11 +42,11 @@ describe('client copy: words only (L727)', () => {
       const kept = withoutNotes(name, json);
       const back = structuredClone(kept);
       for (const k of notes) {
-        const [key, inner] = k.split('.');
+        const keys = k.split('.'), last = keys.pop()!, at = (o: Record<string, any>) => keys.reduce((x, key) => x[key], o);
         expect(kept).not.toHaveProperty(k);
-        if (inner) back[key][inner] = json[key][inner]; else back[key] = json[key];
+        at(back)[last] = at(json)[last];
         if (/^(note|status)$/.test(k)) continue;
-        expect(app, `${name} ${k}`).not.toMatch(new RegExp(`\\.${k.replace('.', '\\.')}\\b`));
+        expect(app, `${name} ${k}`).not.toMatch(new RegExp(`\\.${k.replaceAll('.', '\\.')}\\b`));
       }
       expect(back).toEqual(json);
     }

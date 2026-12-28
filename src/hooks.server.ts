@@ -114,9 +114,10 @@ const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; 
 
 // Their HTML is the same for everyone, so Back may show them again with what he typed still there (the words under
 // /settings/contact, say, after a look at Help). Anything not on this list is never kept, so a new page starts out safe.
-// Some of them also show, once open, what the page asked for by itself (a brother's handle, his crew). So +layout.svelte loads a
-// page again when Back brings it here after a log-out or a sign-in on this phone: only the same man gets his words back.
-const SAME_FOR_ALL = /^\/(tools|welcome(\/[^/]+)?|settings\/contact|better-man\/lookback|goals|goodbye|wins\/new|messages\/ask|bookings\/(share|questions)|firesides)?$/;
+// Some of them also show, once open, what the page asked for by itself (his crew, a brother's handle): typed-by.js (F320) opens such a
+// page again, or empties its boxes, when somebody else has the phone. A page that shows other men's words (the Firesides, a private
+// question) is not on it. Limit: a session that ended elsewhere is only noticed once he has typed something, or the page asks MCSA.
+const SAME_FOR_ALL = /^\/(tools|welcome(\/[^/]+)?|settings\/contact|better-man\/lookback|goals|goodbye|wins\/new|bookings\/(share|questions))?$/;
 /** Told to the service worker (src/service-worker.ts): this 503 is our own "busy, try again" page, so it is shown, not the help card. */
 const BUSY = 'x-mcsa-busy';
 const NUMBERS = /^\/help(\/numbers)?\/?$/;
@@ -186,6 +187,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   let response = await resolve(event);
+  // F320: a browser going Back may use its own old copy of an answer (seen in Firefox): "signed in", after the log-out. An answer about a man is never kept
+  if (path.startsWith('/api/') && !response.headers.has('cache-control')) response.headers.set('cache-control', 'no-store');
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

@@ -4,7 +4,7 @@ import { decryptField, encryptField } from './crypto';
 import { leadsOut } from './experts';
 import { lines, notify } from './notifications';
 import { MODERATORS } from './reports';
-import type { Held } from '$lib/question-says';
+import { LETTERS, MOST, type Held } from '$lib/question-says';
 
 /**
  * F387 (BM-16, MD-28): a question ahead of a live talk. The professional said yes to questions when he offered the talk (PR-39).
@@ -12,14 +12,14 @@ import type { Held } from '$lib/question-says';
  * that a question is distress, no machine does: the man is offered help, and nobody else sees it. It does NOT reach the distress queue: /review
  * takes posts only (docs/plan/needs-crisis.md). OPERATIONAL store, migration 0207.
  */
-export const MOST = 3, LETTERS = 300, PAGE = 20; // MOST a man a talk: a stand-in
+const PAGE = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const op = () => getPool('operational');
 type Staff = { accountId: string; role: string };
 const TALK = 'operational.events e JOIN operational.pro_talks t ON t.id = e.talk_id AND t.questions';
 const OPEN = 'e.off_at IS NULL AND e.starts_at > now()';
 
-export type State = 'waiting' | 'through' | 'held' | 'help' | 'unread';
+type State = 'waiting' | 'through' | 'held' | 'help' | 'unread';
 export interface MyQuestion { id: string; words: string; at: string; state: State; why: Held | null }
 /** What he sees: the talk, if it takes questions, and his own. `open` is false once it starts or is called off. */
 export async function askPage(me: string, event: string): Promise<{ title: string; open: boolean; own: boolean; mine: MyQuestion[] } | null> {

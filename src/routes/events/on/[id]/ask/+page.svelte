@@ -8,7 +8,7 @@
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { enhance } from '$lib/enhance';
   import { FMT_DAY } from '$lib/sa-time';
-  import { HELD, HELP_WORDS } from '$lib/question-says';
+  import { HELD, HELP_WORDS, LETTERS, MOST } from '$lib/question-says';
   import { onMount } from 'svelte';
 
   let { data, form } = $props();
@@ -17,7 +17,7 @@
   // one reference for one question: pressing again after a lost answer sends it once
   const fresh = () => { ref = crypto.randomUUID(); };
   onMount(fresh);
-  const talk = $derived(data.talk), left = $derived(3 - (talk?.mine.length ?? 0));
+  const talk = $derived(data.talk), left = $derived(MOST - (talk?.mine.length ?? 0));
   const SAYS = { waiting: 'Waiting for a moderator to read it.', through: 'It is with the professional, without your name. There may not be time for every question.', unread: 'Nobody got to it before the talk. Sorry.' };
 </script>
 
@@ -40,7 +40,7 @@
         <form method="POST" action="?/send" use:enhance={() => { busy = true; return async ({ result, update }) => { await update({ reset: false }); busy = false; if (result.type === 'success') { words = ''; fresh(); } }; }}>
           <input type="hidden" name="ref" value={ref} />
           <label for="q-words">Your question</label>
-          <textarea id="q-words" name="words" rows="4" maxlength="300" required bind:value={words} aria-describedby="q-who"></textarea>
+          <textarea id="q-words" name="words" rows="4" maxlength={LETTERS} required bind:value={words} aria-describedby="q-who"></textarea>
           <p id="q-who">A moderator reads it first and doesn't see your name. Then the professional sees it, also without your name. Leave out names and places that could show who you are.</p>
           <HeavyOffer text={words} verb="send" />
           <button type="submit" class="lk-btn" disabled={!ref} aria-disabled={busy}>{busy ? 'Sending…' : 'Send my question'}</button>

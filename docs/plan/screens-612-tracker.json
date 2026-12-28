@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 255,
-    "partly": 182,
+    "works": 256,
+    "partly": 181,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
@@ -5533,10 +5533,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts",
-      "note": "F239: written down with the day it reached us, days left, steps, how it ended, counts by year. It never deletes or hands out data: the man does that himself, signed in. The deadline and what to do for a man who can't sign in wait for the lawyer. Not built: the progress of a deletion across the stores, and the second step and undo window (Δ199)"
+      "evidence": "/admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts, tests/tier1/deletion-progress.test.ts, tests/tier1/deletion-covers.test.ts, tests/e2e/deletion-progress.spec.ts (28 Dec 2026)",
+      "note": "F239, F381: a request is written down with the day it reached us, days left, steps, how it ended, counts by year. How far the deletions men asked for in the app are: waiting, held, due, done, late, and a search of the health store for anything left behind. Numbers only, never who. Staff never delete or hand out data: the man does that himself, signed in (N35, N36). Waits for the lawyer's signature: the deadline, and what to do for a man who can't sign in"
     },
     {
       "code": "N69",

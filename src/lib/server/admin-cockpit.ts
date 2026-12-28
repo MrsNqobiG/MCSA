@@ -10,6 +10,7 @@ import { menWithoutGrootman } from './grootman-break';
 import { menWaiting } from './grootman-match';
 import { incidentsOpen } from './incidents';
 import { rightsLate, rightsOpen } from './rights-requests';
+import { deletionsLate } from './deletion-progress';
 import { log } from './log';
 import { looksWaiting } from './role-removal';
 import { RECHECK_DUE } from './staff-access';
@@ -28,6 +29,7 @@ const COUNTS = {
   incidents: incidentsOpen,
   rights: rightsOpen,
   rightsLate,
+  deletionsLate,
   breakGlass: async () => (await breakGlassWaiting()).n,
   breakGlassLate: async () => Number((await breakGlassWaiting()).late),
   bans: bansWaiting,

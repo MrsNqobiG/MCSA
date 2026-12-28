@@ -12,6 +12,8 @@ test('a data request is written down, worked and closed', async ({ page, browser
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   };
   await page.goto('/admin'); await page.getByRole('link', { name: /^Data requests/ }).first().click(); await expect(page.locator('[data-state="list"]')).toBeVisible(); await clean(page);
+  // the other browsers may have closed one in the same database already
+  const done = async () => { const y = page.locator('[data-year]').first(); return (await y.count()) ? Number(/(\d+) done/.exec((await y.textContent())!)![1]) : 0; }, was = await done();
   const late = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10);
   await page.locator('select[name="kind"]').selectOption('delete'); await page.locator('select[name="way"]').selectOption('letter'); await page.locator('input[name="came"]').fill(late); await page.getByRole('button', { name: 'Write it down' }).click();
   await expect(page.locator('[data-clock="late"]')).toContainText('days late'); await expect(page.locator('main')).toContainText('He does it himself'); await clean(page);
@@ -23,6 +25,6 @@ test('a data request is written down, worked and closed', async ({ page, browser
   await page.goto('/admin'); await page.getByRole('region', { name: 'Waiting for you' }).getByRole('link', { name: /^Data requests .*late/ }).click(); await page.getByRole('link', { name: new RegExp(ref) }).click();
   await close.locator('select').selectOption('done'); await box.fill('synthetic: told him where to do it'); await close.getByRole('button').click(); await expect(page.locator('[data-state="closed"]')).toContainText('Done');
   await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark')); await page.reload(); await expect(page.locator('html[data-theme="dark"]')).toHaveCount(1); await expect(page.locator('[data-state="closed"]')).toContainText('Done'); await clean(page);
-  await page.getByRole('link', { name: 'All requests' }).click(); await expect(page.locator('[data-state="list"]')).toContainText(ref); await expect(page.locator('[data-year]').first()).toContainText('1 done'); await clean(page);
+  await page.getByRole('link', { name: 'All requests' }).click(); await expect(page.locator('[data-state="list"]')).toContainText(ref); expect(await done()).toBe(was + 1); await clean(page);
   expect((await c.request.get('/admin/rights')).status()).toBe(403); await c.close();
 });

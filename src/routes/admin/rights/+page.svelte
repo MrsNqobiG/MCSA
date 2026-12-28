@@ -50,6 +50,18 @@
     <h2>Open</h2>
     {#if open.length}<ul class="rows">{#each open as r (r.id)}<li data-clock={state(r.left)}><a href="/admin/rights?id={r.id}">{r.ref}: {KIND[r.kind].toLowerCase()}</a><b>{clock(r.left)}</b><span>{r.taken ? `${r.taken} has it.` : 'Nobody has it yet.'}</span></li>{/each}</ul>
     {:else}<p>No open requests.</p>{/if}
+    <h2 id="deletions">Deletions men asked for in the app</h2>
+    {#if data.progress}{@const p = data.progress}
+      {#if p.late}<p class="box" role="alert" data-late={p.late}><b>{p.late} did not happen.</b> The oldest was due {at(p.lateSince!)}. The app tries again every hour. Tell whoever runs the system today, and <a href="/admin/incidents">write it down</a>.</p>{/if}
+      {#if p.left}<p class="box" role="alert" data-left={p.left}><b>Something was left behind for {p.left} of the men who were deleted.</b> It is in the health store. Tell whoever runs the system today, and <a href="/admin/incidents">write it down</a>.</p>{/if}
+      <dl>
+        <div data-n="waiting"><dt>Waiting. He can still come back</dt><dd>{p.waiting}</dd></div>
+        <div data-n="held"><dt>Held, because he has a request for help that is still open</dt><dd>{p.held}</dd></div>
+        <div data-n="soon"><dt>Due now. They go within the hour</dt><dd>{p.soon}</dd></div>
+        <div data-n="gone"><dt>Deleted in the last {data.goneDays} days</dt><dd>{p.gone}</dd></div>
+      </dl>
+      <p>{p.gone ? `The health store was searched for what the men deleted in the last ${data.goneDays} days left there. ${p.left ? 'See above.' : 'Nothing was found.'} ` : ''}Numbers only: this page does not say who.</p>
+    {:else}<p class="box" role="alert">The deletions could not be counted. Open the page again in a moment.</p>{/if}
     <h2>Write one down</h2>
     <form method="POST" action="?/open" class="fields">
       <label>What he wants<select name="kind">{#each Object.entries(KIND) as [k, v] (k)}<option value={k}>{v}</option>{/each}</select></label>
@@ -66,6 +78,8 @@
 </main>
 
 <style>
+  dl { margin: 0; } dl div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); } dt { min-width: 0; } dd { margin: 0; font-weight: 700; flex: none; }
+  .box a { display: inline-block; padding: 12px 0; color: inherit; }
   .plain-page .rows { list-style: none; padding: 0; gap: 0; display: block; }
   .plain-page .rows li { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 14px 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; overflow-wrap: anywhere; }
   .rows span { font-size: 15px; }

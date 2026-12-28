@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 255 |
-| partly works | 182 |
+| works (checked) | 256 |
+| partly works | 181 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 13 | 20 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 18 | 27 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 5 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 19 | 26 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 5 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -590,7 +590,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-18 | Decryption monitor | [P] NEW | works (checked) | set by hand | /admin/decrypt — tests/e2e/admin-decrypt.spec.ts — F259: read against its description; the rate is a stand-in until an auditor sets it |
 | N63 | Incident doc | [D] keep | works (checked) | set by hand | /admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts — F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. If men's data may be touched it can not close before the breach steps are done (F240) |
 | N64 | Breach flow | [D] keep | partly works | set by hand | /admin/incidents/breach — tests/tier1/breach.test.ts, tests/e2e/incidents.spec.ts — F240: the time since we knew, what the monitor put aside, what was touched, a person's decision, two drafts to copy, when the Regulator and the men were told, or why not yet. It sends nothing. The procedure and every word wait for the lawyer, the men's words for a clinician too. Not built: closing the monitor's own pack from here |
-| N65 | Rights requests | [D] changed | partly works | set by hand | /admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts — F239: written down with the day it reached us, days left, steps, how it ended, counts by year. It never deletes or hands out data: the man does that himself, signed in. The deadline and what to do for a man who can't sign in wait for the lawyer. Not built: the progress of a deletion across the stores, and the second step and undo window (Δ199) |
+| N65 | Rights requests | [D] changed | works (checked) | set by hand | /admin/rights — tests/tier1/rights-requests.test.ts, tests/e2e/rights-requests.spec.ts, tests/tier1/deletion-progress.test.ts, tests/tier1/deletion-covers.test.ts, tests/e2e/deletion-progress.spec.ts (28 Dec 2026) — F239, F381: a request is written down with the day it reached us, days left, steps, how it ended, counts by year. How far the deletions men asked for in the app are: waiting, held, due, done, late, and a search of the health store for anything left behind. Numbers only, never who. Staff never delete or hand out data: the man does that himself, signed in (N35, N36). Waits for the lawyer's signature: the deadline, and what to do for a man who can't sign in |
 | N69 | Transparency report builder | [D] changed | works (checked) | set by hand | /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F230, F262: build, check, send; a different admin agrees and it is public (N78). An agreed report can't be taken back in the app |
 | AD-08 | Verified numbers list [P screen; D rule] | [-] changed | not started (set by hand) | set by hand | no staff page; men see every number, labelled where it is not checked |
 | AD-09 | Record a dial check | [P] changed | not started (set by hand) | set by hand | not built |

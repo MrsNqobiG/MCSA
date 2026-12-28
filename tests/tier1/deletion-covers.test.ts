@@ -69,6 +69,10 @@ describe.skipIf(!HAVE_DB)('an account that is deleted is gone from everywhere (T
     expect([...PURGED, ...GONE, ...Object.keys(MAY_STAY)].filter((c) => !loose.includes(c)), 'listed, but gone or linked now').toEqual([]);
   });
 
+  it('F381: the page that looks for what was left behind looks in every one of them', async () => {
+    const { HIS } = await import('../../src/lib/server/deletion-progress'); expect(HIS.map(([t, c]) => `clinical.${t}.${c}`).sort()).toEqual([...PURGED, ...GONE].sort());
+  });
+
   it('the deletion job removes each clinical one', () => {
     const job = fs.readFileSync('src/lib/server/rights.ts', 'utf8');
     for (const c of PURGED) expect(job).toContain(`DELETE FROM ${c.slice(0, c.lastIndexOf('.'))} WHERE ${c.slice(c.lastIndexOf('.') + 1)} = $1`);

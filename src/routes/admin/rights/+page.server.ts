@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
+import { deletionProgress, GONE_DAYS } from '$lib/server/deletion-progress';
 import { DAYS, KINDS, OUTCOMES, SOON, WAYS, WORDS, closeRequest, noteRequest, openRequest, reopenRequest, request, requests, takeRequest, today, yearly, type Out } from '$lib/server/rights-requests';
 
 // plain page: the app's own code is not loaded here
@@ -11,7 +12,7 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = admin(locals), id = z.uuid().safeParse(url.searchParams.get('id')), base = { words: WORDS, days: DAYS, soon: SOON, today: today(), asked: url.searchParams.has('id') };
-  try { const one = id.success ? await request(me, id.data) : null; return { ...base, down: false, one, all: one ? [] : await requests(me), years: one ? [] : await yearly(me) }; } catch { return { ...base, down: true, one: null, all: [], years: [] }; }
+  try { const one = id.success ? await request(me, id.data) : null; return { ...base, down: false, goneDays: GONE_DAYS, progress: one ? null : await deletionProgress(me).catch(() => null), one, all: one ? [] : await requests(me), years: one ? [] : await yearly(me) }; } catch { return { ...base, down: true, goneDays: GONE_DAYS, progress: null, one: null, all: [], years: [] }; }
 };
 const SAY: Record<Exclude<Out, 'ok'>, string> = { gone: 'This was closed or opened again while your page was open. Nothing changed.', bad_words: 'Write something first, and not more than fits. Nothing was saved.', same: 'You have this one already. Nothing changed.' };
 const DOWN = 'MCSA could not save that. Open the page again to see if it went through.';

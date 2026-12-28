@@ -339,6 +339,8 @@ export const ADMIN_TARGETS: Target[] = [
  * 'load' event fires only for a new document — the POST's response page, or wherever it redirects.
  */
 export async function submitForm(page: Page, button: Locator): Promise<void> {
+  // the page he came to must be done first: its own "load" was taken for the form's, and the form was cut off (Firefox, 28 Dec)
+  await button.waitFor(); await page.waitForLoadState();
   const loaded = page.waitForEvent('load', { timeout: 30_000 });
   await button.click();
   await loaded;

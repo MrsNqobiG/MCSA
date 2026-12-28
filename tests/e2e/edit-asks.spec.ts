@@ -19,7 +19,7 @@ test('the earlier versions of a post: asked for, read by a moderator, sent, and 
     expect((await mc.request.patch(`/api/posts/${id}`, { headers: { origin }, data: { body: 'Changed words' } })).ok()).toBeTruthy(); expect((await mc.request.get('/expert/edits')).status()).toBe(403);
     await m.goto(`/posts/${id}`); await expect(m.getByText('Changed words')).toBeVisible(); await expect(m.getByRole('link', { name: 'Ask for the earlier versions' })).toHaveCount(0);
 
-    await p.goto(`/posts/${id}`); await p.getByRole('link', { name: 'Ask for the earlier versions' }).click(); await expect(p.locator('main')).toContainText('Changed words'); await expect(p.locator('main')).not.toContainText(first); await clean(p);
+    await p.goto(`/posts/${id}`); await p.getByRole('link', { name: 'Ask for the earlier versions' }).click(); await p.waitForURL(/\/expert\/edits/); await expect(p.locator('main')).toContainText('Changed words'); await expect(p.locator('main')).not.toContainText(first); await clean(p);
     await p.getByLabel(/^Why you need it/).fill('He asked me about this post.'); await p.getByRole('button', { name: 'Ask the moderators' }).click(); await expect(p.getByRole('status')).toContainText('Asked.'); await expect(p.locator('[data-state="waiting"]')).toContainText(man);
 
     await s.goto('/moderate?why=a%20synthetic%20check'); await s.getByRole('link', { name: /^Professionals who ask for earlier versions/ }).click(); await expect(s.locator('main')).not.toContainText(man); await s.getByRole('link', { name: new RegExp(`^${pro}`) }).last().click();

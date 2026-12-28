@@ -6,6 +6,7 @@ import { paused } from './grootman-pause';
 import { askedOfMe } from './plan-backers';
 import { notBlocked, notMuted } from './post-access';
 import { requests } from './talk';
+import { pairToday } from './today-grootman';
 import { myCard } from './welcome';
 
 /**
@@ -40,6 +41,7 @@ export async function today(accountId: string, role: string, now = new Date()): 
     // GM-19: goals his men shared with him as their grootman, still with no answer. Handles only: no goal is read here
     op.query(`SELECT a.handle FROM operational.goal_shares s JOIN operational.mentorship m ON m.id = s.mentorship_id AND m.status = 'active' JOIN operational.accounts a ON a.id = s.member_id WHERE m.grootman_id = $1 AND s.answered_at IS NULL AND NOT ${onBreak('$1')} AND NOT ${paused('$1::uuid')}`, [accountId])
   ]);
+  const pairs = await pairToday(accountId, now, new Date(now.getTime() + SOON_MS));
   const quiet = new Set(muted); // MS-12: nothing a muted man causes is pushed at him; it still waits in his inbox
   const list: Waiting[] = [];
   for (const b of sessions.rows) list.push({ kind: 'session', text: 'Your session', at: b.starts_at.toISOString(), href: `/bookings/confirmation?id=${b.id}` });
@@ -48,6 +50,9 @@ export async function today(accountId: string, role: string, now = new Date()): 
     if (h.end <= now || w.day === h.day || h.start.getTime() - now.getTime() > SOON_MS / 2) continue;
     list.push({ kind: 'huddle', text: h.start <= now ? 'Your crew huddle is on now' : 'Your crew huddle', at: h.start.toISOString(), href: `/crews/${w.id}/huddle` });
   }
+  // F403 (N52): one line per pair, for the grootman and for his man alike. It says neither who nor what for
+  const near = pairs.filter((p) => !quiet.has(p.handle));
+  for (const p of near) if (p.kind === 'talk') list.push({ kind: 'session', text: 'Your time to talk', at: p.at!.toISOString(), href: `/grootman/check-in/${p.pair}` });
   list.sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!));
   const n = notices.rows[0].n as number;
   if (n) list.push({ kind: 'notice', text: n === 1 ? 'A moderator wrote to you' : `Moderators wrote to you ${n} times`, at: null, href: '/messages/notices' });
@@ -57,10 +62,14 @@ export async function today(accountId: string, role: string, now = new Date()): 
   for (const p of rallies.rows) list.push({ kind: 'rally', text: 'Brothers want to rally on your post. Your yes or not now', at: null, href: `/rally/confirm?post=${p.id}` });
   const plan = plans.filter((p) => p.answer === null && !quiet.has(p.handle)).length;
   if (plan) list.push({ kind: 'cosign', text: plan === 1 ? 'A brother asks you to back his Plan' : `${plan} brothers ask you to back their Plans`, at: null, href: '/cosign' });
-  const did = plans.filter((p) => p.did === 'told' && !quiet.has(p.handle)).length; // F402 (BM-32)
-  if (did) list.push({ kind: 'cosign', text: did === 1 ? 'A brother did the step you co-signed. Can you confirm?' : `${did} brothers did a step you co-signed. Can you confirm?`, at: null, href: '/better-man/tasks/confirm' });
+  // F402 (BM-32), F403: steps he co-signed and tasks he set are confirmed on one page, so they are one line here (the card keys a line by its page)
+  const did = plans.filter((p) => p.did === 'told' && !quiet.has(p.handle)).length, tasks = near.filter((p) => p.kind === 'task').length;
+  if (did + tasks) list.push({ kind: 'cosign', text: did && tasks ? `${did + tasks} things your brothers did wait for you to confirm` : tasks ? (tasks === 1 ? 'One of your men did a task. Can you confirm?' : `Your men did ${tasks} tasks. Can you confirm?`) : did === 1 ? 'A brother did the step you co-signed. Can you confirm?' : `${did} brothers did a step you co-signed. Can you confirm?`, at: null, href: '/better-man/tasks/confirm' });
   const shared = goals.rows.filter((g: { handle: string }) => !quiet.has(g.handle)).length;
   if (shared) list.push({ kind: 'cosign', text: shared === 1 ? 'One of your men asks you to co-sign a goal' : `Your men ask you to co-sign ${shared} goals`, at: null, href: '/grootman/requests' });
+  for (const p of near) if (p.kind === 'time') list.push({ kind: 'talk', text: 'A time to talk was suggested to you. Say yes, or pick another', at: null, href: `/grootman/check-in/${p.pair}` });
+  const wants = near.filter((p) => p.kind === 'ask').length;
+  if (wants) list.push({ kind: 'talk', text: wants === 1 ? 'A man asked for a grootman. Could you walk with him?' : `${wants} men asked for a grootman. Could you walk with one?`, at: null, href: '/grootman/match' });
   if (card?.standing === 'open' && !card.shared) list.push({ kind: 'card', text: 'Your welcome card is ready. Share it, or not', at: null, href: '/welcome/card' });
   return list;
 }

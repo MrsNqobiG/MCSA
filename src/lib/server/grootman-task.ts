@@ -18,7 +18,7 @@ import { lines, notify } from './notifications';
 export const TASKS = cfg.tasks;
 const WHAT = 'grootman.task';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MINE = `t.mentorship_id = m.id AND m.status = 'active'`;
+export const MINE = `t.mentorship_id = m.id AND m.status = 'active'`;
 type Row = { id: string; kind: string; line_enc: Buffer; on_day: string | null; accepted: boolean; declined: boolean; done: boolean; told: boolean; confirmed: boolean; by: string; m: string };
 const COLS = `t.id, t.kind, t.line_enc, to_char(t.on_day, 'YYYY-MM-DD') AS on_day, t.accepted_at IS NOT NULL AS accepted, t.declined_at IS NOT NULL AS declined,
   t.done_at IS NOT NULL AS done, t.told_at IS NOT NULL AS told, t.confirmed_at IS NOT NULL AS confirmed`;

@@ -618,7 +618,7 @@ test('F20: a removal with no answer stops what waits; "Keep it" is honest; what 
   await page.goto('/messages/receipts'); await page.getByRole('switch').click(); await page.getByRole('button', { name: 'Turn off' }).click();
   await expect(page.getByText(/^Not saved yet/)).toBeVisible();
   await page.unrouteAll(); const cookies = await page.context().cookies(); await page.context().clearCookies();
-  await page.goto(url); await expect(page.locator('main')).toHaveAttribute('data-state', 'signed_out'); await expect(page.locator('body')).not.toContainText(bro);
+  await page.goto(url); await expect(page).toHaveURL(/\/session-expired\?next=%2Fmessages/); await expect(page.getByRole('heading', { name: "You're signed out" })).toBeVisible(); await expect(page.locator('body')).not.toContainText(bro);
   // he signs in and opens the conversation first: "off" is saved before anything is marked Read
   await page.context().addCookies(cookies); await page.goto(url);
   await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();

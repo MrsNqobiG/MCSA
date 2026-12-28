@@ -352,6 +352,17 @@ describe('N20 joined with F261: "it isn\'t me" on a page where another tab has l
       p.states.length = 0; expect([r.settledByQueue(ref, true), p.states], 'answered already: the line stands').toEqual([true, []]);
     } finally { end(); }
   });
+  it('it comes while the marked one is on its way: that one speaks when it is known; and he says "not me" only after the first was taken', async () => {
+    const one = page();
+    try {
+      await one.r.start(); await one.r.notHim(); one.p.states.length = 0; const back = one.signal(); one.p.states.length = 0;
+      expect([one.r.settledByQueue(one.r.ref(), true), one.p.states]).toEqual([true, []]); await back; expect(one.p.states.at(-1)).toBe('nameStays');
+    } finally { one.end(); }
+    const two = page();
+    try { await two.r.start(); two.r.settledByQueue(two.r.ref(), true); await two.r.notHim(); expect(two.p.states.at(-1)).toBe('nameStays'); } finally { two.end(); }
+    const none = page();
+    try { await none.r.start(); none.r.settledByQueue(none.r.ref(), false); await none.r.notHim(); expect(none.p.states.at(-1)).not.toBe('nameStays'); } finally { none.end(); }
+  });
   it('the marked copy itself is answered: that is the answer', async () => {
     const { p, r, signal, end } = page();
     try { await r.start(); await r.notHim(); expect(r.settledByQueue(r.ref(), true, 'sentNoReply', { notHim: true })).toBe(true); expect(p.states.at(-1)).toBe('sentNoReply'); p.ok = true; await signal(); expect(p.sent).toEqual([]); } finally { end(); }

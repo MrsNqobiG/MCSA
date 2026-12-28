@@ -69,10 +69,10 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (
     const quiet = await runDetectors({ q, now: new Date(base), cfg, only: ['help_queue_stuck'] });
     expect(quiet).toHaveLength(0);
     const ins = (bucket: string, dev: string, at: number) => owner.query(`INSERT INTO analytics.events (event, props, source, at) VALUES ('help_queue_stuck', $1, 'sw-beacon', $2)`, [JSON.stringify({ ageBucket: bucket, deviceClass: dev }), new Date(at)]);
-    await ins(AGE_BUCKETS[0].label, 'android', base + 60e3);
-    await ins(AGE_BUCKETS[0].label, 'android', base + 90e3);
-    await ins(AGE_BUCKETS[2].label, 'ios', base + 120e3);
-    await ins(AGE_BUCKETS[0].label, 'android', base - (c.windowSeconds + 60) * 1000); // long before the window
+    await ins(AGE_BUCKETS[0].label, 'ios', base + 60e3);
+    await ins(AGE_BUCKETS[0].label, 'ios', base + 90e3);
+    await ins(AGE_BUCKETS[2].label, 'android', base + 120e3);
+    await ins(AGE_BUCKETS[0].label, 'ios', base - (c.windowSeconds + 60) * 1000); // long before the window
     const look = (after: number) => runDetectors({ q, now: new Date(base + after), cfg, only: ['help_queue_stuck'] });
     expect([await look(180e3), await look(900e3 - 1)], 'the quarter is not over: an alert now would give away to the half minute when he pressed').toEqual([[], []]);
     const alerts = await look(900e3);
@@ -83,8 +83,8 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (
     expect(s.windowSeconds).toBe(c.windowSeconds);
     expect(s.oldestBucket).toBe(AGE_BUCKETS[2].label);
     expect(s.stuck).toEqual([
-      { ageBucket: AGE_BUCKETS[0].label, deviceClass: 'android', n: 2 },
-      { ageBucket: AGE_BUCKETS[2].label, deviceClass: 'ios', n: 1 }
+      { ageBucket: AGE_BUCKETS[0].label, deviceClass: 'ios', n: 2 },
+      { ageBucket: AGE_BUCKETS[2].label, deviceClass: 'android', n: 1 }
     ]);
   });
 

@@ -176,6 +176,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method === 'POST' && url.origin === location.origin && url.pathname === SHARE_IN_URL) { event.respondWith(shareIn(event.request)); return; }
+  if (event.request.method === 'POST' && url.origin === location.origin && url.pathname === '/api/auth/signout') event.waitUntil(letGo()); // the log-out itself goes on as it was
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
 
   // Crisis card: cache-first, refresh in background. On ANY doubt, the cache answers.
@@ -273,16 +274,26 @@ self.addEventListener('fetch', (event) => {
 
 // SG4: alerts to on-call staff who turned them on (/expert/alerts). Nobody else is ever subscribed. The line is fixed and
 // content-free; the token only lets this phone say "shown" and "opened". Help never depends on any of this.
+// F392: a man who asked for it gets one neutral line (k: 'mine'). It sends no receipt, does not stay on the screen, and opens his notifications.
 type StaffAlert = { t?: unknown; b?: unknown; k?: unknown };
 const receipt = (t: unknown, what: 'shown' | 'opened') =>
   fetch('/api/alerts/receipt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, what }), signal: AbortSignal.timeout(10_000) }).catch(() => {});
+/** F392: somebody logs out here. The server forgets this phone for his reminders, and the browser lets the address go unless staff alerts use it. */
+const letGo = async () => {
+  const s = await self.registration.pushManager?.getSubscription().catch(() => null);
+  if (!s) return;
+  const r = await fetch('/api/reminders/forget', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ e: s.endpoint }), signal: AbortSignal.timeout(10_000) }).then((x) => x.json()).catch(() => null);
+  if (r?.alone === true) await s.unsubscribe().catch(() => false);
+};
 self.addEventListener('push', (event) => {
   let d: StaffAlert = {};
   try { d = (event.data?.json() as StaffAlert | null) ?? {}; } catch { /* unreadable: still show a line, as browsers require */ }
+  if (d.k === 'mine') { event.waitUntil(self.registration.showNotification('MCSA', { body: 'You have something waiting in MCSA.', tag: 'mcsa-mine', data: { k: 'mine' } })); return; }
   const options = { body: typeof d.b === 'string' && d.b ? d.b.slice(0, 120) : 'You have something waiting in MCSA.', tag: d.k === 'reply' ? 'mcsa-staff-reply' : 'mcsa-staff-alert', renotify: true, requireInteraction: true, data: { t: d.t } };
   event.waitUntil(self.registration.showNotification('MCSA', options as NotificationOptions).then(() => receipt(d.t, 'shown')));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  if ((event.notification.data as StaffAlert | null)?.k === 'mine') { event.waitUntil(self.clients.openWindow('/?screen=notifs')); return; }
   event.waitUntil(Promise.all([receipt((event.notification.data as StaffAlert | null)?.t, 'opened'), self.clients.openWindow('/signin/next')])); // his own desk, or sign-in
 });

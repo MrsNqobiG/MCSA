@@ -87,7 +87,7 @@
     <span>{data.onCall ? (data.onCall.active ? 'On call' : 'Off') : 'Not on the roster yet'}{data.onCall?.isBackup ? ' (backup)' : ''}</span>
     <button class="ghost">{data.onCall?.active ? 'Go off call' : 'Go on call'}</button>
   </form>
-  <p class="alerts-link">{#if data.noAlerts}<b>No phone of yours will be alerted.</b> {/if}<a href="/expert/alerts" data-sveltekit-reload>Alerts on my phone</a></p>
+  <p class="alerts-link">{#if data.noAlerts}<b>No phone of yours will be alerted.</b> {/if}<a href="/expert/alerts" data-sveltekit-reload>Alerts on my phone</a> · <a href="/staff-record" data-sveltekit-reload>My record</a></p>
   {#if form?.claimed === false}<p class="err">{form.gone ? 'That ticket is not waiting for a claim any more: it was closed, or it is back in the queue below.' : 'Another expert claimed this ticket first.'}</p>{/if}
   {#if form?.claimed === true}<p class="ok" role="status">{form.already ? 'You already claimed this ticket. It is yours: record first contact to keep it.' : 'Claimed. The ticket is yours: record first contact to keep it.'}</p>{/if}
   {#if form?.content}

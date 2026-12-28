@@ -2,8 +2,8 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 175,
-    "partly": 94,
-    "demo": 226,
+    "partly": 96,
+    "demo": 224,
     "listed-built": 8,
     "code+test": 12,
     "code-only": 17,
@@ -4829,10 +4829,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "demo",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/expert/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the professional check; nothing is sent or kept"
+      "evidence": "/staff-record — tests/tier1/staff-record.test.ts, tests/e2e/staff-record.spec.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1143: the same page as MD-22"
     },
     {
       "code": "PR-43",
@@ -5313,10 +5313,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "demo",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/moderate/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "evidence": "/staff-record — tests/tier1/staff-record.test.ts, tests/e2e/staff-record.spec.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1143: their own entries from the audit log for 30 days, with the reasons they typed; never a man. Notice acknowledgements and Flexes are not built"
     },
     {
       "code": "MD-23",

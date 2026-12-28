@@ -959,44 +959,6 @@
       ],
       "notes": [
         "The exact limits aren’t on this page. In the finished version they would come straight from the settings."
-      ],
-      "link": [
-        "your-record",
-        "What is recorded about you"
-      ]
-    },
-    "your-record": {
-      "code": "MD-22",
-      "group": "You and MCSA",
-      "title": "What is recorded about you",
-      "lede": "Your own entries only. Nobody on your level can read yours. Made up.",
-      "blocks": [
-        {
-          "h": "Last week",
-          "rows": [
-            [
-              "Monday 18:00",
-              "Signed in"
-            ],
-            [
-              "Monday 18:20",
-              "Removed a post. Reason: selling"
-            ],
-            [
-              "Tuesday 19:05",
-              "Kept a post"
-            ]
-          ]
-        },
-        {
-          "h": "What you read and signed",
-          "rows": [
-            [
-              "What we record about you",
-              "Read"
-            ]
-          ]
-        }
       ]
     },
     "alerts": {

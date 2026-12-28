@@ -1147,38 +1147,6 @@
       "act": "Save my choice",
       "after": "This is a demo, so nobody was told."
     },
-    "your-record": {
-      "code": "PR-42",
-      "group": "You and MCSA",
-      "title": "What is recorded about you",
-      "lede": "Your own entries only. Nobody on your level can read yours, and you can’t read theirs. These are made up.",
-      "blocks": [
-        {
-          "h": "Last week",
-          "rows": [
-            [
-              "Monday 09:12",
-              "Signed in"
-            ],
-            [
-              "Monday 09:20",
-              "Opened a record. Reason: before a session"
-            ],
-            [
-              "Tuesday 14:02",
-              "Confirmed a session"
-            ]
-          ]
-        },
-        {
-          "h": "Something wrong?",
-          "field": "What should be fixed?",
-          "long": true
-        }
-      ],
-      "act": "Try asking for a fix",
-      "after": "This is a demo, so nobody got your message."
-    },
     "course-for-pros": {
       "code": "N50",
       "group": "Lessons and talks",

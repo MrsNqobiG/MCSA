@@ -9,8 +9,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 175 |
-| partly works | 94 |
-| demo only | 226 |
+| partly works | 96 |
+| demo only | 224 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -34,8 +34,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 5 | 8 | 44 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 2 | 2 | 31 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| §8 Professional (pro) journey | 5 | 9 | 43 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
+| §9 Moderators | 2 | 3 | 30 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
@@ -516,7 +516,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N48 | Supervision | [P] keep | demo only | set by hand | /expert/demo/supervision — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-53 | Pro huddle | [D] NEW | demo only | set by hand | /expert/demo/huddle — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-41 | What the system watches | [-] MERGED into MD-21 | removed or merged | list disposition | MERGED into MD-21 |
-| PR-42 | My record | [D] changed | demo only | set by hand | /expert/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| PR-42 | My record | [D] changed | partly works | set by hand | /staff-record — tests/tier1/staff-record.test.ts, tests/e2e/staff-record.spec.ts (chromium pass 28 Dec 2026, Postgres 16) — L1143: the same page as MD-22 |
 | PR-43 | Exposure and breaks | [D] keep | demo only | set by hand | /expert/demo/breaks — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-44 | Awards and ratings (professional view) | [P] changed | demo only | set by hand | /expert/demo/ratings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | N50 | CPD course | [D] changed | demo only | set by hand | /expert/demo/course-for-pros — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
@@ -565,7 +565,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-19 | Policy library and runbook | [P] keep | demo only | set by hand | /moderate/demo/rules-library — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-20 | Practice shift | [P] keep | demo only | set by hand | /moderate/demo/practice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-21 | What the system watches you for | [P] changed | demo only | set by hand | /moderate/demo/what-we-watch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| MD-22 | My record | [P] changed | demo only | set by hand | /moderate/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-22 | My record | [P] changed | partly works | set by hand | /staff-record — tests/tier1/staff-record.test.ts, tests/e2e/staff-record.spec.ts (chromium pass 28 Dec 2026, Postgres 16) — L1143: their own entries from the audit log for 30 days, with the reasons they typed; never a man. Notice acknowledgements and Flexes are not built |
 | MD-23 | Moderation log (audit trail view) | [P] keep | partly works | set by hand | /moderate/decisions — tests/e2e/moderate-decisions.spec.ts — decisions on reports, with who, why and when; not yet split by room |
 | MD-24 | Moderator alert settings | [P] changed | demo only | set by hand | /moderate/demo/alerts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-25 | Access paused or removed | [P] keep | demo only | set by hand | /moderate/demo/access-changed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |

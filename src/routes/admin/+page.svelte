@@ -25,6 +25,7 @@
     { href: '/admin/invites', title: 'Invites', what: 'Make one-use codes for the first men.', live: false },
     { href: '/admin/goodbyes', title: 'What men said when they left', what: data.goodbyes ? `${data.goodbyes} to read. No names.` : 'Nothing to read.', live: data.goodbyes > 0 },
     { href: '/verify', title: 'Experts waiting for a check', what: data.pendingExperts ? `${data.pendingExperts} application${data.pendingExperts === 1 ? '' : 's'} waiting for a person.` : 'None waiting. A person verifies every expert.', live: true },
+    { href: '/staff-record', title: 'My record', what: 'What the app recorded about your own work.', live: false },
     { href: '/expert/alerts', title: 'Phone alerts', what: 'Your own phones, and who on call has none set up.', live: false }
   ]);
 </script>

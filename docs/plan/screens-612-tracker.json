@@ -1,11 +1,11 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 275,
+    "works": 276,
     "partly": 175,
     "demo": 5,
     "listed-built": 5,
-    "code+test": 7,
+    "code+test": 6,
     "code-only": 6,
     "test-only": 8,
     "not-found": 54,
@@ -737,10 +737,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§2 Majita: the brotherhood",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/firesides-challenges.js, tests/e2e/majita-batch-05-part2.spec.ts",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/?screen=room&room=bmj, /posts/[id] — tests/e2e/better-man-journey.spec.ts, tests/tier1/gbv.test.ts, tests/tier1/recovery-feed.test.ts, tests/tier1/reactions-membership.test.ts, tests/tier1/stickers.test.ts",
+      "note": "He joins with his own tap; no replies, gentle stickers only, counts for the author alone, a rally only after his yes, never on another man's Home. The list says anger or harm-at-home posts are held until a person looks; the locked rule is that the word list never holds a post, so it goes on the page and to the human queue at once. The pinned help is empty until a verified entry exists"
     },
     {
       "code": "A18",

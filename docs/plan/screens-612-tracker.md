@@ -8,11 +8,11 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 275 |
+| works (checked) | 276 |
 | partly works | 175 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
-| named in code and tests (unchecked) | 7 |
+| named in code and tests (unchecked) | 6 |
 | named in code, no test (unchecked) | 6 |
 | named in a test only | 8 |
 | not found in code | 54 |
@@ -28,7 +28,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | §1 A man's first visit: install, welcome and onboarding | 16 | 14 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
-| §2 Majita: the brotherhood | 50 | 5 | 0 | 1 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| §2 Majita: the brotherhood | 51 | 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 20 | 23 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
 | §5 Messages and safety tools | 27 | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
@@ -114,7 +114,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N7 | Start a Fireside (request) [B as a button; flow P] | [-] changed | works (checked) | set by hand | /firesides/request — tests/e2e/screens-firesides.spec.ts (ask, reload, waiting; a moderator approves and it opens), tests/tier1/firesides-community.test.ts — F10. The language list is the app's five |
 | A10 | Fireside (room view) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MJ-04 | Fireside rules and pins | [D] keep | works (checked) | set by hand | /firesides/rules?room= — tests/e2e/fireside-weekly.spec.ts (house rules, then the moderator's own rules and pin; offered on first join) — F10. No offline copy of the rules yet |
-| MJ-05 | Better Man Journey (the sensitive Fireside) | [D] changed | named in code and tests (unchecked) | text search | src/lib/firesides-challenges.js, tests/e2e/majita-batch-05-part2.spec.ts |
+| MJ-05 | Better Man Journey (the sensitive Fireside) | [D] changed | works (checked) | set by hand | /?screen=room&room=bmj, /posts/[id] — tests/e2e/better-man-journey.spec.ts, tests/tier1/gbv.test.ts, tests/tier1/recovery-feed.test.ts, tests/tier1/reactions-membership.test.ts, tests/tier1/stickers.test.ts — He joins with his own tap; no replies, gentle stickers only, counts for the author alone, a rally only after his yes, never on another man's Home. The list says anger or harm-at-home posts are held until a person looks; the locked rule is that the word list never holds a post, so it goes on the page and to the human queue at once. The pinned help is empty until a verified entry exists |
 | A18 | Fireside settings | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | MJ-25 | Fireside challenge: pick a rival | [D] NEW | works (checked) | set by hand | /challenges/new — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — stand-in: any man in a Fireside may send; same rival again after 7 days |
 | MJ-26 | Challenge invite (rival Fireside) | [D] NEW | works (checked) | set by hand | /challenges/[id] (invited) — tests/e2e/challenges.spec.ts, tests/tier1/challenges.test.ts (22 Dec 2026) — stand-in: any man in the rival Fireside may say yes; open 3 days; never the sender |

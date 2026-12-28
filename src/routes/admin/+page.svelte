@@ -35,6 +35,7 @@
       { href: '/admin/goodbyes', title: 'What men said when they left', what: 'No names.', waits: [['goodbyes', (n) => `${n} to read.`]] },
       { href: '/admin/studies', title: 'Studies', what: 'Each study with its ethics approval. A second admin opens it to men.' },
       { href: '/admin/partners', title: 'Community partners', what: 'Links to join, the check of who somebody is, and the listings men see.', waits: [['partners', (n) => `${n} waiting for your check.`]] },
+      { href: '/admin/content', title: 'What men can read', what: 'Every lesson, talk, event and listing, and where it stands.' },
       { href: '/admin/lessons', title: 'Lessons to publish', what: 'Lessons a professional said yes to, and the ones partners give us.', waits: [['lessons', (n) => `${n} waiting for you.`]] },
       { href: '/admin/talks', title: 'Live talks to plan', what: 'Talks professionals offer. You give each one a time and a link.', waits: [['talks', (n) => `${n} waiting for you.`]] },
       { href: '/admin/thanks', title: 'Thank a professional', what: 'A thank-you or an award from the team. Men never see it.' },

@@ -63,7 +63,7 @@ describe('a slow clinical database: a connection that may still be busy is close
     const given = async (fault: string) => { f.release.mockReset(); f.q.mockReset().mockImplementation(async (sql: string) => { if (/INSERT INTO clinical.checkins/.test(sql)) throw new Error(fault); return { rows: [] }; }); await expect(storeCheckin('a', 'heavy')).rejects.toThrow(fault); return f.release.mock.calls; };
     expect(await given('Query read timeout')).toEqual([[true]]); expect(await given('no such column')).toEqual([[]]);
   });
-  it('every transaction on that store gives its connection back this way', async () => {
+  it('every transaction on that store gives its connection back this way (source check)', async () => {
     const { readdirSync, readFileSync } = await import('node:fs');
     const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((x) => /\.(ts|js)$/.test(x)).map((x) => readFileSync(`src/${x}`, 'utf8')).filter((x) => x.includes("getPool('clinical').connect()"));
     expect(files.length).toBeGreaterThan(2); for (const x of files) { expect(x).toContain('giveBack(client, e)'); expect(x).not.toMatch(/finally \{\s*client\.release/); }

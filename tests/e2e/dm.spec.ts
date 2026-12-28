@@ -519,8 +519,9 @@ test('F20: another man on this phone, or nobody signed in, never sees the kept i
   await page.unrouteAll();
   const cookies = await page.context().cookies(); await page.context().clearCookies();
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.locator('main')).toHaveAttribute('data-state', 'signed_out');
-  await cut(); await page.reload();
+  await expect(page).toHaveURL(/\/session-expired\?next=%2Fmessages$/); // L1104: a page of its own says so
+  await expect(page.getByRole('heading', { name: "You're signed out" })).toBeVisible(); await expect(page.locator('body')).not.toContainText(bro);
+  await cut(); await page.goto('/messages');
   await expect(page.locator('main')).toHaveAttribute('data-state', 'error');
   await expect(page.locator('body')).not.toContainText(bro);
   // he signs in again: it is his again

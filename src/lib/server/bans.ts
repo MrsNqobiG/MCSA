@@ -3,6 +3,7 @@ import cfg from '../../../config/moderation.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { decryptField, encryptField } from './crypto';
+import { tellPause } from './grootman-pause';
 import { lines, notify } from './notifications';
 import { MODERATORS } from './reports';
 
@@ -97,6 +98,11 @@ export async function withdrawBan(me: Me, id: string): Promise<Answer> {
   if (!r.rowCount) return no('gone');
   await auditEvent(me.accountId, 'ban.withdrawn', { ban: id }); return { ok: true };
 }
+/** F412: a ban pauses a grootman too (F200), so once he was told he is paused, the end of it is what opens his role again */
+const openHisRole = async (man: string): Promise<void> => {
+  const h = (await getPool('operational').query('SELECT handle FROM operational.accounts WHERE id = $1', [man])).rows[0]?.handle;
+  if (h) await tellPause(h);
+};
 /** Any admin may end one early. It says who, in the log only. */
 export async function liftBan(me: Me, id: string): Promise<Answer> {
   const got = await locked(async (c) => {
@@ -106,7 +112,7 @@ export async function liftBan(me: Me, id: string): Promise<Answer> {
   });
   if (!('man' in got)) return got;
   await auditEvent(me.accountId, 'ban.lifted', { ban: id, accountId: got.man });
-  void notify(got.man, 'System', lines.banOver(), null, 'ban').catch(() => {});
+  void notify(got.man, 'System', lines.banOver(), null, 'ban').catch(() => {}); void openHisRole(got.man).catch(() => {});
   return { ok: true };
 }
 /** Once for each ban, by him alone. His words are encrypted. */
@@ -130,7 +136,7 @@ export async function answerBanLook(me: Me, id: string, outcome: 'stays' | 'lift
   });
   if (!('man' in got)) return got;
   await auditEvent(me.accountId, 'ban.look_answered', { ban: id, outcome });
-  void notify(got.man, 'System', lines.banLookAnswered(), null, 'ban').catch(() => {});
+  void notify(got.man, 'System', lines.banLookAnswered(), null, 'ban').catch(() => {}); if (outcome === 'lifted') void openHisRole(got.man).catch(() => {});
   return { ok: true };
 }
 

@@ -26,6 +26,7 @@ describe.skipIf(!HAVE_DB)('a report about a grootman', () => {
   const staff = async (role: 'moderator' | 'admin') => { const s = await join(); await op.query('UPDATE operational.accounts SET role = $2 WHERE id = $1', [s.id, role]); return { accountId: s.id, role }; };
   const reportOf = async (who: Man, about: Man) => (await op.query(`SELECT id FROM operational.reports WHERE reporter_account_id = $1 AND lower(target_ref) = lower($2)`, [who.id, about.handle])).rows[0].id as string;
   const heard = async (who: Man) => (await n.listNotifications(who.id)).map((x) => x.why).filter((w) => w === 'grootPaused' || w === 'grootOpenAgain').sort();
+  const ASK = { rule: 'wrong_room', toHim: 'synthetic line to him', note: 'synthetic staff note' };
   const task = { kind: 'fix', line: 'Fix the gate', day: null };
   beforeAll(async () => {
     [id, p, rep, t, gm, b, v, m, ci, n, log, sb, rights] = await Promise.all([import('../../src/lib/server/identity'), import('../../src/lib/server/grootman-pause'), import('../../src/lib/server/reports'), import('../../src/lib/server/grootman-task'), import('../../src/lib/server/grootman'), import('../../src/lib/server/grootman-break'), import('../../src/lib/server/grootman-man'), import('../../src/lib/server/grootman-match'), import('../../src/lib/server/grootman-check-in'), import('../../src/lib/server/notifications'), import('../../src/lib/server/access-log'), import('../../src/lib/server/grootman-step-back'), import('../../src/lib/server/rights')]);
@@ -82,6 +83,19 @@ describe.skipIf(!HAVE_DB)('a report about a grootman', () => {
       await rep.decideReport(mod, open, 'kept', 'note'); await quiet(); expect(await heard(g)).toEqual(['grootOpenAgain', 'grootOpenAgain', 'grootPaused', 'grootPaused']);
     }
   }, 60_000);
+
+  it('F412: a ban keeps his role paused after the report is decided; when it is lifted, by an admin or on his second look, he hears it is open again', async () => {
+    const bans = await import('../../src/lib/server/bans'), quiet = () => new Promise((r) => setTimeout(r, 300));
+    for (const look of [false, true]) {
+      const { man, g } = await pair(), mod = await staff('moderator'), [a1, a2] = [await staff('admin'), await staff('admin')];
+      await rep.fileReport(man.id, { kind: 'member', ref: g.handle }); await expect.poll(() => heard(g)).toEqual(['grootPaused']);
+      expect(await bans.askBan(mod, g.id, ASK)).toEqual({ ok: true }); const ban = (await op.query('SELECT id FROM operational.bans WHERE account_id = $1', [g.id])).rows[0].id as string;
+      expect(await bans.decideBan(a1, ban, true, '')).toEqual({ ok: true }); await rep.decideReport(mod, await reportOf(man, g), 'kept', 'note'); await quiet();
+      expect(await p.pausedNow(g.id)).toBe(true); expect(await heard(g)).toEqual(['grootPaused']);
+      if (look) { expect(await bans.askBanLook(g.id, 'please look again')).toEqual({ ok: true }); expect(await bans.answerBanLook(a2, ban, 'lifted', 'looked again')).toEqual({ ok: true }); } else expect(await bans.liftBan(a1, ban)).toEqual({ ok: true });
+      await expect.poll(() => heard(g)).toEqual(['grootOpenAgain', 'grootPaused']); expect(await p.pausedNow(g.id)).toBe(false);
+    }
+  });
 
   it('what does not pause him: a report he files himself, one about a post, and one about an earlier account with his name', async () => {
     const { man, g } = await pair();

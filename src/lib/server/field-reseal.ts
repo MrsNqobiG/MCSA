@@ -228,7 +228,7 @@ export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD
   return {
     missing: sorted([...ids].filter((i) => i !== OLD && !held.includes(i))),
     // one damaged value among good ones is not a wrong key; as many that fail as open is one to look at
-    wrong: sorted([...tried].filter(([, t]) => t.not > 0 && t.not >= t.opened).map(([i]) => i)),
+    wrong: sorted([...tried].filter(([, t]) => t.not >= t.opened).map(([i]) => i)),
     oldFormat: ids.has(OLD) && !oldRead,
     unchecked, badEntries: LOST_FOR_GOOD.bad, noKey: !held.length
   };

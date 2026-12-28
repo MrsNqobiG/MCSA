@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
+import { settled } from './settled';
 
 /** F257 (X-24) — the status line right after help on staff pages of each kind, and nowhere a man can see it. Real screens. */
 const has = async (page: Page, url: string) => {
@@ -10,7 +11,7 @@ const has = async (page: Page, url: string) => {
   // help first, then the line
   expect(await page.evaluate(() => [...document.querySelectorAll('a[href]')].slice(0, 2).map((a) => a.getAttribute('href'))), url).toEqual(['/help', '/staff/status']);
 };
-const sound = async (page: Page) => { for (const theme of ['light', 'dark']) { await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme); await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null)))); expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${page.url()} ${theme} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]); } };
+const sound = async (page: Page) => { for (const theme of ['light', 'dark']) { await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme); await settled(page); expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${page.url()} ${theme} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]); } };
 
 test('a man and a visitor never see it', async ({ page, request, baseURL }) => {
   await page.setViewportSize({ width: 320, height: 640 });

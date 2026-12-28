@@ -11,7 +11,7 @@ test('signed out, from About, with the numbers the app works with', async ({ pag
   await expect(page.locator('[data-count="map"]')).toContainText(`from ${map.minProvinceCount} men, rounded to the nearest ${map.roundTo}`); await expect(page.locator('main')).not.toContainText(/undefined|null|NaN/);
   const h = () => page.locator('main p').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), normal = await h();
   for (const theme of ['light', 'dark']) for (const size of ['1', '2']) {
-    await page.evaluate(([t, s]) => { document.documentElement.setAttribute('data-theme', t); document.documentElement.style.setProperty('--access-text', s); }, [theme, size]); await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
+    await page.evaluate(([t, s]) => { document.documentElement.setAttribute('data-theme', t); document.documentElement.style.setProperty('--access-text', s); }, [theme, size]); await settled(page);
     expect(await h(), 'the text really is this size').toBeCloseTo(normal * Number(size), 0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${theme} ${size}`).toBe(true);
     expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${theme} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);

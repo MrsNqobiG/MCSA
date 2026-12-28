@@ -9,7 +9,7 @@ const VP = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true, ser
 const clean = async (page: Page) => {
   await settled(page); expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   for (const theme of ['light', 'dark']) {
-    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme); await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
+    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme); await settled(page);
     expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${page.url()} ${theme} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
   }
 };

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
+import { settled } from './settled';
 
 /** F254 (A16) — without an account, search finds a real event by words in it and opens it; his words never leave the phone; no signal says so. 320 px. */
 test('search finds a lesson, talk or event on the phone', async ({ page }) => {
@@ -13,7 +14,7 @@ test('search finds a lesson, talk or event on the phone', async ({ page }) => {
     const sent: string[] = []; page.on('request', (r) => { if (r.url().includes('zebra') || r.postData()?.includes('zebra')) sent.push(r.url()); });
     await box.fill(`limpopo ${w}`); await expect(found.getByRole('link')).toHaveCount(1); await expect(found).toContainText('Limpopo'); await expect(page.locator('[data-screen-label="A16 Search"]')).not.toContainText('Nothing matches');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    for (const theme of ['light', 'dark']) { await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme); await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null)))); expect((await new AxeBuilder({ page }).include('[data-screen-label="A16 Search"]').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${theme} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]); }
+    for (const theme of ['light', 'dark']) { await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme); await settled(page); expect((await new AxeBuilder({ page }).include('[data-screen-label="A16 Search"]').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${theme} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]); }
     await box.fill('zzqx-nothing'); await expect(found).toHaveCount(0); await expect(page.locator('[data-screen-label="A16 Search"]')).toContainText('Nothing matches');
     await box.fill(w); expect(sent).toEqual([]); await found.getByRole('link').click(); await expect(page).toHaveURL(/\/events\/on\//); await expect(page.getByRole('heading', { level: 1 })).toContainText(w);
     await page.route('**/api/learn/titles', (r) => r.abort()); await page.goto('/?screen=search'); await box.fill(w); await expect(page.getByText('Lessons, talks and events could not be loaded.')).toBeVisible();

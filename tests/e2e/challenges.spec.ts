@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
+import { settled } from './settled';
 
 /**
  * F9 through the real screens: Man Power (PF-03, PF-05, BM-25) and a Fireside challenge from invite to result (MJ-25 to MJ-32).
@@ -14,7 +15,7 @@ const signup = async (page: Page, handle: string) => {
 };
 const clean = async (page: Page) => {
   // a short message fades in: axe reads its real colours, not halfway through (seen on WebKit in CI)
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))).then(() => null));
+  await settled(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${page.url()} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { noScript, withoutRoutes } from '../../tools/vite/no-script-routes.mjs';
+import { earlyFiles, noScript, withoutRoutes } from '../../tools/vite/no-script-routes.mjs';
 
 /** L1201 (F341): pages that run no script are not on the list Home downloads; every other page keeps its place and its number. */
 const APP = `export const nodes = [
@@ -34,6 +34,11 @@ describe('the list of addresses Home downloads', () => {
   });
   it('asks the page itself: Home has a script, a plain staff page has none', () => {
     expect(noScript('src/routes', '/')).toBe(false); expect(noScript('src/routes', '/journal')).toBe(false); expect(noScript('src/routes', '/expert/hours')).toBe(true);
+  });
+  it('F390: beside an address Home names the style files only; a script that opens another keeps its whole list', () => {
+    const deps = ['../nodes/9.a.js', '../chunks/b.js', '../assets/9.c.css'];
+    expect(earlyFiles('../nodes/9.a.js', deps, { hostId: '_app/immutable/entry/app.C6oS_b_4.js' })).toEqual(['../assets/9.c.css']);
+    expect(earlyFiles('../chunks/b.js', deps, { hostId: '_app/immutable/nodes/7.x.js' })).toEqual(deps);
   });
   it('is in the build', () => { expect(fs.readFileSync('vite.config.ts', 'utf8')).toMatch(/^\s*noScriptRoutes\(\),/m); });
 });

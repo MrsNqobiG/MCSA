@@ -8333,6 +8333,18 @@ GUARD: `tests/e2e/help-tab-large-text.spec.ts`
 
 GUARD: `tests/e2e/logged-out-kept.spec.ts` ("a full phone": red 2 of 2 without the fix)
 
+### F322 — Help from "Describe your avatar" failed once in WebKit: cause not found (28 Dec)
+
+**Limits first:** the cause is **not known**. The failure happened once, on a computer, in a run of 586 tests. No real phone was tried.
+
+**What it said:** the tap on Help worked, then the test saw neither the numbers nor a button.
+
+**Looked for in the app, not found:** 24 taps recorded at every change of the page (the Help screen and the numbers always came in the same step), 24 taps before the app had started (half with slow scripts; the plain help page and its numbers opened in about 30 ms), 60 taps at moments 5 ms apart, and 230 more tries of the test, 180 of them on an overloaded machine. None failed.
+
+**DEFECT (the test):** it gave up reading the screen's name after 0.1 s. That came back empty 6 times in 180 on a busy machine, and any screen then counted as "the next one". It is read in full now. That this caused the failure is not shown. A next failure also says what was on screen.
+
+GUARD: `tests/e2e/crisis-path.spec.ts` (every screen, three engines; it stays as strict as it was)
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

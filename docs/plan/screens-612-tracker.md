@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 274 |
-| partly works | 176 |
+| works (checked) | 275 |
+| partly works | 175 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 24 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 21 | 26 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 22 | 25 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 23 | 18 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -347,7 +347,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-03 | Low battery: switch to saver? | [P] keep | works (checked) | set by hand | /settings/low-battery and the offer over any page but help — tests/e2e/phone-mode.spec.ts, tests/e2e/recovered-batch-3.spec.ts (chromium, 22 Dec 2026) — F44: once a visit; only where the browser shares the battery level, which iPhones and Firefox do not |
 | ST-04 | Language | [D] changed | partly works | set by hand | /settings/language — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — translations unreviewed; Setswana/Afrikaans show English |
 | ST-25 | Pick your area ("Near you") | [D] NEW | partly works | set by hand | /settings/area — tests/e2e/recovered-batch-1.spec.ts (chromium pass 21 Dec 2026, Postgres 16) — province only, kept on the phone; only /events reads it |
-| N31 | Accessibility and read-aloud | [D] changed | partly works | set by hand | /access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026), tests/e2e/access-no-code.spec.ts — size, contrast, calm screen and read-aloud work; focus mode, captions, SASL and voice input are not there |
+| N31 | Accessibility and read-aloud | [D] changed | partly works | set by hand | /access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026), tests/e2e/access-no-code.spec.ts — size, spacing, font, line length, contrast, calm screen, focus mode, a steady layout and read-aloud work. Not there: captions and sign language clips (there is no video yet), voice input (X-18), and next-lesson autoplay (no recorded lessons) |
 | ST-05 | Voice input: first-time notice | [-] MERGED into X-18 | removed or merged | list disposition | MERGED into X-18 |
 | ST-06 | Messages and privacy | [D] changed | works (checked) | set by hand | /settings/messages — tests/tier1/mutes.test.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — F19: counts on new posts, read receipts, who can ask to talk, men he muted and blocked. The mood ring (ST-08) is not built |
 | ST-07 | Turn off read receipts? | [D] keep | works (checked) | set by hand | /messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: asked on the read receipts page; the privacy page ST-06 is F19 |
@@ -610,7 +610,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | CP-02 | Partner listing editor | [P] changed | works (checked) | set by hand | /admin/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: an admin types one in; the label can't be taken off; traditional healers are a kind |
 | N123 | Partner onboarding and verification | [R] keep | partly works | set by hand | /partner/join/[code], /partner, /partner/listing, /partner/training — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: link, listing, agreement, training, sent, checked. Not built: a draft kept on the phone with no signal. Which body goes with which kind is open; no identity document is kept |
 | CP-03 | Partner agreement | [R] keep | works (checked) | set by hand | /partner/agreement — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: read and signed, with the version and the date; the signature falls when the words change. Lawyer unsigned |
-| CP-04 | Partner webinar submission | [D] keep | partly works | set by hand | /admin/lessons/partner, /partner/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F251, F268: a partner writes it himself, or an admin types it in; a professional says yes, an admin publishes; men see "Not a health professional". Not built: a file or link to a recording |
+| CP-04 | Partner webinar submission | [D] keep | partly works | set by hand | /admin/lessons/partner, /partner/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F251, F268: a partner writes it himself, or an admin types it in; a professional says yes, an admin publishes; men see "Not a health professional". A link to a recording is left out on purpose: the page behind it can change after a professional checked it, and a lesson never leads men off MCSA. The operator decides |
 | CP-05 | Partner dashboard | [R] keep | works (checked) | set by hand | /partner — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: his listing, his lessons, totals hidden under 10, "I'm worried about him". Bookings come later, as the entry says |
 | SP-01 | Sponsor sign-in | [P] keep | not found in code | text search |  |
 | SP-02 | Sponsor contract and pool setup | [P] keep | works (checked) | set by hand | /admin/sponsors — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts — F65, F377: name, sessions a man a year, sessions paid for, first and last day; draft, not started, active, ended. A code works only inside the dates. What happens to men already in when it ends is open: they stay in and are told the sessions are over. No booking uses a pool yet (SP-04) |
@@ -632,7 +632,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | RS-05 | Consent tiers overview | [P] keep | works (checked) | set by hand | /admin/studies/consent — tests/tier1/research-consent.test.ts, tests/e2e/research-consent.spec.ts — F371: the app's switch (tier A), studies over time (B), interviews (C) and who stopped, as totals: under ten hidden, the rest to the nearest five. An admin reads it: there is no data custodian role yet (RS-06) |
 | RS-06 | Research ID custodian [D separation; P screen] | [-] keep | blocked on a decision | set by hand | F270: the link between a man and his research number is made and destroyed by the app (ST-13), so nobody has withdrawals to apply. A page that shows the links would let its reader name the men in a study: who may be custodian, apart from the admins and the researchers, is the operator's to decide |
 | RS-07 | R9 sub-study governance | [D] changed | blocked on a decision | set by hand | Needs an ethics approval and a clinician who governs the study. The crisis route for the questionnaire is the clinician's |
-| N76 | Research request (Tier 2) | [R] keep | partly works | set by hand | /studies/request/[code], /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter is kept with the study (F400) |
+| N76 | Research request (Tier 2) | [R] keep | works (checked) | set by hand | /studies/request/[code], /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter is kept with the study (F400). Nothing else is left to build: real data stays out until the ethics committee and the lawyer agree |
 
 ## §11 Screens and states that cut across every journey
 

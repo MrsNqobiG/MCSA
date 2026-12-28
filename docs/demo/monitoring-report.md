@@ -1,15 +1,14 @@
-<!-- Copied verbatim from the ci-results branch: run https://github.com/MrsNqobiG/MCSA/actions/runs/35669153174 · commit 7291c7d · CI clock 2026-09-21 23:48 UTC. This machine has no database; the report is produced only in CI. -->
 # Monitoring — fault-injection report
 
 **All traffic in this report is synthetic. No real user data exists anywhere in this project.**
 
-Measured 2026-09-21 · commit `7291c7d` · method: `node tools/fault-inject.mjs` (seeded, synthetic clock, 30-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (`src/lib/server/monitor-core.js`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does.
+Measured 2026-12-28 · commit `local` · method: `node tools/fault-inject.mjs` (seeded, synthetic clock, 30-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (`src/lib/server/monitor-core.js`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does.
 
 **None of these detectors is machine learning.** They are threshold rules and statistical process control (EWMA / Shewhart-style control charts). No model reads user content, and no model output affects any decision about a person.
 
 ## What was detected
 
-6 of 6 injected faults were detected. *(n = 6: a count, not a rate — far too few to state a detection percentage.)*
+10 of 10 injected faults were detected. *(n = 10: a count, not a rate — far too few to state a detection percentage.)*
 
 | Injected fault | Detector expected | Class | Detected | Time to detect | Other detectors that also fired |
 |---|---|---|---|---|---|
@@ -17,8 +16,12 @@ Measured 2026-09-21 · commit `7291c7d` · method: `node tools/fault-inject.mjs`
 | stalled claim (Tier-1 broadcast, nobody claims) | `tier1_unclaimed` | net-health | yes | 150 s | — |
 | fallback fired (what the sweeper does to that stalled ticket) | `fallback_fired` | net-health | yes | 30 s | `tier1_unclaimed` |
 | help-card cache-install failure reported by a phone | `help_path_client_failure` | net-health | yes | 30 s | — |
+| a help request kept on a phone and not going out | `help_queue_stuck` | net-health | yes | 30 s | — |
 | bulk-decryption burst (40 decryptions in minutes, one reused excuse) | `decrypt_volume` | investigative | yes | 30 s | `justification_clustering`, `off_hours_privileged` |
 | tampered audit row (privileged bypass of the append-only trigger) | `audit_chain_broken` | net-health | yes | 30 s | — |
+| audit store write failure (simulated counter: 1 lost entry) | `audit_write_failures` | net-health | yes | 30 s | `audit_chain_broken` |
+| audit queue stalled (simulated: 3 events queued, oldest 600 s, none lost) | `audit_queue_stalled` | net-health | yes | 30 s | `audit_chain_broken` |
+| waiting list unreadable for an on-call expert (simulated counter: 1) | `expert_queue_unreadable` | net-health | yes | 30 s | `audit_chain_broken` |
 
 Time-to-detect is bounded below by the 30-second tick. The stalled-claim figure includes the (clinician-unsigned) 120-second Tier-1 timeout itself: the detector can only fire once the timeout has passed.
 
@@ -29,15 +32,36 @@ Time-to-detect is bounded below by the 30-second tick. The stalled-claim figure 
 | Detector | Class | Method | Spurious alerts |
 |---|---|---|---|
 | `tier1_unclaimed` | net-health | threshold rule | 0 of 48 windows |
+| `alerts_undelivered` | net-health | threshold rule | 0 of 48 windows |
 | `fallback_fired` | net-health | event-count rule | 0 of 48 windows |
 | `roster_empty` | net-health | threshold rule | 0 of 48 windows |
+| `audit_write_failures` | net-health | threshold rule | 0 of 48 windows |
+| `audit_queue_stalled` | net-health | threshold rule | 0 of 48 windows |
+| `background_failures` | investigative | threshold rule | 0 of 48 windows |
+| `expert_queue_unreadable` | net-health | threshold rule | 0 of 48 windows |
+| `load_shedding` | investigative | threshold rule | 0 of 48 windows |
+| `app_shed` | net-health | threshold rule | 0 of 48 windows |
 | `help_path_client_failure` | net-health | count > 0 in window | 0 of 48 windows |
+| `help_card_not_refreshed` | investigative | count >= threshold in window | 0 of 48 windows |
+| `help_queue_stuck` | net-health | count > 0 in window | 0 of 48 windows |
 | `audit_chain_broken` | net-health | hash-chain verification | 0 of 48 windows |
-| `claim_latency_drift` | investigative | EWMA control chart | 1 of 48 windows |
-| `ticket_api_errors` | investigative | Shewhart-style chart on an error rate | 0 of 48 windows |
-| `decrypt_volume` | investigative | EWMA control chart with an absolute floor | 0 of 48 windows |
+| `claim_latency_drift` | investigative | EWMA control chart + absolute ceiling | 1 of 48 windows |
+| `ticket_api_errors` | investigative | Shewhart-style chart on an error rate + absolute ceiling | 0 of 48 windows |
+| `decrypt_volume` | investigative | EWMA control chart with an absolute floor + absolute ceiling | 0 of 48 windows |
 | `justification_clustering` | investigative | distinct-reason ratio per window | 0 of 48 windows |
 | `off_hours_privileged` | investigative | config-hours rule | 0 of 48 windows |
+
+## The slow boil (AD4): learning is an attack surface, so every adaptive detector has a ceiling learning cannot move
+
+Identical synthetic data fed twice across 36 hourly windows — one actor's decryptions rising 2 → 40 per hour, mean claim latency 30 → 180 s, ticket-API error rate 2% → 50% — first with the config's human-set absolute ceilings (`hardCeilingPerActor` 20 / `hardCeiling` 30 decryptions, `hardCeilingSeconds` 90, `hardCeilingRate` 0.25), then with the ceilings removed.
+
+| Detector | With its ceiling | Without (chart only) |
+|---|---|---|
+| `decrypt_volume` | window 18 of 36 (20 decryptions/h by one actor) — by the ceiling | **not caught in 36 windows** |
+| `claim_latency_drift` | window 15 of 36 (mean claim 90 s) — by the ceiling | **not caught in 36 windows** |
+| `ticket_api_errors` | window 18 of 36 (error rate 25%) — by the ceiling | **not caught in 36 windows** |
+
+A chart that has been taught the boil sees nothing unusual; the ceiling is the line a human drew. The ceiling values are the build's initial settings (23 Sep 2026), changeable only by a human editing `config/monitor.v0.json` — never by the monitor.
 
 ## How the two classes are tuned — and the trade-off, not hidden
 

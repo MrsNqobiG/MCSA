@@ -2,7 +2,7 @@
   import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
   let { data } = $props();
-  const ROLE: Record<string, string> = { expert: 'Professional', moderator: 'Moderator', admin: 'Admin' };
+  const ROLE: Record<string, string> = { expert: 'Professional', moderator: 'Moderator', admin: 'Admin', grootman: 'Grootman' };
 </script>
 
 <!-- F223 Who said yes to being asked about the pilot. ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->

@@ -38,6 +38,7 @@
     {#if now && data.read}<p class="strong" role="status">You read these on {FMT_DAY.format(new Date(data.read.at))}.</p>
     {:else}<form method="POST" use:enhance={send}><input type="hidden" name="version" value={data.version} /><button class="lk-btn wide" disabled={busy}>{busy ? 'One moment…' : "I've read the rules"}</button></form>{/if}
     <p><a href="/grootman/record">What's recorded about you as a grootman</a></p>
+    <p><a href="/grootman/choices">Your choices</a></p>
     <p><a href="/grootman">Your men</a></p>
   {:else}<p><a href="/">Back to the app</a></p>{/if}
 </main>

@@ -55,7 +55,8 @@ export const DID: Record<string, string> = {
   'huddle.own_taken_down': 'You took down your own words in a huddle',
   'grootman.crew_backup_on': 'You offered to be a crew\'s backup',
   'grootman.crew_backup_off': 'You stopped being a crew\'s backup',
-  'grootman.rules_read': 'You read the grootman rules'
+  'grootman.rules_read': 'You read the grootman rules',
+  'staff.choice': 'You answered one of your choices'
 };
 const PAGE = 50;
 export interface LogPage { lines: { at: string; did: string }[]; older: string | null }

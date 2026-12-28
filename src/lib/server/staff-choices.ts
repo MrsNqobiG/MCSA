@@ -28,12 +28,12 @@ export async function choose(me: string, answers: { id: string; wording: string;
   }
   return true;
 }
-/** For admins: only the people who say yes today, and only while they work here. */
+/** For admins: only the people who say yes today, and only while they work here, or walk with a man as his grootman (F404). */
 export async function saidYes(what: string): Promise<{ handle: string; role: string }[]> {
   const c = CHOICES.find((x) => x.id === what);
   if (!c) return [];
-  return (await getPool('operational').query(`SELECT a.handle, a.role FROM (${NEWEST} WHERE what = $1 ORDER BY account_id, what, id DESC) n JOIN operational.accounts a ON a.id = n.account_id
-    WHERE n.yes AND n.wording = $2 AND a.role IN ('expert', 'moderator', 'admin') AND a.deletion_requested_at IS NULL ORDER BY lower(a.handle) LIMIT 200`, [what, c.wording])).rows;
+  return (await getPool('operational').query(`SELECT a.handle, CASE WHEN a.role = 'member' THEN 'grootman' ELSE a.role END AS role FROM (${NEWEST} WHERE what = $1 ORDER BY account_id, what, id DESC) n JOIN operational.accounts a ON a.id = n.account_id
+    WHERE n.yes AND n.wording = $2 AND (a.role IN ('expert', 'moderator', 'admin') OR EXISTS (SELECT 1 FROM operational.mentorship m WHERE m.grootman_id = a.id AND m.status = 'active')) AND a.deletion_requested_at IS NULL ORDER BY lower(a.handle) LIMIT 200`, [what, c.wording])).rows;
 }
 /** s23: every answer he gave */
 export async function choicesExport(me: string) {

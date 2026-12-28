@@ -171,6 +171,8 @@ export const TARGETS: Target[] = [
   { name: '/grootman/match', url: '/grootman/match', group: 'native' }, // F149: GM-10
   { name: '/grootman/rules', url: '/grootman/rules', group: 'native' }, // F158: GM-27
   { name: '/grootman/record', url: '/grootman/record', group: 'native' }, // F158: GM-31
+  { name: '/grootman/choices', url: '/grootman/choices', group: 'native' }, // F404: X-36
+  { name: '/grootman/comfort', url: '/grootman/comfort', group: 'native' }, // F404: X-37
   { name: '/grootman/pay', url: '/grootman/pay', group: 'native' }, // F365: GM-29
   { name: '/grootman/step-back', url: '/grootman/step-back', group: 'native' }, // F151: GM-35
   { name: '/grootman/huddle', url: '/grootman/huddle', group: 'native' }, // F203: GM-48, shut to him here

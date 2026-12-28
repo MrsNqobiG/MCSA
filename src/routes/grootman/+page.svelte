@@ -96,6 +96,7 @@
   <p><a class="back" href="/grootman/awards">Your grootman award</a></p>
   <p><a class="back" href="/grootman/pay">Your pay</a></p>
   <p><a class="back" href="/grootman/support">Support for you</a></p>
+  <p><a class="back" href="/grootman/choices">Your choices</a></p>
   <p><a class="back" href="/grootman/record">What's recorded about you</a></p>{/if}
 
   <section class="lk-card lk-pad" aria-labelledby="gm-o">

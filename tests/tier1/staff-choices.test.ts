@@ -31,4 +31,10 @@ describe.skipIf(!HAVE_DB)('staff choices', () => {
     const me = await one(); await say(me.id, true); await owner.query(`UPDATE operational.accounts SET role = 'member' WHERE id = $1`, [me.id]); expect(await listed(me.handle)).toBe(false);
     await owner.query('DELETE FROM operational.accounts WHERE id = $1', [me.id]); expect((await owner.query('SELECT 1 FROM operational.staff_choices WHERE account_id = $1', [me.id])).rowCount).toBe(0);
   });
+  it('F404: a grootman who says yes is in the list as one, and out of it when he walks with nobody; the log names no answer', async () => {
+    const [g, man] = [await one('member'), await one('member')]; await say(g.id, true); expect(await listed(g.handle)).toBe(false); // a man who is no grootman
+    const m = (await owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) VALUES ($1, $2, 'test') RETURNING id`, [man.id, g.id])).rows[0].id;
+    expect((await s.saidYes('pilot_contact')).find((p) => p.handle === g.handle)).toEqual({ handle: g.handle, role: 'grootman' }); expect(await listed(man.handle)).toBe(false);
+    await owner.query(`UPDATE operational.mentorship SET status = 'ended' WHERE id = $1`, [m]); expect(await listed(g.handle)).toBe(false);
+  });
 });

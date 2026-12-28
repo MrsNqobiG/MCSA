@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import cap from '../../config/case-cap.v0.json';
 
 /** F21 (Tier 1): moving and cancelling a booking, reminders, the rating, the two questions, the data copy. Real database. */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWNER && process.env.PG_URL_AUDIT);
@@ -28,7 +29,9 @@ describe.skipIf(!HAVE_DB)('after a booking (Tier 1, F21)', () => {
   const at = (b: string, when: string) => owner.query(`UPDATE operational.bookings SET starts_at = now() + $2::interval WHERE id = $1`, [b, when]);
   const row = async (b: string) => (await owner.query(`SELECT * FROM operational.bookings WHERE id = $1`, [b])).rows[0];
   const notes = async (a: string) => (await owner.query(`SELECT text, why, ref FROM operational.notifications WHERE account_id = $1 ORDER BY created_at`, [a])).rows;
-  const done = async (m: { id: string }, e: { id: string; handle: string }) => { const b = await ask(m, e, 72); await bk.decideBooking(e.id, b, 'confirmed'); await at(b, '-' + (1 + Math.random() * 1000) + ' hours'); return b; };
+  // F407: long enough ago that none of these men still counts as in his hands. By chance ten of eleven did, and the next man was rightly refused
+  const OLD = (cap.countsForDays + 1) * 24;
+  const done = async (m: { id: string }, e: { id: string; handle: string }) => { const b = await ask(m, e, 72); await bk.decideBooking(e.id, b, 'confirmed'); await at(b, '-' + (OLD + Math.random() * 280) + ' hours'); return b; };
 
   it('HP-28: a move keeps one booking, needs a new yes, tells the pro, and never costs him the old time', async () => {
     const m = await account('member'), m2 = await account('member'), e = await account('expert');

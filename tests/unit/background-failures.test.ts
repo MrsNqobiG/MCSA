@@ -99,3 +99,26 @@ describe('the server is turning visits away to stay up', () => {
     for (const name of ['load_shedding', 'app_shed', 'expert_queue_unreadable', 'background_failures']) for (const none of [undefined, {}, { load: {} }]) expect(await run(name, none), name).toEqual([]);
   });
 });
+
+describe('what phones say about the help card, counted per event and kind of phone', () => {
+  const said = [{ event: 'x', device_class: 'android', n: 2 }, { event: 'y', device_class: 'ios', n: 1 }], now = new Date();
+  const look = async (name: 'help_path_client_failure' | 'help_card_not_refreshed', rows: object[], own: object = {}) => {
+    const asked: unknown[] = [], c = { ...cfg.detectors[name], ...own };
+    const got = await runDetectors({ q: async (sql: string, params: unknown[]) => { if (/^INSERT INTO monitor\.alerts/.test(sql)) return { rows: [] }; asked.push(params); expect(sql).toContain('analytics.events'); return { rows }; }, now, cfg: { ...cfg, detectors: { ...cfg.detectors, [name]: c } }, only: [name] });
+    expect(asked).toEqual([[now, c.windowSeconds, c.events]]); return got.map((a: { summary: unknown }) => a.summary);
+  };
+  it.each(['help_path_client_failure', 'help_card_not_refreshed'] as const)('%s: from its threshold on, all kinds together', async (name) => {
+    const all = [{ failures: [{ event: 'x', deviceClass: 'android', n: 2 }, { event: 'y', deviceClass: 'ios', n: 1 }], windowSeconds: cfg.detectors[name].windowSeconds }];
+    expect(await look(name, said, { threshold: 3 })).toEqual(all); expect(await look(name, said, { threshold: 4 })).toEqual([]);
+    expect(await look(name, said, { threshold: undefined }), 'none set: one is enough').toEqual(all); expect(await look(name, [], { threshold: undefined })).toEqual([]);
+  });
+});
+
+it('every place that swallows an error has its counter, and each of these is either in this alert or has one of its own', async () => {
+  const { snapshotAndReset } = await import('../../src/lib/server/metrics'), names = Object.keys(snapshotAndReset().failOpen);
+  expect(names).toEqual(['audit_write_failed', 'audit_store_unavailable', 'sweep_failed', 'deletion_sweep_failed', 'monitor_tick_failed', 'ensure_rooms_failed', 'audit_drain_failed', 'db_connection_dropped', 'limiter_local_fallback', 'rate_bucket_purge_failed',
+    'decrypt_guard_unavailable', 'expert_queue_failed', 'expert_page_part_failed', 'session_lookup_failed', 'session_answer_failed', 'sign_out_failed', 'detector_failed']);
+  const silent: string[] = [];
+  for (const k of names) if (!(await runDetectors({ q, now: new Date(), cfg, only: ['background_failures', 'expert_queue_unreadable'], metrics: metrics({ [k]: 1000 }) })).length) silent.push(k);
+  expect(silent, 'these two have the audit detector').toEqual(['audit_write_failed', 'audit_store_unavailable']);
+});

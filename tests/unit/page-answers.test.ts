@@ -200,3 +200,10 @@ describe('his shares could not be loaded: each co-sign page says so, and never t
     expect(html({})).toMatch(new RegExp(`<p role="alert"[^>]*>${line}</p>`)); expect(html({ sharesFailed: false })).not.toContain(line); expect(html({ signedIn: false })).not.toContain(line);
   });
 });
+
+it('a staff page: not known is "try again"; signed out, and a role it is not for, are "not yours"', async () => {
+  const { requireStaff } = await import('../../src/lib/server/authz');
+  const got = (locals: object) => { try { requireStaff(locals as App.Locals, ['expert'], 'expert role'); return 'in'; } catch (e) { const x = e as { status: number; body: { message: string } }; return [x.status, x.body.message]; } };
+  expect(got(unknown)).toEqual([503, 'We could not check who you are just now. Try again in a moment.']);
+  expect([got(out), got(man), got({ ...man, sessionUnknown: true })]).toEqual(Array(3).fill([403, 'expert role required']));
+});

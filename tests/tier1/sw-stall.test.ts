@@ -297,3 +297,38 @@ it('taking over open pages never answers, or fails: the start-up step still ends
     expect(ended).toBe('ok');
   }
 });
+
+describe('a page he opens: which are kept for the next time without signal, and which copy he gets', () => {
+  type Kept = Record<string, string>;
+  /** @returns what he gets, what was kept (under which address), and where the worker looked */
+  async function open(path: string, o: { status?: number; type?: string; redirected?: boolean; busy?: boolean; down?: boolean; kept?: Kept } = {}) {
+    const key = (k: unknown) => typeof k === 'string' ? k : new URL((k as Request).url).pathname + new URL((k as Request).url).search, looked: string[] = [], saved: string[] = [], stay: Promise<unknown>[] = [];
+    const match = async (k: unknown, opt?: { cacheName?: string }) => { looked.push(key(k) + (opt?.cacheName ? ' in ' + opt.cacheName : '')); const t = o.kept?.[key(k)]; return t === undefined ? undefined : new Response(t, { headers: { 'cache-control': 'public, max-age=86400' } }); };
+    vi.stubGlobal('caches', { match, open: async (name: string) => ({ match, put: async (k: unknown, r: Response) => { saved.push(`${name}: ${key(k)} ${await r.text()}`); } }) });
+    vi.stubGlobal('fetch', async () => { if (o.down) throw new TypeError('no connection'); const r = new Response('from the network', { status: o.status ?? 200, headers: o.busy ? { 'x-mcsa-busy': '1' } : {} }); Object.defineProperties(r, { type: { value: o.type ?? 'basic' }, redirected: { value: o.redirected ?? false } }); r.clone = () => new Response('from the network'); return r; });
+    let answer!: Promise<Response>; on.fetch({ request: { url: ORIGIN + path, method: 'GET', mode: 'navigate' } as Request, respondWith: (p: Promise<Response>) => { answer = p; }, waitUntil: (p: Promise<unknown>) => { stay.push(p); } });
+    const r = await answer; await Promise.all(stay); await vi.advanceTimersByTimeAsync(10_000); return { text: await r.text(), status: r.status, cc: r.headers.get('cache-control'), saved, looked, stay: stay.length };
+  }
+  const SHELL = 'mcsa-shell-test';
+  it('the app under the address he opened it at; a tool under its own; the worker lives until it is stored; the network was enough, so nothing is looked for', async () => {
+    expect(await open('/?screen=help')).toMatchObject({ text: 'from the network', saved: [`${SHELL}: /?screen=help from the network`], looked: [], stay: 1 });
+    expect((await open('/tools')).saved).toEqual([`${SHELL}: /tools from the network`]);
+  });
+  it('never kept: a page opened with a question, any other page, a redirect, an error page of ours, an answer from elsewhere', async () => {
+    for (const [p, o] of [['/tools?man=x', {}], ['/directory', {}], ['/signin', {}], ['/', { redirected: true }], ['/tools', { status: 404 }], ['/', { type: 'opaque' }]] as const) { const r = await open(p, o); expect([p, r.saved, r.text]).toEqual([p, [], 'from the network']); }
+  });
+  it('no signal: this page if it was kept, else the app, else the card; looked for once each, the app only where it is asked for', async () => {
+    const all = { '/tools': 'kept tools', '/?screen=dms': 'kept dms', '/': 'kept app', '/help': 'kept card' }, down = { down: true };
+    expect(await open('/tools?x=1', { ...down, kept: all })).toMatchObject({ text: 'kept tools', looked: ['/tools', '/help'] }); expect((await open('/?screen=dms', { ...down, kept: all })).text).toBe('kept dms');
+    expect(await open('/?screen=x', { ...down, kept: all })).toMatchObject({ text: 'kept app', looked: ['/?screen=x', `/ in ${SHELL}`, '/help'] });
+    expect(await open('/directory', { ...down, kept: all })).toMatchObject({ text: 'kept card', cc: 'no-store', looked: ['/directory', '/help'] });
+  });
+  it('our own busy page: his kept page first, then that page, not the card; a proxy\'s error page is never shown; a wrong address still is', async () => {
+    expect((await open('/tools', { status: 503, busy: true, kept: { '/tools': 'kept tools' } })).text).toBe('kept tools'); expect(await open('/directory', { status: 503, busy: true, kept: { '/help': 'kept card' } })).toMatchObject({ text: 'from the network', status: 503 });
+    expect((await open('/directory', { status: 502, kept: { '/help': 'kept card' } })).text).toBe('kept card'); expect(await open('/nowhere', { status: 404 })).toMatchObject({ text: 'from the network', status: 404 });
+  });
+  it('a staff page: said plainly, never the card, and never kept by the browser', async () => {
+    const all = { '/expert': 'kept', '/help': 'kept card' }, headers = { status: 503, cc: 'no-store', looked: [] };
+    expect(await open('/expert', { down: true, kept: all })).toMatchObject(headers); expect((await open('/expert', { down: true, kept: all })).text).toContain('No connection'); expect((await open('/expert', { status: 502, kept: all })).text).toContain('Server not answering');
+  });
+});

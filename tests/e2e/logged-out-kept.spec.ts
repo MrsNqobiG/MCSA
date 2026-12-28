@@ -1,6 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import pg from 'pg';
 import { submitForm } from './targets';
+import { saysNoSignal } from './offline';
 
 /**
  * F304: Help is open and he is logged out; he presses "I'm not safe" on a bad line. LOGGED OUT on this phone: no copy with his name stays on it.
@@ -41,7 +42,7 @@ for (const [what, how] of [['this page hears it', 'heard'], ['this page does not
     await open(other, '/?screen=settings'); await other.waitForLoadState('networkidle');
     await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await other.waitForURL((u) => u.pathname === '/' && !u.search);
     await context.route(TICKETS, (r) => r.abort());
-    await press(page); await expect(status(page)).toContainText('ot sent'); await expect.poll(() => bodies.length).toBeGreaterThan(0);
+    await saysNoSignal(page); await press(page); await expect(status(page)).toContainText('ot sent'); await expect.poll(() => bodies.length).toBeGreaterThan(0);
     await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
     if (how !== 'no marker') { await page.waitForTimeout(1000); expect(await waiting(page), 'nothing kept after a log-out').toBe(0); }
     await signalBack(page, context);
@@ -55,7 +56,7 @@ test('his session merely ended: the copy stays his until the live request has go
   const handle = await join(page), bodies = watch(page);
   await open(page, '/?screen=crisis'); await page.waitForLoadState('networkidle');
   await context.route(TICKETS, (r) => r.abort());
-  await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page), 'kept: he has not logged out').toBe(1);
+  await saysNoSignal(page); await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page), 'kept: he has not logged out').toBe(1);
   await owner('DELETE FROM operational.sessions WHERE account_id = (SELECT id FROM operational.accounts WHERE handle = $1)', [handle]);
   await signalBack(page, context);
   await expect(status(page)).toContainText('Sent to the on-call team', { timeout: 20_000 });
@@ -67,7 +68,7 @@ test('a phone that keeps no marker: his session merely ended and the live reques
   await context.addInitScript((k) => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if (key === k) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, key, v); }; }, MARK);
   const handle = await join(page), bodies = watch(page);
   await open(page, '/?screen=crisis'); await page.waitForLoadState('networkidle');
-  await context.route(TICKETS, (r) => r.abort()); await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page)).toBe(1);
+  await context.route(TICKETS, (r) => r.abort()); await saysNoSignal(page); await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page)).toBe(1);
   await owner('DELETE FROM operational.sessions WHERE account_id = (SELECT id FROM operational.accounts WHERE handle = $1)', [handle]);
   await context.unroute(TICKETS); await context.route(TICKETS, (r) => (r.request().postDataJSON().queuedBy ? r.fallback() : r.abort()));
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -86,7 +87,7 @@ test('a phone that keeps no marker: he is logged out in another tab with his req
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await other.waitForURL((u) => u.pathname === '/' && !u.search);
   // the live request never gets through: only a kept copy (it carries whose it is) reaches MCSA
   await context.route(TICKETS, (r) => (r.request().postDataJSON().queuedBy ? r.fallback() : r.abort()));
-  await press(page); await expect(status(page)).toContainText('ot sent');
+  await saysNoSignal(page); await press(page); await expect(status(page)).toContainText('ot sent');
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => bodies.filter((b) => b.queuedBy).length, { message: 'the queue has asked', timeout: 10_000 }).toBeGreaterThan(0);
   await expect.poll(() => waiting(page)).toBe(0);
@@ -99,7 +100,7 @@ test('a phone that keeps no marker: he is logged out in another tab with his req
 for (const reached of [false, true]) test(`a phone that keeps neither marker, list nor name cookie: a request left from an earlier visit${reached ? ', which had reached the team though the answer was lost,' : ''} goes when his session is over, and he is told only what the phone knows`, async ({ page, context }) => {
   await context.addInitScript((keys) => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if (keys.includes(key)) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, key, v); }; }, [MARK, 'mcsa.whose.v1']);
   const handle = await join(page), bodies = watch(page); await context.route(TICKETS, async (r) => { if (reached) expect((await r.fetch()).ok()).toBe(true); await r.abort(); });
-  await open(page, '/?screen=crisis'); await page.waitForLoadState('networkidle'); await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page)).toBe(1);
+  await open(page, '/?screen=crisis'); await page.waitForLoadState('networkidle'); await saysNoSignal(page); await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page)).toBe(1);
   expect(await owner('SELECT 1 FROM clinical.crisis_tickets WHERE client_ref = $1', [bodies[0].clientRef]), 'is it with the team?').toHaveLength(reached ? 1 : 0);
   await open(page, '/?screen=home'); await page.waitForLoadState('networkidle'); expect(await waiting(page), 'an earlier visit').toBe(1);
   await owner('DELETE FROM operational.sessions WHERE account_id = (SELECT id FROM operational.accounts WHERE handle = $1)', [handle]);
@@ -123,7 +124,7 @@ const keepsNothing = (context: BrowserContext, all: boolean) => context.addInitS
 const kept = async (page: Page, context: BrowserContext, all = false) => {
   await keepsNothing(context, all); const handle = await join(page);
   await context.route(TICKETS, (r) => r.abort());
-  await open(page, '/?screen=crisis'); await page.waitForLoadState('networkidle'); await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page)).toBe(1);
+  await open(page, '/?screen=crisis'); await page.waitForLoadState('networkidle'); await saysNoSignal(page); await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page)).toBe(1);
   return handle;
 };
 test('a full phone, but his name cookie is there: his sign-in merely ended, so his request stays, and goes once when he signs in', async ({ page, context }) => {

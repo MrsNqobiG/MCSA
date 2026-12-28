@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { saysNoSignal } from './offline';
 
 /** L872: his request went, and the page looks now and then where it is (F82). Once he logs out on that page, nothing more is asked for it. */
 test.use({ serviceWorkers: 'block', actionTimeout: 8000, viewport: { width: 320, height: 640 } });
@@ -44,7 +45,7 @@ for (const answers of [true, false]) test(`known only from his phone, no reload:
   await joined(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); await page.waitForTimeout(500);
   await page.route('**/api/me', (r) => r.abort()); await page.route('**/api/crisis/tickets', (r) => r.abort());
   await page.route('**/api/crisis/tickets/status', (r) => r.fulfill({ json: { ok: true, state: 'taken' } }));
-  await page.goto('/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await page.locator('[data-action="askNowYes"]').click();
+  await page.goto('/?screen=crisis'); await saysNoSignal(page); await page.locator('[data-action="crisisNotSafe"]').click(); await page.locator('[data-action="askNowYes"]').click();
   await expect(status(page)).toContainText('not sent yet');
   await page.unroute('**/api/crisis/tickets'); if (answers) await page.unroute('**/api/me');
   await page.evaluate(() => window.dispatchEvent(new Event('online')));

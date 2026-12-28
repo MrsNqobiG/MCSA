@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { submitForm } from './targets';
 import { leftOf } from './left';
+import { saysNoSignal } from './offline';
 
 /**
  * G1 (gap report, 30 Sep; the approved device-storage policy, Gate 0.5) — the phone half of the
@@ -292,7 +293,7 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
     await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
     await asked;
     await page.clock.runFor(12_500);
-    await expect(page.locator(NOTICE)).toContainText('Saved on this phone, not sent yet. It goes next time you open the app.');
+    await expect(page.locator(NOTICE)).toContainText("Saved on this phone. We can't tell if it was sent yet. It goes again next time you open the app.");
     await expect(page.locator(NOTICE)).not.toContainText('no connection');
   });
 
@@ -318,7 +319,7 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
 test('F295: something of his is sent as the app opens, and another man has signed in on this phone before MCSA answers again: that man\'s rooms and switches do not land on his open page', async ({ page }) => {
   await join(page); await open(page, '?screen=privacy');
   const switches = page.locator('[data-action="c.toggle"]'), shown = async () => (await switches.evaluateAll((all) => all.map((b) => b.getAttribute('aria-checked') ?? b.getAttribute('aria-pressed')))).join();
-  await page.route('**/api/**', (r) => r.abort()); await switches.nth(2).click(); await expect(page.locator('[data-host-screen="queued"]')).toContainText('Saved on this phone, not sent yet');
+  await page.route('**/api/**', (r) => r.abort()); await saysNoSignal(page); await switches.nth(2).click(); await expect(page.locator('[data-host-screen="queued"]')).toContainText('Saved on this phone, not sent yet');
   await page.goto('/works-offline.html'); await page.unroute('**/api/**'); expect((await queue(page)).n, 'it waits until the app opens').toBe(1);
   let asked = 0; await page.route('**/api/me', async (r) => {
     const res = await r.fetch(), me = await res.json(); // MCSA's own answer; from the second one on it is about another man, who has every switch on

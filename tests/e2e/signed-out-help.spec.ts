@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { NUMBERS } from './lines';
 import { submitForm } from './targets';
+import { saysNoSignal } from './offline';
 
 /**
  * F43 (operator, 23 Dec, "Yes, send it"): his session has ended and he presses "I'm not safe". A person is told at once,
@@ -78,7 +79,7 @@ test('the reply is lost: it is sent again under the same one-time reference, and
     await r.abort(); // and the answer never came back
   });
   await page.locator(BUTTON).click();
-  await expect(page.locator(STATUS)).toContainText('not sent yet');
+  await expect(page.locator(STATUS)).toContainText("We can't tell yet if it was sent");
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(page.locator(STATUS)).toContainText(DONE, { timeout: 15_000 });
   expect(refs.length).toBe(2);
@@ -100,7 +101,7 @@ for (const first of ['the start-up answer', 'the request'] as const) {
       await r.continue();
     });
     await page.goto('/?screen=help');
-    await page.locator(BUTTON).click();
+    await saysNoSignal(page); await page.locator(BUTTON).click();
     await page.locator('[data-action="askNowYes"]').click();
     await expect(page.locator(STATUS)).toContainText('not sent yet');
     await endSession(page);
@@ -118,7 +119,7 @@ for (const first of ['the start-up answer', 'the request'] as const) {
 test('left on the phone from before: nothing says what it is until he has signed in; then he is told plainly, with its age', async ({ page }) => {
   const handle = await atHelp(page);
   await page.route('**' + TICKET, (r) => r.abort());
-  await page.locator(BUTTON).click();
+  await saysNoSignal(page); await page.locator(BUTTON).click();
   await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
   await endSession(page);
   await page.unroute('**' + TICKET);
@@ -154,7 +155,7 @@ test('left on the phone from before: nothing says what it is until he has signed
 test('F317: signal comes back while an earlier try is still failing: his kept request is tried again at once, and goes once', async ({ page }) => {
   await atHelp(page);
   await page.route('**' + TICKET, (r) => r.abort());
-  await page.locator(BUTTON).click();
+  await saysNoSignal(page); await page.locator(BUTTON).click();
   await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
   await page.unroute('**' + TICKET);
   let tries = 0, fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; });
@@ -170,7 +171,7 @@ test('F317: signal comes back while an earlier try is still failing: his kept re
 test('F300: left on the phone from before, and his session ends with the page open: it stays on the phone, he is told the truth, and it goes once he signs in', async ({ page }) => {
   const handle = await atHelp(page);
   await page.route('**' + TICKET, (r) => r.abort());
-  await page.locator(BUTTON).click();
+  await saysNoSignal(page); await page.locator(BUTTON).click();
   await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); // opened again, still signed in, still no answer
   await expect.poll(() => kept(page)).toBe(1);
@@ -206,7 +207,7 @@ test('F300: left on the phone from before, and his session ends with the page op
 test('left on the phone from before, and a different man signs in: he sees nothing about it, and it is never sent', async ({ page }) => {
   await atHelp(page);
   await page.route('**' + TICKET, (r) => r.abort());
-  await page.locator(BUTTON).click();
+  await saysNoSignal(page); await page.locator(BUTTON).click();
   await expect(page.locator(STATUS)).toContainText('not sent yet');
   await endSession(page);
   await page.unroute('**' + TICKET);
@@ -255,7 +256,7 @@ for (const at of ['help', 'home'] as const) {
     await expect(page.locator('html[data-ready]')).toBeAttached();
     if (at === 'home') await page.locator('button.tab.help').click();
     await expect(page.locator(NUMBERS).first()).toBeVisible({ timeout: 2000 });
-    await page.locator(BUTTON).click({ timeout: 10_000 });
+    await saysNoSignal(page); await page.locator(BUTTON).click({ timeout: 10_000 });
     await page.locator('[data-action="askNowYes"]').click();
     await expect(page.locator(STATUS)).toContainText('not sent yet', { timeout: 15_000 });
     await expect.poll(() => kept(page), { timeout: 15_000 }).toBe(1);

@@ -46,5 +46,5 @@ export function emptyForTheNext() {
   look(false);
   addEventListener('input', (e) => { if (e.isTrusted && /** @type {Element} */ (e.target).matches(BOX)) note(); }, true);
   // a page the browser kept whole, with everything on it: another man gets it afresh. On a help page and in the app only the boxes go: the numbers stay up
-  addEventListener('pageshow', (/** @type {any} */ e) => { if (e.persisted) { if (man() !== came && !/^\/(help(\/|$)|$)/.test(path())) startAgain(); else look(true); } });
+  addEventListener('pageshow', (/** @type {any} */ e) => { if (e.persisted) { if (man() !== came && !/^\/(help(\/|$)|$)/.test(path())) startAgain(!man()); else look(true); } });
 }

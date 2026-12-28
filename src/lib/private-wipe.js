@@ -177,7 +177,12 @@ export const thisPage = { man: null, left: false };
 /** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
 export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
 /** F320: this page again, for another man. Not reload(): Firefox then puts back what the man before him had typed in it */
-export const startAgain = () => location.replace(location.pathname + location.search);
+export const startAgain = (/** @type {boolean | undefined} */ out) => {
+  if (leaving) return; // two parts of the page can see it in the same moment (Back): one word, or the second undoes the first
+  leaving = true; setTimeout(() => { leaving = false; });
+  location.replace(out ? '/' : location.pathname + location.search);
+};
+let leaving = false;
 /** F299: one per handle and page, shared while it is still being worked out: a slow phone pays for it once, not at every look. In memory only.
  *  Who is here now is never kept with it; that is read from the phone each time (private-store.js notHim). @type {Map<string, Promise<string>>} */
 const tags = new Map();

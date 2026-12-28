@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { NUMBERS } from './lines';
+import { saysNoSignal } from './offline';
 
 /**
  * F41 — two men, one phone. The first man's page is still open when the second man signs in in another tab. The first man
@@ -51,7 +52,7 @@ test('two men, one phone: a person is told without a name, he is told they canno
 test('pressed with no signal, and it comes back: the kept copy being refused never silences the live request', async ({ page, context }) => {
   await twoMen(page);
   await page.route('**/api/crisis/tickets', (r) => r.abort());
-  await page.locator(BUTTON).click();
+  await saysNoSignal(page); await page.locator(BUTTON).click();
   await expect(page.locator(STATUS)).toContainText('not sent yet');
   await page.unroute('**/api/crisis/tickets');
   // the kept copy's refusal is let through first; the live request answers after it

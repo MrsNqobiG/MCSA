@@ -1,3 +1,11 @@
+# Crisis and security: 28 Dec 2026, 00:15 UTC: carried on after the reset; the sign-in branch is in its third gate
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. Firefox can't run on this machine. One audit failed once while the machine was very busy and I did not catch which; 27 of 27 three times since.
+- **Main `cd2a9c83` (batch 2) is taken into all three branches**, and they are pushed as backups: `claude/session-lookup-honest` `9f4f759c`, `wip/field-key-rotation-main` `bf88e1fa`, `wip/stuck-phone-alerts` `b3623a2f`.
+- **Sign-in branch, on the joined code:** full run 3,771 passed, 0 failed; Chromium 533, mobile Chrome 529, WebKit 529 passed; third gate running. The join brought out three faults, all repaired there: looking for a stuck help request made a key in a store a log-out had emptied; on Back after a log-out two parts of the page each told it to leave; a try that may have arrived could later be called "not sent".
+- **L942:** full run on the joined code 3,683 passed, 3 failed (all three in tests, repaired since and passing alone, not yet in a full run); 91.7% of changed statements covered; audits 27 of 27. Test strength is being measured, then browsers, then gate 6.
+- **Migration numbers:** mine are now 0195, 0196 and 0197. 0082, 0190 and 0191 were already used by the full build's branches.
+- **Still open for the operator:** who holds the offline key copy and is the night backup until launch.
+
 # Crisis and security: 27 Dec 2026, 20:40 UTC: saved and stopped at 92% weekly use; carries on after the reset at 22:00 UTC
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. Nothing is only on my machine.
 - **Backups on GitHub, the same as here** (the operator said yes again just now): `wip/field-key-rotation-main` `f1bb15ca`, `claude/session-lookup-honest` `6a22566e`, `wip/stuck-phone-alerts` `41ac1e76`. Secret-scan OK on all three.

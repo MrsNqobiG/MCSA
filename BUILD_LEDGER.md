@@ -8180,6 +8180,8 @@ GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-no
 
 **Weight:** more builder notes stay off the phone (internal decisions, labels in the word list that no code reads, two notes about retry times); the config files are unchanged. Home's first visit is 139.54 of 140 kB with this in.
 
+**What changes for him:** with a signal and his sign-in over, a Plan can no longer be opened or deleted from this phone before he signs in; before, whoever held the phone could delete it. With no answer from MCSA it works as before, warning included. Two older tests looked at the covered page and were brought in line (`tests/e2e/week-checkins.spec.ts`, `tests/e2e/review-pr5-a.spec.ts`).
+
 GUARD: `tests/e2e/private-hidden.spec.ts`, `tests/unit/private-pages.test.ts` (every page that reads a private store must be on the list, or say why not)
 
 ### F320 — What a man was still typing came back for the next man (27 Dec)

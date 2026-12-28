@@ -7,6 +7,8 @@
   // what he was writing in each conversation, and the one-time reference it was last sent with: kept while the app is open,
   // never written to the phone. What he SENDS with no signal is (F20, message-store.ts)
   const drafts = new Map<string, { text: string; sent: string; ref: string }>();
+  /** a sticker whose answer got lost: tapped again, it lands once */
+  const stickerRefs = new Map<string, string>();
 </script>
 
 <script lang="ts">
@@ -18,6 +20,8 @@
   import { ConfirmDialog } from '$lib/look/kit/index.js';
   import MessageSheet from '$lib/components/MessageSheet.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import StickerWords from '$lib/components/StickerWords.svelte';
+  import { STICKER_WORDS } from '$lib/sticker-words.js';
   import PageState from '$lib/look/PageState.svelte';
   import { hasHeavyWordsInText } from '$lib/onboarding-part2.js';
   import { ago } from '$lib/post-client';
@@ -156,6 +160,26 @@
     await tick(); document.getElementById('dm-box')?.focus();
   }
 
+  // A6 (L1133): text-only stickers until the art exists. One goes the way a message does, and leaves what he is writing alone
+  let stickers = $state(false);
+  const withPro = $derived(t?.state === 'ok' && (t.met === 'expert' || t.met === 'reached_out')); // pros never send or get one
+  async function sticker(body: string) {
+    if (busy || t?.state !== 'ok') return;
+    busy = true; said = '';
+    const { me, handle } = t, forId = id, key = `${me}|${forId}|${body}`, ref = stickerRefs.get(key) ?? crypto.randomUUID();
+    stickerRefs.set(key, ref);
+    const r = await act(fetch, { kind: 'send', who: me, thread: forId, handle, at: Date.now(), ref, body });
+    if (r.state !== 'unkept') stickerRefs.delete(key);
+    if (forId !== id) return;
+    if (r.state === 'done') {
+      play('send'); went = [...went, ...(r.went?.sent.filter((x) => x.thread === forId) ?? [{ kind: 'send' as const, who: me, thread: forId, handle, at: Date.now(), ref, body, id: -1 }])];
+      await show(me); await load(); await say('Sticker sent.');
+    } else if (r.state === 'waits') { await show(me); await say('Not sent yet. It is kept on this phone.'); }
+    else if (r.state === 'unkept') await say(`${why(r.reason === 'gone' ? 'gone' : 'offline')} Sending the same sticker again is safe: it arrives once.`);
+    else { if (r.reason === 'book_first') await load(); await say(`Not sent. ${why(r.reason)}`); }
+    busy = false;
+  }
+
   function startEdit() {
     if (!picked) return;
     if (changing && changing.id !== picked.id && changing.text.trim() !== changing.was) { void say("Save or cancel the change you're making first."); void focus('dm-edit'); return; }
@@ -254,11 +278,11 @@
       <a class="skip" href="#dm-write">Go to where you write</a>
       <ol aria-label="Messages">
         {#each t.messages as m (m.id)}
-          <li class:mine={m.mine} id="m-{m.id}" tabindex="-1"><span class="vh">{m.mine ? 'You' : t.handle}:</span>{#if m.deleted}<span class="words gone">Message deleted</span>{:else}<span class="words">{m.body}</span>{/if}<span class="when"><time datetime={m.createdAt}>{ago(m.createdAt)}</time>{#if m.edited && !m.deleted}{' · Edited'}{/if}{#if m.mark}{' · '}<span class="mark" class:read={m.mark === 'read'}><Icon name="check" size={13} />{#if m.mark !== 'sent'}<Icon name="check" size={13} />{/if}{' '}{MARK[m.mark]}</span>{/if}{#if going.has(m.id) && !m.deleted}{' · '}<span class="mark"><Icon name="clock" size={13} />{' '}{going.get(m.id)?.no ? `Not deleted. ${why(going.get(m.id)?.no ?? '')}` : 'Not deleted yet'}</span><button type="button" class="take" disabled={busy} onclick={() => keepAfterAll(m.id)}>Keep it<span class="vh">: {m.body.slice(0, 40)}</span></button>{/if}{#if !m.deleted}<button type="button" class="more" id="o-{m.id}" disabled={busy} onclick={() => { picked = m; canEdit = m.editUntil > Date.now() && t?.state === 'ok' && !t.blocked && !t.readOnly; sheet = true; }}><Icon name="ellipsis" size={20} /><span class="vh">Options for {m.mine ? 'your message' : `${t.handle}'s message`}, {ago(m.createdAt)}</span></button>{/if}</span></li>
+          <li class:mine={m.mine} id="m-{m.id}" tabindex="-1"><span class="vh">{m.mine ? 'You' : t.handle}:</span>{#if m.deleted}<span class="words gone">Message deleted</span>{:else}<span class="words" class:sticker={!withPro && STICKER_WORDS.includes(m.body)}>{m.body}</span>{/if}<span class="when"><time datetime={m.createdAt}>{ago(m.createdAt)}</time>{#if m.edited && !m.deleted}{' · Edited'}{/if}{#if m.mark}{' · '}<span class="mark" class:read={m.mark === 'read'}><Icon name="check" size={13} />{#if m.mark !== 'sent'}<Icon name="check" size={13} />{/if}{' '}{MARK[m.mark]}</span>{/if}{#if going.has(m.id) && !m.deleted}{' · '}<span class="mark"><Icon name="clock" size={13} />{' '}{going.get(m.id)?.no ? `Not deleted. ${why(going.get(m.id)?.no ?? '')}` : 'Not deleted yet'}</span><button type="button" class="take" disabled={busy} onclick={() => keepAfterAll(m.id)}>Keep it<span class="vh">: {m.body.slice(0, 40)}</span></button>{/if}{#if !m.deleted}<button type="button" class="more" id="o-{m.id}" disabled={busy} onclick={() => { picked = m; canEdit = m.editUntil > Date.now() && t?.state === 'ok' && !t.blocked && !t.readOnly; sheet = true; }}><Icon name="ellipsis" size={20} /><span class="vh">Options for {m.mine ? 'your message' : `${t.handle}'s message`}, {ago(m.createdAt)}</span></button>{/if}</span></li>
         {/each}
-        {#each went.filter((w) => !lines.some((x) => x.ref === w.ref)) as w (w.ref)}<li class="mine"><span class="vh">You:</span><span class="words">{w.body}</span><span class="when"><span class="mark"><Icon name="check" size={13} />{' '}Sent</span></span></li>{/each}
+        {#each went.filter((w) => !lines.some((x) => x.ref === w.ref)) as w (w.ref)}<li class="mine"><span class="vh">You:</span><span class="words" class:sticker={!withPro && STICKER_WORDS.includes(w.body)}>{w.body}</span><span class="when"><span class="mark"><Icon name="check" size={13} />{' '}Sent</span></span></li>{/each}
         {#each lines as w (w.ref)}
-          <li class="mine"><span class="vh">You:</span><span class="words">{w.body}</span><span class="when"><span class="mark"><Icon name="clock" size={13} />{' '}{w.no ? `Not sent. ${why(w.no)}` : 'Not sent yet'}</span><button type="button" class="take" disabled={busy} onclick={() => back(w)}>Take back<span class="vh"> {w.body.slice(0, 40)}</span></button></span></li>
+          <li class="mine"><span class="vh">You:</span><span class="words" class:sticker={!withPro && STICKER_WORDS.includes(w.body)}>{w.body}</span><span class="when"><span class="mark"><Icon name="clock" size={13} />{' '}{w.no ? `Not sent. ${why(w.no)}` : 'Not sent yet'}</span><button type="button" class="take" disabled={busy} onclick={() => back(w)}>Take back<span class="vh"> {w.body.slice(0, 40)}</span></button></span></li>
         {/each}
       </ol>
       {#if kept.some((w) => !w.no)}<p class="small">It goes the next time you open your messages with signal. If you log out first, it is gone.</p>
@@ -285,6 +309,7 @@
         <textarea id="dm-box" rows="3" maxlength={MAX} bind:value={text} oninput={keep}></textarea>
         {#if text.length > MAX - 200}<p class="small">{text.length > MAX ? `${text.length - MAX} letters too long` : `${MAX - text.length} letters left`}</p>{/if}
         <button class="lk-btn wide" disabled={busy || !text.trim()}>{busy ? 'Sending…' : 'Send'}</button>
+        {#if !withPro}<button type="button" class="lk-btn ghost wide" aria-disabled={busy} onclick={() => { if (!busy) stickers = true; }}>Use a sticker</button>{/if}
       </form>
     {/if}
     <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={check}>Check for new messages</button>
@@ -302,6 +327,7 @@
 
 {#if t?.state === 'ok'}
   <MessageSheet bind:open={sheet} message={picked} {canEdit} handle={t.handle} onedit={startEdit} ondelete={() => (asking = true)} oncopy={copy} onreport={() => (reporting = true)} />
+  <StickerWords bind:open={stickers} handle={t.handle} onpick={sticker} />
   <ConfirmDialog bind:open={asking} title="Delete this message for both of you?" description="The words go at once and can't come back. He may have read them already." confirm="Delete message" cancel="Keep it" onconfirm={remove} />
   <ReportSheet bind:open={reporting} kind="dm" ref={t.handle} targetHandle={t.handle} />
 {/if}
@@ -317,6 +343,7 @@
   li { align-self: flex-start; max-width: 84%; display: flex; flex-direction: column; gap: 4px; padding: 11px 15px; border-radius: 14px 14px 14px 3px; background: var(--t-surface); box-shadow: var(--lk-lift); font-size: calc(16px * var(--lk-a)); line-height: 1.45; }
   li.mine { align-self: flex-end; border-radius: 14px 14px 3px 14px; background: var(--t-wash); }
   .words { overflow-wrap: anywhere; white-space: pre-wrap; }
+  .sticker { font: 500 calc(27px * var(--lk-a)) / 1.1 var(--lk-display); }
   .when { color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); }
   .mine .when { color: var(--t-text); }
   .when { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; }

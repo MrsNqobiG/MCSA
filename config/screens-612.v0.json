@@ -733,8 +733,8 @@
     },
     "A20": {
       "status": "partly",
-      "evidence": "/messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026)",
-      "note": "F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED"
+      "evidence": "/messages/[id] — tests/e2e/dm.spec.ts, tests/e2e/dm-stickers.spec.ts, tests/tier1/dm.test.ts (27 Dec 2026)",
+      "note": "F17, F18, F20, L1133: real thread, sent once, edit, delete, read marks, seven text-only stickers (never with a pro); with no signal what he writes waits on the phone and goes once, in order. Left: voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED"
     },
     "A21": {
       "status": "works",

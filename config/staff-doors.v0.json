@@ -453,6 +453,7 @@
     "staff/status",
     "admin/studies",
     "admin/studies/[id]",
+    "admin/studies/[id]/letter",
     "admin/studies/request/[id]"
   ],
   "ownAccount": [

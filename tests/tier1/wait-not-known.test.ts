@@ -46,13 +46,19 @@ describe.skipIf(!HAVE_DB)('a wait nobody can date (Tier 1)', () => {
     const a = await man(); await say(a, true, {}); await say(a, false, {});
     await say(a, true, { queuedSeconds: 3600 }); expect(await id.hasConsent(a, 'crisis_features'), 'an hour old, before his no').toBe(false);
   });
+  it('a yes whose time is known, and lies before the account was made, is not his: the same handle may be a new account', async () => {
+    const a = await man(); await say(a, true, { queuedSeconds: 3 * 86400 });
+    expect(await id.hasConsent(a, 'crisis_features')).toBe(false);
+    expect((await owner.query(`SELECT count(*)::int AS n FROM operational.consent_records c JOIN operational.accounts o ON o.id = c.account_id WHERE c.account_id = $1 AND c.captured_at < o.created_at`, [a])).rows[0].n).toBe(0);
+  });
   it('his yes for one help request: a time we cannot use is not made up, and the record says so', async () => {
     const a = await man(), of = async (at: Date | null, unknown?: boolean) => { const ref = randomUUID(); await id.recordOnceConsent(a, 'crisis_request_once', ref, at, unknown); return (await owner.query(`SELECT source, captured_at FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_request_once' ORDER BY id DESC LIMIT 1`, [a])).rows[0]; };
     const NOT = 'asked-in-the-moment, time not known', YES = 'asked-in-the-moment';
     const known = await of(new Date(Date.now() - 600_000)); expect(known.source).toBe(YES); expect(recent(known.captured_at)).toBe(false);
     expect((await of(null)).source, 'pressed now').toBe(YES);
     expect((await of(null, true)).source).toBe(NOT);
-    for (const at of [new Date(Date.now() - 25 * 3600_000), new Date(Date.now() + 60_000)]) { const r = await of(at); expect(r.source).toBe(NOT); expect(recent(r.captured_at)).toBe(true); }
+    for (const ago of [25 * 3600, YEAR]) { const r = await of(new Date(Date.now() - ago * 1000)); expect(r.source, 'a wait that is known').toBe(YES); expect(recent(new Date(r.captured_at).getTime() + ago * 1000)).toBe(true); }
+    for (const [at, u] of [[new Date(Date.now() - (YEAR + 3600) * 1000), false], [new Date(Date.now() + 60_000), false], [new Date(Date.now() - 5000), true]] as const) { const r = await of(at, u); expect(r.source).toBe(NOT); expect(recent(r.captured_at)).toBe(true); }
   });
   it('his own file: no time where none is known, how long his request and check-in waited, and nothing else kept beside them', async () => {
     const a = await man(); await say(a, true, { ageUnknown: true }); await id.recordOnceConsent(a, 'crisis_request_once', randomUUID(), null, true);

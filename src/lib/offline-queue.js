@@ -273,6 +273,30 @@ async function pending() {
 }
 
 /**
+ * His answer about a help request kept on this phone, written into the kept copy itself (same place, same reference), so closing the
+ * app now does not lose it. @param {unknown} ref @param {Record<string, unknown>} marks
+ * @returns {Promise<boolean>} false: it is not there any more
+ */
+export async function markKept(ref, marks) {
+  const db = await openExisting();
+  try {
+    const { k, items } = await sealed(db);
+    for (const it of items) {
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); } catch { continue; }
+      if (msg.path !== '/api/crisis/tickets' || msg.body?.clientRef !== ref) continue;
+      msg.body = { ...msg.body, ...marks };
+      const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(msg))));
+      const store = db.transaction(ITEMS, 'readwrite').objectStore(ITEMS);
+      if (!(await done(store.get(it.id)))) return false; // answered or cleared meanwhile: never put back
+      await done(store.put({ ...it, iv, ct }));
+      return true;
+    }
+    return false;
+  } finally { db.close(); }
+}
+
+/**
  * How long ago a moment on this phone's clock was, in whole seconds, rounded down. Undefined when it lies ahead of the clock by
  * more than a minute, or is no time at all: the clock was changed meanwhile, so nobody can say how old it is. Never 0 then: 0
  * would tell the on-call team he pressed just now.
@@ -283,6 +307,9 @@ export function secondsSince(at) {
   return Number(at) > 0 && s >= -60 ? Math.max(0, s) : undefined;
 }
 
+/** When he said yes to a request he had pressed earlier: that yes has its own age. -1: nobody can say (the clock was changed). @param {unknown} yesAt */
+export const saidAt = (yesAt) => yesAt === undefined ? {} : { yesSeconds: secondsSince(yesAt) ?? -1 };
+
 /**
  * What a kept item says when it is sent at last. A check-in (G1) and a consent answer (SG2) say how long they waited; a help
  * request says how long since he tapped (L93), without its raw time. L94: each says whose it was; the server refuses one that is
@@ -290,13 +317,13 @@ export function secondsSince(at) {
  * @param {{ path: string, queuedAt: number, owner: string, body?: Record<string, unknown> }} msg @returns {Record<string, unknown>}
  */
 export function bodyToSend(msg) {
-  const { tappedAt, ...rest } = msg.body ?? {}, mine = { ...rest, queuedBy: msg.owner };
+  const { tappedAt, yesAt, ...rest } = msg.body ?? {}, mine = { ...rest, queuedBy: msg.owner };
   if (msg.path !== '/api/crisis/tickets') {
     const waited = secondsSince(msg.queuedAt);
     return { ...mine, ...(waited === undefined ? { ageUnknown: true } : { queuedSeconds: waited }) };
   }
   const since = secondsSince(tappedAt || msg.queuedAt);
-  return { ...mine, ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
+  return { ...mine, ...saidAt(yesAt), ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
 }
 
 /**
@@ -306,7 +333,8 @@ export function bodyToSend(msg) {
  * L94: only items made by `owner` (the signed-in man) are sent; anyone else's are deleted unsent.
  * L315: 'after_consent' (his help request refused only because the server lacks a consent that is later in this queue)
  * keeps the item and asks once more, `last` = true, after the rest; the second answer is final.
- * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent'>} send
+ * 'ask' (it still lacks one): the item stays, the rest goes on, and he is asked (MockupApp.svelte askKept).
+ * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent' | 'ask'>} send
  * @param {string} owner
  * @returns {Promise<{ sent: number, left: number }>}
  */
@@ -349,7 +377,9 @@ export async function flush(send, owner) {
         const l = /** @type {{ id: number, path: string, body: Record<string, unknown> }} */ (later.shift());
         const still = await done(db.transaction(ITEMS).objectStore(ITEMS).get(l.id));
         if (!still) continue;
-        if ((await send(l.path, l.body, true)) === 'retry') { later.length = 0; return false; }
+        const answer = await send(l.path, l.body, true);
+        if (answer === 'retry') { later.length = 0; return false; }
+        if (answer === 'ask') continue;
         await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(l.id));
         sent++;
       }
@@ -361,6 +391,7 @@ export async function flush(send, owner) {
       const body = bodyToSend(msg);
       const answer = await send(msg.path, body, false);
       if (answer === 'retry') { stopped = true; break; }
+      if (answer === 'ask') continue;
       // L315: his help request went first (the canonical order), but the server does not have the consent he gave on
       // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
       if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body }); continue; }

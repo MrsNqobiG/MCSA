@@ -190,8 +190,13 @@
       "value": "Saved on this phone. We can't tell yet if it was sent, so this phone tries again. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, kept on the phone, when a try got no answer and so may have arrived. Sent again it is still one request. Plain crisis voice, no kasi. Never promises contact."
     },
+    "ticketQueuedOther": {"value": "Saved on this phone, not sent yet. Something on this connection stopped it, and this phone tries again. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, kept on the phone, when something that is not our server answered (a Wi-Fi page, a filter)."},
+    "ticketSentNamed": {"value": "The on-call team has your request. The name of the person who was signed in here may still be on it. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): he said it isn't him, the team has the request, and nothing is taking the name off any more."},
+    "askNowKept": {"value": "You pressed \"I'm not safe right now\" before. It is still on this phone and has not been sent.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): above the question, for a request kept on the phone whose yes was missing or not taken."},
+    "askNowAgain": {"value": "It was not sent, because we couldn't check who is signed in here. Now we can.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): above the question, once the sign-in check that failed has worked."},
+    "askNowNoName": {"value": "Send this to the on-call team? It goes without your name, and they cannot reply to you in the app.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the question itself, when his session ended while he was being asked."},
     "ticketNameStays": {
-      "value": "The on-call team has your request. The name of the person signed in here may still be on it, and we are taking it off. Please use a number above now.",
+      "value": "The on-call team has your request. The name of the person signed in here may still be on it, and we are trying to take it off. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, he said it isn't him, the team has the request, and the name could not be taken off yet. Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketNotTried": {

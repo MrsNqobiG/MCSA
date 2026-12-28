@@ -34,6 +34,8 @@ const Body = z.object({
   attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
   // L948: the phone's clock was changed since he pressed, so it cannot say how long ago that was. The human is told so.
   ageUnknown: z.boolean().optional().catch(undefined),
+  // a request kept from before, and asked about later: how long ago he said yes to it, which is not when he pressed. -1: not known
+  yesSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
   queuedBy: z.string().max(64).optional(),
   // F41: whose page a LIVE request comes from. Never a reason to refuse: see `shared` below. Empty = the page does not know.
@@ -79,6 +81,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   const withTeam = () => json({ ok: false, helpUrl: '/help', reason: 'with_team' }, { status: 503 });
   if (asked && notChecked && !notHim) return later();
   const ageUnknown = waited === undefined && (saidAge === -1 || parsed.data.ageUnknown === true || !!parsed.data.queuedBy);
+  const yes = parsed.data.yesSeconds ?? waited, yesUnknown = parsed.data.yesSeconds === undefined ? ageUnknown : yes === -1;
   const nameless = shared || notHim || (asked && !locals.session);
   const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
   /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
@@ -92,8 +95,8 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     return { notice: `Your request for help from ${age} ${unit}${age > 1 ? 's' : ''} ago has reached the on-call team${name}.` };
   };
   /** What his page may say. No request id, and no way to a thread, unless the request is his and he is signed in. */
-  const sent = (tier: number | null, named: boolean) =>
-    json({ ok: true, tier, named, ...arrived(named), line: named ? 'sentOnly' : shared ? 'sentNoName' : 'sentNoReply', helpUrl: '/help' });
+  const sent = (tier: number | null, named: boolean, wrongName = false) =>
+    json({ ok: true, tier, named, ...arrived(named), line: wrongName ? 'sentNamed' : named ? 'sentOnly' : shared ? 'sentNoName' : 'sentNoReply', helpUrl: '/help' });
   try {
     // the same request again (a lost reply, a kept copy), now from another session than the one that raised it: it is
     // already with the team. Nothing is raised, and no consent or audit entry is written that would tie it to an account.
@@ -101,7 +104,10 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     if (notHim && !shared && ref && account) await takeNameOff(ref, account); // N20: it had gone under the name of the man signed in here
     const prior = asked && ref ? await ticketByRef(ref) : null;
     if (prior?.raisedBy && notHim && notChecked) return withTeam(); // the wrong name comes off once we can see whose sign-in this is
-    if (prior && (nameless || prior.raisedBy !== locals.session?.accountId)) return sent(prior.tier, prior.raisedBy !== null);
+    if (prior && (nameless || prior.raisedBy !== locals.session?.accountId)) {
+      // still named, though he says it isn't him: only that man's own sign-in can take it off, and this isn't it. (It is, and there are messages: 'sentOnly'.)
+      return sent(prior.tier, prior.raisedBy !== null, notHim && prior.raisedBy !== null && (shared || prior.raisedBy !== account));
+    }
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
     // L93: a FAILED consent lookup is not a "no" — for his own request it is "try again" (503), so an outage never
@@ -111,10 +117,11 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // it only labels a burst for the humans and can never refuse, delay or re-route this request
     const address = (() => { try { return getClientAddress(); } catch { return 'unknown'; } })();
     const [who, floodGroup] = await Promise.all([
-      nameless ? { ok: true as const, raisedBy: null } : ticketIdentity({
+      // there already, as his: it is not asked about a second time, and never answered "not without your yes"
+      nameless || prior ? { ok: true as const, raisedBy: prior?.raisedBy ?? null } : ticketIdentity({
         accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true,
         ref: ref ?? null,
-        askedAt: waited !== undefined ? new Date(Date.now() - waited * 1000) : null, ageUnknown
+        askedAt: yes === undefined || yesUnknown ? null : new Date(Date.now() - yes * 1000), ageUnknown: yesUnknown
       }),
       floodMark(address)
     ]);

@@ -86,7 +86,18 @@ describe('without a name', () => {
   it('the same request again, from another sign-in: it is there already, nothing is raised', async () => {
     f.byRef.mockResolvedValue({ raisedBy: 'him', tier: 2 }); expect(await ask(help({ consented: true }))).toEqual([200, { ok: true, tier: 2, named: true, line: 'sentOnly', helpUrl: '/help' }]);
     expect(await ask(help({ consented: true, pageHandle: 'b_man' }))).toEqual([200, { ok: true, tier: 2, named: true, line: 'sentOnly', helpUrl: '/help' }]); expect(f.raise).not.toHaveBeenCalled();
-    f.byRef.mockResolvedValue({ raisedBy: 'me', tier: 2 }); await ask(help({ consented: true })); expect(f.raise, 'his own again goes the normal way').toHaveBeenCalledTimes(1);
+    f.byRef.mockResolvedValue({ raisedBy: 'me', tier: 2 }); f.who.mockResolvedValue({ ok: false, reason: 'consent_required' }); expect(await ask(help({ consented: true })), 'his own is there already: never "not without your yes"').toEqual([200, { ok: true, ticketId: 't1', tier: 1, helpUrl: '/help' }]);
+    expect([raised()[0].raisedBy, f.who.mock.calls]).toEqual(['me', []]);
+  });
+  it('"not me", and the name is still on it: whose sign-in this is decides what he is told', async () => {
+    const line = async (locals: object, o = {}) => (await ask(help({ consented: true, notHim: true, ...o }), locals) as [number, { line: string }])[1].line; f.byRef.mockResolvedValue({ raisedBy: 'me', tier: 1 });
+    expect(await line(me), 'his own sign-in took no name off: there are messages').toBe('sentOnly');
+    expect([await line({}), await line({ session: { accountId: 'b', handle: 'b_man' } }), await line(me, { pageHandle: 'b_man' })], 'nobody here can take it off').toEqual(['sentNamed', 'sentNamed', 'sentNamed']);
+  });
+  it('asked later about one kept from before: the yes has its own time', async () => {
+    const said = async (o: object) => { await ask(help({ askedNow: true, ...o })); const { askedAt, ageUnknown } = f.who.mock.lastCall![0]; return [askedAt && (NOW.getTime() - askedAt.getTime()) / 1000, ageUnknown]; };
+    expect(await said({ attemptedSeconds: 7200, yesSeconds: 3 })).toEqual([3, false]); expect(await said({ ageUnknown: true, yesSeconds: 0 })).toEqual([0, false]);
+    expect(await said({ attemptedSeconds: 7200, yesSeconds: -1 })).toEqual([null, true]); expect(await said({ ageUnknown: true })).toEqual([null, true]);
   });
   it('the store fails half way: a fault, with the numbers; his phone cannot tell if it came', async () => { f.raise.mockRejectedValue(new Error('down')); const [status, said] = await ask(help({ consented: true })) as [number, object]; expect(status).toBe(500); expect(said).toMatchObject({ ok: false, helpUrl: '/help' }); });
 });

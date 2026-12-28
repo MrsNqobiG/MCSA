@@ -277,3 +277,25 @@ test('no signal at start, then signal and a real "signed out", then the late ans
   await page.waitForTimeout(4000);
   await expect(page.locator(BUTTON)).toHaveCount(0);
 });
+
+test('he is being asked when MCSA says his session has ended: the question stays, and his Yes sends it without a name', async ({ page }) => {
+  await atHelp(page); await hintKept(page); await endSession(page);
+  await page.route('**/api/me', (r) => r.abort('internetdisconnected')); await page.goto('/?screen=help'); await saysNoSignal(page);
+  await page.locator(BUTTON).click(); await expect(page.locator('[data-action="askNowYes"]')).toBeVisible();
+  await page.unroute('**/api/me'); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  await expect(page.locator('[data-host="ask-now"]')).toContainText('It goes without your name'); await expect(page.locator('[data-action="askNowNotHim"]')).toHaveCount(0); await expect(page.locator(STATUS)).toHaveCount(0);
+  const sent = page.waitForResponse((r) => r.url().endsWith(TICKET)); await page.locator('[data-action="askNowYes"]').click(); expect((await sent).status()).toBe(200);
+  await expect(page.locator(STATUS)).toContainText(DONE);
+});
+
+for (const here of [true, false]) test(`"we can't check who is signed in" is taken back once we can: ${here ? 'signed in, he is asked' : 'signed out, said so'}`, async ({ page }) => {
+  await page.clock.install(); await atHelp(page); if (!here) await endSession(page);
+  await page.route('**/api/me', (r) => r.fulfill({ status: 503, json: { ok: false } }));
+  await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase('mcsa-queue'); r.onsuccess = r.onerror = r.onblocked = ok; })); // nobody is remembered here
+  await page.goto('/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(STATUS)).toContainText("we can't check who is signed in");
+  const posts: string[] = []; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith(TICKET)) posts.push(r.url()); });
+  await page.unroute('**/api/me'); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.clock.runFor(11_000)]);
+  await expect(page.locator('body')).not.toContainText("we can't check who is signed in");
+  if (here) { await expect(page.locator('[data-host="ask-now"]')).toContainText('Now we can.'); expect(posts, 'never by itself').toEqual([]); await page.locator('[data-action="askNowYes"]').click(); await expect(page.locator(STATUS)).toContainText('Sent to the on-call team.'); }
+  else { await expect(page.locator(STATUS)).toContainText("you're signed out on this phone"); expect(posts).toEqual([]); }
+});

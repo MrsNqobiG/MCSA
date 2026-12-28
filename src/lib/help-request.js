@@ -1,6 +1,6 @@
 import cfg from '../../config/crisis-retry.v0.json';
 import { newClientRef } from './client-ref.js';
-import { secondsSince } from './offline-queue.js';
+import { saidAt, secondsSince } from './offline-queue.js';
 import { classifyAnswer, mayHaveArrived } from './server-answer.js';
 
 /**
@@ -16,31 +16,33 @@ import { classifyAnswer, mayHaveArrived } from './server-answer.js';
  * every attempt); sign-out or wipe (cancel()); the page closing.
  */
 const TICKET = '/api/crisis/tickets';
+/** What is true of a request that is stopped now. @param {{ told?: boolean, unsure?: boolean, busy?: boolean, notHim?: boolean } | null} run @returns {'sentNamed' | 'sentOnly' | 'notSure' | 'signedOut'} */
+const endOf = (run) => run?.told ? (run.notHim ? 'sentNamed' : 'sentOnly') : run?.unsure || run?.busy ? 'notSure' : 'signedOut';
 /** His request has not been answered yet: a log-out waits for it, and a second press is the same request. */
-export const WAITING = ['sending', 'queued', 'queuedOurs', 'queuedNotSure', 'nameStays'];
+export const WAITING = ['sending', 'queued', 'queuedOurs', 'queuedOther', 'queuedNotSure', 'nameStays'];
 
 /**
  * The one place that chooses what he is told while it has not been taken. "Not sent" only where that is certain, "no connection" only
  * where the phone itself said so before the try.
- * @param {{ kept: boolean, unsure?: boolean, heard?: boolean, told?: boolean }} run */
-const lineOf = (run) => run.told ? 'nameStays'
-  : run.kept ? (run.unsure ? 'queuedNotSure' : run.heard ? 'queuedOurs' : 'queued')
+ * @param {{ kept: boolean, done?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean }} run */
+const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameStays') // no try is left, so nobody is taking the name off
+  : run.kept ? (run.unsure ? 'queuedNotSure' : run.ours ? 'queuedOurs' : run.heard ? 'queuedOther' : 'queued')
   : run.unsure ? 'notSure' : run.heard ? 'notTaken' : 'notSaved';
 
 /**
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'queuedOurs' | 'queuedNotSure' | 'nameStays' | 'notSaved' | 'notTaken' | 'notSure' | 'signedOut' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'queuedOurs' | 'queuedOther' | 'queuedNotSure' | 'nameStays' | 'sentNamed' | 'notSaved' | 'notTaken' | 'notSure' | 'signedOut' | '') => void,
  *   pageHandle?: () => string,
  *   whoIsHere?: () => string,
- *   askNow?: () => void,
+ *   askNow?: (kept: { clientRef: string | undefined, tappedAt: number | undefined }) => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, told?: boolean, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number | undefined, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean, page?: string, by?: string, yesAt?: number, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -58,7 +60,7 @@ export function createHelpRequester(deps) {
     const asHim = !run.notHim;
     try {
       const ago = secondsSince(run.tappedAt);
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true, ...saidAt(run.yesAt) } : {}), ...(asHim ? {} : { notHim: true }), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       status = res.status;
       json = await res.json().catch(() => null);
@@ -71,6 +73,7 @@ export function createHelpRequester(deps) {
     finally { clearTimeout(t); run.busy = false; }
     if (run !== cur || run.done) return;
     run.heard = status !== undefined;
+    run.ours = json?.ok === false; // MCSA itself said no; anything else was something on the way there
     if (outcome === 'sent') run.told = true;
     // this one may have arrived: a later try that surely failed doesn't change that
     else if (mayHaveArrived({ aborted: ctrl.signal.aborted, online, status, json })) run.unsure = true;
@@ -78,15 +81,16 @@ export function createHelpRequester(deps) {
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
       finish(run);
-      deps.setState(outcome === 'sent' ? (line ?? 'sent') : '');
-      if (outcome === 'ask') deps.askNow?.(); // L133: ask him in the moment instead of falling silent
-      await unkeep(run).catch(() => {});
+      deps.setState(outcome === 'sent' ? (line ?? 'sent') : outcome === 'ask' ? '' : 'notTaken');
+      // L133: he is asked in the moment instead of falling silent. What is kept on the phone stays until he has answered
+      if (outcome === 'ask') deps.askNow?.({ clientRef: run.ref, tappedAt: run.tappedAt });
+      else await unkeep(run).catch(() => {});
       return;
     }
     run.attempt++;
-    deps.setState(lineOf(run));
     if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
-    else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
+    else finish(run);
+    deps.setState(lineOf(run)); // A is spent: B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
 
   function schedule(run) {
@@ -104,6 +108,17 @@ export function createHelpRequester(deps) {
   /** the copy on the phone */
   const keep = (run) => deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(run.notHim ? { notHim: true } : {}), tappedAt: run.tappedAt });
   const unkeep = (run) => deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
+
+  /** @param {{ ref: string | undefined, tappedAt: number | undefined, askedNow: boolean, notHim: boolean, unsure?: boolean, kept?: boolean, yesAt?: number }} o */
+  function begin(o) {
+    const run = { page: deps.pageHandle?.() || '', by: deps.whoIsHere?.() || '', timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, onOnline: () => {}, ...o };
+    run.onOnline = () => { if (!run.kept && !run.over) run.done = false; attempt(run); };
+    if (cur) { cur.done = true; clearTimeout(cur.timer); window.removeEventListener('online', cur.onOnline); }
+    cur = run;
+    window.addEventListener('online', run.onOnline);
+    deps.setState('sending');
+    return run;
+  }
 
   return {
     /** the one-time reference of the request on this page */
@@ -142,18 +157,26 @@ export function createHelpRequester(deps) {
     /** @param {{ askedNow?: boolean, notHim?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch); N20: he is not the man signed in here */
     async start(opts = {}) {
       if (cur && !cur.done) return; // one request at a time: a second tap is the same request
-      const run = { ref: newClientRef(), tappedAt: Date.now(), page: deps.pageHandle?.() || '', by: deps.whoIsHere?.() || '', timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true && !opts.notHim, notHim: opts.notHim === true, onOnline: () => {} };
-      run.onOnline = () => { if (!run.kept && !run.over) run.done = false; attempt(run); };
-      if (cur) window.removeEventListener('online', cur.onOnline);
-      cur = run;
-      window.addEventListener('online', run.onOnline);
-      deps.setState('sending');
+      const notHim = opts.notHim === true, was = cur;
+      // the last one may have arrived, and this phone could not keep it: pressed again soon, it is the same request, never two. Only soon: by
+      // then the team may have closed the first, and a new press must be a new request
+      const same = !!was && !was.over && !was.kept && was.unsure === true && was.notHim === notHim && Date.now() - Number(was.tappedAt) < cfg.samePressMinutes * 60_000;
+      const run = begin({ ref: same ? was.ref : newClientRef(), tappedAt: Date.now(), askedNow: opts.askedNow === true && !notHim, notHim, unsure: same });
       // B first, so the request is safe on the phone before the first network attempt can fail or the app close
       try {
         await keep(run);
         run.kept = !run.gone;
       } catch { run.kept = false; }
       await attempt(run);
+    },
+    /** He was asked about a request kept from before, and said yes: the same request, with this page's own tries.
+     *  @param {{ clientRef?: string, tappedAt: number | undefined, askedNow?: boolean, notHim?: boolean, yesAt?: number }} b @param {boolean} kept its copy is still on the phone */
+    again: (b, kept) => attempt(begin({ ref: b.clientRef, tappedAt: b.tappedAt, askedNow: b.askedNow === true, notHim: b.notHim === true, yesAt: b.yesAt, kept })),
+    /** The kept copy was tried and no answer came: it may have arrived, so this page doesn't say "not sent". @param {string | undefined} ref */
+    maybeArrived(ref) {
+      if (!cur || cur.ref !== ref || cur.over) return;
+      cur.unsure = true;
+      if (!cur.busy) deps.setState(lineOf(cur));
     },
     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
     /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] @param {any} [body] the copy that was answered */
@@ -166,7 +189,7 @@ export function createHelpRequester(deps) {
       cur.over = true; // answered: never again when signal is back
       if (sent) cur.told = true;
       finish(cur);
-      deps.setState(sent ? (line ?? 'sent') : '');
+      deps.setState(sent ? (line ?? 'sent') : 'notTaken');
       return true;
     },
     /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without
@@ -174,7 +197,7 @@ export function createHelpRequester(deps) {
      *  @param {string | undefined} ref */
     notHisSession(ref) {
       if (!cur || cur.ref !== ref) return false;
-      if (cur.kept && !cur.over) deps.setState('signedOut'); // F304: the copy is gone: never "saved" from here on
+      if (cur.kept && !cur.over) deps.setState(endOf(cur)); // F304: the copy is gone: never "saved" from here on
       cur.kept = false;
       if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
       return true;
@@ -209,12 +232,13 @@ export function createHelpRequester(deps) {
       if (run.done) window.addEventListener('online', run.onOnline);
       if (!run.busy) deps.setState(lineOf(run));
     },
-    /** Sign-out, deletion, wipe: nothing more is sent. */
+    /** Sign-out, deletion, wipe: nothing more is sent. @returns {'sentNamed' | 'sentOnly' | 'notSure' | 'signedOut'} what is true of it then */
     cancel() {
       const was = cur;
       cur = null; // nothing of it listens for signal any more
       if (was) { finish(was); }
       deps.setState('');
+      return endOf(was);
     },
   };
 }

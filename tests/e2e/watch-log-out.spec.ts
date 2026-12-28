@@ -85,3 +85,23 @@ test('he logs out in another tab while the numbers are open here: this page asks
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.clock.runFor(2000); // he looks at this tab again
   await nothingMore(page, looks, looks.length);
 });
+
+test('MCSA was asked who is here before he logged out, and answers after it: he is not taken for signed in again', async ({ page }) => {
+  await page.clock.install(); await joined(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); await page.waitForTimeout(500);
+  await page.route('**/api/me', (r) => r.fulfill({ status: 503, json: { ok: false } })); await page.goto('/?screen=settings'); await expect(page.locator('[data-action="logOut"]')).toBeVisible();
+  let asked = 0, go!: () => void; const held = new Promise<void>((ok) => { go = ok; });
+  await page.unroute('**/api/me'); await page.route('**/api/me', async (r) => { const res = await r.fetch(); asked++; await held; await r.fulfill({ response: res }); });
+  await page.clock.runFor(11_000); await expect.poll(() => asked).toBe(1); // it says he is signed in, and is on its way
+  let out!: () => void; const slow = new Promise<void>((ok) => { out = ok; }); await page.route('**/api/auth/signout', async (r) => { await slow; await r.continue(); });
+  await logOut(page); await help(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/auth/signout') && r.ok()), out()]); await page.waitForTimeout(300);
+  const more: string[] = []; page.on('request', (r) => { if (r.url().includes('/api/')) more.push(new URL(r.url()).pathname); });
+  go(); await page.waitForTimeout(500); expect(more, 'nothing is asked as his').toEqual([]); await expect(page.getByRole('button', { name: /not safe/i })).toHaveCount(0);
+});
+
+for (const [what, lines] of [['is with the team, and the answer is slow', /We can't tell if it was sent|Sent to the on-call team/], ['surely did not go', /Not sent: you're signed out/]] as const) test(`he logs out while his request ${what}: "not sent" only when that is certain`, async ({ page }) => {
+  await joined(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
+  let out!: () => void; const slow = new Promise<void>((ok) => { out = ok; }); await page.route('**/api/auth/signout', async (r) => { await slow; await r.continue(); });
+  let stored = 0; await page.route('**/api/crisis/tickets', async (r) => { if (what.startsWith('is')) { await r.fetch(); stored++; await new Promise(() => {}); } else { stored++; await r.fulfill({ status: 503, json: { ok: false, reason: 'store_unavailable' } }); } });
+  await logOut(page); await help(page); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => stored).toBe(1); await page.waitForTimeout(200);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/auth/signout')), out()]); await expect(status(page)).toContainText(lines); if (what.startsWith('is')) await expect(status(page)).not.toContainText('Not sent');
+});

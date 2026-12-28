@@ -1,3 +1,11 @@
+# Crisis and security: 28 Dec 2026, 13:00 UTC: sign-in branch repaired after its sixth gate; last measurements running, then gate 7
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. The sign-in branch's sixth gate was a BLOCK (36 findings). All are repaired, or put to the operator, clinician or lawyer; no new gate has read the repairs yet. Firefox can't run on this machine; no real phone.
+- **Sign-in branch** (`claude/session-lookup-honest`): 4,147 tests pass, 27 audits, type-check and code scan clean. Still to run: planted faults on the new lines, three browsers. Then gate 7.
+- **Key branch** (`wip/field-key-rotation-main`, L942): seventh gate's findings repaired; planted faults showed thin tests on six files; tests added, being measured again. Then browsers, audits, gate 8.
+- **Stuck alerts** (`wip/stuck-phone-alerts`, L951): now holds the sign-in branch's repairs; its own full checks and first gate come after the other two.
+- **New question for the clinician:** a help request kept from an earlier visit goes at once when his yes stands, however old it is. Right for one that is hours or days old? (their sheet, item 9)
+- **New for the lawyer:** whoever can read the table of phone reports can see their order and could work out about when one was sent. The documents claimed more than that; corrected.
+
 # Crisis and security: 28 Dec 2026, 07:11 UTC: both branches repaired after their last gates; last measurements running
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. The sign-in branch's fourth gate was a BLOCK (60 findings), the key branch's sixth was a BLOCK (40 findings). All are repaired or put to the operator; no new gate has read the repairs yet. Firefox can't run on this machine.
 - **Key branch (L942), pushed as backup `36a683ff`:** full run 3,744 passed, 1 failed (its expected answer was old; repaired and passing since, the full run not repeated yet); 377 of 377 in Chromium, mobile Chrome and WebKit each on the pages it touches; 27 of 27 audits. Planted faults: most changed parts 91% or more, a few being measured again.

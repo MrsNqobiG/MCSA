@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createHelpRequester } from '../../src/lib/help-request.js';
+import cfg from '../../config/crisis-retry.v0.json';
 
 /** The turns a request can take after he pressed: kept, kept no longer, answered by way of the phone's queue, signed out, cancelled. */
 let heard: Record<string, Set<() => void>>;
@@ -11,10 +12,10 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 type Body = Record<string, unknown>;
 const busy = () => Response.json({ ok: false, reason: 'store_unavailable' }, { status: 503 }), took = () => Response.json({ ok: true, line: 'sent' });
-function make(o: { answer?: () => Response | Promise<Response>; keeps?: boolean } = {}) {
-  const states: string[] = [], bodies: Body[] = [], at = { answer: o.answer ?? busy, keeps: o.keeps ?? true };
-  const r = createHelpRequester({ enqueue: async () => { if (!at.keeps) throw new Error('full'); }, removeQueued: async () => {}, setState: (s: string) => { states.push(s); }, fetchImpl: (async (_p: string, i: RequestInit) => { bodies.push(JSON.parse(String(i.body))); return at.answer(); }) as typeof fetch });
-  return { r, at, states, bodies, last: () => states.at(-1), spend: () => vi.advanceTimersByTimeAsync(600_000), online: () => { for (const f of [...(heard.online ?? [])]) f(); return vi.advanceTimersByTimeAsync(0); }, listens: () => heard.online?.size ?? 0 };
+function make(o: { answer?: () => Response | Promise<Response>; keeps?: boolean; page?: () => string; ask?: (b: object) => void } = {}) {
+  const states: string[] = [], bodies: Body[] = [], kept: Body[] = [], drops: ((p: string, b: unknown) => boolean)[] = [], at = { answer: o.answer ?? busy, keeps: o.keeps ?? true };
+  const r = createHelpRequester({ enqueue: async (_p: string, b: Body) => { if (!at.keeps) throw new Error('full'); kept.push(b); }, removeQueued: async (f: (p: string, b: unknown) => boolean) => { drops.push(f); }, ...(o.page ? { pageHandle: o.page } : {}), ...(o.ask ? { askNow: o.ask } : {}), setState: (s: string) => { states.push(s); }, fetchImpl: (async (_p: string, i: RequestInit) => { bodies.push(JSON.parse(String(i.body))); return at.answer(); }) as typeof fetch });
+  return { r, at, states, bodies, kept, drops, last: () => states.at(-1), spend: () => vi.advanceTimersByTimeAsync(600_000), online: () => { for (const f of [...(heard.online ?? [])]) f(); return vi.advanceTimersByTimeAsync(0); }, listens: () => heard.online?.size ?? 0 };
 }
 
 describe('asked about a request from before', () => {
@@ -70,5 +71,41 @@ describe('signal, and a log-out in another tab', () => {
   });
   it('cancelled: no line, no timer, no listener, nothing more sent', async () => {
     const a = make(); await a.r.start(); const n = a.bodies.length; expect(a.r.cancel()).toBe('signedOut'); expect(a.last()).toBe(''); expect([a.listens(), vi.getTimerCount(), a.r.ref()]).toEqual([0, 0, undefined]); await a.spend(); expect(a.bodies).toHaveLength(n);
+  });
+});
+
+describe('one try', () => {
+  const slow = () => { let end = (_: Response) => {}; const a = make({ answer: () => new Promise<Response>((ok) => { end = ok; }) }); return { a, end: (x: Response) => end(x) }; };
+  it('an answer that comes after he cancelled, or after the queue had it, changes nothing', async () => {
+    const one = slow(), go = one.a.r.start(); await vi.advanceTimersByTimeAsync(0); one.a.r.cancel(); const n = one.a.states.length;
+    one.end(took()); await go; expect([one.a.states.length, one.a.drops.length]).toEqual([n, 0]);
+    const two = slow(), went = two.a.r.start(); await vi.advanceTimersByTimeAsync(0); two.a.r.settledByQueue(two.a.r.ref(), true, 'sentNoName'); const m = two.a.states.length;
+    two.end(busy()); await went; expect([two.a.states.length, two.a.last()]).toEqual([m, 'sentNoName']); expect(vi.getTimerCount(), 'and no new try is planned').toBe(0);
+  });
+  it('taken: the copy on the phone goes, and only that one', async () => {
+    const a = make({ answer: took }); await a.r.start(); const ref = a.r.ref(), [drop] = a.drops;
+    expect([drop('/api/crisis/tickets', { clientRef: ref }), drop('/api/crisis/tickets', { clientRef: 'another' }), drop('/api/checkin', { clientRef: ref }), drop('/api/crisis/tickets', null)]).toEqual([true, false, false, false]);
+  });
+  it('his consent is asked for on that one refusal only; a page that can not ask falls over nothing', async () => {
+    const no = (reason: string, status = 403) => () => Response.json({ ok: false, reason }, { status }), ask = vi.fn();
+    const a = make({ answer: no('consent_required'), ask }); await a.r.start(); expect([a.last(), ask.mock.calls]).toEqual(['', [[{ clientRef: a.r.ref(), tappedAt: Date.now() }]]]);
+    const b = make({ answer: no('consent_required', 400), ask }); await b.r.start(); expect([b.last(), ask.mock.calls.length]).toEqual(['notTaken', 1]);
+    const c = make({ answer: no('consent_required') }); await c.r.start(); expect(c.last()).toBe('');
+  });
+  it('the name on the page is the one that stood there when he pressed', async () => {
+    let page = 'first'; const a = make({ page: () => page, answer: busy }); await a.r.start(); page = 'second'; await a.spend();
+    expect(a.bodies.length).toBe(cfg.attemptsAtSeconds.length); expect([...new Set(a.bodies.map((b) => b.pageHandle))]).toEqual(['first']);
+  });
+  it('the next try is spread around its time, never all phones at once', async () => {
+    const base = (cfg.attemptsAtSeconds[1] - cfg.attemptsAtSeconds[0]) * 1000;
+    for (const [roll, wait] of [[0, base * (1 - cfg.jitterFraction)], [0.5, base], [1, base * (1 + cfg.jitterFraction)]]) {
+      const dice = vi.spyOn(Math, 'random').mockReturnValue(roll);
+      try { const a = make(); await a.r.start(); await vi.advanceTimersByTimeAsync(wait - 1); expect(a.bodies, `roll ${roll}`).toHaveLength(1); await vi.advanceTimersByTimeAsync(1); expect(a.bodies, `roll ${roll}`).toHaveLength(2); a.r.cancel(); } finally { dice.mockRestore(); }
+    }
+  });
+  it('"it is not me" is on the kept copy too; a later request takes the place of an earlier one', async () => {
+    const a = make(); await a.r.start({ notHim: true }); expect(a.kept.map((b) => b.notHim)).toEqual([true]); a.r.cancel();
+    const b = make({ keeps: false }); await b.r.start(); const old = b.r.ref(); await b.r.again({ clientRef: 'r2', tappedAt: Date.now() }, false); expect(b.listens()).toBe(1);
+    await b.spend(); expect(b.bodies.filter((x) => x.clientRef === old)).toHaveLength(1);
   });
 });

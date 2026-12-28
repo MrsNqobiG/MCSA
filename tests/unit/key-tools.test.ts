@@ -5,12 +5,14 @@ import os from 'node:os';
 import path from 'node:path';
 
 /** L942: what the two tools say and do when something fails, run as the host runs them, with a stand-in for the bundled code. */
+/** when Stryker plants a bug in the tool, the process that runs the tool must know which one */
+const PLANTED = () => { const m = process.env.__STRYKER_ACTIVE_MUTANT__; return m === undefined ? {} : { __STRYKER_ACTIVE_MUTANT__: m }; };
 const made: string[] = [];
 afterEach(() => { for (const d of made.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
 const image = (tool: string, files: Record<string, string>) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'key-tools-')); made.push(d);
   for (const [f, text] of Object.entries({ 'package.json': '{"type":"module"}', [tool]: fs.readFileSync(tool, 'utf8'), ...files })) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), text); }
-  return (args: string[] = []) => { const r = spawnSync(process.execPath, [tool, ...args], { cwd: d, encoding: 'utf8', env: { PATH: process.env.PATH, ...Object.fromEntries(['CLINICAL', 'OPERATIONAL', 'AUDIT', 'MONITOR'].map((s) => [`PG_URL_${s}`, 'postgres://u:synthetic-pass@db/x'])) } }); return { code: r.status, out: r.stdout + r.stderr, ran: fs.existsSync(path.join(d, 'ran')) ? fs.readFileSync(path.join(d, 'ran'), 'utf8') : '' }; };
+  return (args: string[] = []) => { const r = spawnSync(process.execPath, [tool, ...args], { cwd: d, encoding: 'utf8', env: { PATH: process.env.PATH, ...PLANTED(), ...Object.fromEntries(['CLINICAL', 'OPERATIONAL', 'AUDIT', 'MONITOR'].map((s) => [`PG_URL_${s}`, 'postgres://u:synthetic-pass@db/x'])) } }); return { code: r.status, out: r.stdout + r.stderr, ran: fs.existsSync(path.join(d, 'ran')) ? fs.readFileSync(path.join(d, 'ran'), 'utf8') : '' }; };
 };
 
 describe('tools/rekey-fields.mjs: how it ends', () => {

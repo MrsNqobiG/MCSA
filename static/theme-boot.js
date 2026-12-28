@@ -22,8 +22,10 @@ try { var a = JSON.parse(localStorage.getItem('mcsa.access.v1') || 'null'); if (
    this file, and the pages in OPEN and the app's own two help screens are never covered. src/lib/pin-gate.svelte.js does the rest. */
 try { (function () {
   var d = document.documentElement, T = sessionStorage, OPEN = /^\/(help|worried|signin|recover|mfa|goodbye)(\/|$)/;
+  var fresh = /(^|; )mcsa_in=1/.test(document.cookie); /* he has just signed in with his passphrase or a code: read once, PIN or no PIN */
+  if (fresh) document.cookie = 'mcsa_in=; path=/; max-age=0; secure; samesite=strict';
   if (!localStorage.getItem('mcsa.pin.v1')) return;
-  if (/(^|; )mcsa_in=1/.test(document.cookie)) { document.cookie = 'mcsa_in=; path=/; max-age=0; secure; samesite=strict'; T.setItem('mcsa.open.v1', '1'); T.removeItem('mcsa.left.v1'); } /* he has just signed in with his passphrase or a code */
+  if (fresh) { T.setItem('mcsa.open.v1', '1'); T.removeItem('mcsa.left.v1'); }
   if (OPEN.test(location.pathname)) d.setAttribute('data-open', '');
   if (location.pathname === '/' && /[?&]screen=(crisis|help)(&|$)/.test(location.search)) d.setAttribute('data-on-help', '');
   window.mcsaLock = function () {

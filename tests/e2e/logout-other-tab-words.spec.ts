@@ -61,7 +61,7 @@ for (const how of ['types', 'posts', 'leaves'] as const) {
     expect(await stores(b)).toEqual([]);
     if (how === 'types') { await winBox(a).fill('synthetic: only the first man knows, and more'); }
     if (how === 'posts') { await winBox(a).fill('synthetic: only the first man knows, sent'); await a.getByRole('button', { name: /^Post/ }).click({ timeout: 3000 }).catch(() => {}); } // it may have left already
-    if (how === 'leaves') { await winBox(a).fill('synthetic: only the first man knows, left'); await a.locator('a[href="/wins"]').first().click(); await a.waitForTimeout(900); }
+    if (how === 'leaves') { await winBox(a).fill('synthetic: only the first man knows, left'); await a.locator('a[href="/wins"]').first().click({ timeout: 3000 }).catch(() => {}); /* F372: it may have left by itself already, as above */ await expect(a).toHaveURL((u) => ['/', '/wins', '/signin'].includes(u.pathname)); await a.waitForTimeout(900); await expect(a.locator('body')).not.toContainText('synthetic'); }
     if (how === 'leaves') expect(await leftOnPhone(b, 'synthetic')).toEqual({ found: [], rows: [] }); else await isGone(a, b);
     expect(await stores(b)).toEqual([]);
     await signUp(b);

@@ -107,6 +107,15 @@ describe.skipIf(!HAVE_DB)('the Today card (Tier 1)', () => {
     expect(JSON.stringify(got)).not.toContain('private words');
   });
 
+  it('F408 (ON-24): welcome back from his second day, with what he has not read; it never says how long he was gone', async () => {
+    const a = await man(); expect(await t.hello(a.id)).toBe('');
+    await owner.query(`UPDATE operational.accounts SET created_at = now() - interval '200 days' WHERE id = $1`, [a.id]); expect(await t.hello(a.id)).toBe(`Welcome back, @${a.handle}.`);
+    const tell = (n: number) => owner.query(`INSERT INTO operational.notifications (account_id, kind, text) SELECT $1, 'Mentions', 'made-up' FROM generate_series(1, $2::int)`, [a.id, n]);
+    await tell(1); expect(await t.hello(a.id)).toBe(`Welcome back, @${a.handle}. One new notification since you last looked.`);
+    await tell(2); expect(await t.hello(a.id)).toContain(' 3 new notifications '); await tell(60); expect(await t.hello(a.id)).toContain(' 50 or more new ');
+    await owner.query('UPDATE operational.notifications SET read_at = now() WHERE account_id = $1', [a.id]); expect(await t.hello(a.id)).toBe(`Welcome back, @${a.handle}.`);
+  });
+
   it('a goal one of his men shared with him as his grootman, until he answers it; not one from a man he muted', async () => {
     const groot = await man(), a = await man();
     await owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [a.id, groot.id]);

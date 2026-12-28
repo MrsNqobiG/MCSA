@@ -73,3 +73,15 @@ export async function today(accountId: string, role: string, now = new Date()): 
   if (card?.standing === 'open' && !card.shared) list.push({ kind: 'card', text: 'Your welcome card is ready. Share it, or not', at: null, href: '/welcome/card' });
   return list;
 }
+
+/**
+ * F408 (ON-24): one line when a man who joined before today opens the app. How many notifications he has not read is all it adds: when
+ * he was last here is not kept anywhere, so it can never say how long he was gone.
+ */
+export async function hello(accountId: string, now = new Date()): Promise<string> {
+  const r = (await getPool('operational').query(
+    `SELECT a.handle, (SELECT count(*)::int FROM (SELECT 1 FROM operational.notifications n WHERE n.account_id = a.id AND n.read_at IS NULL LIMIT 50) x) AS n
+       FROM operational.accounts a WHERE a.id = $1 AND (a.created_at AT TIME ZONE 'Africa/Johannesburg')::date < ($2::timestamptz AT TIME ZONE 'Africa/Johannesburg')::date`, [accountId, now])).rows[0];
+  if (!r) return '';
+  return `Welcome back, @${r.handle}.${r.n ? ` ${r.n === 1 ? 'One new notification' : `${r.n === 50 ? '50 or more' : r.n} new notifications`} since you last looked.` : ''}`;
+}

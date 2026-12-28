@@ -9,10 +9,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 276 |
-| partly works | 175 |
+| partly works | 176 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
-| named in code and tests (unchecked) | 6 |
+| named in code and tests (unchecked) | 5 |
 | named in code, no test (unchecked) | 6 |
 | named in a test only | 8 |
 | not found in code | 54 |
@@ -27,7 +27,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 16 | 14 | 1 | 0 | 3 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 16 | 15 | 1 | 0 | 2 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 51 | 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 20 | 23 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
@@ -87,7 +87,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-21 | Ask the brothers for a new avatar | [D] changed | named in code and tests (unchecked) | text search | src/lib/do-over-milestones.js, tests/unit/batch-04-part2.test.ts |
 | ON-22 | Do-over vote card | [D] changed | not found in code | text search |  |
 | ON-23 | Do-over result | [P] keep | not found in code | text search |  |
-| ON-24 | Welcome back | [D] keep | named in code and tests (unchecked) | text search | src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts |
+| ON-24 | Welcome back | [D] keep | partly works | set by hand | /?screen=home — tests/e2e/welcome-back.spec.ts, tests/tier1/today.test.ts — F408: one line on the Today card when the app opens, from his second day, with how many notifications he has not read. Left: with no signal it does not show; a PIN first (N4 waits for the operator) |
 | /signin | Sign in | [B] keep | partly works | set by hand | /signin — tests/e2e/front-door.spec.ts, tests/e2e/passphrase-step.spec.ts — F259: the wrong passphrase, the same words when a handle does not exist, and in, with and without scripts; with no signal the page is swapped for the help card, not told "sign-in needs signal" (Crisis builder) |
 | /recover | Get back in | [B] changed | partly works | set by hand | /recover — tests/e2e/front-door.spec.ts — F259: a code works once, other phones are signed out, five new codes only with his passphrase, with and without scripts; with no signal the page is swapped for the help card, not told "sign-in needs signal" (Crisis builder) |
 | ON-25 | Can't get back in | [P] keep | partly works | set by hand | /recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |

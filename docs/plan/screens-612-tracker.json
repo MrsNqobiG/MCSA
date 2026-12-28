@@ -2,10 +2,10 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 276,
-    "partly": 175,
+    "partly": 176,
     "demo": 5,
     "listed-built": 5,
-    "code+test": 6,
+    "code+test": 5,
     "code-only": 6,
     "test-only": 8,
     "not-found": 54,
@@ -495,10 +495,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "code+test",
-      "how": "text search",
-      "evidence": "src/lib/onboarding-part2.js, tests/e2e/onboarding-batch-04-part3.spec.ts",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/?screen=home — tests/e2e/welcome-back.spec.ts, tests/tier1/today.test.ts",
+      "note": "F408: one line on the Today card when the app opens, from his second day, with how many notifications he has not read. Left: with no signal it does not show; a PIN first (N4 waits for the operator)"
     },
     {
       "code": "/signin",

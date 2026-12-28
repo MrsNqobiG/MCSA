@@ -27,7 +27,7 @@
     </div>
     <div class="head"><div class="lk-title" role="heading" aria-level="1">Majita</div><p class="lk-hand">{v.homeSub}</p></div>
 
-    {#if v.his}{#await Today() then T}<T.default />{:catch}<p class="lk-note">We could not get what is waiting for you. Check your signal.</p>{/await}{/if}
+    {#if v.his}{#await Today() then T}<T.default busy={!!v.after} />{:catch}<p class="lk-note">We could not get what is waiting for you. Check your signal.</p>{/await}{/if}
     <button class="lk-card today" class:lk-dark-zone={photos()} data-action="openCheckin" onclick={v.openCheckin}>
       <Photo slot="today" w={720} h={420} eager />
       <span class="lk-on-photo row">

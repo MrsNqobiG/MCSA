@@ -6,6 +6,10 @@
   import Icon from './Icon.svelte';
   import { read } from '$lib/recovered-client';
 
+  type Ask = { study: string; title: string; by: string; q: number; day: string; ask: string; choices: string[] };
+  let { busy = false }: { busy?: boolean } = $props(); // his check-in just went in: no study asks him anything beside it
+  let ask = $state<Ask | null>(null);
+  const Study = () => import('./StudyQuestion.svelte');
   type Item = { kind: string; text: string; at: string | null; href: string };
   const ICON: Record<string, string> = { session: 'clock', huddle: 'users', notice: 'flag', talk: 'mail', rally: 'users', cosign: 'shield', card: 'users', step: 'book' };
   const SHOWN = 4;
@@ -18,7 +22,7 @@
 
   async function load() {
     const r = await read(fetch, '/api/today');
-    if (r.state === 'ok' && Array.isArray(r.body.items)) { items = r.body.items as Item[]; view = 'ok'; }
+    if (r.state === 'ok' && Array.isArray(r.body.items)) { items = r.body.items as Item[]; ask ??= (r.body.ask as Ask | null) ?? null; view = 'ok'; }
     else if (r.state === 'signed_out') view = 'signed_out';
     else if (view !== 'ok') view = 'error'; // what is on the screen stays
   }
@@ -55,6 +59,7 @@
   <p role="status">{#if view === 'loading'}Looking for what is waiting…{:else if view === 'error'}We could not get what is waiting for you. Check your signal.{:else if !list.length}Nothing is waiting on you.{/if}</p>
   {#if view === 'error'}<button class="lk-btn ghost sm" onclick={load}>Try again</button>{/if}
 </section>
+{#if ask && !busy}{#await Study() then Q}<Q.default {ask} />{:catch}<!-- no signal: the question waits for the next time -->{/await}{/if}
 {/if}
 
 <style>

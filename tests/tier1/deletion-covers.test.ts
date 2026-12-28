@@ -39,6 +39,7 @@ const MAY_STAY: Record<string, string> = {
   'operational.staff_holds.account_id': 'staff: whose reads were held', 'operational.staff_holds.released_by': 'staff: who released them',
   'operational.staff_notices.target_ref': 'the post or comment a notice is about; the notice goes with him',
   'operational.plan_backers.plan_ref': 'a plan on his phone; the row goes with him',
+  'analytics.study_answers.research_id': 'F395: his random number; forgetAnswers deletes these rows before his account goes (tests/tier1/study-questions.test.ts)', 'analytics.study_answers.study_id': 'a study, not a man',
   'operational.partner_opens.what': "a partner's listing or a lesson, with a count; never who opened it", 'operational.study_people.research_id': 'his number in one study; the row goes with him',
   'operational.staff_alert_devices.last_token': 'one alert, not a person'
 };

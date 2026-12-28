@@ -2269,6 +2269,11 @@
       "status": "blocked",
       "evidence": "",
       "note": "Before and after a session are real (N29, HP-29, PR-25). The call itself needs a provider and is kept out of the build (operator, with GM-14 and N47)"
+    },
+    "ST-26": {
+      "status": "works",
+      "evidence": "/?screen=home, /privacy/research/[id], /admin/studies/[id] — tests/tier1/study-questions.test.ts, tests/e2e/study-question.spec.ts (28 Dec 2026)",
+      "note": "F395: fixed answers only, 3 a day for 7 days, quiet hours, one tap to skip. An answer with no signal waits on the open page, not on the phone. Made-up studies only until the ethics committee and the lawyer sign"
     }
   }
 }

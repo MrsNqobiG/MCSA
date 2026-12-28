@@ -3,12 +3,14 @@ import { z } from 'zod';
 import { limited } from '$lib/server/ratelimit';
 import type { Actions, PageServerLoad } from './$types';
 import { answerStudy, leaveStudy, studiesFor, type Mine, type No } from '$lib/server/studies';
+import { myAnswers, type MyAnswer } from '$lib/server/study-questions';
 
 /** ST-11 joining, ST-12 one interview, ST-13 leaving (F270). */
 const signedIn = (locals: App.Locals, id: string) => { if (!locals.session) throw redirect(303, `/signin?next=${encodeURIComponent(`/privacy/research/${id}`)}`); return locals.session; };
 export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   setHeaders({ 'cache-control': 'private, no-store' }); const me = signedIn(locals, params.id); let s: Mine | undefined;
-  try { [s] = await studiesFor(me.accountId, params.id); } catch { return { s: null }; } if (!s) throw error(404, 'This study is not open.'); return { s };
+  try { [s] = await studiesFor(me.accountId, params.id); } catch { return { s: null, mine: [] as MyAnswer[] }; } if (!s) throw error(404, 'This study is not open.');
+  const mine: MyAnswer[] | null = s.said === 'yes' && s.questions.length ? await myAnswers(me.accountId, s.id).catch(() => null) : []; return { s, mine };
 };
 const NO: Partial<Record<No, string>> = { moved: 'This study changed or closed. Nothing was saved. Read it again first.', gone: 'This study is not open. Nothing was saved.', banned: 'You can’t take part for now, so nothing was saved.', staff: 'Studies are for men with an account of their own, not for staff. Nothing was saved.' };
 const Answer = z.object({ session: z.union([z.uuid(), z.literal('')]).optional(), version: z.coerce.number().int(), say: z.enum(['yes', 'no']) }), Leave = z.object({ session: z.union([z.uuid(), z.literal('')]).optional() });

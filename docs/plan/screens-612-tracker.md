@@ -8,14 +8,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 272 |
+| works (checked) | 273 |
 | partly works | 176 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 6 |
 | named in a test only | 8 |
-| not found in code | 56 |
+| not found in code | 55 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
 | blocked on a decision | 12 |
@@ -32,7 +32,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 20 | 23 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
 | §5 Messages and safety tools | 27 | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
-| §6 Profile and Settings | 36 | 14 | 0 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 0 | 2 |
+| §6 Profile and Settings | 37 | 14 | 0 | 0 | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 24 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
@@ -359,7 +359,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-11 | Join a study (Tier B) | [R] changed | works (checked) | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: plain words, what is collected, who sees it, how to leave, ethics reference, read aloud; yes with a receipt, no is never asked again. Wording waits for a lawyer and an ethics committee |
 | ST-12 | Interview or group consent (Tier C) | [R] keep | works (checked) | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: a yes for one session at a time; a passed session is closed. Nothing is recorded by the app |
 | ST-13 | Leave a study | [D] changed | partly works | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: leaving destroys the link at once. Not built: leaving with no signal, sent later |
-| ST-26 | Research prompt (micro-survey) | [D] NEW | not found in code | text search |  |
+| ST-26 | Research prompt (micro-survey) | [D] NEW | works (checked) | set by hand | /?screen=home, /privacy/research/[id], /admin/studies/[id] — tests/tier1/study-questions.test.ts, tests/e2e/study-question.spec.ts (28 Dec 2026) — F395: fixed answers only, 3 a day for 7 days, quiet hours, one tap to skip. An answer with no signal waits on the open page, not on the phone. Made-up studies only until the ethics committee and the lawyer sign |
 | ST-14 | Your data helped | [P] keep | works (checked) | set by hand | /privacy/research/helped — tests/tier1/study-findings.test.ts, tests/e2e/studies.spec.ts — F272: what a study found and what changed, once a quarter, for the men in it; two admins; never under 10 men in it. Nothing is collected for a study yet, and the page says so. Words unsigned |
 | ST-15 | Today's mood on the map | [D] changed | not found in code | text search |  |
 | ST-16 | Back up my journal and goals | [D] keep | partly works | set by hand | /settings/backup — tests/e2e/recovered-batch-2.spec.ts, tests/unit/plans-export.test.ts (Chromium and the Safari engine pass 23 Dec 2026) — says there is no backup; his journal (from /journal) and his Plans (here, F69) can each be exported to a plain text file made on the phone; no backup service exists: a real backup would keep his words off the phone, which is the operator's and the stores owner's decision |

@@ -50,6 +50,7 @@ import { shiftsExport } from './shifts';
 import { recheckExport } from './staff-access';
 import { partnerExport } from './partners';
 import { studiesExport } from './studies';
+import { putToHimExport, forgetAnswers, myAnswers } from './study-questions';
 import { forgetFlags, supervisionExport } from './supervision';
 import { roleEndedExport, steppingBack } from './grootman-step-back';
 import { matchExport } from './grootman-match';
@@ -248,7 +249,7 @@ export async function exportData(accountId: string) {
   return {
     generatedAt: new Date().toISOString(),
     notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
-    communityPartner: await partnerExport(accountId), studies: await studiesExport(accountId), supervision: await supervisionExport(accountId), notesAboutYou: await notesAboutHim(accountId), handoverNotesAboutYou: await handoversExport(accountId), startedWithAProfessional: await startsExport(accountId), toolCountsYouSent: await toolSharesExport(accountId), journalEntriesYouSent: await journalShareExport(accountId), tasksFromProfessionals: await proTasksExport(accountId), whatTheTeamAskedYou: (await myCheckIns(accountId)).map(({ ask, by, askedAt, answer, answeredAt }) => ({ ask, by, askedAt, answer, answeredAt })), staffThanks: await thanksExport(accountId), liveTalksYouProposed: await talksExport(accountId), lessonsYouWrote: await lessonsExport(accountId), nameAndAreaYouShared, account, profile, consentHistory, rooms, roomSettings, posts, heldPosts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, sponsorCode, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
+    communityPartner: await partnerExport(accountId), studies: await studiesExport(accountId), studyAnswers: await myAnswers(accountId), studyQuestionsAsked: await putToHimExport(accountId), supervision: await supervisionExport(accountId), notesAboutYou: await notesAboutHim(accountId), handoverNotesAboutYou: await handoversExport(accountId), startedWithAProfessional: await startsExport(accountId), toolCountsYouSent: await toolSharesExport(accountId), journalEntriesYouSent: await journalShareExport(accountId), tasksFromProfessionals: await proTasksExport(accountId), whatTheTeamAskedYou: (await myCheckIns(accountId)).map(({ ask, by, askedAt, answer, answeredAt }) => ({ ask, by, askedAt, answer, answeredAt })), staffThanks: await thanksExport(accountId), liveTalksYouProposed: await talksExport(accountId), lessonsYouWrote: await lessonsExport(accountId), nameAndAreaYouShared, account, profile, consentHistory, rooms, roomSettings, posts, heldPosts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, courseVotes, sponsorCode, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     passedOnToAnotherProfessional: await passOnExport(accountId), reportsYouWereAskedAbout: await mySides(accountId), secondReadingsOfDecisions: await againExport(accountId), earlierVersionsYouAskedFor: await askEditsExport(accountId), questionsForLiveTalks: await questionsExport(accountId), waitingForFreeCare: await waitExport(accountId), questionsAskedOnce: await askedExport(accountId), staffShifts: await shiftsExport(accountId), registrationChecks: await recheckExport(accountId), eventsHeIsComingTo: await eventsExport(accountId),
     reportsYouMade, lessons, ralliesYouAskedFor, notifications, signIn, staffDuty,
     postsShownToAReviewer: reviewed, grootman, reminders, staffNotice, proNotice, shiftsPlannedForYou: await rotaExport(accountId), shiftSwapsOfYours: await swapsExport(accountId), dataRequestStepsYouWrote: await rightsStepsExport(accountId), incidentStepsYouWrote: await incidentExport(accountId), agreementsYouSigned: await agreementsSigned(accountId), staffChoices: await choicesExport(accountId), staffHuddle: await myHuddleWords(accountId), bans: await myBans(accountId), staffRoleEnded: await myRoleEnded(accountId), staffRolesAskedFor: await rolesAskedFor(accountId), staffStepBacks: await staffStepBacks(accountId), expertFile, staffAlerts,
@@ -298,8 +299,8 @@ export async function cancelDeletion(accountId: string): Promise<boolean> {
  * s24 step 2 — the purge, run by the server's housekeeping interval. Eligibility check
  * first (NODE C3), then a documented cascade: clinical rows by pseudonymous ref, then the
  * account row, whose ON DELETE CASCADE removes sessions, recovery codes, consent records,
- * profile, room memberships and posts. Analytics hold no identifier by construction, so
- * there is nothing to find there. The audit log is append-only and keeps only events
+ * profile, room memberships and posts. Analytics hold no identifier by construction;
+ * his answers to a study are found by his random number and deleted while it still exists (F395). The audit log is append-only and keeps only events
  * against a now-meaningless uuid. Deletion is irreversible — hence the gate.
  */
 export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[]; failed: string[] }> {
@@ -357,5 +358,6 @@ async function eraseOne(op: pg.PoolClient, cl: pg.Pool, id: string): Promise<voi
   await keepYesesOf(op, id); // F15
   await forgetBookingNotices(op, id); // F21
   await letGoOfPartners(op, id); // F263
+  await forgetAnswers(op, id); // F395: last before his account, which holds the number that finds them
   await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
 }

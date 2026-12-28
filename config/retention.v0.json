@@ -27,7 +27,7 @@
     "researchRequests": null,
     "researchRequestsNote": "F271: a researcher's question, code and checked table (operational.research_requests). Made-up data only. How long is OPEN (lawyer), not invented.",
     "studyAnswers": null,
-    "studyAnswersNote": "F270: a man's yes or no to a study and his random research ID (operational.study_people). The ID goes when he leaves; the row goes with his account. How long a closed study may keep the link is OPEN (ethics committee, lawyer), not invented.",
+    "studyAnswersNote": "F270: a man's yes or no to a study and his random research ID (operational.study_people). The ID goes when he leaves; the row goes with his account. F395: his answers to a study's questions (analytics.study_answers, under that number) and which question he was asked on which day (operational.study_asks) go when he leaves or his account is deleted. How long a closed study may keep the link and the answers is OPEN (ethics committee, lawyer), not invented.",
     "communityPartners": null,
     "communityPartnersNote": "F268: a community partner's listing, and how an admin checked him (operational.partners). Goes with his account; one an admin typed in stays until an admin takes it off, and has no delete yet. No copy of an identity document is kept. How long the note on the check may stay is OPEN (lawyer), not invented.",
     "journalShare": null,

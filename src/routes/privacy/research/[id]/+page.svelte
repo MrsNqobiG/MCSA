@@ -7,15 +7,16 @@
   import { FMT_DATE_TIME, FMT_DAY } from '$lib/sa-time';
   let { data, form } = $props();
   const s = $derived(data.s), code = $derived(s?.said === 'yes' ? 'ST-13' : s?.tier === 'C' ? 'ST-12' : 'ST-11');
-  const WHO = 'Nobody at MCSA can see that you joined. Staff see only how many men did, and no number under 10. The study would know you by a random number, never by your name here.', LEAVE = 'You can leave on this page at any time. No reason is asked. The link between you and the study is then destroyed. Group totals that are published already can’t be changed.', NOTHING = 'MCSA collects nothing for this study yet. If that starts, you read it here first.';
-  const lines = $derived(s ? [s.title, s.about, 'What would be collected.', s.collects, 'Who sees it.', WHO, 'How to leave.', LEAVE, NOTHING] : []);
+  const WHO = 'Nobody at MCSA can see that you joined. Staff see only how many men did, and no number under 10. The study would know you by a random number, never by your name here.', LEAVE = 'You can leave on this page at any time. No reason is asked. Your answers are then deleted, and so is the link between you and the study. Group totals that are published already can’t be changed.', NOTHING = 'MCSA collects nothing for this study yet. If that starts, you read it here first.', ASKS = 'MCSA asks these on Home, once a day each, for 7 days from the day after you join. Never in your quiet hours. You can skip any of them. Your answers are kept under a random number, apart from your account.';
+  const kept = $derived(!!s?.questions.length), say = $derived(kept ? ASKS : NOTHING);
+const lines = $derived(s ? [s.title, s.about, 'What would be collected.', s.collects, 'Who sees it.', WHO, 'How to leave.', LEAVE, say, ...s.questions.map((q) => `${q.ask} ${q.choices.join(', ')}.`)] : []);
 </script>
 
 <svelte:head><title>{s?.title ?? 'A study'} · Privacy</title></svelte:head>
 
 {#snippet leave(session: string, what: string)}
   <details><summary>Leave {what}</summary>
-    <p>From now on, nothing of yours is used for it. What is published already as a group total stays. We don’t ask you again.</p>
+    <p>Your answers are deleted now, and nothing of yours is used for it again. What is published already as a group total stays. We don’t ask you again.</p>
     <form method="POST" action="?/leave" use:enhance><input type="hidden" name="session" value={session} /><button class="lk-btn wide" aria-label="Yes, leave {what}">Yes, leave</button></form></details>
 {/snippet}
 {#snippet answer(session: string, yes: string, what: string)}
@@ -33,13 +34,16 @@
       {#if s.closed}<p class="said">This study is closed.</p>{/if}
       <ReadAloud {lines} label="Listen (uses your phone's voice, no data)" />
       <p class="body">{s.about}</p>
-      <section aria-labelledby="w-h"><h2 id="w-h">What would be collected</h2><p class="body">{s.collects}</p><p><b>{NOTHING}</b></p></section>
+      <section aria-labelledby="w-h"><h2 id="w-h">What would be collected</h2><p class="body">{s.collects}</p><p><b>{say}</b></p>
+        {#if kept}<ul data-questions>{#each s.questions as q (q.ask)}<li><b>{q.ask}</b><span>{q.choices.join(' · ')}</span></li>{/each}</ul>{/if}</section>
       <section aria-labelledby="v-h"><h2 id="v-h">Who sees it</h2><p>{WHO}</p></section>
       <section aria-labelledby="l-h"><h2 id="l-h">How to leave</h2><p>{LEAVE}</p></section>
       <section aria-labelledby="e-h"><h2 id="e-h">Who approved it</h2><p>{s.ethicsBy}. Reference: {s.ethicsRef}.</p></section>
       <p>Joining earns you nothing here, and saying no costs you nothing.</p>
       {#if s.tier === 'B'}
-        {#if s.said === 'yes'}<section aria-labelledby="r-h"><h2 id="r-h">Your receipt</h2><p>You joined on {FMT_DAY.format(new Date(s.at as string))}, to the words on this page.</p>{@render leave('', 'this study')}</section>
+        {#if s.said === 'yes'}<section aria-labelledby="r-h"><h2 id="r-h">Your receipt</h2><p>You joined on {FMT_DAY.format(new Date(s.at as string))}, to the words on this page.</p>
+          {#if data.mine?.length}<details><summary>Your answers so far</summary><ul data-mine>{#each data.mine as a, i (i)}<li><span>Day {a.day}. {a.ask}</span><b>{a.answer}</b></li>{/each}</ul></details>{:else if data.mine === null}<p>Your answers could not be loaded now. They are not lost.</p>{:else if kept}<p>You have not answered anything yet.</p>{/if}
+          {@render leave('', 'this study')}</section>
         {:else if !s.closed}{#if s.said === 'no'}<p>You said no to this one. You can still join.</p>{/if}{@render answer('', 'Yes, I’ll join', '')}{/if}
       {:else}
         <section aria-labelledby="t-h"><h2 id="t-h">Sessions</h2><p>You say yes to one session at a time. What is said would be written down without names and kept in South Africa.</p>

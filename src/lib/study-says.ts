@@ -1,5 +1,6 @@
 import type { No } from '$lib/server/studies';
 import type { NoFinding } from '$lib/server/study-findings';
+import type { NoQuestion } from '$lib/server/study-questions';
 /** F270: the plain words an admin reads. ⟦COPY-UNREVIEWED⟧ */
 export const STATE = { draft: 'Draft. Men do not see it', open: 'Open. Men can join', closed: 'Closed. Nobody can join' };
 export const NO: Record<No, string> = {
@@ -11,6 +12,11 @@ export const NO_FINDING: Record<NoFinding, string> = {
   forbidden: 'You are not an admin any more, so nothing changed.', gone: 'This changed while you had it open. Nothing was saved. Look at the list first.', missing: 'Write both: what was found, and what changed. Nothing was saved.', too_long: 'That is too long. Nothing was saved.',
   leads_out: 'Leave out phone numbers, links, email addresses and other apps. Nothing was saved.', quarter: 'Choose a quarter from the list. Nothing was saved.', small: 'Leave out any number under 10 about men. Nothing was saved.', twice: 'There is already one for that quarter. Delete it first if it is wrong.',
   yours: 'You wrote this, so a different admin must show it.', few: 'Fewer than 10 men are in this study, so nothing about it can be shown.', not_sure: 'Tick the box first. Nothing changed.'
+};
+/** F395 (ST-26) */
+export const NO_QUESTION: Record<NoQuestion, string> = {
+  forbidden: NO.forbidden, moved: NO.moved, no_ask: 'There are answers with no question. Nothing was saved.', few_answers: 'Give each question at least two answers, one on each line. Nothing was saved.',
+  many_answers: 'Six answers is the most for one question. Nothing was saved.', same_answer: 'The same answer is there twice. Nothing was saved.', too_long: 'A question can be 140 letters long, and an answer 60. Nothing was saved.', leads_out: NO.leads_out, bad_time: 'Choose a time from the list. Nothing was saved.'
 };
 export const quarterName = (q: string) => `${['January to March', 'April to June', 'July to September', 'October to December'][Number(q.slice(-1)) - 1]} ${q.slice(0, 4)}`;
 export const DOWN = 'MCSA could not save that. Open the page again to see if it went through.';

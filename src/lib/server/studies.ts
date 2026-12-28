@@ -2,13 +2,14 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { bannedNow } from './bans';
 import { leadsOut } from './experts';
+import { forgetAnswers, type Question } from './study-questions';
 
 /**
  * F270 (RS-02, ST-10, ST-11, ST-12, ST-13): the study register and each man's own say.
  * One admin writes a study down; a different one opens it, after saying how he checked the ethics approval. Its words can't change after that.
  * A man is never picked: every open study stands on one page, and nothing is sent to him. His yes makes a random research ID that no page, file or
  * function here gives out. Leaving destroys it. Staff see how many joined, rounded to 5 and never under 10, and never who.
- * Nothing is collected for any study: there is no survey, no recording and no export.
+ * F395: a study may carry short questions with fixed answers (study-questions.ts); leaving deletes his answers. There is no recording and no export of rows.
  */
 export const FEWEST = 10, ROUND = 5; // decided: cells under 10 hidden, the rest rounded to 5
 export const MOST = { title: 80, about: 1200, collects: 600, by: 120, ref: 80, how: 300, format: 120, recorded: 200 };
@@ -23,8 +24,8 @@ const isAdmin = async (me: Me) => me.role === 'admin' && !!(await op().query(`SE
 export const total = (n: number): number | null => (n < FEWEST ? null : Math.round(n / ROUND) * ROUND);
 
 export interface Session { id: string; at: string; format: string; recorded: string }
-export interface Study extends Words { id: string; tier: Tier; version: number; status: 'draft' | 'open' | 'closed'; checkedHow: string; mine: boolean; openedAt: string | null; joined: number | null; sessions: (Session & { joined: number | null; past: boolean })[] }
-type Row = { id: string; tier: Tier; title: string; about: string; collects: string; ethics_by: string; ethics_ref: string; checked_how: string; version: number; status: Study['status']; made_by: string | null; opened_at: Date | null };
+export interface Study extends Words { questions: Question[]; id: string; tier: Tier; version: number; status: 'draft' | 'open' | 'closed'; checkedHow: string; mine: boolean; openedAt: string | null; joined: number | null; sessions: (Session & { joined: number | null; past: boolean })[] }
+type Row = { questions: Question[]; id: string; tier: Tier; title: string; about: string; collects: string; ethics_by: string; ethics_ref: string; checked_how: string; version: number; status: Study['status']; made_by: string | null; opened_at: Date | null };
 const words = (r: Row): Words => ({ title: r.title, about: r.about, collects: r.collects, ethicsBy: r.ethics_by, ethicsRef: r.ethics_ref });
 
 function check(w: Words): { ok: true; w: Words } | { ok: false; reason: No } {
@@ -68,18 +69,18 @@ export async function register(me: Me, id?: string): Promise<Study[]> {
   const s = (await op().query(`SELECT * FROM operational.studies WHERE $1::uuid IS NULL OR id = $1 ORDER BY (status = 'draft') DESC, captured_at DESC LIMIT 200`, [id ?? null])).rows as Row[], ids = s.map((r) => r.id);
   const [t, n] = await Promise.all([op().query('SELECT * FROM operational.study_sessions WHERE study_id = ANY($1) ORDER BY starts_at', [ids]), op().query(`SELECT study_id, session_id, count(*)::int AS n FROM operational.study_people WHERE study_id = ANY($1) AND said = 'yes' GROUP BY 1, 2`, [ids])]);
   const by = new Map(n.rows.map((r) => [`${r.study_id}|${r.session_id ?? ''}`, r.n as number]));
-  return s.map((r) => ({ id: r.id, tier: r.tier, ...words(r), version: r.version, status: r.status, checkedHow: r.checked_how, mine: r.made_by === me.accountId, openedAt: r.opened_at?.toISOString() ?? null, joined: total(by.get(`${r.id}|`) ?? 0),
+  return s.map((r) => ({ id: r.id, tier: r.tier, questions: r.questions, ...words(r), version: r.version, status: r.status, checkedHow: r.checked_how, mine: r.made_by === me.accountId, openedAt: r.opened_at?.toISOString() ?? null, joined: total(by.get(`${r.id}|`) ?? 0),
     sessions: t.rows.filter((x) => x.study_id === r.id).map((x) => ({ id: x.id, at: x.starts_at.toISOString(), format: x.format, recorded: x.recorded, joined: total(by.get(`${r.id}|${x.id}`) ?? 0), past: x.starts_at.getTime() <= Date.now() })) }));
 }
 
 /* ---- his own say (ST-10 to ST-13) ---- */
-export interface Mine extends Words { id: string; tier: Tier; version: number; closed: boolean; said: 'yes' | 'no' | null; at: string | null; sessions: (Session & { said: 'yes' | 'no' | null; past: boolean })[] }
+export interface Mine extends Words { questions: Question[]; id: string; tier: Tier; version: number; closed: boolean; said: 'yes' | 'no' | null; at: string | null; sessions: (Session & { said: 'yes' | 'no' | null; past: boolean })[] }
 /** every open study, and the ones he is in. One he said no to is not shown again, except when he opens it himself by its address. */
 export async function studiesFor(accountId: string, id?: string): Promise<Mine[]> {
   if (id !== undefined && !UUID.test(id)) return [];
   const [s, p] = await Promise.all([op().query(`SELECT * FROM operational.studies s WHERE ($2::uuid IS NULL OR s.id = $2) AND (s.status = 'open' OR (s.status = 'closed' AND EXISTS (SELECT 1 FROM operational.study_people p WHERE p.study_id = s.id AND p.account_id = $1 AND p.said = 'yes'))) ORDER BY s.opened_at DESC LIMIT 100`, [accountId, id ?? null]), op().query('SELECT study_id, session_id, said, said_at FROM operational.study_people WHERE account_id = $1', [accountId])]);
   const t = (await op().query('SELECT * FROM operational.study_sessions WHERE study_id = ANY($1) ORDER BY starts_at', [s.rows.map((r) => r.id)])).rows, his = (st: string, se: string | null) => p.rows.find((x) => x.study_id === st && x.session_id === se);
-  const all = (s.rows as Row[]).map((r): Mine => ({ id: r.id, tier: r.tier, ...words(r), version: r.version, closed: r.status === 'closed', said: his(r.id, null)?.said ?? null, at: his(r.id, null)?.said_at.toISOString() ?? null,
+  const all = (s.rows as Row[]).map((r): Mine => ({ id: r.id, tier: r.tier, questions: r.questions, ...words(r), version: r.version, closed: r.status === 'closed', said: his(r.id, null)?.said ?? null, at: his(r.id, null)?.said_at.toISOString() ?? null,
     sessions: t.filter((x) => x.study_id === r.id).map((x) => ({ id: x.id, at: x.starts_at.toISOString(), format: x.format, recorded: x.recorded, said: his(r.id, x.id)?.said ?? null, past: x.starts_at.getTime() <= Date.now() })).filter((x) => !x.past || x.said === 'yes') }));
   return id ? all : all.filter((x) => x.said !== 'no' && (x.tier === 'B' || x.sessions.some((y) => y.said !== 'no')));
 }
@@ -93,11 +94,17 @@ export async function answerStudy(me: Me, id: string, sessionId: string | null, 
       RETURNING said_at = now() AS fresh`, [id, sessionId, me.accountId, yes, version]);
   if (!r.rowCount) return no('moved'); if (r.rows[0].fresh) await auditEvent(me.accountId, yes ? 'study.joined' : 'study.said_no', {}); return { ok: true }; // never which one
 }
-/** ST-13: the link is destroyed, and he is not asked again. It works for a closed study too, and while he is banned. */
+/** ST-13: his answers are deleted and the link is destroyed, and he is not asked again. It works for a closed study too, and while he is banned. */
 export async function leaveStudy(me: Me, id: string, sessionId: string | null): Promise<boolean> {
   if (!UUID.test(id) || (sessionId !== null && !UUID.test(sessionId))) return false;
-  const ok = !!(await op().query(`UPDATE operational.study_people SET said = 'no', research_id = NULL, said_at = now() WHERE study_id = $1 AND session_id IS NOT DISTINCT FROM $2::uuid AND account_id = $3 AND said = 'yes'`, [id, sessionId, me.accountId])).rowCount;
+  const c = await op().connect(); let ok = false;
+  try {
+    await c.query('BEGIN'); await forgetAnswers(c, me.accountId, id, sessionId); // F395: first, while the number that finds them still exists
+    ok = !!(await c.query(`UPDATE operational.study_people SET said = 'no', research_id = NULL, said_at = now() WHERE study_id = $1 AND session_id IS NOT DISTINCT FROM $2::uuid AND account_id = $3 AND said = 'yes'`, [id, sessionId, me.accountId])).rowCount;
+    if (sessionId === null) await c.query('DELETE FROM operational.study_asks WHERE study_id = $1 AND account_id = $2', [id, me.accountId]);
+    await c.query('COMMIT');
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   if (ok) await auditEvent(me.accountId, 'study.left', {}); return ok;
 }
-/** s23: what he said to which study. The research ID is left out: with it, his file could tie him to a study's answers. */
+/** s23: what he said to which study, and his own answers. The research ID is left out: with it, his file could tie him to a study's rows. */
 export const studiesExport = async (accountId: string) => (await op().query('SELECT s.title, s.ethics_ref AS "ethicsReference", t.starts_at AS "session", p.said, p.said_at AS at, p.version AS "wordsVersion" FROM operational.study_people p JOIN operational.studies s ON s.id = p.study_id LEFT JOIN operational.study_sessions t ON t.id = p.session_id WHERE p.account_id = $1 ORDER BY p.said_at', [accountId])).rows;

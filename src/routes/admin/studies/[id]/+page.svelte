@@ -9,7 +9,8 @@
   let { data, form } = $props();
   const s = $derived(data.s), k = $derived((form && 'kept' in form && form.kept ? form.kept : s) as Words | null), typed = $derived((form && 'typed' in form ? form.typed : undefined) as { at: string; format: string; recorded: string } | undefined), ready = $derived(!!(s?.about && s.collects && s.ethicsBy && s.ethicsRef));
   const note = $derived((form && 'note' in form ? form.note : undefined) as { quarter: string; found: string; did: string } | undefined);
-  const DID: Record<string, string> = { saved: 'Saved. Men do not see it.', open: 'It is open. Men can read it and join.', session: 'The session is added.', closed: 'It is closed. Nobody can join.', found: 'Saved. A different admin must show it to the men in the study.', shown: 'The men in this study can read it now.', unfound: 'It is deleted. No man sees it.' }, many = (n: number | null) => (n === null ? 'Fewer than 10 men joined.' : `About ${n} men joined.`);
+  const asked = $derived(s ? Array.from({ length: data.ask.most }, (_, i) => ((form && 'asked' in form && form.asked ? form.asked : s.questions) as { ask: string; choices: string[]; at: number }[])[i] ?? { ask: '', choices: [], at: [480, 780, 1140][i] }) : []), clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const DID: Record<string, string> = { questions: 'The questions are saved. Men do not see them.', saved: 'Saved. Men do not see it.', open: 'It is open. Men can read it and join.', session: 'The session is added.', closed: 'It is closed. Nobody can join.', found: 'Saved. A different admin must show it to the men in the study.', shown: 'The men in this study can read it now.', unfound: 'It is deleted. No man sees it.' }, many = (n: number | null) => (n === null ? 'Fewer than 10 men joined.' : `About ${n} men joined.`);
 </script>
 
 <!-- RS-02 One study (F270). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
@@ -31,6 +32,10 @@
         <label>The ethics committee that approved it<input name="ethicsBy" maxlength={data.most.by} value={k.ethicsBy} /></label>
         <label>Its reference<input name="ethicsRef" maxlength={data.most.ref} value={k.ethicsRef} /></label>
         <button class="ghost">Save the draft</button></form>
+      {#if s.tier === 'B'}<h2>Questions in the app</h2><p>Up to {data.ask.most}, each asked once a day for 7 days on his Home page. Fixed answers only: nobody reads them as they come in, so a man must not be able to write that he is in trouble here. Leave a question empty to drop it. Save the draft above first: this saves only the questions.</p>
+        <form method="POST" action="?/questions" class="fields"><input type="hidden" name="version" value={s.version} />
+          {#each asked as q, i (i)}<fieldset><legend>Question {i + 1}</legend><label>What he is asked<input name="ask" maxlength={data.ask.ask} value={q.ask} /></label><label>Answers, one on each line ({data.ask.choices.min} to {data.ask.choices.max})<textarea name="choices" rows="4" maxlength={(data.ask.choice + 1) * data.ask.choices.max}>{q.choices.join('\n')}</textarea></label><label>From what time<select name="at">{#each data.ask.times as t (t)}<option value={t} selected={t === q.at}>{clock(t)}</option>{/each}</select></label></fieldset>{/each}
+          <button class="ghost">Save the questions</button></form>{/if}
       <h2>Open it to men</h2>
       {#if s.mine}<p>You wrote or changed this last, so a different admin must open it.</p>
       {:else if !ready}<p>Something is still missing. Fill it in first.</p>
@@ -38,6 +43,9 @@
       <form method="POST" action="?/drop" class="fields"><label class="tick"><input type="checkbox" name="sure" value="yes" required /> Yes, delete this draft.</label><button class="ghost">Delete the draft</button></form>
     {:else}
       <h2>What men read</h2><p class="msg">{s.about}</p><p class="msg"><b>What would be collected:</b> {s.collects}</p>
+      {#if s.questions.length}<h2>Questions in the app</h2><ul class="rows">{#each s.questions as q (q.ask)}<li><b>{q.ask}</b><span>{q.choices.join(' · ')}. From {clock(q.at)}.</span></li>{/each}</ul>
+        {#if data.totals.length}<h2>What men answered</h2><p>How many different men gave each answer at least once, rounded to 5. Nothing under 10 is shown.</p><ul class="rows" data-totals>{#each data.totals as t (t.ask)}<li><b>{t.ask}</b><span>Answered by: {t.men ?? 'fewer than 10'}.</span>{#each t.choices as c (c.choice)}<span>{c.choice}: {c.men ?? 'fewer than 10'}</span>{/each}</li>{/each}</ul>
+        {:else}<p>The totals show here once the study is closed.</p>{/if}{/if}
       <h2>Ethics approval</h2><p>{s.ethicsBy}. Reference: {s.ethicsRef}. How it was checked: {s.checkedHow}</p>
       {#if s.tier === 'B'}<h2>Who joined</h2><p>{many(s.joined)} You never see who.</p>
       {:else}<h2>Sessions</h2>{#if s.sessions.length}<ul class="rows">{#each s.sessions as x (x.id)}<li><b>{FMT_DATE_TIME.format(new Date(x.at))}{x.past ? ', passed' : ''}</b><span>{x.format}. Recorded: {x.recorded}. {many(x.joined)}</span></li>{/each}</ul>{:else}<p>None yet.</p>{/if}

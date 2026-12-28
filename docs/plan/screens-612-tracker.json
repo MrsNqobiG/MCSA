@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 272,
+    "works": 273,
     "partly": 176,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 6,
     "test-only": 8,
-    "not-found": 56,
+    "not-found": 55,
     "stub": 3,
     "not-started": 31,
     "blocked": 12,
@@ -3212,10 +3212,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/?screen=home, /privacy/research/[id], /admin/studies/[id] — tests/tier1/study-questions.test.ts, tests/e2e/study-question.spec.ts (28 Dec 2026)",
+      "note": "F395: fixed answers only, 3 a day for 7 days, quiet hours, one tap to skip. An answer with no signal waits on the open page, not on the phone. Made-up studies only until the ethics committee and the lawyer sign"
     },
     {
       "code": "ST-14",

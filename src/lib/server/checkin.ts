@@ -16,7 +16,10 @@ import { Component } from '../mockup/logic.js';
  */
 const MOOD_IDS: string[] = new Component({}).renderVals().moods.map((m: { id: string }) => m.id);
 
-export async function storeCheckin(accountId: string, moodId: string, queuedSeconds?: number, clientRef?: string): Promise<{ ok: true } | { ok: false; reason: 'consent_required' | 'bad_mood' }> {
+/** Is this very check-in here already? Not known counts as no: a second request is the smaller harm. */
+const stored = async (accountId: string, ref: string) => ((await getPool('clinical').query(`SELECT 1 FROM clinical.checkins WHERE client_ref = $1 AND account_ref = $2`, [ref, accountId]).catch(() => null))?.rowCount ?? 0) > 0;
+
+export async function storeCheckin(accountId: string, moodId: string, queuedSeconds?: number, clientRef?: string): Promise<{ ok: true } | { ok: false; reason: 'consent_required' | 'bad_mood' | 'request_kept' }> {
   if (!MOOD_IDS.includes(moodId)) return { ok: false, reason: 'bad_mood' };
   // consent is asked live, at arrival: a check-in queued offline and withdrawn since is refused here
   if (!(await hasConsent(accountId, 'special_info_feelings'))) return { ok: false, reason: 'consent_required' };
@@ -29,10 +32,12 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
   const ask = { raisedBy: accountId, source: 'checkin' as const, hint: moodId, clientRef, ...(queued ? { meta: { queuedSeconds } } : {}) };
   let mood: Buffer;
   try { mood = sealMood(newId, moodId); } catch (e) {
-    // L942: no field key here, so the mood can't be kept. The request it raises needs none, so it goes in now. His phone is still told
-    // "try again": the same clientRef then stores the mood and finds this request. With no clientRef a retry would make a second one.
-    if (escalates && clientRef) await auditRaised(accountId, await insertTicket(getPool('clinical'), ask));
-    throw e;
+    // L942: no field key here, so the mood can't be kept. The request it raises needs none, so it goes in now. His phone is told
+    // that, and to keep the check-in: the same clientRef then stores the mood and finds this request. With no clientRef a retry would make a
+    // second one; nor when this very check-in is stored already (its answer was lost), since it raised its request then.
+    if (!escalates || !clientRef) throw e;
+    if (!(await stored(accountId, clientRef))) await auditRaised(accountId, await insertTicket(getPool('clinical'), ask));
+    return { ok: false, reason: 'request_kept' };
   }
   const client = await getPool('clinical').connect();
   let fresh = false;

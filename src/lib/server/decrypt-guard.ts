@@ -40,16 +40,17 @@ export { staffRef };
  */
 const dv = (monitorCfg as unknown as { detectors: { decrypt_volume: { hardCeilingPerActor: number; hardCeiling: number; windowSeconds: number } } }).detectors.decrypt_volume;
 
-/** L942: he may read, but no word of it opens. Nothing was read, so it counts for nothing: not his limit, not his one read in a lockdown. */
-export const LOST = { ok: false, held: false, lockdown: false, lost: true } as const;
+/** L942: he may read, but no word of it opens. Nothing was read, so it counts for nothing: not his limit, not his one read in a lockdown.
+ * `once`: a lockdown allows him this conversation one time only, so what else is in it stays closed until that one real read. */
+export const LOST = { ok: false, held: false, lockdown: false, lost: true, once: false } as const;
 export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: true; lockdown?: false } | { ok: false; held: false; lockdown: true }
-  | { ok: false; held: false; lockdown: false; unavailable: true; paused?: boolean } | typeof LOST; // L365: a registration read while the guard is blind
+  | { ok: false; held: false; lockdown: false; unavailable: true; paused?: boolean } | (Omit<typeof LOST, 'once'> & { once: boolean }); // L365: a registration read while the guard is blind
 // L362: two kinds of staff field read share one guard and one rate: a help request's words (clinical), and an expert's
 // registration number (operational, read by a verifier). Both are personal information decrypted for a person.
 // 'question' (Ask an expert): not the crisis path, so like a registration number it waits in a lockdown or when nothing can be counted.
 // Its count is its own: too many questions pauses questions, never help requests, and never holds the account (F59).
 type ReadKind = 'help_request' | 'registration' | 'question';
-type Read = { kind?: ReadKind; ticketId?: string; subject?: string; reason?: string; claimed?: boolean; thread?: boolean; claimedSince?: Date | null; opens?: () => boolean };
+type Read = { kind?: ReadKind; ticketId?: string; subject?: string; reason?: string; claimed?: boolean; thread?: boolean; claimedSince?: Date | null; opens?: () => boolean; replies?: () => number };
 const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt', question: 'question.decrypt' };
 const FIELD_READS = `event_type IN ('clinical.decrypt', 'registration.decrypt')`; // what counts towards a hold
 
@@ -115,7 +116,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
   let since: Date | null = null;
   let fromLog = 0;
   let lockdownId: string | null = null;
-  let lockedAt = 0;
+  let lockedAt = 0, once = false;
   // L365 (security review F1): the hold and the lockdown live in the OPERATIONAL store and are read first, on their own.
   // A known hold refuses whatever happens to the audit store; before, one try around every query meant an audit outage
   // skipped the hold, the overall rule and the break-glass limit all at once.
@@ -160,6 +161,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
     // break-glass is for the care path only: a registration number is never read during a lockdown (L362)
     if (!care || !read.claimed || !read.ticketId) return { ok: false, held: false, lockdown: true };
     const already = conversation(read) && read.claimedSince instanceof Date && read.claimedSince.getTime() < lockedAt;
+    once = !already;
     // L365: this process's own record first, so "once per ticket" holds while the audit store is down
     if (!already && glassGranted.has(glassKey(lockdownId, key, read.ticketId))) return { ok: false, held: false, lockdown: true };
     if (!already && !auditBlind) {
@@ -207,7 +209,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
   const n = Math.max(fromLog, mine.length);
   again = again || readAgain(key, read, floorSince);
   if (again || n + 1 <= perWindow) {
-    if (read.opens?.() === false) return lost(staff, read); // the first decryption, and only after every refusal above
+    if (read.opens?.() === false) return lost(staff, read, once); // the first decryption, and only after every refusal above
     if (!again) { mine.push(now); noteCounted(key, read, now, now - windowSeconds * 1000); }
     granted.set(key, mine);
     noteTicket(read, now);
@@ -313,10 +315,10 @@ async function refuseHeld(staff: Staff, key: string): Promise<Decision> {
   return { ok: false, held: true };
 }
 
-/** On record under its own name (clinical.not_opened, ...), which no count and no list of who read him takes for a read. */
-async function lost(staff: Staff, read: Read): Promise<typeof LOST> {
-  await auditEvent(staff.accountId, EVENT[read.kind ?? 'help_request'].replace('.decrypt', '.not_opened'), { ...what(read), reason: read.reason ?? null, role: staff.role });
-  return LOST;
+/** On record under its own name (clinical.not_opened, ...), which no count takes for a read; his own list says his words could not be read (access-log.ts). */
+export async function lost(staff: Staff, read: Read, once = false): Promise<Exclude<Decision, { ok: true }>> {
+  await auditEvent(staff.accountId, EVENT[read.kind ?? 'help_request'].replace('.decrypt', '.not_opened'), { ...what(read), reason: read.reason ?? null, role: staff.role, ...(read.replies && !once ? { repliesShown: read.replies() } : {}) });
+  return { ...LOST, once };
 }
 function what(read: Read) {
   const kind = read.kind ?? 'help_request';

@@ -15,9 +15,8 @@ import { parseArgs } from 'node:util';
 const end = (code, line) => { (code === 1 ? console.error : console.log)(line); process.exit(code); };
 let a;
 try {
-  a = parseArgs({ options: { by: { type: 'string', default: '' }, reason: { type: 'string', default: '' }, apply: { type: 'boolean' }, check: { type: 'boolean' }, batch: { type: 'string', default: '200' } } }).values;
+  a = parseArgs({ options: { by: { type: 'string', default: '' }, reason: { type: 'string', default: '' }, apply: { type: 'boolean' }, batch: { type: 'string', default: '200' } } }).values;
 } catch { end(1, 'rekey-fields: unknown argument (use --by, --reason, --apply, --batch N)'); }
-if (a.apply && a.check) end(1, 'rekey-fields: --apply and --check were both given; nothing was done');
 const batchSize = Number(a.batch);
 if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 10_000) end(1, 'rekey-fields: --batch must be a whole number from 1 to 10000');
 
@@ -38,6 +37,7 @@ try {
   console.log(table(counts));
   if (lost.length) console.log(`did not open (column and SHA-256 of the stored bytes):\n${lost.join('\n')}`);
   console.log(`${a.apply ? 'applied' : 'counted only, no field was changed'}; start and end are in the audit log`);
+  if (tool.badEntries()) console.log(`${tool.badEntries()} wrong entry or entries in config/field-values-lost.v0.json were left out: a mistyped column, hash or date`);
   const v = tool.verdict(counts, a.apply === true, tool.readsOldFormat());
   console.log(where);
   end(v.code, v.line);

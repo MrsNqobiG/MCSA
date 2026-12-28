@@ -77,7 +77,7 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
 
   it('L942: the words are first opened after every refusal; words that do not open are no read, spend nothing and are on record', async () => {
     const opens = vi.fn(() => false), of = async (a: string) => (await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1 ORDER BY chain_seq`, [a])).rows;
-    const LOST = { ok: false, held: false, lockdown: false, lost: true };
+    const LOST = { ok: false, held: false, lockdown: false, lost: true, once: false };
     const ex = staff(), ticketId = randomUUID(), ask = (o = opens, who = ex) => guard.beforeDecrypt(who, { ticketId, reason: 'synthetic', claimed: true, opens: o });
     for (let i = 0; i < LIMIT + 2; i++) expect(await ask(), 'never held for words he was not given').toEqual(LOST);
     expect([...new Set((await of(ex.accountId)).map((e) => e.event_type))]).toEqual(['clinical.not_opened']);
@@ -281,7 +281,7 @@ export const actions = {
     // M21: the messages page of the professional who holds the request. Same order: the claim, then the guard, then the read.
     const care = 'src/routes/expert/care/[id]/+page.server.ts';
     const c = strip(fs.readFileSync(care, 'utf8'));
-    const at = ['async function read(', 'await careHeldBy(ticketId, me.accountId)', 'await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since, opens: thread.opens })', 'if (!guard.ok) {', 'await readCareThread('].map((x) => c.indexOf(x));
+    const at = ['async function read(', 'await careHeldBy(ticketId, me.accountId)', 'await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since, opens: thread.opens, replies: thread.replies })', 'if (!guard.ok) {', 'await readCareThread('].map((x) => c.indexOf(x));
     expect(at.every((x, i) => x > (i ? at[i - 1] : -1)), `the order in ${care}: ${at}`).toBe(true);
     expect(c.match(/readCareThread\(/g), 'one way to read, behind the guard').toHaveLength(1);
     expect(view, 'only the messages page may read again without counting').not.toMatch(/thread: true/);

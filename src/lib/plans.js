@@ -51,7 +51,7 @@ const ORDER = ['cosigned', 'tweak', 'waiting', 'declined', 'gone'];
 export function cosignState(plan, shares) {
   const best = shares.filter((s) => (s.brother ? !!plan.ref && s.ref === plan.ref : !s.titleLost && s.title === plan.title))
     .sort((a, b) => ORDER.indexOf(standing(a)) - ORDER.indexOf(standing(b)))[0];
-  return best ? { state: standing(best), share: best } : { state: shares.some((s) => s.titleLost) ? 'unknown' : 'none' };
+  return best ? { state: standing(best), share: best } : { state: shares.some((s) => s.titleLost && !s.brother) ? 'unknown' : 'none' };
 }
 /** L942: a copy he shared did not open, so we can't say if it is this one's. How many did not open is not known here: never "one". ⟦COPY-UNREVIEWED⟧ @param {'goal' | 'Plan'} what */
 export const copyLost = (what) => `At least one copy you shared could not be read, so we can't say if it is this ${what}. The fault is on our side.`;

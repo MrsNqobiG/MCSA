@@ -1,6 +1,7 @@
 import { error, redirect, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { NOT_READ, NotReadable } from '$lib/server/crypto';
+import { FMT_DATE_TIME } from '$lib/sa-time';
 import type { Actions, PageServerLoad } from './$types';
 import { menteeShares, coSign, suggestTweak } from '$lib/server/grootman';
 
@@ -20,7 +21,7 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   if (!m) throw error(404, 'Not one of your men');
   const share = m.shares.find((s) => s.shareId === params.shareId);
   if (!share) throw error(404, 'That Plan is no longer shared');
-  return { handle: m.handle, share };
+  return { handle: m.handle, share, since: share.titleLost ? FMT_DATE_TIME.format(new Date(share.createdAt)) : null };
 };
 
 const Tweak = z.object({ line: z.string().trim().min(1).max(300) });

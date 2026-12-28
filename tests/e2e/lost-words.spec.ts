@@ -81,7 +81,7 @@ test('his file: when entries could not be opened, the page says the copy is not 
   if (await pass.count()) await pass.first().fill('correct horse battery');
   await page.route('**/api/me/export', async (r) => { const real = await r.fetch(); await r.fulfill({ response: real, headers: { ...real.headers(), 'x-mcsa-not-opened': '2', 'x-mcsa-lost-for-good': '1' } }); });
   await go.click();
-  await expect(page.getByRole('status').filter({ hasText: 'It is not complete: 2 of your entries' })).toContainText('1 of your entries are lost for good.');
+  await expect(page.getByRole('status').filter({ hasText: 'It is not complete. Entries that could not be opened now: 2.' })).toContainText('Entries that are lost for good: 1.');
   await page.unroute('**/api/me/export');
   if (await pass.count()) await pass.first().fill('correct horse battery');
   await go.click();

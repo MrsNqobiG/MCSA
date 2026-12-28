@@ -6,13 +6,13 @@ vi.mock('$lib/server/care', () => ({ careHeldBy: m.held, threadOpens: m.words, p
 vi.mock('$lib/server/decrypt-guard', () => ({ beforeDecrypt: m.guard }));
 vi.mock('$lib/server/triage', () => ({ handBackHeld: m.back }));
 vi.mock('$lib/server/db', () => ({ getPool: () => ({ query: m.query }) }));
-const id = '00000000-0000-4000-8000-000000000001', since = new Date(0), opens = () => true;
+const id = '00000000-0000-4000-8000-000000000001', since = new Date(0), opens = () => true, ours = () => 1;
 const session = { accountId: id, handle: 'synthetic', role: 'expert', expertStatus: 'verified', mfaEnrolled: true };
 const page = () => import('../../src/routes/expert/care/[id]/+page.server');
 type Out = { status?: number; data?: Record<string, unknown> };
 const act = async (name: 'read' | 'reply', body: Record<string, string>) => (await page()).actions[name]({ locals: { session }, params: { id: 't' }, request: new Request('https://mcsa.test/x', { method: 'POST', body: new URLSearchParams(body) }) } as never) as unknown as Out;
 const GONE = 'This request is not yours any more: it went back to the queue, or it was closed.', msgs = [{ role: 'member' }];
-beforeEach(() => { vi.resetAllMocks(); m.held.mockResolvedValue({ since }); m.words.mockResolvedValue({ opens, marked: ['marked'] }); m.guard.mockResolvedValue({ ok: true }); m.thread.mockResolvedValue({ ok: true, messages: msgs }); m.back.mockResolvedValue(false); });
+beforeEach(() => { vi.resetAllMocks(); m.held.mockResolvedValue({ since }); m.words.mockResolvedValue({ opens, replies: ours, marked: (closed: boolean) => [closed ? 'closed' : 'marked'] }); m.guard.mockResolvedValue({ ok: true }); m.thread.mockResolvedValue({ ok: true, messages: msgs }); m.back.mockResolvedValue(false); });
 
 describe('the professional opens his messages', () => {
   it('only while he holds the request; the page works without our script', async () => {
@@ -32,14 +32,14 @@ describe('the professional opens his messages', () => {
   });
   it('a read: the guard is asked with the reason, the claim and a check that the words open; then it is on the request\'s record', async () => {
     expect(await act('read', { why: ' ' + 'r'.repeat(250) })).toEqual({ why: 'r'.repeat(200), mine: true, messages: msgs });
-    expect(m.guard).toHaveBeenCalledWith(session, { ticketId: 't', reason: 'r'.repeat(200), claimed: true, thread: true, claimedSince: since, opens });
+    expect(m.guard).toHaveBeenCalledWith(session, { ticketId: 't', reason: 'r'.repeat(200), claimed: true, thread: true, claimedSince: since, opens, replies: ours });
     expect(m.thread).toHaveBeenCalledWith({ ticketId: 't', readerId: id, reason: 'r'.repeat(200) });
     expect(m.query).toHaveBeenCalledWith(expect.stringContaining('ticket_events'), ['t', JSON.stringify({ by: id })]);
     m.thread.mockResolvedValue({ ok: false });
     expect(await act('read', { why: 'x' })).toMatchObject({ status: 403, data: { why: 'x', mine: false, message: GONE } });
   });
   it('L942: no word of his opens: the marked messages are shown, and no read is made', async () => {
-    m.guard.mockResolvedValue({ ok: false, held: false, lockdown: false, lost: true });
+    m.guard.mockResolvedValue({ ok: false, held: false, lockdown: false, lost: true, once: false });
     expect(await act('read', { why: 'x' })).toEqual({ why: 'x', mine: true, messages: ['marked'] });
     expect([m.thread.mock.calls.length, m.query.mock.calls.length, m.back.mock.calls.length]).toEqual([0, 0, 0]);
   });

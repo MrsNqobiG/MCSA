@@ -84,7 +84,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     const account = locals.session?.accountId;
     if (notHim && !shared && ref && account) await takeNameOff(ref, account); // N20: it had gone under the name of the man signed in here
     const prior = asked && ref ? await ticketByRef(ref) : null;
-    if (prior && (nameless || prior.raisedBy !== locals.session?.accountId)) return sent(prior.tier, prior.raisedBy !== null);
+    if (prior && (nameless || prior.raisedBy !== locals.session?.accountId)) return sent(prior.tier, prior.raisedBy !== null, prior.lostWords);
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
     // L93: a FAILED consent lookup is not a "no" — for his own request it is "try again" (503), so an outage never

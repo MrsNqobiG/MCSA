@@ -159,8 +159,9 @@ async function everythingHeld(accountId: string) {
   const checkRows = (await cl.query(`SELECT id, at, mood_enc, on_map FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
   const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMoodOrSay(r.id, r.mood_enc), countedOnMap: r.on_map }));
   const ticketRows = (await cl.query(
-    `SELECT id, created_at, source, status, content_enc FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
-  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? openField('crisis.ticket.content', r.id, r.content_enc) : null }));
+    `SELECT id, created_at, source, status, content_enc, EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta ? 'wordsNotKept') AS lost_words FROM clinical.crisis_tickets t WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
+  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? openField('crisis.ticket.content', r.id, r.content_enc) : null,
+    ...(r.lost_words ? { wordsNotKept: 'You sent words with this request, but we could not keep them. The fault is on our side.' } : {}) })); // L942 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   // #44: the care thread of every ticket he raised — his lines AND the expert's replies to him, labelled by role, never the
   // expert's identity. The whole thread is deleted with his ticket (s24), so the whole thread is his to see (s23).
   // ⟦LAWYER: confirm the s23 scope of a counsellor's replies⟧
@@ -201,8 +202,8 @@ export async function exportData(accountId: string) {
   const [{ file, counts }, not] = await countNotOpened(() => everythingHeld(accountId));
   // L942: what we hold but could not open is said at the top of the file; what no key can ever open is told apart, so nobody waits for it
   file.entriesWeCouldNotOpen = not.now; file.entriesLostForGood = not.forGood;
-  if (not.now) file.notice = `THIS COPY IS NOT COMPLETE. ${not.now} of your entries could not be opened now, and say so where they stand. The fault is on our side. Ask for your file again later, and before you delete your account. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧
-  if (not.forGood) file.notice = `${not.forGood} of your entries are lost for good, and say that they could not be opened where they stand. The fault is on our side. Asking again will not bring them back. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER⟧
+  if (not.now) file.notice = `THIS COPY IS NOT COMPLETE. Entries that could not be opened now: ${not.now}. Each says so where it stands. The fault is on our side. Ask for your file again later, and before you delete your account. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧
+  if (not.forGood) file.notice = `Entries that are lost for good: ${not.forGood}. Each says that it could not be opened where it stands. The fault is on our side. Asking again will not bring them back. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER⟧
   await auditEvent(accountId, 'subject.access_export', { ...counts, notOpened: not.now + not.forGood });
   return file;
 }

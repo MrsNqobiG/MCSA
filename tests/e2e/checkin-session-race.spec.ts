@@ -125,3 +125,18 @@ test('signed in, the session check never answers: after its own timeout he is to
   await expect(page.locator('body')).toContainText(NOT_SENT, { timeout: 20_000 }); // api()'s 12 s abort, then the waiter
   expect(posts).toEqual([]);
 });
+
+test('L942: the heaviest mood could not be saved, but its request is with the team: he is told both, never "no connection"', async ({ page }) => {
+  await join(page);
+  await page.route('**/api/checkin', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, reason: 'request_kept' }) }));
+  const me = page.waitForResponse((r) => r.url().endsWith('/api/me'));
+  await page.goto('/?screen=home&overlay=checkin'); await me;
+  await page.locator('[data-action="m.pickAndClose"]').first().click();
+  await expect(page.locator('body'), 'on the help card itself').toContainText('Your check-in is in the list the on-call team works through.');
+  await page.locator('[data-action="back"]').click(); // the notice never covers the numbers: it waits until he leaves them
+  const told = page.locator('[data-host-screen="queued"]');
+  await expect(told).toContainText('Your request is in the list the on-call team works through.');
+  await expect(told).toContainText('It stays on this phone and is sent again by itself.');
+  await expect(told.getByRole('heading')).toHaveText('Your check-in');
+  await expect(page.locator('body')).not.toContainText(/no connection|Not sent/);
+});

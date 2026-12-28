@@ -36,7 +36,7 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 
 Decide each value, in writing, with the date.
 
-### When words can't be opened (27 Dec, L942): nine lines, none read by a clinician yet
+### When words can't be opened (27 Dec, L942): twelve lines, none read by a clinician yet
 
 A fault on our side (a lost or wrong key, a damaged value) can leave a man's words unreadable. The request itself, its tier and its time are still there. With no key on the server at all, words sent with a new request are not kept (the request is, and says so, line 7); a check-in is not kept either, but a heavy one still puts its request on the queue.
 
@@ -48,7 +48,10 @@ A fault on our side (a lost or wrong key, a damaged value) can leave a man's wor
 6. A man whose note to the team is lost, sent only when an admin presses the button: "Something you wrote to MCSA could not be opened. The fault is on our side. Please write it again."
 7. The professional, when a request came with words the server could not keep: "(He sent words with this request, but we could not keep them. The fault is on our side. Someone may still need help: do not wait for the words.)"
 8. The professional, when his own message could not be stored: "We cannot say that was sent. Your words are still here: try again. If it keeps failing, do not wait for it: tell an admin." He has no other way to reach the man: we hold no phone number. What should he do?
-9. In the man's own file, when a value is lost for good: "… of your entries are lost for good, and say that they could not be opened where they stand. The fault is on our side. Asking again will not bring them back."
+9. In the man's own file, when a value is lost for good: "Entries that are lost for good: 1. Each says that it could not be opened where it stands. The fault is on our side. Asking again will not bring them back."
+10. In the man's own file, for a request whose words the server could not keep: "You sent words with this request, but we could not keep them. The fault is on our side."
+11. The professional, in place of the team's own earlier replies, only during a security lockdown and only for a request he claimed after it began: "(An on-call professional wrote here. It is not shown during a security lockdown while his words cannot be opened.)" At every other time he now sees what the team already wrote to the man, also when none of the man's own words open. Is that right?
+12. The man, when his heavy check-in could not be saved but its request is already on the queue: "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. Your check-in could not be saved: the fault is on our side." then "It stays on this phone and is sent again by itself." The help card says what it says after any heavy check-in.
 
 **Should he be told at once?** If the professional can't open a care message, the man is not alerted. He sees line 3 only if he opens his messages again. Should he be told, and in what words? The same question holds for words sent with a request, which the app does not send today but the server accepts.
 

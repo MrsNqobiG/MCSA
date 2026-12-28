@@ -37,6 +37,25 @@ const ALLOWED_ALERT_KEYS = new Set([
   'hardCeilingHit', 'hardCeiling' // AD4: the human-set absolute limit, and whether it was what fired
 ]);
 
+/**
+ * alert payload keys: every `{ key: … }` a detector can give, alone or in a list. A detector whose literals this can't find fails too: it would go unchecked.
+ * @param {string} code
+ */
+export function alertKeys(code, rel = 'monitor-core.js') {
+  const found = [], start = code.indexOf('const DETECTORS = {'), block = start < 0 ? '' : code.slice(start, code.indexOf('\n};', start));
+  const parts = block.split(/\n  async (?=\w+\()/).slice(1);
+  if (!parts.length) found.push(`${rel}: no detector could be read`);
+  for (const part of parts) {
+    const name = part.split('(')[0], literals = [...part.matchAll(/(?:[?:]\s*\[?|=>\s*\()\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g)];
+    if (!literals.length) found.push(`${rel}: the alert keys of "${name}" could not be read`);
+    for (const m of literals) for (const k of m[1].matchAll(/(?:^\s*|[,{(]\s*)([A-Za-z_]\w*)\s*:/g)) {
+      if (!ALLOWED_ALERT_KEYS.has(k[1])) found.push(`${rel}: alert key "${k[1]}" is not on the whitelist`);
+      if (/id$|Id$|handle|account|ticket/i.test(k[1]) && k[1] !== 'distinctReasons') found.push(`${rel}: alert key "${k[1]}" looks like an identifier`);
+    }
+  }
+  return found;
+}
+
 for (const rel of FILES) {
   const p = path.join(ROOT, rel);
   if (!fs.existsSync(p)) { failures.push(`${rel} is missing`); continue; }
@@ -54,15 +73,7 @@ for (const rel of FILES) {
   }
   for (const m of code.matchAll(/getPool\(\s*['"]([a-z]+)['"]\s*\)/g)) if (m[1] !== 'monitor') failures.push(`${rel}: connects with the "${m[1]}" credential — only "monitor" is allowed`);
 
-  // alert payload keys: every `return … { key: … }` summary literal in the core
-  if (rel.endsWith('monitor-core.js')) {
-    for (const m of code.matchAll(/\?\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}\s*:\s*null|:\s*\{([^{}]*chainIntact[^{}]*)\}/g)) {
-      for (const k of (m[1] ?? m[2]).matchAll(/(?:^|[,{(]\s*)([A-Za-z_]\w*)\s*:/g)) {
-        if (!ALLOWED_ALERT_KEYS.has(k[1])) failures.push(`${rel}: alert key "${k[1]}" is not on the whitelist`);
-        if (/id$|Id$|handle|account|ticket/i.test(k[1]) && k[1] !== 'distinctReasons') failures.push(`${rel}: alert key "${k[1]}" looks like an identifier`);
-      }
-    }
-  }
+  if (rel.endsWith('monitor-core.js')) failures.push(...alertKeys(code, rel));
 }
 
 if (failures.length) {

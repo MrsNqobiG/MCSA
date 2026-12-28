@@ -47,6 +47,10 @@ describe('words that do not open, on the page', () => {
     expect(alerts([phone(true, true)])).toContain('No phone of yours is set up.');
     const noKey = alerts([phone(true)], false, { phone: 'lost' }), withKey = alerts([phone(true)], true, { phone: 'lost' });
     expect(['action="?/add"', '>Save<', 'add it again from that phone', 'Type it again.'].map((l) => [withKey.includes(l), noKey.includes(l)]), 'a server with no key: nothing is asked for that it can not keep').toEqual(Array(4).fill([true, false]));
+    for (const [phone, away] of [['none', false], ['lost', true]] as const) {
+      const html = alerts([], false, { phone });
+      expect([/type="tel"/.test(html), html.includes('No number can be saved now.'), html.includes('Remove my number')], phone).toEqual([false, true, away]);
+    }
     expect(noKey).toContain('No phone can be added now.'); expect(noKey).toContain('Do not add it again yet');
   });
 });
@@ -54,7 +58,8 @@ describe('words that do not open, on the page', () => {
 describe('words that do not open, on the pages where another man or the staff answer', () => {
   const FAULT = 'The fault is on our side.', cannot = "could not be opened, so you can't answer them now";
   it('Plans to back: a copy with no readable title carries the day it was shared, also for a screen reader', () => {
-    const mine = (since: string | null) => page(Asks, { data: { failed: false, asks: [], mine: [{ shareId: 's', title: 'A Plan', by: null, since }] }, form: null });
+    const mine = (since: string | null, by: string | null = null) => page(Asks, { data: { failed: false, asks: [], mine: [{ shareId: 's', title: 'A Plan', by, since }] }, form: null });
+    expect(mine('20 Dec, 10:00', 'brother')).toContain('aria-label="Take it back: A Plan, shared 20 Dec, 10:00 with brother"');
     expect(mine('20 Dec, 10:00')).toContain('Shared 20 Dec, 10:00');
     expect(mine('20 Dec, 10:00')).toContain('aria-label="Take it back: A Plan, shared 20 Dec, 10:00"');
     expect(mine(null)).toContain('aria-label="Take it back: A Plan"');
@@ -72,7 +77,7 @@ describe('words that do not open, on the pages where another man or the staff an
     expect(ask({ answer: 'tweak', tweak: 'SYNTH line' })).toContain('You suggested: SYNTH line');
   });
   const share = { shareId: 's', title: 'T', step: 'S', daysShowedUp: 1, cosignedAt: null, tweak: null, titleLost: false, stepLost: false, tweakLost: false };
-  it.each([['his list', (o: object) => page(HisGoals, { data: { handle: 'synthetic', shares: [{ ...share, ...o }] }, form: null })], ['one goal', (o: object) => page(HisGoal, { data: { handle: 'synthetic', share: { ...share, ...o } }, form: null })]])('a grootman, %s: no answer to words he cannot read; his own lost line is said to be ours', (_w, show) => {
+  it.each([['his list', (o: object) => page(HisGoals, { data: { handle: 'synthetic', shares: [{ ...share, since: 'titleLost' in o ? '20 Dec' : null, ...o }] }, form: null })], ['one goal', (o: object) => page(HisGoal, { data: { handle: 'synthetic', since: 'titleLost' in o ? '20 Dec' : null, share: { ...share, ...o } }, form: null })]])('a grootman, %s: no answer to words he cannot read; his own lost line is said to be ours', (_w, show) => {
     for (const o of [{ titleLost: true }, { stepLost: true }]) {
       expect(show(o)).toContain(cannot);
       expect(['?/cosign', '?/tweak'].map((a) => show(o).includes(a))).toEqual([false, false]);
@@ -82,10 +87,11 @@ describe('words that do not open, on the pages where another man or the staff an
     expect(mine).toContain(`What you suggested could not be opened. ${FAULT}`);
     expect(['?/cosign', '?/tweak'].map((a) => mine.includes(a)), 'he may co-sign; a second line would replace the lost one').toEqual([true, false]);
     expect(show({ tweak: 'SYNTH line' })).toContain('SYNTH line');
+    expect([show({ titleLost: true }), show({})].map((h) => h.includes('Shared 20 Dec')), 'two lost goals are told apart by their day').toEqual([true, false]);
     expect(show({ cosignedAt: at.toISOString(), titleLost: true }), 'answered already').not.toContain(cannot);
   });
   it('notes to the team that do not open stand apart, and each man is told once', () => {
-    const desk = (lost: object[], more = false) => page(Contact, { data: { notes: [], lost, more }, form: null }), n = { id: 'n', topic: 'app', from: 'synthetic', when: '20 Dec' };
+    const desk = (lost: object[], more = false, canTell = true) => page(Contact, { data: { notes: [], lost, more, canTell }, form: null }), n = { id: 'n', topic: 'app', from: 'synthetic', when: '20 Dec' };
     expect(desk([])).toContain('Nobody is waiting.'); expect(desk([])).not.toContain("Notes that can't be opened");
     const html = desk([{ ...n, told: false }]);
     expect(html).toContain('Nobody is waiting with words we can read, among the notes we looked at.');
@@ -93,6 +99,8 @@ describe('words that do not open, on the pages where another man or the staff an
     expect([desk([{ ...n, told: false }], true), html].map((h) => h.includes('There are more.'))).toEqual([true, false]);
     const told = desk([{ ...n, told: true }]);
     expect(told).toContain('He has been told.'); expect(told).not.toContain('?/tell');
+    const noKey = desk([{ ...n, told: false }], false, false);
+    expect([noKey.includes('?/tell'), noKey.includes('This server has no field key')], 'with no key every note looks lost').toEqual([false, true]);
   });
   it('a request to the fund that nobody can read can be refused, never paid', () => {
     const desk = (o: object) => page(Fund, { data: { balance: 0, ref: 'r', entries: [], requests: [{ id: 'q', from: 'synthetic', named: null, what: 'ticket', at: at.toISOString(), note: null, lost: false, ...o }] }, form: null });

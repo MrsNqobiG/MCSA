@@ -20,12 +20,27 @@ describe('what the documents say about changing the encryption key is true', () 
     expect(read('docs/runbooks/breach.md')).toContain('field.reseal_started');
   });
   it('the deploy guide says how far back a rollback may go', () => expect(read('docs/DEPLOY.md')).toMatch(/once `FIELD_WRITE_FORMAT=mcs2` is set, do not roll back to a version from before the sealed field format/));
-  it('the runbook names every setting and option that exists, keeps retired keys for old backups, and adds a key everywhere before using it', () => {
+  it('the runbook names every option the tool has and no other, keeps retired keys for old backups, and adds a key everywhere before using it', () => {
     const book = read(RUNBOOK), tool = read('tools/rekey-fields.mjs');
-    for (const option of book.match(/--[a-z]+/g) ?? []) expect(tool, option).toContain(option.slice(2));
+    const has = [...tool.match(/parseArgs\(\{ options: \{(.*?)\} \}\)/)![1].matchAll(/(\w+): \{ type/g)].map((m) => '--' + m[1]);
+    expect([...new Set(book.match(/(?<![\w-])--[a-z]+/g))].sort()).toEqual(has.sort());
     expect(book).toMatch(/Keep a retired key offline until the last backup/);
     expect(book.indexOf('FIELD_ACTIVE_KEY_ID=1`')).toBeGreaterThan(0);
     expect(book.indexOf('FIELD_ACTIVE_KEY_ID=1`')).toBeLessThan(book.indexOf('FIELD_ACTIVE_KEY_ID=2`'));
+  });
+  it('the runbook says what the release does with the keys, that a wrong key is kept until what it sealed is moved, and that a restored app stays closed', () => {
+    const book = read(RUNBOOK);
+    expect(book).not.toMatch(/does not look whether the keys open/); expect(read('tools/release.mjs')).toContain('tools/key-check.mjs');
+    for (const said of ['**Never throw away the wrong key**', '## If a wrong key was in place for a while', 'keep the app closed until', '`subject.deleted`', '`meta.accountRef`']) expect(book, said).toContain(said);
+  });
+  it('the report, the plan, the legal page and the code say what is true now', () => {
+    const report = read('docs/submission/HONESTY_REPORT.md'), routed = read('fly.toml').match(/\[\[http_service\.checks\]\][\s\S]*?path = "([^"]+)"/)![1];
+    expect(report).not.toMatch(/release command = migrate \+ provision\)/); expect(report).toContain(`\`${routed}\` as the check that decides routing`);
+    for (const name of read('src/lib/server/metrics.ts').match(/const FAIL_OPEN: FailOpen\[\] = \[([^\]]+)\]/)![1].match(/\w+/g)!) expect(report, name).toContain(name);
+    expect(report).toContain(`${Object.keys(JSON.parse(read('config/monitor.v0.json')).detectors).length} detectors today`);
+    for (const p of ['config/plan-tracker.v0.json', 'docs/plan/v2-tracker.md']) expect(read(p), p).not.toMatch(/no call site/);
+    expect(read('docs/legal/staff-lawful-basis.md')).not.toMatch(/none of this leaves the SA region/);
+    expect(read('src/lib/server/crypto.ts')).not.toMatch(/WP-4|reads a value from a cookie/);
   });
   it('a restored backup brings back men and words that left: the runbook says what to take from the live database, and never restores over it', () => {
     const book = read(RUNBOOK);
@@ -74,7 +89,7 @@ describe('what the documents say about changing the encryption key is true', () 
   it('every line a clinician must sign about lost words is on the sheet, word for word', () => {
     const sheet = read('docs/quality/signoff/clinician-crisis-path.md').replace(/\s+/g, ' ');
     for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(The words with this request could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', />(Some words here could not be opened\.[^<]+)</], ['src/routes/care/Body.svelte', />(One or more messages could not be opened\.[^<]+)</],
-      ['src/routes/mfa/+page.server.ts', /'(We could not check your code\.[^']+)'/], ['src/routes/signin/+page.server.ts', /'(We could not finish your sign-in\.[^']+)'/], ['src/lib/server/notifications.ts', /'(Something you wrote to MCSA could not be opened\.[^']+)'/], ['src/lib/server/crypto.ts', /'(\(This could not be opened\.[^']+)'/]] as const) {
+      ['src/routes/mfa/+page.server.ts', /'(We could not check your code\.[^']+)'/], ['src/routes/signin/+page.server.ts', /'(We could not finish your sign-in\.[^']+)'/], ['src/lib/server/notifications.ts', /'(Something you wrote to MCSA could not be opened\.[^']+)'/], ['src/lib/server/crypto.ts', /'(\(This could not be opened\.[^']+)'/], ['src/lib/server/care.ts', /'(\(An on-call professional wrote here\.[^']+)'/], ['src/lib/server/rights.ts', /'(You sent words with this request[^']+)'/], ['src/lib/MockupApp.svelte', /ON_LIST_LINE = "([^"]+?) ?"/]] as const) {
       const said = read(file).match(line)?.[1]; expect(said, file).toBeTruthy(); expect(sheet, file).toContain(said);
     }
   });

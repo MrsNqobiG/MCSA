@@ -34,9 +34,9 @@ async function read(me: ReturnType<typeof expert>, ticketId: string, why: string
   if (!held) return { mine: false, message: GONE };
   if (!why) return { mine: true, message: 'Give a reason first. It is logged.' };
   const thread = await threadOpens(ticketId);
-  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since, opens: thread.opens });
-  // L942: he has written, and no word of the thread opens: no read (decrypt-guard.ts). The page says so, and that it may be urgent
-  if (!guard.ok && 'lost' in guard) return { mine: true, messages: thread.marked };
+  const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, thread: true, claimedSince: held.since, opens: thread.opens, replies: thread.replies });
+  // L942: he has written, and no word of the thread opens: no read (decrypt-guard.ts). The page says so, that it may be urgent, and what the team wrote to him
+  if (!guard.ok && 'lost' in guard) return { mine: true, messages: thread.marked(guard.once) };
   if (!guard.ok) {
     // as on the queue (L368): a held account gives the request back, unless he is already with the man
     const cause = guard.lockdown ? 'You cannot read new messages now: reading is paused for every staff account (a security lockdown). A request claimed during a lockdown can be read only once.'

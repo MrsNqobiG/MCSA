@@ -113,7 +113,8 @@ describe.skipIf(!HAVE_DB)('S5 lockdown by fixed rules, two admins to unlock (Tie
     const ticketId = randomUUID(), opens = vi.fn(() => false);
     expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'first contact (synthetic)', opens })).toMatchObject({ ok: false, lockdown: true }); // not said to be claimed
     expect(opens, 'refused: nothing is opened').not.toHaveBeenCalled();
-    expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'x', claimed: true, opens }), 'L942: words that do not open do not use up his one read').toMatchObject({ ok: false, lost: true });
+    expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'x', claimed: true, opens }), 'L942: words that do not open do not use up his one read; what else is there waits for it').toMatchObject({ ok: false, lost: true, once: true });
+    expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'x', claimed: true, thread: true, claimedSince: new Date(0), opens }), 'his from before the lockdown: he may read it again anyway').toMatchObject({ lost: true, once: false });
     expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'first contact (synthetic)', claimed: true })).toEqual({ ok: true, breakGlass: true });
     expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'again (synthetic)', claimed: true })).toMatchObject({ ok: false, lockdown: true });
     expect(await guard.beforeDecrypt(ex, { ticketId: randomUUID(), reason: 'another claimed one (synthetic)', claimed: true })).toEqual({ ok: true, breakGlass: true });

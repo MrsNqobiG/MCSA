@@ -17,7 +17,7 @@ const image = (tool: string, files: Record<string, string>) => {
 
 describe('tools/rekey-fields.mjs: how it ends', () => {
   const zero = '{ current: 3, stale: 0, resealed: 2, kept: 0, changedMeanwhile: 0, unreadable: 0, damaged: 0 }';
-  const run = (body: string) => image('tools/rekey-fields.mjs', { 'build/tools/field-reseal.mjs': `const counts = { 'auth.totp_secret': ${zero} }; export const readsOldFormat = () => true; export const verdict = () => ({ code: 0, line: 'VERDICT' }); export async function resealAll(o) { ${body} }` })(['--by', 'test', '--reason', 'synthetic', '--apply']);
+  const run = (body: string, bad = 0) => image('tools/rekey-fields.mjs', { 'build/tools/field-reseal.mjs': `const counts = { 'auth.totp_secret': ${zero} }; export const readsOldFormat = () => true; export const badEntries = () => ${bad}; export const verdict = () => ({ code: 0, line: 'VERDICT' }); export async function resealAll(o) { ${body} }` })(['--by', 'test', '--reason', 'synthetic', '--apply']);
   it.each([
     ['finished, but its last line is not on record', `throw Object.assign(new Error('SECRET'), { code: '57P01', counts, finished: true });`, ['the run finished (values were re-sealed): VERDICT', 'write down this run and its counts yourself'], ['stopped part way', 'no field value was read']],
     ['stopped part way', `throw Object.assign(new Error('SECRET'), { code: '57P01', counts });`, ['stopped part way: what was re-sealed stays so', 'failed (57P01)'], ['the run finished', 'no field value was read']],
@@ -36,14 +36,15 @@ describe('tools/rekey-fields.mjs: how it ends', () => {
     const r = run(`for (let i = 0; i < 60; i++) o.onUnreadable('auth.totp_secret', 'sha' + i); return counts;`);
     expect([r.code, r.out.trim().split('\n').at(-1)]).toEqual([0, 'VERDICT']);
     expect([r.out.includes('auth.totp_secret sha0'), r.out.includes('sha59')]).toEqual([true, true]);
-    expect(run('return counts;').out).not.toContain('did not open');
+    expect(run('return counts;').out).not.toMatch(/did not open|left out/);
+    expect(run('return counts;', 1).out, 'a mistyped entry is said where the person sees the value still counted').toContain('1 wrong entry or entries in config/field-values-lost.v0.json were left out');
   });
 });
 
-describe('tools/release.mjs: the settings first, then the migrations, then the roles', () => {
+describe('tools/release.mjs: the settings first, then the migrations, then the keys, and last the database passwords', () => {
   const step = (name: string, code = 0) => `import fs from 'node:fs'; fs.appendFileSync('ran', '${name} '); process.exit(${code});`;
   const RIGHT = { missing: [], wrong: [], oldFormat: false, unchecked: 0, badEntries: 0, noKey: false };
-  const run = (settings: string | null, migrate: number | string = 0, keys: string | null = `return ${JSON.stringify(RIGHT)};`, env = {}) => image('tools/release.mjs', { ...(settings === null ? {} : { 'build/tools/settings.mjs': `export function releaseEnv() { ${settings} }` }), ...(keys === null ? {} : { 'build/tools/field-reseal.mjs': `setInterval(() => {}, 1000); export async function keyProblems() { ${keys} }` }), 'tools/migrate.mjs': typeof migrate === 'string' ? migrate : `console.log('MIGRATED');` + step('migrate', migrate), 'tools/provision-db.mjs': step('provision') })([], env);
+  const run = (settings: string | null, migrate: number | string = 0, keys: string | null = `return ${JSON.stringify(RIGHT)};`, env = {}, over: Record<string, string> = {}) => image('tools/release.mjs', { 'tools/key-check.mjs': fs.readFileSync('tools/key-check.mjs', 'utf8'), ...(settings === null ? {} : { 'build/tools/settings.mjs': `export function releaseEnv() { ${settings} }` }), ...(keys === null ? {} : { 'build/tools/field-reseal.mjs': `setInterval(() => {}, 1000); export async function keyProblems() { ${keys} }` }), 'tools/migrate.mjs': typeof migrate === 'string' ? migrate : `console.log('MIGRATED');` + step('migrate', migrate), 'tools/provision-db.mjs': step('provision'), ...over })([], env);
   it('right settings: both steps, in order', () => expect(run('')).toEqual({ code: 0, out: 'MIGRATED\n', ran: 'migrate provision ' }));
   it('wrong settings: nothing runs, and it says which setting', () => expect(run(`throw new Error('REFUSING TO START: FIELD_KEYS: x');`)).toEqual({ code: 1, out: 'REFUSING TO START: FIELD_KEYS: x\n', ran: '' }));
   it('settings that could not be checked: nothing runs, and no message that could quote one', () => {
@@ -58,15 +59,25 @@ describe('tools/release.mjs: the settings first, then the migrations, then the r
   it.each([[{ missing: [77] }, 'need 1 key(s) that are not in FIELD_KEYS'], [{ wrong: [78, 79] }, '2 key(s) do not open the staff values'], [{ oldFormat: true }, 'older values are stored'], [{ noKey: true }, 'this server has no field key']])('keys that do not open what is stored stop it, and no key id is printed: %j', (fault, says) => {
     const r = run('', 0, `return ${JSON.stringify({ ...RIGHT, ...fault })};`);
     const lines = r.out.trimEnd().split('\n');
-    expect([r.code, r.ran, lines.length, lines[1].startsWith('release: ') && lines[1].includes(says), /7[789]/.test(r.out)]).toEqual([1, 'migrate provision ', 3, true, false]);
+    expect([r.code, r.ran, lines.length, lines[1].startsWith('release: ') && lines[1].includes(says), /7[789]/.test(r.out)]).toEqual([1, 'migrate ', 3, true, false]);
     expect(lines[2]).toBe('release: see "Values that do not open" in docs/runbooks/field-key-rotation.md.');
     // a person who has read the runbook lets it through, in one exact word; with nothing wrong the setting says nothing
     const env = (v: string) => run('', 0, `return ${JSON.stringify({ ...RIGHT, ...fault })};`, { RELEASE_WITH_KEY_PROBLEMS: v });
-    expect(env('yes').code).toBe(1); const through = env('true'); expect([through.code, through.out]).toEqual([0, r.out + 'release: RELEASE_WITH_KEY_PROBLEMS=true, so it goes on. Take that setting away again after this release.\n']);
+    expect(env('yes').code).toBe(1); const through = env('true'); expect([through.code, through.ran, through.out]).toEqual([0, 'migrate provision ', r.out + 'release: RELEASE_WITH_KEY_PROBLEMS=true, so it goes on. Take that setting away again after this release.\n']);
     expect(run('', 0, undefined, { RELEASE_WITH_KEY_PROBLEMS: 'true' }).out).toBe('MIGRATED\n');
   });
   it('could not be asked: said, never called right, and not a reason to stop', () => {
     for (const keys of [`throw new Error('SECRET');`, `return ${JSON.stringify({ ...RIGHT, unchecked: 2 })};`, null]) { const r = run('', 0, keys); expect([r.code, r.out]).toEqual([0, 'MIGRATED\nrelease: NOT CHECKED: whether the keys open what is stored could not be asked for every column. Look at "key problems" on the monitor after this release.\n']); }
+  });
+  it('it does not answer: said, and the release goes on after the limit', () => {
+    const real = fs.readFileSync('tools/release.mjs', 'utf8'), quick = real.replace('LIMIT_MS = 60_000', 'LIMIT_MS = 1_500'); expect(quick).not.toBe(real);
+    const r = run('', 0, 'setInterval(() => {}, 1000); return new Promise(() => {});', {}, { 'tools/release.mjs': quick });
+    expect([r.code, r.ran, r.out.includes('NOT CHECKED')]).toEqual([0, 'migrate provision ', true]);
+  });
+  it('the key check asks as the database owner, whose password this release does not change; mistyped entries of the lost list are said', () => {
+    const asks = `if (process.env.PG_URL_CLINICAL !== 'postgres://owner' || process.env.PG_URL_OPERATIONAL !== 'postgres://owner') throw new Error('x'); return ${JSON.stringify({ ...RIGHT, badEntries: 2 })};`;
+    const r = run('', 0, asks, { PG_URL_OWNER: 'postgres://owner' });
+    expect([r.code, r.ran, r.out]).toEqual([0, 'migrate provision ', expect.stringMatching(/^MIGRATED\nrelease: 2 wrong entry or entries in config\/field-values-lost\.v0\.json were left out[^\n]*\n$/)]);
   });
   it('the build makes the bundle after the app, so the release has it', () => {
     const build = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts.build as string;

@@ -15,7 +15,7 @@ export { recordStaffRead, type ReadKind } from './staff-read';
  * Words marked ⟦COPY-UNREVIEWED⟧: plain English written by the build, not yet reviewed.
  */
 import type { ReadKind } from './staff-read';
-type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question';
+type Kind = ReadKind | 'help_request' | 'help_request_lost' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question';
 type Role = 'expert' | 'moderator' | 'admin' | 'staff';
 
 
@@ -25,6 +25,7 @@ const CHECKING = 'read something of yours, while checking posts and profiles';
 const WHO: Record<Role, string> = { expert: 'A verified professional', moderator: 'A moderator', admin: 'An administrator', staff: 'A staff member' };
 const PURPOSE: Record<Kind, string> = {
   help_request: 'read your help request, to respond to it',
+  help_request_lost: 'opened your help request, but could not read your words', // L942 ⟦COPY-UNREVIEWED⟧
   // L350 review: the same neutral words for every kind of post check. A line must never tell whoever holds his phone
   // that a post was held for a distress check, or that someone reported him (shared or watched phones).
   distress_review: CHECKING,
@@ -63,7 +64,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
     `SELECT at, actor, event_type, meta->>'role' AS role, meta->>'what' AS what FROM audit.log
       WHERE actor <> $1 AND (
             (event_type = 'record.read' AND meta->'subjects' ? $1)
-         OR (event_type = 'clinical.decrypt' AND lower(meta->>'ticketId') = ANY($2))
+         OR (event_type IN ('clinical.decrypt', 'clinical.not_opened') AND lower(meta->>'ticketId') = ANY($2))
          OR (event_type = 'question.decrypt' AND lower(meta->>'questionId') = ANY($5))
          OR (event_type = 'credential.viewed' AND lower(meta->>'credentialId') = ANY($3))
          OR (event_type IN ('expert.verified', 'expert.declined') AND lower(meta->>'accountId') = $1)
@@ -88,12 +89,13 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
     const what: Kind | null =
       r.event_type === 'record.read' ? ((['distress_review', 'report_review', 'report_filed', 'rally_review', 'booking', 'expert_file', 'fireside_request', 'crew_request', 'second_look', 'fund_request', 'fund_request_lost', 'contact_note', 'contact_note_lost'] as const).find((k) => k === r.what) ?? null)
       : r.event_type === 'clinical.decrypt' ? 'help_request'
+      : r.event_type === 'clinical.not_opened' ? 'help_request_lost'
       : r.event_type === 'credential.viewed' ? 'expert_document'
       : r.event_type === 'question.decrypt' ? 'expert_question'
       : r.event_type === 'registration.decrypt' ? 'expert_registration'
       : 'expert_decision';
-    // clinical.decrypt is only ever done by a verified expert (expert/+page.server.ts); a reader whose account is gone is "a staff member"
-    const role: Role = asRole(r.role) ?? actorRoles.get(r.actor) ?? (r.event_type === 'clinical.decrypt' ? 'expert' : 'staff');
+    // clinical.decrypt and clinical.not_opened are only ever done by a verified expert (expert/+page.server.ts); a reader whose account is gone is "a staff member"
+    const role: Role = asRole(r.role) ?? actorRoles.get(r.actor) ?? (r.event_type.startsWith('clinical.') ? 'expert' : 'staff');
     if (!what) continue;
     const at = (r.at as Date).getTime();
     const key = r.actor + '|' + what;

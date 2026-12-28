@@ -44,8 +44,8 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
       expect(first.more, 'one was not told and is not shown').toBe(true);
       const ids = (await owner.query('SELECT id FROM operational.contact_notes WHERE account_id = $1 ORDER BY id', [a])).rows.length; expect(ids).toBe(102);
       const waiting = await c.contactWaiting(), one = first.lost[0].id;
-      const ops = (await import('../../src/lib/server/db')).getPool('operational'), realOp = ops.query.bind(ops);
-      const full = vi.spyOn(ops, 'query').mockImplementation(((sql: string, p: unknown[]) => (/INSERT INTO operational\.notifications/.test(sql) ? Promise.reject(new Error('down')) : realOp(sql, p))) as never);
+      const ops = (await import('../../src/lib/server/db')).getPool('operational'), realOp = ops.connect.bind(ops);
+      const full = vi.spyOn(ops, 'connect').mockImplementation((async () => { const t = await realOp(), ask = t.query.bind(t) as (s: string, p?: unknown[]) => Promise<unknown>; return { query: (sql: string, p?: unknown[]) => (/INSERT INTO operational\.notifications/.test(sql) ? Promise.reject(new Error('down')) : ask(sql, p)), release: (e?: Error) => t.release(e) }; }) as never);
       const toldRows = async () => (await owner.query(`SELECT count(*)::int AS n FROM operational.notifications WHERE account_id = $1`, [a])).rows[0].n;
       try { await expect(c.tellLost(admin.accountId, one), 'his line could not be stored: not told').rejects.toThrow('down'); } finally { full.mockRestore(); }
       expect([(await c.contactDesk(admin)).lost.find((n) => n.id === one)?.told, await toldRows(), await c.contactWaiting()]).toEqual([false, 0, waiting]);
@@ -74,6 +74,26 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
       const desk = await c.contactDesk(admin, 3);
       expect([desk.notes.filter((n) => n.words === words).length, desk.lost.filter((n) => lost.includes(n.id)).length]).toEqual([1, 7]);
     } finally { await owner.query('DELETE FROM operational.contact_notes WHERE account_id = $1', [a]); }
+  });
+
+  it('L942: many presses at the same moment, for one note or for six: every one is answered, and no connection stays behind', async () => {
+    const a = await man(), admin = await man(), ops = (await import('../../src/lib/server/db')).getPool('operational'), made: string[] = [];
+    for (let i = 0; i < 7; i++) made.push((await owner.query(`INSERT INTO operational.contact_notes (id, account_id, topic, body_enc, client_ref) VALUES ($1, $2, 'idea', $3, $4) RETURNING id`, [randomUUID(), a, randomBytes(60), randomUUID()])).rows[0].id);
+    try {
+      expect((await Promise.all(Array.from({ length: 6 }, () => c.tellLost(admin, made[0])))).filter(Boolean), 'one note').toEqual([true]);
+      expect(await Promise.all(made.slice(1).map((id) => c.tellLost(admin, id))), 'six notes').toEqual(Array(6).fill(true));
+      expect((await owner.query(`SELECT count(*)::int AS n FROM operational.notifications WHERE account_id = $1`, [a])).rows[0].n).toBe(7);
+      expect([ops.idleCount === ops.totalCount, (await owner.query(`SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`)).rows[0].n]).toEqual([true, 0]);
+    } finally { await owner.query('DELETE FROM operational.contact_notes WHERE account_id = $1', [a]); }
+  });
+
+  it('L942: the lock could not be given back: that connection is closed, so the lock goes with it', async () => {
+    const admin = await man(), ops = (await import('../../src/lib/server/db')).getPool('operational'), { vi } = await import('vitest');
+    const real = await ops.connect(), was = real.query.bind(real) as (...a: unknown[]) => Promise<unknown>, gone = vi.spyOn(real, 'release');
+    const hand = vi.spyOn(ops, 'connect').mockImplementation((async () => real) as never), fault = new Error('gone');
+    real.query = (async (...x: unknown[]) => { if (String(x[0]).includes('advisory_unlock')) throw fault; return was(...x); }) as never;
+    try { expect(await c.tellLost(admin, randomUUID())).toBe(false); expect(gone.mock.calls).toEqual([[fault]]); } finally { hand.mockRestore(); }
+    expect((await owner.query(`SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`)).rows[0].n).toBe(0);
   });
 
   it('two sent at the same moment never pass five waiting', async () => {

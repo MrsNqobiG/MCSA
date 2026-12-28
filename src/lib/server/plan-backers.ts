@@ -80,12 +80,13 @@ function suggestion(r: Record<string, any>): { tweak: string | null; tweakLost: 
 }
 export interface Backing { shareId: string; ref: string; title: string; by: string | null; seen: boolean; cosignedAt: string | null; declined: boolean; tweak: string | null; tweakLost: boolean }
 /** BM-07 and BM-08: his own requests. `by` is null once that brother can't answer any more. */
+const titleOf = (r: { id: string; title_enc: Buffer }) => { const t = openOrLost('plan.backer.title', r.id, r.title_enc); return { title: t.text, titleLost: t.lost }; };
 export async function myBackers(ownerId: string): Promise<Backing[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, a.handle, (${STILL}) AS still
+    `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, p.captured_at, a.handle, (${STILL}) AS still
        FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.backer_id WHERE p.owner_id = $1 ORDER BY p.captured_at`, [ownerId]);
-  return rows.map((r) => ({ ...suggestion(r),
-    shareId: r.id, ref: r.plan_ref, title: openOrSay('plan.backer.title', r.id, r.title_enc), by: r.still ? r.handle : null, seen: !!r.seen_at,
+  return rows.map((r) => ({ ...suggestion(r), ...titleOf(r), createdAt: r.captured_at.toISOString(),
+    shareId: r.id, ref: r.plan_ref, by: r.still ? r.handle : null, seen: !!r.seen_at,
     cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined'
   }));
 }

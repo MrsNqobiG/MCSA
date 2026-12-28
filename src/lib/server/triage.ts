@@ -43,6 +43,8 @@ export type RaiseOpts = {
 };
 export type Raised = { ticketId: string; tier: number | null; broadcast: boolean; created: boolean; wordsNotKept?: boolean };
 type Q = Pick<pg.PoolClient, 'query'>;
+/** L942: were words sent with this ticket (t) that we could not keep? Asked inside the caller's own query, so nothing new can fail. */
+const LOST_WORDS = `EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta ? 'wordsNotKept')`;
 
 /**
  * L91: the clinical half of raising a ticket, on the caller's connection so it can share a transaction (a check-in and
@@ -67,8 +69,8 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   );
   if (!rows.length) {
     // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists
-    const first = await q.query(`SELECT id, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref]);
-    return { ticketId: first.rows[0].id, tier: first.rows[0].severity_tier, broadcast: first.rows[0].severity_tier === 1, created: false };
+    const t = (await q.query(`SELECT id, severity_tier, ${LOST_WORDS} AS lost FROM clinical.crisis_tickets t WHERE client_ref = $1`, [ref])).rows[0];
+    return { ticketId: t.id, tier: t.severity_tier, broadcast: t.severity_tier === 1, created: false, ...(t.lost ? { wordsNotKept: true } : {}) }; // what the first one kept, not what this try could seal
   }
   const ticketId: string = rows[0].id;
   await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
@@ -93,9 +95,9 @@ export async function auditRaised(raisedBy: string | null, r: Raised): Promise<v
 }
 
 /** F43: the request this phone has already sent (its own one-time ref), if any. */
-export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null } | null> {
-  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
-  return r ? { raisedBy: r.raised_by, tier: r.severity_tier } : null;
+export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null; lostWords: boolean } | null> {
+  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier, ${LOST_WORDS} AS lost FROM clinical.crisis_tickets t WHERE client_ref = $1`, [ref])).rows[0];
+  return r ? { raisedBy: r.raised_by, tier: r.severity_tier, lostWords: r.lost } : null;
 }
 /**
  * N20: "I'm not <handle>". The request on this phone went under the signed-in man's name; the man who pressed it says he is

@@ -484,7 +484,8 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       expect(await plan(au, `SELECT meta->>'noteId' AS id FROM audit.log WHERE event_type = 'contact.lost_told' AND meta->>'noteId' = ANY('{a,b}'::text[])`)).toContain('audit_log_contact_lost_told');
     } finally { await mon.end(); }
     const last = await lastAudit(); // "an alert each time" is a condition of the operator's yes
-    for (const PG_URL_MONITOR of [undefined, 'postgres://nobody:wrong@localhost:1/none']) {
+    const readOnly = new URL(process.env.PG_URL_MONITOR!); readOnly.searchParams.set('options', '-c default_transaction_read_only=on');
+    for (const PG_URL_MONITOR of [undefined, 'postgres://nobody:wrong@localhost:1/none', readOnly.href]) {
       const { tool } = await withSettings({ PG_URL_MONITOR });
       try { await expect(tool.resealAll({ ...why, apply: true })).rejects.toMatchObject({ code: 'NO_MONITOR' }); } finally { settingsBack(); }
     }
@@ -492,6 +493,20 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     expect((await import('node:fs')).readFileSync('src/lib/server/decrypt-guard.ts', 'utf8')).not.toContain('field.reseal');
   });
 
+  it('a wrong key was in place for a while: what it sealed is moved to a new key, and then the right settings open both', async () => {
+    const A = process.env.CLINICAL_FIELD_KEY!, B = randomBytes(32).toString('hex'), N = randomBytes(32).toString('hex'), man = randomUUID(), mcs2 = { FIELD_WRITE_FORMAT: 'mcs2' };
+    const under = (one: string, active = '1') => withSettings({ ...mcs2, CLINICAL_FIELD_KEY: one, FIELD_KEYS: `1:${one},3:${N}`, FIELD_ACTIVE_KEY_ID: active });
+    const put = async (one: string, words: string) => { const id = randomUUID(), { c } = await under(one); await cl.query(`INSERT INTO clinical.crisis_tickets (id, raised_by, source, content_enc, status) VALUES ($1, $2, 'manual', $3, 'open')`, [id, man, c.seal('crisis.ticket.content', id, words)]); return id; };
+    const stored = async (id: string) => (await cl.query('SELECT content_enc AS v FROM clinical.crisis_tickets WHERE id = $1', [id])).rows[0].v as Buffer;
+    try {
+      const older = await put(A, 'SYNTH before'), meanwhile = await put(B, 'SYNTH meanwhile'), was = await stored(older);
+      const right = (await under(A)).c; expect([right.wouldOpen('crisis.ticket.content', older, await stored(older)), right.wouldOpen('crisis.ticket.content', meanwhile, await stored(meanwhile))]).toEqual([true, false]);
+      const n = await (await under(B, '3')).tool.resealAll({ ...why, apply: true });
+      expect(n['crisis.ticket.content'].resealed).toBeGreaterThanOrEqual(1); expect(await stored(older), 'the older words are left as they are').toEqual(was);
+      const c = (await under(A)).c;
+      expect([c.open('crisis.ticket.content', older, await stored(older)), c.open('crisis.ticket.content', meanwhile, await stored(meanwhile))]).toEqual(['SYNTH before', 'SYNTH meanwhile']);
+    } finally { settingsBack(); await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE raised_by = $1`, [man]); }
+  });
   it('what the counts allow, in words and as an exit code', () => {
     const c = (o: Partial<import('../../src/lib/server/field-reseal').ResealCounts>) => ({ a: { current: 5, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, lostForGood: 0, unreadable: 0, damaged: 0 }, b: { current: 0, stale: 0, resealed: 0, kept: 0, changedMeanwhile: 0, lostForGood: 0, unreadable: 0, damaged: 0, ...o } }) as never;
     const says = (o: object, applied: boolean, oldRead?: boolean) => { const v = reseal.verdict(c(o), applied, oldRead); return [v.code, v.line]; };
@@ -538,10 +553,10 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       expect(ran.out).toContain('applied; start and end are in the audit log');
       expect(keyIdOf((await rows.raw()).ticket)).toBe(1);
       const left = reseal.verdict(await reseal.resealAll(why), false, reseal.readsOldFormat()); // other suites leave damaged values on purpose
-      const after = await run([...named, '--check']);
+      const after = await run([...named]);
       expect([after.code, ran.code]).toEqual([left.code, left.code]);
       expect(after.out.trim().split('\n').at(-1)).toBe(left.line);
-      for (const [args, says] of [[['--batch', '0', ...named], 'whole number'], [['--checks'], 'unknown argument'], [['--apply', '--check', ...named], 'nothing was done'], [[], 'both needed; nothing was read']] as const) {
+      for (const [args, says] of [[['--batch', '0', ...named], 'whole number'], [['--check', ...named], 'unknown argument'], [[], 'both needed; nothing was read']] as const) {
         const r = await run([...args]); expect([r.code, r.out.includes(says)], says).toEqual([1, true]);
       }
       const { PG_URL_MONITOR: _m, ...noMonitor } = process.env;

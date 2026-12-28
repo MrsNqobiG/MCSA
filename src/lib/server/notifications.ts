@@ -21,8 +21,8 @@ export type Why = keyof typeof whyCfg.ms24.sources;
 // F42: callers do not wait for it, a stop does
 export const notify = (accountId: string, kind: Kind, text: string, ref: string | null = null, why: Why | null = null, from: string | null = null): Promise<void> => finishing(writeLine(accountId, kind, text, ref, why, from));
 /** The same line, for a caller that must know it is stored (L942): it throws when it is not. */
-export async function storeLine(accountId: string, kind: Kind, text: string, ref: string | null, why: Why | null, from: string | null): Promise<void> {
-  await getPool('operational').query(
+export async function storeLine(accountId: string, kind: Kind, text: string, ref: string | null, why: Why | null, from: string | null, q: { query: (sql: string, args: unknown[]) => Promise<unknown> } = getPool('operational')): Promise<void> {
+  await q.query(
     `INSERT INTO operational.notifications (account_id, kind, text, ref, why) SELECT $1::uuid, $2::text, $3::text, $4::text, $5::text WHERE ${HEARS('$1::uuid', '$6::uuid')}`,
     [accountId, kind, text.slice(0, 200), ref, why, from]);
 }

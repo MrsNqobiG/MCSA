@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 /** L942: what the page servers answer when stored words do not open, or when the store itself fails. The stores are stand-ins. */
 vi.mock('$lib/server/private-env.js', () => ({ env: { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'x'.repeat(48), ORIGIN: 'https://mcsa.test', CLINICAL_FIELD_KEY: 'a'.repeat(64) } }));
-const m = vi.hoisted(() => ({ tellLost: vi.fn(), contactDesk: vi.fn(), answerNote: vi.fn(), decide: vi.fn(), cosign: vi.fn(), tweak: vi.fn(), men: vi.fn(), shares: vi.fn(), groot: vi.fn(), backers: vi.fn(), asks: vi.fn(), brothers: vi.fn(), passkey: vi.fn(), totp: vi.fn() }));
+const m = vi.hoisted(() => ({ tellLost: vi.fn(), contactDesk: vi.fn(), answerNote: vi.fn(), decide: vi.fn(), cosign: vi.fn(), tweak: vi.fn(), men: vi.fn(), shares: vi.fn(), groot: vi.fn(), backers: vi.fn(), asks: vi.fn(), brothers: vi.fn(), passkey: vi.fn(), totp: vi.fn(), canSeal: vi.fn() }));
+vi.mock('$lib/server/crypto', async (real) => ({ ...(await real<object>()), canSeal: m.canSeal }));
 vi.mock('$lib/server/contact', () => ({ tellLost: m.tellLost, contactDesk: m.contactDesk, answerNote: m.answerNote }));
 vi.mock('$lib/server/experts', async (real) => ({ ...(await real<object>()), decideVerification: m.decide }));
 vi.mock('$lib/server/grootman', async (real) => ({ ...(await real<object>()), coSign: m.cosign, suggestTweak: m.tweak, menteeShares: m.men, mySharedGoals: m.shares, myGrootman: m.groot }));
@@ -14,7 +15,7 @@ const id = '00000000-0000-4000-8000-000000000001';
 const staff = (role: string) => ({ session: { accountId: id, handle: 'synthetic', role, staff: true, mfaEnrolled: true, mfaVerified: true, mfaAt: new Date() } });
 const post = (body: Record<string, string>) => new Request('https://mcsa.test/x', { method: 'POST', body: new URLSearchParams(body) });
 type Out = { status?: number; data?: { message: string }; message?: string };
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => { vi.resetAllMocks(); m.canSeal.mockReturnValue(true); });
 
 describe('a man whose note is lost: staff tell him', () => {
   const tell = async (noteId: string) => (await import('../../src/routes/admin/contact/+page.server')).actions.tell({ locals: staff('admin'), request: post({ id: noteId }) } as never) as Promise<Out>;
@@ -25,6 +26,11 @@ describe('a man whose note is lost: staff tell him', () => {
     expect(await tell(id)).toMatchObject({ status: 503, data: { message: 'MCSA could not do that. Try again.' } });
     expect(await tell('x')).toMatchObject({ status: 400 });
     expect(m.tellLost.mock.calls).toEqual([[id, id], [id, id], [id, id]]);
+  });
+  it('a server with no key sees every note as lost: nobody is told, and the page offers nothing', async () => {
+    m.canSeal.mockReturnValue(false); m.contactDesk.mockResolvedValue({ notes: [], lost: [] });
+    expect(await tell(id)).toEqual({ status: 503, data: { bad: true, id: '', answer: '', message: expect.stringContaining('no field key') } }); expect(m.tellLost).not.toHaveBeenCalled();
+    expect(await load('../../src/routes/admin/contact/+page.server.ts', { locals: staff('admin') })).toMatchObject({ canTell: false });
   });
   it('only an admin', async () => {
     const { actions } = await import('../../src/routes/admin/contact/+page.server');
@@ -66,12 +72,14 @@ describe('a grootman answers a goal: each answer in words; a fault of another ki
     expect(fn).not.toHaveBeenCalled();
   });
   it('the pages: his men only, nothing kept by the browser', async () => {
-    const share = { shareId: id, title: 'T' }, headers = vi.fn(), at = (o: object = {}) => ({ params: { id, shareId: id }, setHeaders: headers, ...o });
+    const share = { shareId: id, title: 'T', titleLost: false, createdAt: day }, headers = vi.fn(), at = (o: object = {}) => ({ params: { id, shareId: id }, setHeaders: headers, ...o });
     m.men.mockResolvedValue({ handle: 'h', shares: [share] });
-    expect(await load(LIST, at())).toEqual({ handle: 'h', shares: [share] });
-    expect(await load(ONE, at())).toEqual({ handle: 'h', share });
+    expect(await load(LIST, at())).toEqual({ handle: 'h', shares: [{ ...share, since: null }] });
+    expect(await load(ONE, at())).toEqual({ handle: 'h', share, since: null });
     expect(headers.mock.calls).toEqual([[{ 'cache-control': 'no-store' }], [{ 'cache-control': 'no-store' }]]);
     expect(m.men.mock.calls).toEqual([[id, id], [id, id]]);
+    const lost = { ...share, titleLost: true }, since = expect.stringMatching(/20.*10:00/); m.men.mockResolvedValueOnce({ handle: 'h', shares: [lost] }).mockResolvedValueOnce({ handle: 'h', shares: [lost] });
+    expect([await load(LIST, at()), await load(ONE, at())], 'a goal whose name is lost carries its day').toEqual([{ handle: 'h', shares: [{ ...lost, since }] }, { handle: 'h', share: lost, since }]);
     await expect(load(ONE, at({ params: { id, shareId: id.replace('1', '2') } }))).rejects.toMatchObject({ status: 404, body: { message: 'That Plan is no longer shared' } });
     m.men.mockClear().mockResolvedValue(null);
     for (const path of [LIST, ONE]) {
@@ -88,22 +96,24 @@ type Load = (e: unknown) => Promise<unknown>;
 const load = async (path: string, over: object = {}) => { const mod = (await import(/* @vite-ignore */ path)) as { load: Load }; return (async () => mod.load({ locals: staff('member'), setHeaders: () => {}, cookies: { get: () => undefined }, ...over }))(); };
 const day = new Date('2026-12-20T08:00:00Z').toISOString();
 const shared = { shareId: 's1', title: 'T', titleLost: false, createdAt: day, step: 'never sent to the page', cosignedAt: null, tweak: null, tweakLost: false };
-const backed = { shareId: 's2', ref: 'r', title: 'B', by: 'brother', seen: true, cosignedAt: null, declined: false, tweak: null, tweakLost: true };
+const backed = { shareId: 's2', ref: 'r', title: 'B', titleLost: false, createdAt: day, by: 'brother', seen: true, cosignedAt: null, declined: false, tweak: null, tweakLost: true };
+
+const { createdAt: _day, ...backedSeen } = backed;
 
 describe('what the Plans pages are given', () => {
   beforeEach(() => { m.shares.mockResolvedValue([shared, { ...shared, shareId: 's3', titleLost: true, tweakLost: true }]); m.backers.mockResolvedValue([backed]); m.groot.mockResolvedValue({ handle: 'his_grootman' }); m.asks.mockResolvedValue([]); m.brothers.mockResolvedValue(['x']); });
   it('every copy, and which words of it are lost', async () => {
     const path = '../../src/routes/better-man/plans/+layout.server.ts';
     const his = { shareId: 's1', title: 'T', titleLost: false, cosignedAt: null, tweak: null, tweakLost: false, brother: false, by: 'his_grootman', seen: false, declined: false };
-    expect(await load(path)).toEqual({ signedIn: true, grootman: 'his_grootman', brothers: ['x'], sharesFailed: false, shares: [his, { ...his, shareId: 's3', titleLost: true, tweakLost: true }, { ...backed, titleLost: false, brother: true }] });
+    expect(await load(path)).toEqual({ signedIn: true, grootman: 'his_grootman', brothers: ['x'], sharesFailed: false, shares: [his, { ...his, shareId: 's3', titleLost: true, tweakLost: true }, { ...backedSeen, brother: true }] });
     m.groot.mockResolvedValue(null); expect(((await load(path)) as { shares: { by: string | null }[] }).shares.map((s) => s.by)).toEqual([null, null, 'brother']);
     m.shares.mockRejectedValue(new Error('down')); expect(await load(path)).toEqual({ signedIn: true, grootman: null, brothers: [], shares: [], sharesFailed: true });
   });
   it('Plans to back: the day is given only for a copy whose title is lost, and nothing of the step', async () => {
-    m.asks.mockResolvedValue([{ id: 'a', handle: 'h', title: 'A', answer: null, step: 'no' }]);
+    m.asks.mockResolvedValue([{ id: 'a', handle: 'h', title: 'A', answer: null, step: 'no' }]); m.backers.mockResolvedValue([backed, { ...backed, shareId: 's4', titleLost: true }]);
     const path = '../../src/routes/cosign/+page.server.ts', got = (await load(path)) as { mine: { since: string | null }[] };
-    expect(got).toEqual({ failed: false, asks: [{ id: 'a', handle: 'h', title: 'A', answer: null }], mine: [{ shareId: 's2', title: 'B', by: 'brother', since: null }, { shareId: 's1', title: 'T', by: 'his_grootman', since: null }, { shareId: 's3', title: 'T', by: 'his_grootman', since: expect.stringMatching(/20.*10:00/) }] });
-    m.groot.mockResolvedValue(null); expect(((await load(path)) as { mine: { by: string | null }[] }).mine.map((x) => x.by)).toEqual(['brother', null, null]);
+    expect(got).toEqual({ failed: false, asks: [{ id: 'a', handle: 'h', title: 'A', answer: null }], mine: [{ shareId: 's2', title: 'B', by: 'brother', since: null }, { shareId: 's4', title: 'B', by: 'brother', since: expect.stringMatching(/20.*10:00/) }, { shareId: 's1', title: 'T', by: 'his_grootman', since: null }, { shareId: 's3', title: 'T', by: 'his_grootman', since: expect.stringMatching(/20.*10:00/) }] });
+    m.groot.mockResolvedValue(null); expect(((await load(path)) as { mine: { by: string | null }[] }).mine.map((x) => x.by)).toEqual(['brother', 'brother', null, null]);
     m.asks.mockRejectedValue(new Error('down')); expect(await load(path)).toEqual({ failed: true, asks: [], mine: [] });
   });
 });
@@ -124,7 +134,7 @@ describe('the desk of notes to the team', () => {
   it('gives each note its day in words, is never kept by the browser, and hides nothing', async () => {
     m.contactDesk.mockResolvedValue({ notes: [{ id: 'n', at: day, words: 'SYNTH' }], lost: [{ id: 'l', at: day, told: true }] });
     const headers = vi.fn(), when = expect.stringMatching(/20.*10:00/);
-    expect(await load(path, { locals: staff('admin'), setHeaders: headers })).toEqual({ notes: [{ id: 'n', at: day, words: 'SYNTH', when }], lost: [{ id: 'l', at: day, told: true, when }] });
+    expect(await load(path, { locals: staff('admin'), setHeaders: headers })).toEqual({ notes: [{ id: 'n', at: day, words: 'SYNTH', when }], lost: [{ id: 'l', at: day, told: true, when }], canTell: true });
     expect(headers).toHaveBeenCalledWith({ 'cache-control': 'no-store' });
   });
   it('a refusal says so as a refusal, and clears no other answer', async () => {

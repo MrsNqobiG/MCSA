@@ -116,16 +116,21 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     const reply = randomUUID(), of = async (r: Promise<unknown>) => ((await r) as { messages: { role: string; lost: boolean; text: string }[] }).messages.map((m) => [m.role, m.lost, m.lost ? '' : m.text]).sort();
     await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [good, randomBytes(60)]);
     const said = new FormData(); said.set('why', 'synthetic check'); said.set('text', 'SYNTH I am here');
-    const { accessLogFor } = await import('../../src/lib/server/access-log'), seenBy = async () => (await accessLogFor(man)).filter((l) => l.what === 'help_request').length;
-    const [marks, was, seen] = [await events(), await count('clinical.decrypt'), await seenBy()], hidden = expect.stringContaining('Your side wrote here.');
+    const { accessLogFor } = await import('../../src/lib/server/access-log'), seenBy = async () => (await accessLogFor(man)).filter((l) => l.what === 'help_request').length, tried = async () => (await accessLogFor(man)).filter((l) => l.what === 'help_request_lost');
+    const [marks, was, seen] = [await events(), await count('clinical.decrypt'), await seenBy()], since = (await au.query('SELECT max(id) AS id FROM audit.log')).rows[0].id;
     try {
       const sent = (actions.reply as unknown as (e: unknown) => Promise<{ done?: string; messages: { role: string; lost: boolean; text: string }[] }>)({ params: { id: ticket }, request: new Request('http://x/', { method: 'POST', body: said }), locals: { session: { id: 's', accountId: expert, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } } });
-      expect(await of(sent)).toEqual([['expert', false, hidden], ['member', true, ''], ['member', true, '']]);
+      expect(await of(sent)).toEqual([['expert', false, 'SYNTH I am here'], ['member', true, ''], ['member', true, '']]);
       expect([(await sent).done, await events(), await count('clinical.decrypt'), await seenBy()], 'sent; no read on any record').toEqual(['Sent.', marks, was, seen]);
+      expect(await tried(), 'his own list says that his words were not read').toEqual([expect.objectContaining({ role: 'expert', purpose: 'opened your help request, but could not read your words' })]);
+      expect((await (await import('../../src/lib/server/rights')).exportData(man)).whoHasSeenYourRecord.filter((l: { line: string }) => l.line.includes('could not read'))).toHaveLength(1);
+      expect((await au.query(`SELECT meta->'repliesShown' AS n FROM audit.log WHERE id > $1 AND event_type = 'clinical.not_opened' AND meta->>'ticketId' = $2`, [since, ticket])).rows.map((r) => r.n), 'on record: how many of ours he saw').toEqual([1]);
+      const { OUR_SIDE } = await import('../../src/lib/server/care');
+      for (const [once, line] of [[true, OUR_SIDE], [false, 'SYNTH I am here']] as const) try { guard.says = { ok: false, held: false, lockdown: false, lost: true, once }; expect((await of(open()))[0], 'one read only, in a lockdown: what we wrote waits for it').toEqual(['expert', false, line]); } finally { guard.says = null; }
       await cl.query(`INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc) VALUES ($1, $2, 'expert', $3, $4)`, [reply, ticket, expert, randomBytes(60)]);
       const { threadOpens } = await import('../../src/lib/server/care');
       expect((await threadOpens(ticket)).opens(), 'his words are there and none opens').toBe(false);
-      expect(await of(open()), 'a reply that does not open says so').toEqual([['expert', false, hidden], ['expert', true, ''], ['member', true, ''], ['member', true, '']]);
+      expect(await of(open()), 'a reply that does not open says so').toEqual([['expert', false, 'SYNTH I am here'], ['expert', true, ''], ['member', true, ''], ['member', true, '']]);
     } finally { await cl.query(`UPDATE clinical.care_messages SET body_enc = $2 WHERE id = $1`, [good, enc]); await cl.query(`DELETE FROM clinical.care_messages WHERE ticket_id = $1 AND sender_role = 'expert'`, [ticket]); }
   });
   it('a thread where he has written nothing: nothing of his is missing, so it opens even if a reply is lost', async () => {
@@ -135,13 +140,13 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
       expect((await threadOpens(t)).opens(), 'empty').toBe(true);
       await cl.query(`INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc) VALUES ($1, $2, 'expert', $3, $4)`, [id, t, expert, randomBytes(60)]);
       const r = await threadOpens(t);
-      expect([r.opens(), r.marked.map((m) => [m.role, m.lost])]).toEqual([true, [['expert', true]]]);
+      expect([r.opens(), r.marked(false).map((m) => [m.role, m.lost]), r.replies()]).toEqual([true, [['expert', true]], 0]);
     } finally { await cl.query(`DELETE FROM clinical.care_messages WHERE id = $1`, [id]); await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [t]).catch(() => {}); }
   });
   it('his own file still comes, with the one value marked', async () => {
     await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) VALUES ($1, $2, 'app')`, [man, randomBytes(60)]);
     const whole = await (await import('../../src/lib/server/rights')).exportData(man), file = JSON.stringify(whole);
-    expect([whole.entriesWeCouldNotOpen, Object.keys(whole).slice(0, 2), whole.notice], 'it says at the top that it is not complete').toEqual([3, ['generatedAt', 'notice'], expect.stringMatching(/^THIS COPY IS NOT COMPLETE\. 3 of your entries/)]);
+    expect([whole.entriesWeCouldNotOpen, Object.keys(whole).slice(0, 2), whole.notice], 'it says at the top that it is not complete').toEqual([3, ['generatedAt', 'notice'], expect.stringMatching(/^THIS COPY IS NOT COMPLETE\. Entries that could not be opened now: 3\. Each says so where it stands\./)]);
     expect(file).toContain('SYNTH care words');
     expect(file.split(crypto.NOT_READABLE).length - 1, 'the request, the message and the check-in').toBe(3);
     const { exportData } = await import('../../src/lib/server/rights');
@@ -166,7 +171,7 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     try {
       const { exportData } = await import('../../src/lib/server/rights'); snapshotAndReset();
       const f = await exportData(expert);
-      expect([f.entriesWeCouldNotOpen, f.entriesLostForGood, f.notice.startsWith('1 of your entries are lost for good'), f.notice.includes('NOT COMPLETE')]).toEqual([0, 1, true, false]);
+      expect([f.entriesWeCouldNotOpen, f.entriesLostForGood, f.notice.startsWith('Entries that are lost for good: 1. Each says that it could not be opened where it stands.'), f.notice.includes('NOT COMPLETE')]).toEqual([0, 1, true, false]);
       expect([crypto.canOpen('clinical.checkin.mood', id, b), snapshotAndReset().failOpen.field_unreadable ?? 0]).toEqual([false, 0]);
       expect([crypto.canOpen('clinical.checkin.mood', id, randomBytes(60)), snapshotAndReset().failOpen.field_unreadable], 'one nobody recorded still is').toEqual([false, 1]);
     } finally { crypto.LOST_FOR_GOOD.values.pop(); await cl.query('DELETE FROM clinical.checkins WHERE id = $1', [id]); await op.query('DELETE FROM operational.contact_notes WHERE id = $1', [note]); }

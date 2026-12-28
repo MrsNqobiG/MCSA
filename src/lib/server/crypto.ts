@@ -168,12 +168,12 @@ export async function countNotOpened<T>(work: () => Promise<T>): Promise<[T, Not
 /** Wherever stored words are shown: one value that does not open never hides the rest. Counted, so the monitor shows it. */
 export const openOrSay = (purpose: FieldPurpose, rowRef: string, blob: Buffer): string => openOrLost(purpose, rowRef, blob).text;
 /** The same, where our line must never be taken for his words: to match, to quote, to act on. */
-export function openOrLost(purpose: FieldPurpose, rowRef: string, blob: Buffer): { text: string; lost: boolean } {
-  try { return { text: open(purpose, rowRef, blob), lost: false }; } catch {
+export function openOrLost(purpose: FieldPurpose, rowRef: string, blob: Buffer): { text: string; lost: boolean; forGood: boolean } {
+  try { return { text: open(purpose, rowRef, blob), lost: false, forGood: false }; } catch {
     const gone = isLostForGood(purpose, blob), n = tally.getStore();
     if (n) n[gone ? 'forGood' : 'now']++;
     if (!gone) recordFailOpen('field_unreadable'); // recorded by a person already: no news
-    return { text: NOT_READABLE, lost: true };
+    return { text: NOT_READABLE, lost: true, forGood: gone };
   }
 }
 /** Can this server store words at all? Without a key a page must not ask for what it can't keep. */
@@ -200,7 +200,7 @@ function key(): Buffer {
   return Buffer.from(k, 'hex');
 }
 
-/** @deprecated v1 format, not bound to a row or purpose. New fields use seal(); call sites move in WP-4. */
+/** @deprecated v1 format, not bound to a row or purpose. Only seal() uses it, while FIELD_WRITE_FORMAT is v1. */
 export function encryptField(plaintext: string): Buffer {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key(), iv);
@@ -209,9 +209,9 @@ export function encryptField(plaintext: string): Buffer {
 }
 
 /**
- * @deprecated v1 format. New reads use open(); call sites move in WP-4.
- * authTagLength: every real v1 value has a 16-byte tag, but GCM alone takes one cut to 4 bytes (Node before 26), and mfa.ts
- * reads a value from a cookie the holder controls. This is the one change to the v1 code; it changes no stored value.
+ * @deprecated v1 format. Only open() uses it, for values from before L942.
+ * authTagLength: every real v1 value has a 16-byte tag, but GCM alone takes one cut to 4 bytes (Node before 26), so a stored
+ * value somebody shortened must be refused. This is the one change to the v1 code; it changes no stored value.
  */
 export function decryptField(blob: Buffer): string {
   const iv = blob.subarray(0, 12);

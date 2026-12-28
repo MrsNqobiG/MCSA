@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 /** A check-in and the request it raises are stored together or not at all; a repeat stores nothing (L91, L942). A stand-in database, so every step and its order is seen. */
-const f = vi.hoisted(() => ({ q: vi.fn(), release: vi.fn(), insert: vi.fn(), raised: vi.fn(), audit: vi.fn(), map: vi.fn(), consent: vi.fn(), seal: vi.fn() }));
-const pool = vi.hoisted(() => ({ connect: async () => ({ query: f.q, release: f.release }) }));
+const f = vi.hoisted(() => ({ q: vi.fn(), release: vi.fn(), insert: vi.fn(), raised: vi.fn(), audit: vi.fn(), map: vi.fn(), consent: vi.fn(), seal: vi.fn(), have: vi.fn() }));
+const pool = vi.hoisted(() => ({ query: f.have, connect: async () => ({ query: f.q, release: f.release }) }));
 vi.mock('../../src/lib/server/db', () => ({ getPool: () => pool }));
 vi.mock('../../src/lib/server/triage', () => ({ insertTicket: f.insert, auditRaised: f.raised }));
 vi.mock('../../src/lib/server/audit', () => ({ auditEvent: f.audit }));
@@ -16,7 +16,7 @@ const heavy = (triage.checkinEscalates as string[])[0], other = new Component({}
 const steps = () => f.q.mock.calls.map((c) => String(c[0]).trim().split(/\s/)[0]);
 beforeEach(() => {
   for (const m of Object.values(f)) m.mockReset();
-  f.consent.mockResolvedValue(true); f.seal.mockReturnValue(Buffer.from('sealed')); f.map.mockResolvedValue(undefined); f.insert.mockResolvedValue({ ticketId: 't' });
+  f.consent.mockResolvedValue(true); f.seal.mockReturnValue(Buffer.from('sealed')); f.map.mockResolvedValue(undefined); f.insert.mockResolvedValue({ ticketId: 't' }); f.have.mockResolvedValue({ rowCount: 0 });
   f.q.mockImplementation(async (sql: string) => ({ rows: sql.includes('INSERT') ? [{ id: 'row' }] : [] }));
 });
 describe('storing a check-in', () => {
@@ -42,8 +42,14 @@ describe('storing a check-in', () => {
   });
   it('no field key: the request goes in alone where a retry can find it; without a reference, or with a face that raises none, nothing is', async () => {
     f.seal.mockImplementation(() => { throw new Error('no key'); });
-    await expect(checkin.storeCheckin('me', heavy, undefined, REF)).rejects.toThrow('no key'); expect(f.insert).toHaveBeenCalledExactlyOnceWith(pool, { raisedBy: 'me', source: 'checkin', hint: heavy, clientRef: REF }); expect(f.raised).toHaveBeenCalledExactlyOnceWith('me', { ticketId: 't' });
+    expect(await checkin.storeCheckin('me', heavy, undefined, REF)).toEqual({ ok: false, reason: 'request_kept' }); expect(f.have.mock.calls).toEqual([[expect.stringContaining('client_ref = $1 AND account_ref = $2'), [REF, 'me']]]); expect(f.insert).toHaveBeenCalledExactlyOnceWith(pool, { raisedBy: 'me', source: 'checkin', hint: heavy, clientRef: REF }); expect(f.raised).toHaveBeenCalledExactlyOnceWith('me', { ticketId: 't' });
     await expect(checkin.storeCheckin('me', heavy)).rejects.toThrow('no key'); await expect(checkin.storeCheckin('me', other, undefined, REF)).rejects.toThrow('no key');
     expect([f.insert.mock.calls.length, f.q.mock.calls.length]).toEqual([1, 0]);
+  });
+  it('no field key, and this very check-in is stored already: its request was raised then, so none is added; not known counts as no', async () => {
+    f.seal.mockImplementation(() => { throw new Error('no key'); });
+    for (const [answer, made] of [[async () => ({ rowCount: 1 }), 0], [async () => { throw new Error('down'); }, 1], [async () => ({ rowCount: null }), 2]] as const) {
+      f.have.mockImplementation(answer); expect(await checkin.storeCheckin('me', heavy, undefined, REF)).toEqual({ ok: false, reason: 'request_kept' }); expect([f.insert.mock.calls.length, f.raised.mock.calls.length]).toEqual([made, made]);
+    }
   });
 });

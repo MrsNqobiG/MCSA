@@ -19,6 +19,7 @@
   <h1>@{data.handle} asked you to back a goal</h1>
   <section class="lk-card lk-pad" aria-labelledby="n117-plan">
     <h2 id="n117-plan">{data.share.title}</h2>
+    {#if data.since}<p class="meta">Shared {data.since}</p>{/if}
     <p>{data.share.step}</p>
     <p class="meta">Days he showed up: {data.share.daysShowedUp}</p>
   </section>

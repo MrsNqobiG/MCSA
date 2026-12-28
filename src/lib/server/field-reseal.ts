@@ -136,7 +136,11 @@ const refuse = (code: string) => Object.assign(new Error(code), { code });
 /** If it can't tell, it throws: nothing is opened. Read here, not through security/lockdown.ts: the server start takes this file, and nothing on the help path may load that one. */
 const noLockdown = async () => { if ((await getPool('operational').query(`SELECT 1 FROM operational.lockdowns WHERE ended_at IS NULL`)).rowCount) throw refuse('LOCKDOWN'); };
 /** The operator's yes is for "an alert each time": where the monitor can't write one, the tool does not start. */
-const canAlert = async () => { try { await getPool('monitor').query(`SELECT 1 FROM monitor.alerts LIMIT 1`); } catch { throw refuse('NO_MONITOR'); } };
+const canAlert = async () => {
+  const ask = async () => getPool('monitor').query(`SELECT has_table_privilege('monitor.alerts', 'INSERT') AND NOT pg_is_in_recovery() AND current_setting('transaction_read_only') = 'off' AS yes`);
+  const may = await ask().catch(() => null); // no address for it is an answer too
+  if (may?.rows[0].yes !== true) throw refuse('NO_MONITOR');
+};
 /** Written directly, not through auditEvent(): that one never fails, and a run nobody can trace must not happen. */
 const audit = (event: string, meta: object) => getPool('audit').query(`INSERT INTO audit.log (actor, event_type, meta) VALUES ('system', $1, $2)`, [event, JSON.stringify(meta)]);
 
@@ -192,6 +196,8 @@ export interface KeyProblems {
   unchecked: number; // columns that could not be read just now: what the others show still counts
   badEntries: number; // wrong entries in the list of values lost for good: left out, so the check is not complete
 }
+/** Entries of the shipped list that are mistyped, and so left out: said by the tool and by the release. */
+export const badEntries = () => LOST_FOR_GOOD.bad;
 /** The list of values lost for good, as the server reads it (lost-values.ts). */
 export const lostValues = (list: unknown) => readLost(list, COLUMNS.map((c) => c.purpose));
 /**
@@ -201,6 +207,7 @@ export const lostValues = (list: unknown) => readLost(list, COLUMNS.map((c) => c
 export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD.values): Promise<KeyProblems> {
   let unchecked = 0;
   const held = keyIds(), oldRead = readsOldFormat(), ids = new Set<number>(), tried = new Map<number, { opened: number; not: number }>();
+  const readable = (i: number) => (i === OLD ? oldRead : held.includes(i));
   for (const c of COLUMNS) {
     const id = `CASE WHEN length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea THEN get_byte(${c.column}, 4) ELSE ${OLD} END`;
     const pool = getPool(c.store), known = accepted.filter((a) => a.purpose === c.purpose).map((a) => a.sha256.toLowerCase());
@@ -210,18 +217,18 @@ export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD
       if (!SAMPLES.includes(c.purpose)) continue;
       const { rows } = await pool.query(`SELECT id, ref, v FROM (SELECT ${id} AS id, ${c.ref}::text AS ref, ${c.column} AS v, row_number() OVER (PARTITION BY ${id} ORDER BY ${c.key}) AS n FROM ${c.table} WHERE ${where}) x WHERE n <= 5`, args);
       for (const r of rows) {
-        const t = tried.get(r.id) ?? { opened: 0, not: 0 };
+        if (!readable(r.id)) continue; // told as missing, or as the old form
+        const k = r.id === OLD ? 1 : r.id, t = tried.get(k) ?? { opened: 0, not: 0 }; // old values are under key 1: one key, one count
         if (wouldOpen(c.purpose, r.ref.toLowerCase(), r.v)) t.opened++; else t.not++;
-        tried.set(r.id, t);
+        tried.set(k, t);
       }
     } catch { unchecked++; }
   }
   const sorted = (l: number[]) => l.sort((a, b) => a - b);
-  const readable = (i: number) => (i === OLD ? oldRead : held.includes(i));
   return {
     missing: sorted([...ids].filter((i) => i !== OLD && !held.includes(i))),
-    // one damaged value among good ones is not a wrong key; as many that fail as open is one to look at. v1 values are under key 1
-    wrong: sorted([...new Set([...tried].filter(([i, t]) => readable(i) && t.not > 0 && t.not >= t.opened).map(([i]) => (i === OLD ? 1 : i)))]),
+    // one damaged value among good ones is not a wrong key; as many that fail as open is one to look at
+    wrong: sorted([...tried].filter(([, t]) => t.not > 0 && t.not >= t.opened).map(([i]) => i)),
     oldFormat: ids.has(OLD) && !oldRead,
     unchecked, badEntries: LOST_FOR_GOOD.bad, noKey: !held.length
   };

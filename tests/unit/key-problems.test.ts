@@ -66,6 +66,11 @@ describe('is every key right?', () => {
     expect(await (await load({ ...RING, ALLOW_LEGACY_FIELD_FORMAT: 'false' })).tool.keyProblems()).toEqual({ ...NONE, oldFormat: true });
     expect([(await load(RING)).crypto.readsOldFormat(), (await load({ ...RING, ALLOW_LEGACY_FIELD_FORMAT: 'false' })).crypto.readsOldFormat()]).toEqual([true, false]);
   });
+  it('key 1 is judged once, whichever form its values have: one damaged old value among good new ones is not a wrong key', async () => {
+    const { tool, crypto } = await load({ CLINICAL_FIELD_KEY: K1 }), old = { purpose: 'auth.totp_secret', v: v1(OTHER) }, fine = [good(crypto, 'staff.alert.phone'), good(crypto, 'staff.alert.device')];
+    kept = [...fine, old]; expect(await tool.keyProblems()).toEqual(NONE);
+    kept = [...fine, old, { ...old, v: v1(OTHER) }]; expect(await tool.keyProblems()).toEqual({ ...NONE, wrong: [1] });
+  });
   it('two wrong keys are both named, lowest first', async () => {
     const { tool } = await load({ ...RING, FIELD_KEYS: `1:${K1},2:${K2},10:${OTHER}` });
     kept = [bad('staff.alert.device', 10), bad('staff.alert.phone', 2)];
@@ -116,7 +121,7 @@ describe('is every key right?', () => {
     expect((await load(RING)).tool.lostValues(shipped).bad).toBe(0);
     for (const typed of [{ values: [{ purpose: 'x' }] }, { values: { purpose: 'staff.alert.phone' } }, { values: null }, {}, null]) { // a slip in a file typed by hand never stops the server, the help page with it
       vi.doMock('../../config/field-values-lost.v0.json', () => ({ default: typed }));
-      try { const { tool } = await load(RING); expect(await tool.keyProblems()).toEqual({ ...NONE, badEntries: 1 }); } finally { vi.doUnmock('../../config/field-values-lost.v0.json'); }
+      try { const { tool } = await load(RING); expect(await tool.keyProblems()).toEqual({ ...NONE, badEntries: 1 }); expect(tool.badEntries()).toBe(1); } finally { vi.doUnmock('../../config/field-values-lost.v0.json'); }
     }
   });
 });

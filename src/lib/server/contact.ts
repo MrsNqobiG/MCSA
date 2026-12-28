@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { mustOpen, openOrLost, openOrSay, seal, wouldOpen } from './crypto';
+import { canSeal, mustOpen, openOrLost, openOrSay, seal, wouldOpen } from './crypto';
 import { notify, lines, storeLine } from './notifications';
 import { recordStaffRead } from './staff-read';
 import type { Topic } from '$lib/contact-topics';
@@ -30,8 +30,8 @@ export async function sendNote(me: string, n: { ref: string; topic: Topic; words
   return { ok: true };
 }
 
-export interface Note { id: string; ref: string; topic: Topic; words: string; at: string; answer: string | null; answeredAt: string | null; lost: boolean }
-const said = (r: { id: string; body_enc: Buffer }) => { const w = openOrLost('contact.note.body', r.id, r.body_enc); return { words: w.text, lost: w.lost }; };
+export interface Note { id: string; ref: string; topic: Topic; words: string; at: string; answer: string | null; answeredAt: string | null; lost: boolean; forGood: boolean }
+const said = (r: { id: string; body_enc: Buffer }) => { const w = openOrLost('contact.note.body', r.id, r.body_enc); return { words: w.text, lost: w.lost, forGood: w.forGood }; };
 export async function myNotes(me: string, most: number | null = 50): Promise<Note[]> {
   const { rows } = await getPool('operational').query('SELECT id, client_ref, topic, body_enc, answer_enc, captured_at, answered_at FROM operational.contact_notes WHERE account_id = $1 ORDER BY captured_at DESC LIMIT $2', [me, most]);
   return rows.map((r) => ({ id: r.id, ref: r.client_ref, topic: r.topic, ...said(r), at: r.captured_at.toISOString(), answer: r.answer_enc ? openOrSay('contact.note.answer', r.id, r.answer_enc) : null, answeredAt: r.answered_at?.toISOString() ?? null }));
@@ -79,18 +79,23 @@ export async function contactDesk(admin: { accountId: string; role: string }, pa
   return { notes: notes.map(seen), lost: lost.map((n) => ({ ...seen(n), told: told.has(n.id) })), more: unread.length - told.size > DESK };
 }
 const toldOf = async (ids: string[]): Promise<Set<string>> => new Set(ids.length ? (await getPool('audit').query(`SELECT meta->>'noteId' AS id FROM audit.log WHERE event_type = 'contact.lost_told' AND meta->>'noteId' = ANY($1::text[])`, [ids])).rows.map((r) => r.id) : []);
-/** He is told once, in the app, that his words were lost on our side and that he can write again. The note stays: a key that comes back opens it. */
+/**
+ * He is told once, in the app, that his words were lost on our side and that he can write again. The note stays: a key that comes back opens it.
+ * Not on a server with no key: there every note looks lost, and he could not write again.
+ * All on one connection, so presses at the same moment never wait for each other's: a second press waits for the lock, then finds him told.
+ */
 export async function tellLost(admin: string, id: string): Promise<boolean> {
-  const turn = await getPool('operational').connect(); // held for the lock alone: a second press waits here, then finds him told
+  if (!canSeal()) throw new Error('no field key on this server');
+  const turn = await getPool('operational').connect(), lock = ['contact-lost:' + id.toLowerCase()];
   let broken: Error | undefined;
   try {
-    await turn.query('BEGIN');
-    const note = (await turn.query('SELECT id, account_id, body_enc, pg_advisory_xact_lock(hashtextextended($2 || id::text, 0)) FROM operational.contact_notes WHERE id = $1 AND answered_at IS NULL', [id, 'contact-lost:'])).rows[0];
+    await turn.query('SELECT pg_advisory_lock(hashtextextended($1, 0))', lock);
+    const note = (await turn.query('SELECT id, account_id, body_enc FROM operational.contact_notes WHERE id = $1 AND answered_at IS NULL', [id])).rows[0];
     if (!note || wouldOpen('contact.note.body', note.id, note.body_enc) || (await toldOf([note.id]).catch(() => new Set())).has(note.id)) return false;
-    await storeLine(note.account_id, 'System', lines.contactLost(), null, 'contact', null); // first, and it throws: "told" is only written down once the line is stored
+    await storeLine(note.account_id, 'System', lines.contactLost(), null, 'contact', null, turn); // first, and it throws: "told" is only written down once the line is stored
     await auditEvent(admin, 'contact.lost_told', { noteId: note.id });
     return true;
-  } finally { await turn.query('ROLLBACK').catch((e: Error) => { broken = e; }); turn.release(broken); }
+  } finally { await turn.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))', lock).catch((e: Error) => { broken = e; }); turn.release(broken); } // not unlocked: the connection goes, and the lock with it
 }
 /** one answer, by a person; false: answered already, or he took it back */
 export async function answerNote(admin: string, id: string, words: string): Promise<boolean> {

@@ -1,6 +1,7 @@
 import { error, redirect, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { NOT_READ, NotReadable } from '$lib/server/crypto';
+import { FMT_DATE_TIME } from '$lib/sa-time';
 import type { Actions, PageServerLoad } from './$types';
 import { menteeShares, coSign, suggestTweak } from '$lib/server/grootman';
 
@@ -15,7 +16,7 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.id)) throw error(404, 'Not one of your men');
   const m = await menteeShares(locals.session.accountId, params.id);
   if (!m) throw error(404, 'Not one of your men');
-  return { handle: m.handle, shares: m.shares };
+  return { handle: m.handle, shares: m.shares.map((s) => ({ ...s, since: s.titleLost ? FMT_DATE_TIME.format(new Date(s.createdAt)) : null })) };
 };
 
 const CoSign = z.object({ shareId: z.string().uuid() });

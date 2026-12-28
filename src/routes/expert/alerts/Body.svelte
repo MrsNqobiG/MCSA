@@ -53,11 +53,14 @@
 
   {#if data.sms}
     <h2>SMS</h2>
-    <form method="POST" action="?/phone" class="fields">
-      <label>{data.sms.phone === 'saved' ? 'A number is saved. Type a new one, or leave it empty to remove it.' : data.sms.phone === 'lost' ? 'Your number could not be opened, so no SMS can reach you. The fault is on our side. ' + (data.canKeep ? 'Type it again.' : 'Do not type it again yet: tell an admin.') : 'My cell number, for alerts only'}
+    {#if data.canKeep}<form method="POST" action="?/phone" class="fields">
+      <label>{data.sms.phone === 'saved' ? 'A number is saved. Type a new one, or leave it empty to remove it.' : data.sms.phone === 'lost' ? 'Your number could not be opened, so no SMS can reach you. The fault is on our side. Type it again.' : 'My cell number, for alerts only'}
         <input name="phone" type="tel" autocomplete="tel" maxlength="30" /></label>
-      {#if data.canKeep}<button class="ghost">Save</button>{/if}
+      <button class="ghost">Save</button>
     </form>
+    {:else}<p>{data.sms.phone === 'none' ? '' : 'Your number could not be opened, so no SMS can reach you. '}No number can be saved now. The fault is on our side: tell an admin.</p>
+      {#if data.sms.phone !== 'none'}<form method="POST" action="?/phone"><input type="hidden" name="phone" value="" /><button class="ghost">Remove my number</button></form>{/if}
+    {/if}
   {/if}
 
   {#if data.unreachable}

@@ -135,6 +135,8 @@ import { createRequestWatch } from './request-watch.js';
   // lines are ⟦COPY-UNREVIEWED⟧. Never used for the crisis path (offline-queue.js QUEUEABLE).
   const QUEUED_LINE = 'Saved on this phone, not sent yet — no connection. It goes through next time you open the app with signal.';
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
+  // L942: the check-in could not be stored, and its request is with the team already
+  const ON_LIST_LINE = "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. Your check-in could not be saved: the fault is on our side. ";
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
   const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
@@ -175,7 +177,7 @@ import { createRequestWatch } from './request-watch.js';
   async function saveOrQueue(path, body, /** @type {((why: unknown) => void) | undefined} */ refused = undefined) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
-    let line = QUEUED_LINE;
+    let line = QUEUED_LINE, onList = '';
     try {
       const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, queuedBy: myHandle || undefined }), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
@@ -192,15 +194,16 @@ import { createRequestWatch } from './request-watch.js';
         // the heaviest face opens HELP, where the notice waits: the line under the numbers says it there
         if (path === '/api/checkin' && v.is?.help) logic.setState({ x_ticket: 'signedOut' });
         line = SIGNED_OUT_LINE;
-      } else if (res.status < 500) line = LATER_LINE;
+      } else if (json?.reason === 'request_kept') { onList = ON_LIST_LINE; logic.setState({ x_heavyTold: true }); line = 'It stays on this phone and is sent again by itself.'; }
+      else if (res.status < 500) line = LATER_LINE;
       throw new Error('kept');
     } catch {
       try {
         await enqueue(path, body, myHandle);
-        queuedNotice = line;
+        queuedNotice = onList + line;
         if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }); // O4 loop 2
       } catch {
-        queuedNotice = line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : 'Not saved. Try again later.';
+        queuedNotice = onList ? onList + 'This phone could not keep it either.' : line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : 'Not saved. Try again later.';
         if (path === '/api/checkin') logic.setState({ checkedIn: false });
       }
       return null;
@@ -1194,7 +1197,7 @@ import { createRequestWatch } from './request-watch.js';
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith(ON_LIST_LINE) ? 'Your check-in' : queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
         <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>

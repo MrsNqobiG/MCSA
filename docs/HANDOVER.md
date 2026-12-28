@@ -106,7 +106,7 @@ An unsupplied string shows English and the language is visibly marked incomplete
 npm run provision:db
 ```
 
-It re-applies each store user's password from its URL. On Fly, the same values go in with `fly secrets set` (`# operator`), and the release command re-provisions on deploy.
+It re-applies each store user's password from its URL. On Fly, the same values go in with `fly secrets set` (`# operator`), and the release command re-provisions on deploy. Such a change may restart the servers at once, with passwords the database does not have yet ⟦not tried on a host⟧: look for a way to stage the values first. **Change database passwords in a release of their own, never together with a field key:** a release that stops on a key has not set the new passwords.
 
 ## 6. Run the fault-injection, load and game-day suites
 

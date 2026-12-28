@@ -24,7 +24,7 @@
  * perTypeRetention.care = null); deletion cascades from the ticket (rights.ts / the ON DELETE CASCADE in 0044).
  */
 import { getPool } from './db';
-import { canOpen, NOT_READABLE, openOrLost, seal, wouldOpen } from './crypto';
+import { canOpen, open as openField, NOT_READABLE, openOrLost, seal, wouldOpen } from './crypto';
 import { auditEvent } from './audit';
 import { recordProgress } from './triage';
 import { pushTo } from './staff-push';
@@ -168,7 +168,8 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   return { ok: true, messageId: id };
 }
 
-const OUR_SIDE = '(Your side wrote here. It is not shown while his words cannot be opened.)'; // ⟦COPY-UNREVIEWED⟧
+/** only where a lockdown allows one read of this conversation (decrypt-guard.ts `once`): a reply can repeat what he said */
+export const OUR_SIDE = '(An on-call professional wrote here. It is not shown during a security lockdown while his words cannot be opened.)'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
 /** `lost`: the words did not open, and `text` is our line in their place, never his */
 export type CareMessage = { role: 'member' | 'expert'; at: Date; text: string; lost: boolean };
 export type ReadResult = { ok: true; messages: CareMessage[] } | { ok: false; reason: string };
@@ -176,15 +177,17 @@ export type ReadResult = { ok: true; messages: CareMessage[] } | { ok: false; re
 /**
  * L942: looked at by the guard before it counts a read: does any word of HIS open? Yes when he has written
  * nothing. A professional's own reply never makes it a read: nothing of the man's was seen. The thread as it then stands, for a "no": every
- * message, who wrote it and when, and no words.
+ * message, who wrote it and when; the on-call team's own replies in full, so whoever takes over knows what he was told, unless `closed`.
  */
-export async function threadOpens(ticketId: string): Promise<{ opens: () => boolean; marked: CareMessage[] }> {
+export async function threadOpens(ticketId: string): Promise<{ opens: () => boolean; replies: () => number; marked: (closed: boolean) => CareMessage[] }> {
   const { rows } = await getPool('clinical').query(`SELECT id, sender_role, created_at, body_enc FROM clinical.care_messages WHERE ticket_id = $1 ORDER BY created_at, id`, [ticketId]);
   return {
     opens: () => { const his = rows.filter((r) => r.sender_role === 'member'); return !his.length || his.some((r) => canOpen(PURPOSE, r.id, r.body_enc)); },
-    get marked() {
-      return rows.map((r) => { const lost = r.sender_role === 'member' || !wouldOpen(PURPOSE, r.id, r.body_enc); return { role: r.sender_role, at: r.created_at, text: lost ? NOT_READABLE : OUR_SIDE, lost }; });
-    }
+    replies: () => rows.filter((r) => r.sender_role === 'expert' && wouldOpen(PURPOSE, r.id, r.body_enc)).length,
+    marked: (closed) => rows.map((r) => {
+      const lost = r.sender_role === 'member' || !wouldOpen(PURPOSE, r.id, r.body_enc);
+      return { role: r.sender_role, at: r.created_at, text: lost ? NOT_READABLE : closed ? OUR_SIDE : openField(PURPOSE, r.id, r.body_enc), lost };
+    })
   };
 }
 

@@ -207,12 +207,13 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
   });
 
   it('a staff phone: a lost address is counted, not marked as sent or gone; the SMS number too', async () => {
-    const who = await join('expert'), staff = await import('../../src/lib/server/staff-push'), sms = await import('../../src/lib/server/staff-sms'), hash = randomBytes(32);
-    const id = (await op.query(`INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label) VALUES ($1, $2, $3, 'Computer') RETURNING id`, [who, hash, bad()])).rows[0].id;
+    const who = await join('expert'), staff = await import('../../src/lib/server/staff-push'), sms = await import('../../src/lib/server/staff-sms'), hash = randomBytes(32), old = randomUUID();
+    const id = (await op.query(`INSERT INTO operational.staff_alert_devices (account_id, endpoint_hash, sub_enc, label, last_token, sent_at, accepted_at, shown_at, opened_at) VALUES ($1, $2, $3, 'Computer', $4, now() - interval '1 hour', now() - interval '1 hour', now() - interval '1 hour', now() - interval '1 hour') RETURNING id`, [who, hash, bad(), old])).rows[0].id;
     counted();
     expect([await staff.pushTo(who, 'SYNTH'), await staff.testDevice(who, id), counted()]).toEqual([false, false, 2]);
     expect((await op.query(`SELECT sent_at, gone_at FROM operational.staff_alert_devices WHERE id = $1`, [id])).rows[0], 'its turn is used, so the next phone is tried; it is not gone').toEqual({ sent_at: expect.any(Date), gone_at: null });
-    expect((await staff.devicesOf(who)).map((d) => d.lost)).toEqual([true]);
+    await staff.recordReceipt(old, 'opened'); // the phone answers an hour late, for the earlier alert
+    expect((await staff.devicesOf(who)).map((d) => [d.lost, d.accepted, d.shown, d.opened]), 'nothing says that this one arrived').toEqual([[true, false, false, false]]);
     await op.query(`INSERT INTO operational.staff_alert_phones (account_id, phone_enc) VALUES ($1, $2)`, [who, bad()]);
     vi.stubEnv('SMS_SENDER', 'winsms'); vi.stubEnv('WINSMS_API_KEY', 'synthetic');
     const sent = vi.fn(); vi.stubGlobal('fetch', sent);

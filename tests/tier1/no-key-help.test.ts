@@ -10,7 +10,7 @@ const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLI
 if (!HAVE_DB) console.error('TIER-1 no-key-help SKIPPED: database not configured. Not closable on a skip.');
 
 describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
-  let cl: pg.Pool, op: pg.Pool, man = '', expert = '';
+  let cl: pg.Pool, op: pg.Pool, man = '', expert = '', heldOne = '';
   const tickets: string[] = [];
   const noKey = () => { vi.resetModules(); vi.doMock('$lib/server/private-env.js', () => ({ env: { ...process.env, CLINICAL_FIELD_KEY: undefined, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined } })); };
   const sub = () => { const e = createECDH('prime256v1'); e.generateKeys(); return { endpoint: `https://fcm.googleapis.com/send/${randomBytes(12).toString('hex')}`, keys: { p256dh: e.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } }; };
@@ -19,7 +19,7 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL }); op = new pg.Pool({ connectionString: process.env.PG_URL_OPERATIONAL });
     const id = await import('../../src/lib/server/identity');
     const join = async (role: 'member' | 'expert') => { const r = await id.signUp({ handle: 'K_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role, acks: [true, true, true], consents: [true, true, false, false] }); if (!r.ok) throw new Error('signup failed'); return r.accountId as string; };
-    man = await join('member'); expert = await join('expert');
+    man = await join('member'); expert = await join('expert'); heldOne = await join('expert');
     await op.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [expert]);
     noKey();
   });
@@ -42,26 +42,57 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
   const staff = (role = 'expert') => ({ session: { id: 's', accountId: expert, handle: 'e', role, expertStatus: 'verified', mfaEnrolled: true } });
   it('with words: the request is stored at the top tier, without them, and both sides are told so', async () => {
     const { POST } = await import('../../src/routes/api/crisis/tickets/+server'), before = await his();
-    const url = new URL('http://x/api/crisis/tickets');
-    const res = await (POST as unknown as (e: unknown) => Promise<Response>)({ request: new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe', text: 'SYNTH words' }) }), url, cookies: { get: () => undefined }, locals: {}, getClientAddress: () => '10.0.0.8' });
+    const url = new URL('http://x/api/crisis/tickets'), ref = randomUUID(), { snapshotAndReset } = await import('../../src/lib/server/metrics'); snapshotAndReset();
+    const send = async (over = {}) => (POST as unknown as (e: unknown) => Promise<Response>)({ request: new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe', text: 'SYNTH words', clientRef: ref, ...over }) }), url, cookies: { get: () => undefined }, locals: {}, getClientAddress: () => '10.0.0.8' });
+    const res = await send();
+    expect(snapshotAndReset().failOpen?.field_unreadable ?? 0, 'the monitor hears of it').toBe(1);
     const said = await res.json() as { ok: boolean; ticketId: string; wordsNotKept?: boolean }; tickets.push(said.ticketId);
     expect([res.status, said.ok, said.wordsNotKept]).toEqual([200, true, true]);
     expect(await born(said.ticketId)).toEqual([{ severity_tier: 1, content_enc: null, meta: expect.objectContaining({ hint: 'not_safe', wordsNotKept: true }) }]);
+    for (const over of [{}, { askedNow: true }]) expect(await (await send(over)).json(), 'the same press again: the same answer').toMatchObject({ ok: true, wordsNotKept: true });
     expect(await his(), 'he was not signed in, and no name was put on it').toEqual(before);
     const triage = await import('../../src/lib/server/triage'), plain = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' }); tickets.push(plain.ticketId);
     const { actions } = await import('../../src/routes/expert/+page.server');
     const view = async (id: string) => { expect(await triage.claimTicket(id, expert)).toBe(true); const body = new FormData(); body.set('ticketId', id); body.set('why', 'synthetic check'); return ((await (actions.view as unknown as (e: unknown) => Promise<{ content?: string }>)({ request: new Request('http://x/', { method: 'POST', body }), locals: staff() })).content); };
     expect([await view(said.ticketId), await view(plain.ticketId)]).toEqual([expect.stringContaining('He sent words with this request, but we could not keep them.'), '(no text content)']);
+    // nothing to read: the warning comes each time, and neither a hold nor a lockdown takes it away
+    const au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT }), on = async (type: string) => (await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE event_type = $1 AND meta->>'ticketId' = $2`, [type, said.ticketId])).rows[0].n;
+    await op.query(`INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', 99)`, [heldOne]);
+    await cl.query('UPDATE clinical.crisis_tickets SET claimed_by = $2 WHERE id = $1', [said.ticketId, heldOne]);
+    const him = { session: { ...staff().session, accountId: heldOne } };
+    try {
+      const body = new FormData(); body.set('ticketId', said.ticketId); body.set('why', 'synthetic check');
+      expect(await (actions.view as unknown as (e: unknown) => Promise<{ content?: string }>)({ request: new Request('http://x/', { method: 'POST', body }), locals: him })).toEqual({ viewed: said.ticketId, content: expect.stringContaining('do not wait for the words') });
+      expect([await on('clinical.decrypt'), await on('clinical.not_opened')], 'no read').toEqual([0, 2]);
+      expect((await cl.query('SELECT claimed_by FROM clinical.crisis_tickets WHERE id = $1', [said.ticketId])).rows[0].claimed_by, 'still his').toBe(heldOne);
+    } finally { await au.end(); }
+  });
+  it('his own file says that the words he sent with a request were not kept; a note to the team can not be called lost here', async () => {
+    const triage = await import('../../src/lib/server/triage'), t = await triage.raiseTicket({ raisedBy: man, source: 'help', hint: 'not_safe', text: 'SYNTH words' }); tickets.push(t.ticketId);
+    const file = await (await import('../../src/lib/server/rights')).exportData(man);
+    expect(file.helpRequests.filter((r: { wordsNotKept?: string }) => r.wordsNotKept).map((r: { id: string; text: string | null }) => [r.id, r.text])).toEqual([[t.ticketId, null]]);
+    const note = randomUUID(); await op.query(`INSERT INTO operational.contact_notes (id, account_id, topic, body_enc, client_ref) VALUES ($1, $2, 'idea', $3, $4)`, [note, man, randomBytes(60), randomUUID()]);
+    try {
+      await expect((await import('../../src/lib/server/contact')).tellLost(expert, note)).rejects.toThrow('no field key');
+      expect((await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1`, [man])).rowCount).toBe(0);
+    } finally { await op.query('DELETE FROM operational.contact_notes WHERE id = $1', [note]); }
   });
   it('a heavy check-in puts its request on the queue once; the mood waits on his phone and lands, with no second request, when the key is back', async () => {
     const { storeCheckin } = await import('../../src/lib/server/checkin'), before = await his(), ref = randomUUID();
     const moods = async () => (await cl.query(`SELECT 1 FROM clinical.checkins WHERE account_ref = $1`, [man])).rowCount;
-    for (const again of [1, 2]) await expect(storeCheckin(man, 'heavy', undefined, ref), `try ${again}: his phone is told to keep it`).rejects.toThrow();
+    const { POST } = await import('../../src/routes/api/checkin/+server');
+    for (const again of [1, 2]) {
+      const res = await (POST as unknown as (e: unknown) => Promise<Response>)({ request: new Request('http://x/', { method: 'POST', body: JSON.stringify({ moodId: 'heavy', clientRef: ref }) }), locals: { session: { accountId: man, handle: 'm' } } });
+      expect([res.status, await res.json()], `try ${again}: his phone is told to keep it, and that his request is with the team`).toEqual([503, { ok: false, reason: 'request_kept' }]);
+    }
     const mine = (await his()).filter((t) => !before.includes(t)); tickets.push(...mine);
     expect([mine.length, await moods()]).toEqual([1, 0]);
     expect((await born(mine[0]))[0].meta).toMatchObject({ source: 'checkin', hint: 'heavy' });
     await expect(storeCheckin(man, 'heavy'), 'with no number of its own a retry could make a second one').rejects.toThrow();
     await expect(storeCheckin(man, 'good', undefined, randomUUID())).rejects.toThrow();
+    // stored by the version before this one: its request carries no number of the phone's, and the phone never heard the answer
+    const old = randomUUID(); await cl.query(`INSERT INTO clinical.checkins (id, account_ref, mood_enc, source, client_ref) VALUES ($1, $2, $3, 'app', $4)`, [randomUUID(), man, randomBytes(60), old]);
+    try { expect([await storeCheckin(man, 'heavy', undefined, old), (await his()).length], 'no second request').toEqual([{ ok: false, reason: 'request_kept' }, before.length + 1]); } finally { await cl.query('DELETE FROM clinical.checkins WHERE client_ref = $1', [old]); }
     expect((await his()).length).toBe(before.length + 1);
     vi.doUnmock('$lib/server/private-env.js'); vi.resetModules();
     try { expect(await (await import('../../src/lib/server/checkin')).storeCheckin(man, 'heavy', undefined, ref)).toEqual({ ok: true }); expect([(await his()).length, await moods()]).toEqual([before.length + 1, 1]); }

@@ -26,6 +26,7 @@
         <li class="gm-goal">
           <p class="gm-meta">{s.daysShowedUp === 1 ? '1 day' : `${s.daysShowedUp} days`} he showed up</p>
           <h2 class="gm-title"><a href="/grootman/{page.params.id}/cosign/{s.shareId}">{s.title}</a></h2>
+          {#if s.since}<p class="gm-meta">Shared {s.since}</p>{/if}
           <p class="gm-step">{s.step}</p>
           {#if s.cosignedAt}
             <p class="gm-done">You co-signed this.</p>

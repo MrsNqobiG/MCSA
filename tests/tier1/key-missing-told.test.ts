@@ -5,12 +5,20 @@ const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLI
 if (!HAVE_DB) console.error('TIER-1 key-missing-told SKIPPED: database not configured. Not closable on a skip.');
 const keys = vi.hoisted(() => ({ keyProblems: vi.fn() }));
 vi.mock('../../src/lib/server/field-reseal', () => keys);
-// the other timed jobs are not this file's: its made-up key faults must never reach the real monitor's incidents, and no sweep runs for it
-const jobs = vi.hoisted(() => ({ monitorTick: vi.fn(async () => 0) }));
-vi.mock('../../src/lib/server/monitor', async (real) => ({ ...(await real<object>()), ...jobs }));
-vi.mock('../../src/lib/server/rights', async (real) => ({ ...(await real<object>()), purgeDueDeletions: async () => 0 }));
-vi.mock('../../src/lib/server/one-post', async (real) => ({ ...(await real<object>()), wipeDeletedPosts: async () => 0 }));
-vi.mock('../../src/lib/server/triage', async (real) => ({ ...(await real<object>()), sweepTimeouts: async () => 0 }));
+// the other timed jobs are not this file's: its made-up key faults must never reach the real monitor's incidents, and nothing else runs on a clock moved by hand
+const jobs = vi.hoisted(() => ({ ran: [] as string[], quiet: (...names: string[]) => async (real: () => Promise<object>) => ({ ...(await real()), ...Object.fromEntries(names.map((n) => [n, async () => { jobs.ran.push(n); return 0; }])) }) }));
+vi.mock('../../src/lib/server/monitor', jobs.quiet('monitorTick'));
+vi.mock('../../src/lib/server/rights', jobs.quiet('purgeDueDeletions'));
+vi.mock('../../src/lib/server/one-post', jobs.quiet('wipeDeletedPosts', 'retryPresort'));
+vi.mock('../../src/lib/server/triage', jobs.quiet('sweepTimeouts'));
+vi.mock('../../src/lib/server/alert-outbox', jobs.quiet('outboxTick'));
+vi.mock('../../src/lib/server/audit-queue', jobs.quiet('drainAuditQueue'));
+vi.mock('$lib/server/shoutouts', jobs.quiet('sweepShoutouts'));
+vi.mock('$lib/server/booking-followups', jobs.quiet('closeGroups', 'sweepReminders'));
+vi.mock('$lib/server/talk', jobs.quiet('sweepTalk'));
+vi.mock('$lib/server/goodbye', jobs.quiet('sweepGoodbyes'));
+vi.mock('$lib/server/challenges', jobs.quiet('settle'));
+vi.mock('../../src/lib/server/ratelimit', jobs.quiet('purgeRateBuckets'));
 
 afterEach(() => { vi.restoreAllMocks(); vi.resetModules(); vi.useRealTimers(); });
 type Found = { missing: number[]; wrong: number[]; oldFormat: boolean; unchecked: number; badEntries: number; noKey: boolean };
@@ -65,21 +73,29 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
     await r.later(3); expect(await r.seen()).toEqual([]);
   });
   it('no key at all is a missing key; a part that could not be asked is counted, and clears nothing found before', async () => {
-    const r = await start({ ...FINE, noKey: true }, { ...FINE, unchecked: 2 }, FINE);
-    expect(await r.seen()).toEqual([['field_keys', { keysMissing: 1 }]]);
-    await r.later(2);
-    expect((await r.seen()).map((a) => a[0]).sort()).toEqual(['background_failures', 'field_keys']);
-    await r.later(3); expect(await r.seen()).toEqual([]);
+    for (const [found, says] of [[{ noKey: true }, { keysMissing: 1 }], [{ missing: [77], wrong: [79], oldFormat: true }, { keysMissing: 1, keysWrong: 1, oldFormatUnreadable: 1 }]] as const) {
+      vi.resetModules(); const r = await start({ ...FINE, ...found } as Found, { ...FINE, unchecked: 2 }, FINE);
+      expect(await r.seen()).toEqual([['field_keys', says]]);
+      await r.later(2);
+      expect((await r.seen()).sort(), 'every kind of fault stands until it is asked again in full').toEqual([['background_failures', { fieldKeyChecksFailed: 1 }], ['field_keys', says]]);
+      await r.later(3); expect(await r.seen()).toEqual([]);
+    }
   });
   it('a wrong entry in the list of lost values never keeps an old fault alive', async () => {
     const r = await start({ ...FINE, wrong: [79], badEntries: 1 }, { ...FINE, badEntries: 1 });
     expect((await r.seen()).map((a) => a[0]).sort()).toEqual(['background_failures', 'field_keys']);
     await r.later(2); expect(await r.seen(), 'the value was put right; only the list is still wrong').toEqual([['background_failures', { fieldKeyChecksFailed: 1 }]]);
   });
+  it('every timed job but the key check is a stand-in here', async () => {
+    const hooks = (await import('node:fs')).readFileSync('src/hooks.server.ts', 'utf8'), body = hooks.slice(hooks.indexOf('function initOnce'), hooks.indexOf('initialised = true'));
+    const real = [...body.matchAll(/(\w+)\(\)\.catch\(/g)].map((m) => m[1]).filter((n) => n !== 'ensureRooms').sort();
+    jobs.ran.length = 0; await start(FINE); vi.advanceTimersByTime(65 * 60_000);
+    expect([...new Set(jobs.ran)].sort()).toEqual(real);
+  });
   it('none of this reaches the real monitor', async () => {
     const { Client } = (await import('pg')).default, c = new Client({ connectionString: process.env.PG_URL_MONITOR }); await c.connect();
     const open = async () => (await c.query(`SELECT count(*)::int AS n FROM monitor.incidents WHERE detector = 'field_keys'`)).rows[0].n;
-    try { const before = await open(), r = await start({ ...FINE, missing: [77] }); await r.later(2); expect([await open(), jobs.monitorTick.mock.calls.length > 0]).toEqual([before, true]); } finally { await c.end(); }
+    try { jobs.ran.length = 0; const before = await open(), r = await start({ ...FINE, missing: [77] }); await r.later(2); expect([await open(), jobs.ran.includes('monitorTick')]).toEqual([before, true]); } finally { await c.end(); }
   });
   it('the check can not run: the page still opens, the monitor counts it, and it is tried again', async () => {
     const r = await start(new Error('down'), { ...FINE, missing: [77] });

@@ -8,7 +8,7 @@ import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { canBeTold } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
-import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
+import { beforeDecrypt, lost, isHeld } from '$lib/server/decrypt-guard';
 import { log } from '$lib/server/log';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
@@ -146,6 +146,11 @@ export const actions: Actions = {
     if (!rows.length) return fail(404, { message: 'no such ticket' });
     if (rows[0].claimed_by !== me.accountId) return fail(403, { message: 'claim the ticket first' });
     const enc = rows[0].content_enc as Buffer | null;
+    // L942: his words were never kept, so there is nothing to read: it counts as no read, and neither a hold nor a lockdown takes the warning away
+    if (!enc && (await getPool('clinical').query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created' AND meta ? 'wordsNotKept'`, [ticketId])).rowCount) {
+      await lost(me, { ticketId, reason: why });
+      return { viewed: ticketId, content: '(He sent words with this request, but we could not keep them. The fault is on our side. Someone may still need help: do not wait for the words.)' }; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+    }
     // L352 (AD-18): many reads at once are held for a person to review. The hold stops reading only; claiming,
     // "First contact made" and the man's numbers are untouched. ⟦COPY-UNREVIEWED⟧
     const guard = await beforeDecrypt(me, { ticketId, reason: why, claimed: true, opens: () => !enc || canOpen('crisis.ticket.content', rows[0].id, enc) }); // claimed: checked just above
@@ -164,9 +169,7 @@ export const actions: Actions = {
         : 'Your reads are held for review: many help requests were read from this account in a short time. An admin reviews it. You can still claim tickets and record first contact. Ask another on-call professional to read this one.' });
     }
     // (the guard has written the clinical.decrypt audit entry, with the ticket and the reason, before saying yes)
-    const content = enc ? open('crisis.ticket.content', rows[0].id, enc) : (await getPool('clinical').query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created' AND meta ? 'wordsNotKept'`, [ticketId])).rowCount
-      ? '(He sent words with this request, but we could not keep them. The fault is on our side. Someone may still need help: do not wait for the words.)' // L942 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
-      : '(no text content)';
+    const content = enc ? open('crisis.ticket.content', rows[0].id, enc) : '(no text content)';
     await getPool('clinical').query(
       `INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'decrypted', $2)`,
       [ticketId, JSON.stringify({ by: me.accountId })]

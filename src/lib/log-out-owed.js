@@ -14,10 +14,11 @@ export function owes(what) {
 }
 /** @param {string} what */
 export function owe(what) {
+  // first, and by itself: a phone too full to write anything down must still forget who was here (F321). One from the sign-in he is ending now
+  if (what.includes('o')) try { for (const c of [NAMED, 'mcsa_here=']) document.cookie = `${c}; path=/; max-age=0; secure; samesite=strict`; } catch { /* no cookies here */ }
   try {
     if (!what) { localStorage.removeItem(OUT); return; }
     localStorage.setItem(OUT, what);
-    if (what.includes('o')) document.cookie = `${NAMED}; path=/; max-age=0; secure; samesite=strict`; // one from the sign-in he is ending now
   } catch { /* storage is blocked */ }
 }
 

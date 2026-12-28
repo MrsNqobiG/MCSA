@@ -108,15 +108,27 @@ const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => r
  * @param {IDBDatabase} db @param {string} name @param {() => Promise<CryptoKey>} make @returns {Promise<CryptoKey>}
  */
 async function keyNamed(db, name, make) {
-  const existing = await done(db.transaction(KEYS).objectStore(KEYS).get(name));
+  const was = await openedAt(db), existing = await done(db.transaction(KEYS).objectStore(KEYS).get(name));
   if (existing) return existing;
-  const k = await make();
-  try { await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).add(k, name)); return k; }
+  const k = await make(), tx = db.transaction(KEYS, 'readwrite');
+  try { await unchanged(tx, was); await done(tx.objectStore(KEYS).add(k, name)); return k; } // F276: none is put in a store that was emptied meanwhile
   catch { return await done(db.transaction(KEYS).objectStore(KEYS).get(name)); }
 }
 
 /** @param {IDBDatabase} db @returns {Promise<CryptoKey>} */
 const key = (db) => keyNamed(db, 'k', () => crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
+
+/**
+ * F276: what is waiting and the key it was sealed with, read in ONE step, so nothing is ever seen without its key and taken for unreadable
+ * (flush deletes that): he may press "I'm not safe" in another tab at this moment. No key: nothing is here. Whoever only reads makes no
+ * key, so an emptied queue stays empty.
+ * @param {IDBDatabase} db @returns {Promise<{ k: CryptoKey, items: { id: number, iv: Uint8Array, ct: Uint8Array }[] }>}
+ */
+async function sealed(db) {
+  const tx = db.transaction([ITEMS, KEYS]);
+  const [k, items] = await Promise.all([done(tx.objectStore(KEYS).get('k')), done(tx.objectStore(ITEMS).getAll())]);
+  return { k, items };
+}
 
 /** who an item belongs to: his handle, case-folded (handles are unique without regard to case) */
 const ownerOf = (handle) => String(handle ?? '').trim().toLowerCase();
@@ -132,6 +144,10 @@ const ownerOf = (handle) => String(handle ?? '').trim().toLowerCase();
  * everything on arrival: the session cookie, queuedBy and consent checks are unchanged.
  */
 const HINT = 'hint';
+/** F310: the short hash of the man who has just come in, from the server's own sign-in answer (server/named.ts), until this phone has written its hint for
+ *  him. Closed before that and opened with no signal, this is all the phone knows, and it is newer than any hint. */
+const justIn = () => { try { return /(?:^|; )mcsa_here=([0-9a-f]{16})(?:;|$)/.exec(document.cookie)?.[1] ?? ''; } catch { return ''; } };
+const hereNoMore = () => { try { document.cookie = 'mcsa_here=; path=/; max-age=0; secure; samesite=strict'; } catch { /* no cookies here */ } };
 const EARLY = 'n'; // F63: the encrypted note static/early-help.js leaves
 const TAG_KEY = 'h';
 /** @param {IDBDatabase} db @returns {Promise<CryptoKey>} */
@@ -157,14 +173,18 @@ export async function rememberSignedIn(handle) {
   try {
     const was = await openedAt(db);
     if (markNow() !== life) throw new Error('logged out meanwhile'); // before the tag: its key would be written too
-    const tag = await tagOf(db, handle), tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
+    const tag = await tagOf(db, handle);
+    await key(db); // F276: made here on purpose: static/early-help.js can keep "I'm not safe", pressed before the app runs, only with a key that is there
+    const tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
     await unchanged(tx, was);
     await done(tx.objectStore(KEYS).put({ tag }, HINT));
+    if (justIn() && justIn() === await manTag(ownerOf(handle))) hereNoMore(); // the hint says it from now on; another man's, just come in, stays
   } finally { db.close(); }
 }
 
 /** The session check said nobody is signed in (a real answer, not a failure): forget the hint. */
 export async function forgetSignedIn() {
+  hereNoMore();
   let db;
   try { db = await openExisting(); } catch { return; } // no queue on this phone: no hint to forget
   try { await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).delete(HINT)); } finally { db.close(); }
@@ -172,6 +192,7 @@ export async function forgetSignedIn() {
 
 /** Was someone signed in on this phone when the session check last answered? false if storage is unavailable. */
 export async function signedInHint() {
+  if (justIn()) return true;
   try {
     const db = await openExisting();
     try { const h = await done(db.transaction(KEYS).objectStore(KEYS).get(HINT)); return typeof h?.tag === 'string' && h.tag.length > 0; } finally { db.close(); }
@@ -218,9 +239,11 @@ export async function enqueue(path, body, owner, opts = {}) {
   try {
     const was = await openedAt(db);
     if (await loggedOut(life, man)) throw new Error('logged out meanwhile');
-    /** @type {{ owner?: string, ownerTag?: string }} */
+    /** @type {{ owner?: string, ownerTag?: string, ownerMan?: string }} */
     let who = { owner: ownerOf(owner) };
-    if (byHint) {
+    const newest = byHint ? justIn() : '';
+    if (newest) who = { ownerMan: newest }; // F310: never the hint then, it may be the last man's
+    else if (byHint) {
       const h = await done(db.transaction(KEYS).objectStore(KEYS).get(HINT));
       if (typeof h?.tag !== 'string' || !h.tag) throw new Error('not queueable without an owner');
       who = { ownerTag: h.tag };
@@ -267,9 +290,7 @@ export async function flush(send, owner) {
   try { db = await open(); } catch { return { sent: 0, left: 0 }; }
   let sent = 0;
   try {
-    const k = await key(db);
-    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
-    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    const { k, items } = await sealed(db);
     /** @type {string | null} L309: the signed-in man's tag, to match a request kept under the hint */
     let myTag = null;
     // decrypt everything first, so the order is decided on what each item IS (its path), not when it was queued
@@ -286,6 +307,7 @@ export async function flush(send, owner) {
         if (myTag === null) myTag = await tagOf(db, me);
         if (msg.ownerTag === myTag) msg.owner = me;
       }
+      if (msg.owner === undefined && typeof msg.ownerMan === 'string' && msg.path === '/api/crisis/tickets' && msg.ownerMan === await manTag(me)) msg.owner = me; // F310
       if (msg.owner !== me) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
       readable.push({ id: it.id, path: msg.path, msg });
     }
@@ -348,9 +370,7 @@ export async function keptByPath() {
   let db;
   try { db = await openExisting(); } catch (e) { if (list && e instanceof Error && e.message === NONE) return out; throw e; }
   try {
-    const k = await key(db);
-    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
-    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    const { k, items } = await sealed(db);
     for (const it of items) {
       try {
         const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
@@ -372,9 +392,7 @@ export async function removeWhere(pred) {
   let db;
   try { db = await open(); } catch { return; }
   try {
-    const k = await key(db);
-    /** @type {{ id: number, iv: Uint8Array, ct: Uint8Array }[]} */
-    const items = await done(db.transaction(ITEMS).objectStore(ITEMS).getAll());
+    const { k, items } = await sealed(db);
     for (const it of items) {
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); } catch { continue; }
@@ -436,13 +454,13 @@ async function takeKeptTap(owner, hinted, minutes) {
   let db;
   try { db = await openExisting(); } catch { return false; } // no queue on this phone: no note
   try {
-    const note = await done(db.transaction(KEYS).objectStore(KEYS).get(EARLY));
+    const keys = db.transaction(KEYS).objectStore(KEYS), [note, k] = await Promise.all([done(keys.get(EARLY)), done(keys.get('k'))]);
     if (!note) return false;
     let msg;
-    try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, await key(db), note.ct))); } catch { /* unreadable: deleted below */ }
+    try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* unreadable: deleted below */ }
     const age = Date.now() - Number(msg?.at);
     const fresh = age >= 0 && age <= minutes * 60_000;
-    if (fresh && !ownerOf(owner) && !hinted) return false;
+    if (fresh && !ownerOf(owner) && (!hinted || justIn())) return false; // F310: the note names the hint's man, who may not be the one who has just come in: it waits
     const mine = ownerOf(owner) ? await tagOf(db, owner) : (await done(db.transaction(KEYS).objectStore(KEYS).get(HINT)))?.tag;
     const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
     const still = await done(box.get(EARLY)); // two open pages: only one of them asks

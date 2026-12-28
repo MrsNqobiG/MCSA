@@ -96,13 +96,14 @@ test('a phone that keeps no marker: he is logged out in another tab with his req
   await page.waitForTimeout(3000); await expect(page.locator('.phone')).not.toContainText('Saved on this phone');  expect(await waiting(page), `nothing of ${handle.slice(0, 3)}… is left after a log-out`).toBe(0);
 });
 
-for (const reached of [false, true]) test(`a phone that keeps neither marker nor list: a request left from an earlier visit${reached ? ', which had reached the team though the answer was lost,' : ''} goes when his session is over, and he is told only what the phone knows`, async ({ page, context }) => {
+for (const reached of [false, true]) test(`a phone that keeps neither marker, list nor name cookie: a request left from an earlier visit${reached ? ', which had reached the team though the answer was lost,' : ''} goes when his session is over, and he is told only what the phone knows`, async ({ page, context }) => {
   await context.addInitScript((keys) => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if (keys.includes(key)) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, key, v); }; }, [MARK, 'mcsa.whose.v1']);
   const handle = await join(page), bodies = watch(page); await context.route(TICKETS, async (r) => { if (reached) expect((await r.fetch()).ok()).toBe(true); await r.abort(); });
   await open(page, '/?screen=crisis'); await page.waitForLoadState('networkidle'); await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page)).toBe(1);
   expect(await owner('SELECT 1 FROM clinical.crisis_tickets WHERE client_ref = $1', [bodies[0].clientRef]), 'is it with the team?').toHaveLength(reached ? 1 : 0);
   await open(page, '/?screen=home'); await page.waitForLoadState('networkidle'); expect(await waiting(page), 'an earlier visit').toBe(1);
   await owner('DELETE FROM operational.sessions WHERE account_id = (SELECT id FROM operational.accounts WHERE handle = $1)', [handle]);
+  await context.clearCookies({ name: 'mcsa_named' }); // since batch 2 every sign-in leaves this too; with it the phone does know (the tests below)
   await signalBack(page, context);
   await expect.poll(() => waiting(page), { timeout: 10_000 }).toBe(0);
   const phone = page.locator('.phone');
@@ -116,4 +117,29 @@ for (const reached of [false, true]) test(`a phone that keeps neither marker nor
     for (const b of ['See the help numbers', 'Sign in']) { const el = page.getByRole('button', { name: b, exact: true }); await el.scrollIntoViewIfNeeded(); await expect(el).toBeInViewport({ ratio: 0.99 }); }
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/removed-${size}.png` });
   }
+});
+
+const keepsNothing = (context: BrowserContext, all: boolean) => context.addInitScript(([keys, every]) => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if ((every && this === localStorage) || keys.includes(key)) throw new DOMException('full', 'QuotaExceededError'); return real.call(this, key, v); }; }, [[MARK, 'mcsa.whose.v1'], all] as [string[], boolean]);
+const kept = async (page: Page, context: BrowserContext, all = false) => {
+  await keepsNothing(context, all); const handle = await join(page);
+  await context.route(TICKETS, (r) => r.abort());
+  await open(page, '/?screen=crisis'); await page.waitForLoadState('networkidle'); await press(page); await expect(status(page)).toContainText('not sent yet'); expect(await waiting(page)).toBe(1);
+  return handle;
+};
+test('a full phone, but his name cookie is there: his sign-in merely ended, so his request stays, and goes once when he signs in', async ({ page, context }) => {
+  const handle = await kept(page, context); await open(page, '/?screen=home'); await page.waitForLoadState('networkidle');
+  await owner('DELETE FROM operational.sessions WHERE account_id = (SELECT id FROM operational.accounts WHERE handle = $1)', [handle]);
+  const bodies = watch(page); await signalBack(page, context);
+  await expect.poll(() => bodies.length, { message: 'the queue has asked' }).toBeGreaterThan(0); await page.waitForTimeout(1500); expect(await waiting(page)).toBe(1);
+  await expect(page.locator('.phone')).not.toContainText('was removed');
+  await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await submitForm(page, page.locator('form button'));
+  await open(page, '/?screen=home'); await expect.poll(() => waiting(page), { timeout: 15_000 }).toBe(0);
+  expect(await owner('SELECT 1 FROM clinical.crisis_tickets WHERE client_ref = $1', [bodies[0].clientRef]), 'one request').toHaveLength(1);
+});
+for (const all of [false, true]) test(`a full phone${all ? ' that can write down nothing at all' : ''}, and he logged out in another tab: the name cookie goes, and his request with it`, async ({ page, context }) => {
+  await page.addInitScript(() => { addEventListener('storage', (e) => e.stopImmediatePropagation(), true); (window as unknown as { BroadcastChannel: unknown }).BroadcastChannel = undefined; });
+  await kept(page, context, all); const other = await context.newPage(); await open(other, '/?screen=settings'); await other.waitForLoadState('networkidle');
+  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await other.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect((await context.cookies()).filter((c) => c.name === 'mcsa_named' && c.value)).toEqual([]);
+  await signalBack(page, context); await expect.poll(() => waiting(page), { timeout: 15_000 }).toBe(0);
 });

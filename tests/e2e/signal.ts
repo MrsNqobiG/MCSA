@@ -16,8 +16,9 @@ export const test = base.extend<{ signal: Signal }>({
   signal: async ({}, use) => {
     const app = new URL(BASE);
     const open = new Set<net.Socket>();
-    const relay = net.createServer((phone) => {
-      const server = net.connect(Number(app.port), app.hostname);
+    // noDelay (L889): passed on at once. Without it small pieces waited for the ones before, and a worker's install took four times as long
+    const relay = net.createServer({ noDelay: true }, (phone) => {
+      const server = net.connect({ port: Number(app.port), host: app.hostname, noDelay: true });
       for (const [a, b] of [[phone, server], [server, phone]]) {
         open.add(a);
         a.on('error', () => {}); // a cut connection is the point

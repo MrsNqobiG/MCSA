@@ -19,7 +19,8 @@
   let rows = $state<PlanRow[]>([]);
 
   const active = $derived(rows.filter((r) => r.goal.status === 'active'));
-  const paused = $derived(rows.filter((r) => r.goal.status === 'paused'));
+  const paused = $derived(rows.filter((r) => r.goal.status === 'paused' && !r.goal.reached));
+  const reached = $derived(rows.filter((r) => r.goal.reached));
   const showedUp = $derived(daysShowedUp(rows.map((r) => r.goal)));
 
   async function load() {
@@ -84,6 +85,14 @@
       <ul class="list">
         {#each paused as r (r.id)}
           <li class="lk-card lk-pad"><a class="plan" href="/better-man/plans/{r.id}"><span class="title">{r.goal.title}</span><span class="badge">Paused</span></a></li>
+        {/each}
+      </ul>
+    {/if}
+    {#if reached.length}
+      <h2>Reached</h2>
+      <ul class="list">
+        {#each reached as r (r.id)}
+          <li class="lk-card lk-pad"><a class="plan" href="/better-man/plans/{r.id}"><span class="title">{r.goal.title}</span><span class="badge">{r.goal.reached}</span></a></li>
         {/each}
       </ul>
     {/if}

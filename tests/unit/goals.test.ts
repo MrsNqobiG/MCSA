@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import cfg from '../../config/goals.v0.json';
-import { THEMES, MAX_WORDS, newGoal, ifThen, tick, changeStep, setPaused, daysShowedUp, doneOn, lookBackDue, lookedBack, weekStart } from '../../src/lib/goals.js';
+import { THEMES, MAX_WORDS, newGoal, ifThen, tick, changeStep, setPaused, reach, daysShowedUp, doneOn, lookBackDue, lookedBack, weekStart } from '../../src/lib/goals.js';
 
 const day = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
 const g0 = () => newGoal({ theme: 'family', title: 'One honest conversation', when: 'after supper on Sunday', will: 'ask my son how school is going' }, day(2026, 11, 9));
@@ -49,6 +49,13 @@ describe('ticking it off: no streaks, no loss', () => {
     const g = setPaused(tick(g0(), 'done', day(2026, 11, 9)), true);
     expect(() => tick(g, 'done', day(2026, 11, 10))).toThrow(/paused/);
     expect(setPaused(g, false).log).toHaveLength(1);
+  });
+  it('F418: a reached goal keeps its day and its history, rests, and can be picked up again', () => {
+    const g = reach(tick(g0(), 'done', day(2026, 11, 9)), day(2026, 11, 12));
+    expect(g).toMatchObject({ reached: '2026-11-12', status: 'paused' }); expect(g.log).toHaveLength(1);
+    expect(reach(g, day(2026, 11, 20)).reached, 'the first day stays').toBe('2026-11-12');
+    expect(setPaused(g, true).reached).toBe('2026-11-12');
+    const again = setPaused(g, false); expect(again.status).toBe('active'); expect(again.reached).toBeUndefined(); expect(again.log).toHaveLength(1);
   });
   it('changing the step keeps the history', () => {
     const g = changeStep(tick(g0(), 'done', day(2026, 11, 9)), { when: 'on the way home', will: 'call him' });

@@ -11,7 +11,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import PlanReminder from '$lib/PlanReminder.svelte';
-  import { THEMES, ifThen, tick, changeStep, setPaused, setReminder, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
+  import { THEMES, ifThen, tick, changeStep, setPaused, reach, setReminder, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
@@ -19,7 +19,7 @@
   import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
 
-  import walls from '../../../../../config/walls.v0.json';
+  import { winFrom } from '$lib/win-words';
 
   let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
   onMount(() => watchNews((n) => (data = n)));
@@ -78,8 +78,9 @@
     try { setReminder(row!.goal, r); } catch (e) { return (e as Error).message; }
     return (await change((g) => setReminder(g, r), r ? 'Reminder saved.' : 'Reminder off.', true)) ? '' : 'That did not save. Try again.';
   }
+  async function reached() { if (await change((g) => reach(g), 'Goal reached.')) await goto(`/better-man/plans/done?plan=${id}`); }
   /** his own words, for him to change or leave: nothing is posted until he taps Post there */
-  const shareWin = () => { const t = row!.goal.title, max = walls.wins.maxLength; return goto('/wins/new', { state: { winText: t.length > max ? t.slice(0, max - 1) + '…' : t } }); };
+  const shareWin = () => goto('/wins/new', { state: { winText: winFrom(row!.goal.title) } });
   async function saveEdit(e: SubmitEvent) {
     e.preventDefault();
     try { changeStep(row!.goal, edit); } catch (err) { editError = (err as Error).message; return; }
@@ -138,7 +139,7 @@
       <h2 id="bm09-step">Next tiny step</h2>
       <p class="step">{ifThen(g.step)}</p>
       {#if g.status === 'paused'}
-        <p class="meta">Paused. Nothing breaks.</p>
+        <p class="meta">{g.reached ? `You reached this goal on ${g.reached}.` : 'Paused. Nothing breaks.'}</p>
         <button type="button" class="lk-btn wide" disabled={busy} onclick={() => change((x) => setPaused(x, false), 'Picked up again.')}>Pick it up again</button>
       {:else}
         {#if doneToday}<p class="meta">Done today. Respect.</p>{/if}
@@ -211,7 +212,7 @@
     </section>
 
     <section class="manage" aria-label="Manage this Plan">
-      <a class="lk-btn ghost wide" href="/better-man/plans/done?plan={row.id}">I reached this goal</a>
+      {#if !g.reached}<button type="button" class="lk-btn ghost wide" disabled={busy} onclick={reached}>I reached this goal</button>{/if}
       {#if daysShowedUp([g])}<button type="button" class="lk-btn ghost wide" onclick={shareWin}>Share this as a win</button>{/if}
       {#if g.status === 'active'}
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>

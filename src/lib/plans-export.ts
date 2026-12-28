@@ -33,7 +33,7 @@ export function plansText(rows: ExportRow[], now = Date.now(), more: { oldWords?
     const lines = [
       `\n=== ${line(g.title)}`,
       `Theme: ${THEMES.find((t) => t.id === g.theme)?.name ?? g.theme}`,
-      `Started: ${when(g.created)}${g.status === 'paused' ? ' · paused' : ''}`,
+      `Started: ${when(g.created)}${g.reached ? ` · reached ${g.reached}` : g.status === 'paused' ? ' · paused' : ''}`,
       `Step: When ${line(g.step.when)}, I will ${line(g.step.will)}`,
       `Days I showed up: ${done.length}${done.length ? ` (${done.join(', ')})` : ''}`
     ];

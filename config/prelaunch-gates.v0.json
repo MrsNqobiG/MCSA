@@ -302,6 +302,30 @@
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "docs/quality/signoff/items/clinician/ON-32.md", "quote": "No clinician has checked this advice yet" }
+    },
+    {
+      "id": "tool-steps-evidence",
+      "title": "A clinician must sign the steps of every tool, and somebody must check every evidence figure against its study",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/clinician/BM-37.md", "quote": "Nobody has opened the studies again to check them" }
+    },
+    {
+      "id": "is-this-normal-cards",
+      "title": "A clinician must sign the Is this normal cards, and a native speaker must read them",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/clinician/BM-39.md", "quote": "No clinician has signed off these cards yet" }
+    },
+    {
+      "id": "journal-duty-to-act-words",
+      "title": "A lawyer must check what a man is told about a professional who may need to act on his journal",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/lawyer/BM-13.md", "quote": "they may need to act" }
     }
   ]
 }

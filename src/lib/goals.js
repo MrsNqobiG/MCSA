@@ -13,7 +13,7 @@ const LOOK_BACK = cfg.lookBack;
 /** @typedef {{ when: string, will: string }} Step */
 /** @typedef {{ day: string, outcome: 'done' | 'not_today', at: number }} Tick */
 /** F48: the days (0 Sunday to 6) and the time he picked, by his phone's own clock @typedef {{ days: number[], at: string }} Remind */
-/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[], ref?: string, remind?: Remind }} Goal */
+/** @typedef {{ theme: string, title: string, step: Step, status: 'active' | 'paused', created: number, log: Tick[], ref?: string, remind?: Remind, reached?: string }} Goal `reached` (F418): the day he said he got there; it rests like a paused one */
 
 export const MAX_WORDS = 300; // characters per field: enough for a goal or a step, never an essay
 const clean = (/** @type {unknown} */ s) => {
@@ -59,7 +59,10 @@ export function tick(g, outcome, at = Date.now()) {
 export const changeStep = (g, step) => ({ ...g, step: stepOf(step) });
 
 /** @param {Goal} g @param {boolean} paused */
-export const setPaused = (g, paused) => ({ ...g, status: /** @type {'active' | 'paused'} */ (paused ? 'paused' : 'active') });
+export const setPaused = (g, paused) => ({ ...g, reached: paused ? g.reached : undefined, status: /** @type {'active' | 'paused'} */ (paused ? 'paused' : 'active') });
+
+/** F418 (BM-10): he got there. Kept with the day; no reminder and no step waits any more. The first day stays. @param {Goal} g @param {number} [at] @returns {Goal} */
+export const reach = (g, at = Date.now()) => ({ ...g, status: 'paused', reached: g.reached ?? dayOf(at) });
 
 /** @param {Goal} g @param {number} at */
 export const doneOn = (g, at) => g.log.some((l) => l.day === dayOf(at) && l.outcome === 'done');

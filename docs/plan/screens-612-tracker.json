@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 278,
-    "partly": 174,
+    "works": 283,
+    "partly": 169,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -1444,7 +1444,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+      "note": "built: tools by need with evidence, pros, cards, patterns. Missing from the list: WOOP and if-then, sleep wind-down, the drinking and drugs card"
     },
     {
       "code": "BM-36",
@@ -1455,7 +1455,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+      "note": "built: steps, 1, 2 or 5 minutes, Stop, read aloud, dizziness line. Missing: optional sound and vibration"
     },
     {
       "code": "BM-37",
@@ -1463,10 +1463,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+      "evidence": "tests/e2e/better-man-doors.spec.ts",
+      "note": "waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-37.md. No study was opened again to check its figures."
     },
     {
       "code": "BM-38",
@@ -1485,10 +1485,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+      "evidence": "tests/e2e/better-man-doors.spec.ts",
+      "note": "waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-39.md"
     },
     {
       "code": "BM-41",
@@ -1518,10 +1518,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "tests/e2e/plan-reached.spec.ts; tests/unit/goals.test.ts",
+      "note": "F418: the day he reached it is kept on his phone; share it as a win, start another, milestones. A goal he ticks off himself earns no Man Power."
     },
     {
       "code": "N93",
@@ -1595,10 +1595,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "tests/e2e/better-man-doors.spec.ts",
+      "note": "waits for the lawyer's signature: docs/quality/signoff/items/lawyer/BM-13.md"
     },
     {
       "code": "BM-14",
@@ -1716,10 +1716,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "tests/e2e/better-man-doors.spec.ts; tests/e2e/bookings-native.spec.ts",
+      "note": "all four doors open: find, ask, book, his bookings"
     },
     {
       "code": "N12",

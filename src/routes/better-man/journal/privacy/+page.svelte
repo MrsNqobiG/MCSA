@@ -17,9 +17,11 @@
   <section class="panel">
     <ul>
       <li>{PRIVACY_NOTE}</li>
-      <li>A professional who works with you can ask for entries. You pick what to send, or say no. <a href="/journal/send">See who asks, and stop it</a></li>
+      <li>A professional who works with you can ask for entries. You pick what to send, or say no. If what you send shows that you or somebody else is in serious danger, they may need to act. <a href="/journal/send">See who asks, and stop it</a></li>
       <li>{CHECK_NOTE}</li>
       <li>{BACKUP_LINE}</li>
+      <li>It has no PIN of its own. Anybody who opens MCSA on this phone while you are signed in can read it.</li>
+      <li>There is no voice typing here: on most phones it sends your voice to another company.</li>
       <li>On most Android phones with MCSA installed, you can share words or a link from another app into your journal. They go into the box on this phone, not to MCSA, and nothing is saved until you tap Save.</li>
     </ul>
   </section>
@@ -32,5 +34,6 @@
   h1 { margin: 0; }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
   ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; line-height: 1.5; }
+  li a { color: inherit; text-decoration: underline; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
 </style>

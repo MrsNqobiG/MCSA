@@ -64,7 +64,7 @@
       "evidenceLevel": "Common practice",
       "how": "Notice 5 things you see, 4 you can touch, 3 you hear, 2 you smell, and take 1 slow breath.",
       "steps": ["5 things you see", "4 things you can touch", "3 sounds you hear", "2 smells around you", "1 slow breath"],
-      "evidenceText": "No trial found in the search we did (only practice articles). Included as common practice, with clinician sign-off before release.",
+      "evidenceText": "No trial found in the search we did (only practice articles). Included as common practice.",
       "sources": []
     },
     {
@@ -204,8 +204,13 @@
       "evidenceLevel": "Early",
       "how": "Shift from how your body looks to what it does: name two things your body let you do today.",
       "steps": ["Put the comparison feed down for now", "Name two things your body did for you today", "Choose one kind habit: water, rest or a walk"],
-      "evidenceText": "Writing about what your body can do: early evidence for men. Body dysmorphia needs a professional: the app informs and refers.",
-      "sources": []
+      "evidenceText": "Not shown in men. One RCT, 261 women aged 18 to 30: writing about what the body can do gave small gains in how they saw their bodies, still there after a month (Alleva 2018). If how you look takes over your days, see a professional.",
+      "sources": [
+        {
+          "label": "Alleva 2018",
+          "url": "https://uwe-repository.worktribe.com/OutputFile/872974"
+        }
+      ]
     },
     {
       "id": "gratitude-prompt",

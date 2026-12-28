@@ -427,24 +427,24 @@
       "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
     },
     "BM-10": {
-      "status": "partly",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "status": "works",
+      "evidence": "tests/e2e/plan-reached.spec.ts; tests/unit/goals.test.ts",
+      "note": "F418: the day he reached it is kept on his phone; share it as a win, start another, milestones. A goal he ticks off himself earns no Man Power."
     },
     "BM-35": {
       "status": "partly",
       "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+      "note": "built: tools by need with evidence, pros, cards, patterns. Missing from the list: WOOP and if-then, sleep wind-down, the drinking and drugs card"
     },
     "BM-36": {
       "status": "partly",
       "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+      "note": "built: steps, 1, 2 or 5 minutes, Stop, read aloud, dizziness line. Missing: optional sound and vibration"
     },
     "BM-37": {
-      "status": "partly",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+      "status": "works",
+      "evidence": "tests/e2e/better-man-doors.spec.ts",
+      "note": "waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-37.md. No study was opened again to check its figures."
     },
     "BM-38": {
       "status": "partly",
@@ -452,9 +452,9 @@
       "note": "F16: the tool and \"Did that help?\" are kept on the phone. How he feels and his note are not (storage policy needs the operator); no booking offer from a low score or frequent use (thresholds open); no group totals"
     },
     "BM-39": {
-      "status": "partly",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "tool steps and card wording CLINICIAN-UNSIGNED"
+      "status": "works",
+      "evidence": "tests/e2e/better-man-doors.spec.ts",
+      "note": "waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-39.md"
     },
     "N93": {
       "status": "works",
@@ -472,14 +472,14 @@
       "note": "F16: start, done, not today, leave, end of the weeks, a win or a Plan; encrypted on the phone"
     },
     "BM-13": {
-      "status": "partly",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "status": "works",
+      "evidence": "tests/e2e/better-man-doors.spec.ts",
+      "note": "waits for the lawyer's signature: docs/quality/signoff/items/lawyer/BM-13.md"
     },
     "BM-40": {
-      "status": "partly",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "status": "works",
+      "evidence": "tests/e2e/better-man-doors.spec.ts; tests/e2e/bookings-native.spec.ts",
+      "note": "all four doors open: find, ask, book, his bookings"
     },
     "BM-24": {
       "status": "works",

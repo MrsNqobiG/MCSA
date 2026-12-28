@@ -226,3 +226,6 @@ A moderator can say "He may need help" on a question a man sent ahead of a talk 
 
 ## `just-joined-hint.spec.ts:100` read a mark that was already used up (Firefox, once, 28 Dec 2026)
 Not a leak, and I did not change your test. In a full Firefox run on 68dd292d it failed at "one answer in both": `mcsa_here` was there and `mcsa_named` was not. The second man's Home had already opened (the page picture shows it), and a page takes `mcsa_named` out once it has set the last man's things aside, as `named.ts` says. `signInOnly` counts on the next page not running yet, and on a busy machine it does run. The run stopped there, so the later checks (that he sees nothing of the first man's) did not run that time. My advice: read both marks from the `Set-Cookie` lines of the sign-in answer, so it no longer depends on time.
+
+## The heavy-day card can lead to his safety plan now (MJ-03, HP-13; 28 Dec 2026)
+The list wants "My safety plan" on that card, and N24 has been built since (F152): `/safety-plan`, kept encrypted on his phone, and it opens with no signal. The journal's own help card links to it already (`journal-safety-plan.spec.ts`). In `HelpMore.svelte` it is one more link in the heavy part, under Talk to someone. It is your screen, so I left it. Mind the size: the saved scripts stand at 519.6 of 520 kB.

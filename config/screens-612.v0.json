@@ -708,8 +708,8 @@
     },
     "BM-12": {
       "status": "partly",
-      "evidence": "/journal — tests/e2e/journal.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026), tests/unit/journal.test.ts",
-      "note": "F98: the card shows on his phone only, with the help numbers on it (they show with no signal), a link to the help card and Not now. Call my net (N17) and My safety plan (N24) do not exist; wording CLINICIAN-UNSIGNED"
+      "evidence": "/journal — tests/e2e/journal.spec.ts (chromium, firefox, mobile Safari, 24 Dec 2026), tests/unit/journal.test.ts, tests/e2e/journal-safety-plan.spec.ts (28 Dec 2026)",
+      "note": "F98, F152: the card shows on his phone only, with the help numbers on it, a link to the help card, My safety plan and Not now, all with no signal too. Left: Call my net (N17 does not exist). Wording CLINICIAN-UNSIGNED"
     },
     "BM-14": {
       "status": "works",
@@ -1053,8 +1053,8 @@
     },
     "N52": {
       "status": "partly",
-      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-places.spec.ts, tests/e2e/crew-huddles.spec.ts (28 Dec 2026)",
-      "note": "F148, F383: his standing, his men and his places, the next times to talk, men he is asked about, co-sign requests, tasks to confirm, the next huddle he stands by for, his crews, shoutouts, the break, support. Not built: rally words waiting (GM-18), his men on his own Today card, and a saved copy with no signal"
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-places.spec.ts, tests/e2e/crew-huddles.spec.ts (28 Dec 2026), tests/tier1/today-grootman.test.ts, tests/e2e/grootman-choices.spec.ts (28 Dec 2026)",
+      "note": "F148, F383: his standing, his men and his places, the next times to talk, men he is asked about, co-sign requests, tasks to confirm, the next huddle he stands by for, his crews, shoutouts, the break, support. F403: on his own Today card a talk that is near, a time to answer, a task to confirm and a man who asked, by nobody's name. Not built: rally words waiting (GM-18) and a saved copy with no signal"
     },
     "GM-11": {
       "status": "partly",
@@ -1523,13 +1523,13 @@
     },
     "X-36": {
       "status": "partly",
-      "evidence": "/staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts",
-      "note": "F223: the same page for professionals, moderators and admins. Not for grootmen yet, and not forced as a step after screening"
+      "evidence": "/staff/choices, /grootman/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts, tests/e2e/grootman-choices.spec.ts",
+      "note": "F223, F404: the same choices for professionals, moderators and admins, and for a grootman on a page of his own. Not forced as a step after screening; \"Join Flexes\" waits for the team board (X-41); the wording waits for the lawyer's signature"
     },
     "X-37": {
       "status": "partly",
-      "evidence": "/staff/comfort — tests/e2e/access-no-code.spec.ts",
-      "note": "F224: reading and hearing settings, phone alerts, his desk. Language: staff pages are in English only. Not for grootmen yet"
+      "evidence": "/staff/comfort, /grootman/comfort — tests/e2e/access-no-code.spec.ts, tests/e2e/grootman-choices.spec.ts",
+      "note": "F224: reading and hearing settings, phone alerts, his desk. F404: a grootman has his own, with the five languages, reading and hearing, and what he is told. Staff pages are in English only; the grootman language list is as complete as ST-04"
     },
     "N67": {
       "status": "partly",

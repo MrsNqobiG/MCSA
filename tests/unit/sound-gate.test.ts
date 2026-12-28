@@ -22,10 +22,11 @@ describe('sound: only after the server confirmed, never on help or crisis', () =
   it('the message tone (F17) plays only after the server took the message', () => {
     const page = readFileSync('src/routes/messages/[id]/+page.svelte', 'utf8').split('\n');
     const at = page.flatMap((l, i) => (/\bplay\('/.test(l) ? [i] : []));
-    expect(at).toHaveLength(2); // F20: what waited and has gone, and the one he just sent. Never for "not sent yet".
+    expect(at).toHaveLength(3); // F20: what waited and has gone, the one he just sent, and a sticker (L1133). Never for "not sent yet".
     expect(page[at[0]].trim()).toBe("if (w.sent.length) play('send');");
     expect(page[at[1]].trim()).toMatch(/^play\('send'\);/);
-    expect(page[at[1] - 1].trim()).toMatch(/^if \(r\.state === 'done'\) \{/);
+    expect(page[at[2]].trim()).toMatch(/^play\('send'\);/);
+    for (const n of [at[1], at[2]]) expect(page[n - 1].trim()).toMatch(/^if \(r\.state === 'done'\) \{/);
     // and both words mean the server said ok (message-store.ts)
     const whole = readFileSync('src/lib/message-store.ts', 'utf8');
     const store = whole.slice(whole.indexOf('export const sendWaiting'), whole.indexOf('/** Before a newest page is read')); // F30 added blocks and reports above it; they play nothing

@@ -19,6 +19,7 @@ test('his name: typed, checked by a person, seen by a man, taken back; and "a ma
     await m.goto('/?screen=experts'); await expect(card).toBeVisible(); await expect(card).not.toContainText(name);
     await mod.goto('/verify'); await mod.getByRole('link', { name: /real name\. Check it$/ }).click(); const row = mod.locator(`[data-name-of="${handle}"]`); await expect(row).toContainText(name); await expect(row.getByRole('link').first()).toBeVisible(); await clean(mod);
     await row.getByRole('button', { name: /^It matches/ }).click(); await expect(mod.getByRole('status')).toContainText('Men see this name'); await expect(row).toHaveCount(0);
+    expect((await m.request.get('/api/experts')).headers()['cache-control'], 'F369: a phone that keeps the list would go on showing a name that was taken back').toBe('no-store');
     await m.reload(); await expect(card).toContainText(name); await expect(card).toContainText('HPCSA'); await expect(card).toContainText(`here as ${handle}`); await clean(m); await card.click(); await expect(m.locator('[data-host="number"]')).toContainText('HPCSA number'); await clean(m);
     await m.getByRole('button', { name: 'Book a session' }).click(); await expect(m.getByRole('heading', { name: `Book with ${name}` })).toBeVisible();
     await m.goto('/?screen=experts'); const man = m.getByRole('checkbox', { name: 'I would rather talk to a man' }); await man.check(); await expect(card).toHaveCount(0);

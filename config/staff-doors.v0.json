@@ -430,6 +430,7 @@
     "admin/lessons/partner",
     "admin/lessons/partner/[id]",
     "admin/releases",
+    "admin/sponsors/report",
     "admin/transparency",
     "staff/guide",
     "staff/practice",

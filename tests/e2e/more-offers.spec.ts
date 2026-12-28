@@ -99,7 +99,7 @@ test('starting a crew', async ({ page }) => {
 test('the note after a tool: not kept, and the offer goes with him to the next question', async ({ page }) => {
   await page.goto('/better-man/tools/box-breathing/after');
   const note = async (words: string) => {
-    await expect(async () => { await page.getByRole('button', { name: 'Yes', exact: true }).click({ timeout: 1000 }); await expect(page.locator('#q2')).toBeVisible({ timeout: 1000 }); }).toPass();
+    await expect(async () => { const yes = page.getByRole('button', { name: 'Yes', exact: true }); if (await yes.isVisible()) await yes.click({ timeout: 1000 }); /* the press may have worked while the next question was still coming */ await expect(page.locator('#q2')).toBeVisible({ timeout: 1000 }); }).toPass();
     await page.getByRole('button', { name: '3', exact: true }).click();
     await page.getByLabel('Your note').fill(words);
   };

@@ -69,6 +69,7 @@
       <p>You can't use them for a booking on MCSA yet. A booking you make now is not paid for by your sponsor.</p>
       <a class="quiet" href="/directory">See free services near you</a>
       <p class="small">Your sponsor never learns who joined. They only get group totals.</p>
+      <p class="small">Those are about how many men joined, and about how many of them had a session with a professional, in three months. A number shows only when 10 or more men are in it and 10 or more are not.</p>
       {#if asking}
         <p id="sc-ask" tabindex="-1">Remove your sponsor code? You can type it in again later, while the code still works.</p>
         <button type="button" class="lk-btn wide" aria-disabled={busy} onclick={remove}>{busy ? 'Removing…' : 'Remove code'}</button>
@@ -84,6 +85,7 @@
         <button type="submit" class="lk-btn wide" aria-disabled={busy}>{busy ? 'Checking…' : 'Use this code'}</button>
       </form>
       <p class="small">Your sponsor never learns who joined. They only get group totals.</p>
+      <p class="small">Those are about how many men joined, and about how many of them had a session with a professional, in three months. A number shows only when 10 or more men are in it and 10 or more are not.</p>
       <p class="small">No code? You lose nothing. Help in a crisis is never limited.</p>
     {/if}
     <a class="quiet" href="/profile/pros">Back to my pros and bookings</a>

@@ -28,6 +28,7 @@
 <main class="desk" data-screen-code="AD-sponsors">
   <h1>Sponsors</h1>
   <p class="lede">A sponsor offers sessions. Its men type a code to join. Bookings don't use a sponsor's sessions yet. Nobody here or at the sponsor sees who joined.</p>
+  <a class="rep" href="/admin/sponsors/report">Reports for sponsors</a>
   {#if lost}<p id="desk-said" class="said" role="alert" tabindex="-1">{lost}</p>
   {:else if form?.message}<p id="desk-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}{#if form.code} <b class="code" data-new-code>{form.code}</b>{/if}</p>{/if}
 
@@ -90,6 +91,7 @@
   label { font-weight: 600; }
   input:not([type='hidden']) { min-height: 48px; width: 100%; max-width: 24em; padding: 0 12px; font: inherit; color: var(--t-text); background: var(--t-surface); border: 1px solid var(--t-line); border-radius: var(--lk-radius-btn); }
   input.num { width: 8em; }
+  .rep { display: inline-flex; align-items: center; min-height: 48px; }
   .code { letter-spacing: 0.06em; white-space: nowrap; }
   .meta { color: var(--t-muted); }
   .said:focus { outline: 2px solid var(--t-text); outline-offset: 4px; }

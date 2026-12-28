@@ -30,6 +30,10 @@
       </section>
     {:else}<p role="status" data-empty>Nothing has been made public yet. The first report will be here once two admins agree on it.</p>{/each}
     {#if data.all.length}<p>"Not shown" means fewer than {data.least}, which can be none, or that most of them are one person. A total is also not shown when a part of it is not.</p>{/if}
+    {#if data.out.length}
+      <section aria-labelledby="out"><h2 id="out">What went to somebody else</h2>
+        <ul>{#each data.out as o, i (i)}<li data-out={o.kind}>{o.kind === 'sponsor' ? `Two totals for a sponsor, ${quarterName(o.quarter!)}: about how many men joined with its code, and about how many had a session.` : 'A table for a researcher, from made-up data only.'} Agreed on {FMT_DAY.format(new Date(o.at))}. {o.kind === 'sponsor' ? 'Why: so a sponsor can see what it pays for.' : 'Why: a study an ethics committee approved.'}</li>{/each}</ul></section>
+    {/if}
   {/if}
   <p class="links"><a href="/numbers">How our numbers are made</a> <a href="/settings/contact">Ask us about it</a> <a href="/settings/about">About MCSA</a></p>
 </main>
@@ -41,6 +45,7 @@
   h2 { margin: 12px 0 0; overflow-wrap: anywhere; }
   h3 { margin: 18px 0 0; font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   section { padding: 0 0 14px; margin: 0; border-bottom: 1px solid var(--t-line); display: flex; flex-direction: column; gap: 6px; }
+  ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 10px; font-size: calc(16px * var(--lk-a)); line-height: 1.5; }
   .small { color: var(--t-muted); }
   summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; cursor: pointer; }
   dl { margin: 0; }

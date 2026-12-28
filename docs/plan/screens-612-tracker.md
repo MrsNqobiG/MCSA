@@ -9,16 +9,16 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 253 |
-| partly works | 178 |
+| partly works | 180 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 75 |
+| not found in code | 72 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
-| blocked on a decision | 9 |
+| blocked on a decision | 10 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 13 | 20 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 16 | 23 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 2 | 1 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 16 | 25 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 2 | 2 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -614,10 +614,10 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | CP-05 | Partner dashboard | [R] keep | works (checked) | set by hand | /partner — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: his listing, his lessons, totals hidden under 10, "I'm worried about him". Bookings come later, as the entry says |
 | SP-01 | Sponsor sign-in | [P] keep | not found in code | text search |  |
 | SP-02 | Sponsor contract and pool setup | [P] keep | not found in code | text search |  |
-| N75 | Sponsor dashboard (Tier 1) | [D] changed | not found in code | text search |  |
+| N75 | Sponsor dashboard (Tier 1) | [D] changed | partly works | set by hand | /admin/sponsors/report, /sponsors/report/[code] — tests/tier1/sponsor-report.test.ts, tests/e2e/sponsor-report.spec.ts — F368: two totals for a finished quarter (men who joined, men who had a session), read through a link that runs out, after two admins agreed. Hidden under ten, and when fewer than ten men are not in it. Not built: a sign-in for sponsors (SP-01: sign-in is the Crisis builder's, and the operator chooses who gets one), and totals for huddles, goals, courses and webinars. Waits for the lawyer's signature |
 | SP-03 | Sponsor codes [D codes; P screen] | [-] keep | partly works | set by hand | /admin/sponsors, /settings/sponsor-code — tests/tier1/sponsor-codes.test.ts, tests/e2e/sponsor-code.spec.ts — F65: an admin issues codes and takes them back; how many men joined shows from ten, in tens. Bookings do not use a sponsor's sessions yet, and a sponsor has no sign-in |
-| SP-04 | Session pool counts | [D] changed | not found in code | text search |  |
-| SP-05 | Group-total report download | [P] changed | not found in code | text search |  |
+| SP-04 | Session pool counts | [D] changed | blocked on a decision | set by hand | F368: no booking records which sponsor pays (F136), so there is no true count. An exact pool would also tell when one man had a session, so it must be hidden or rounded. The size of a man's set of sessions is open (clinical lead) |
+| SP-05 | Group-total report download | [P] changed | partly works | set by hand | /admin/sponsors/report, /sponsors/report/[code] — tests/tier1/sponsor-report.test.ts, tests/e2e/sponsor-report.spec.ts — F368: the same report as a small text file, two admins first. The admin picks the months; the sponsor can't, as it has no sign-in (SP-01). Waits for the lawyer's signature |
 | SP-06 | General pool (CSR and grants) [D pool; P screen] | [-] keep | blocked on a decision | set by hand | No booking uses a pool yet, and the size of a man's set of sessions is open (clinical lead). A count nothing feeds would only look finished |
 | AD-17 | Brother's fund requests | [D] NEW | works (checked) | set by hand | /admin/fund — tests/e2e/brothers-fund.spec.ts, tests/tier1/brothers-fund.test.ts (22 Dec 2026) — F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision |
 | RS-01 | Research console home | [D] changed | not found in code | text search |  |
@@ -625,8 +625,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | RS-03 | Synthetic twin workspace | [D] changed | not found in code | text search |  |
 | RS-08 | Coding workspace (codebook suggestions) | [R] NEW | roadmap, not in scope now | list tag [R] |  |
 | RS-04 | Run on real data and disclosure check [D design; R real data] | [-] changed | partly works | set by hand | /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F271: hidden under 10, zeros, rounding, a second hidden group, overlap with an earlier release. Not built: running code by itself, dominance, a researcher console |
-| N68 | Data releases | [D] changed | works (checked) | set by hand | /admin/releases — tests/tier1/releases.test.ts, tests/e2e/releases.spec.ts — F271, F366: the three kinds that exist (transparency report, research table, what a study found) in one list: what waits, what went out, who checked and who agreed. The yes is given on the release's own page, where the checks run again. A sponsor's report joins the list when it is built (SP-05). The dominance check can't be made on a research table: the app sees only its totals, and the page says so |
-| N78 | Public release register and transparency report | [D] changed | works (checked) | set by hand | /transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F262: anybody can read it, signed in or not (operator, 26 Dec). The quarterly report is the only thing MCSA releases today; a data release to researchers (N68) is not built and would need its own line here |
+| N68 | Data releases | [D] changed | works (checked) | set by hand | /admin/releases — tests/tier1/releases.test.ts, tests/e2e/releases.spec.ts — F271, F366: the four kinds that exist (transparency report, research table, what a study found, sponsor report) in one list: what waits, what went out, who checked and who agreed. The yes is given on the release's own page, where the checks run again. The dominance check can't be made on a research table: the app sees only its totals, and the page says so |
+| N78 | Public release register and transparency report | [D] changed | works (checked) | set by hand | /transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F262, F368: anybody can read it, signed in or not (operator, 26 Dec). The quarterly report in full; each sponsor report and research table as a line with its date and why, never whose |
 | N74 | Open indicators (Tier 0) | [D] changed | not found in code | text search |  |
 | N77 | Methodology and disclosure policy | [D] keep | works (checked) | set by hand | /numbers — tests/tier1/numbers-page.test.ts, tests/e2e/numbers.spec.ts — F242: open to anyone, signed in or not. Every number is read from what the app works with. The page that should lead to it (N74) is not built, so About MCSA links it. The rules wait for a lawyer and a clinician |
 | RS-05 | Consent tiers overview | [P] keep | not found in code | text search |  |

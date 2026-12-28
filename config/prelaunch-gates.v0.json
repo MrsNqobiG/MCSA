@@ -174,6 +174,17 @@
       }
     },
     {
+      "id": "sponsor-report-lawyer",
+      "title": "A sponsor can be a man's employer. A lawyer must say whether it may read how many of its men had a session, before a real sponsor gets a link",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/lawyer/SP-05.md",
+        "quote": "Is it lawful to give an employer this total on his notice alone"
+      }
+    },
+    {
       "id": "share-details-lawyer",
       "title": "A man sharing his real name and area with a professional: the consent wording, the privacy notice (it says MCSA takes no real name) and how long the copy is kept",
       "owner": "Lawyer",

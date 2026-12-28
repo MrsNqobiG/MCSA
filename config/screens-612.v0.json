@@ -1714,7 +1714,7 @@
     "N78": {
       "status": "works",
       "evidence": "/transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts",
-      "note": "F262: anybody can read it, signed in or not (operator, 26 Dec). The quarterly report is the only thing MCSA releases today; a data release to researchers (N68) is not built and would need its own line here"
+      "note": "F262, F368: anybody can read it, signed in or not (operator, 26 Dec). The quarterly report in full; each sponsor report and research table as a line with its date and why, never whose"
     },
     "PR-19": {
       "status": "not-started",
@@ -1884,7 +1884,7 @@
     "N68": {
       "status": "works",
       "evidence": "/admin/releases — tests/tier1/releases.test.ts, tests/e2e/releases.spec.ts",
-      "note": "F271, F366: the three kinds that exist (transparency report, research table, what a study found) in one list: what waits, what went out, who checked and who agreed. The yes is given on the release's own page, where the checks run again. A sponsor's report joins the list when it is built (SP-05). The dominance check can't be made on a research table: the app sees only its totals, and the page says so"
+      "note": "F271, F366: the four kinds that exist (transparency report, research table, what a study found, sponsor report) in one list: what waits, what went out, who checked and who agreed. The yes is given on the release's own page, where the checks run again. The dominance check can't be made on a research table: the app sees only its totals, and the page says so"
     },
     "ST-14": {
       "status": "works",
@@ -2169,6 +2169,21 @@
       "status": "partly",
       "evidence": "/grootman/pay — tests/e2e/grootman-ended.spec.ts",
       "note": "F365: says that grootmen are paid, that nothing is paid yet, what is not settled, and how to ask. What counts, the rates and the money are the operator's, so there is no history to show"
+    },
+    "N75": {
+      "status": "partly",
+      "evidence": "/admin/sponsors/report, /sponsors/report/[code] — tests/tier1/sponsor-report.test.ts, tests/e2e/sponsor-report.spec.ts",
+      "note": "F368: two totals for a finished quarter (men who joined, men who had a session), read through a link that runs out, after two admins agreed. Hidden under ten, and when fewer than ten men are not in it. Not built: a sign-in for sponsors (SP-01: sign-in is the Crisis builder's, and the operator chooses who gets one), and totals for huddles, goals, courses and webinars. Waits for the lawyer's signature"
+    },
+    "SP-05": {
+      "status": "partly",
+      "evidence": "/admin/sponsors/report, /sponsors/report/[code] — tests/tier1/sponsor-report.test.ts, tests/e2e/sponsor-report.spec.ts",
+      "note": "F368: the same report as a small text file, two admins first. The admin picks the months; the sponsor can't, as it has no sign-in (SP-01). Waits for the lawyer's signature"
+    },
+    "SP-04": {
+      "status": "blocked",
+      "evidence": "",
+      "note": "F368: no booking records which sponsor pays (F136), so there is no true count. An exact pool would also tell when one man had a session, so it must be hidden or rounded. The size of a man's set of sessions is open (clinical lead)"
     }
   }
 }

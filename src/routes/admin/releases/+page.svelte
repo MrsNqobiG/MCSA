@@ -5,9 +5,9 @@
   import { quarterName } from '$lib/study-says';
   import type { Release } from '$lib/server/releases';
   let { data } = $props();
-  const KIND = { report: 'Transparency report', table: 'Research table', finding: 'What a study found' }, OUT = { report: 'anybody can read it', table: 'the researcher has it', finding: 'the men in the study can read it' };
+  const KIND = { report: 'Transparency report', table: 'Research table', finding: 'What a study found', sponsor: 'Sponsor report' }, OUT = { report: 'anybody can read it', table: 'the researcher has it', finding: 'the men in the study can read it', sponsor: 'the sponsor can read it with its link' };
   const name = (r: Release) => (r.kind === 'report' ? quarterName(r.name) : r.name.replace(/\d{4}-Q\d$/, quarterName));
-  const to = (r: Release) => (r.kind === 'report' ? '/admin/transparency' : r.kind === 'table' ? `/admin/studies/request/${r.id}` : `/admin/studies/${r.study}`);
+  const to = (r: Release) => (r.kind === 'report' ? '/admin/transparency' : r.kind === 'table' ? `/admin/studies/request/${r.id}` : r.kind === 'sponsor' ? `/admin/sponsors/report?sponsor=${r.study}` : `/admin/studies/${r.study}`);
   const when = (r: Release) => WHEN.format(new Date(r.at)), somebody = 'somebody who is not here any more';
   const last = $derived(Math.max(1, Math.ceil(data.total / data.size)));
 </script>
@@ -37,6 +37,7 @@
       <li>A number under 10 is hidden, and so is a zero.</li>
       <li>If one hidden number could be worked out from the others, one more is hidden with it.</li>
       <li>In the transparency report, a number that is mostly one person is hidden. A research table can't be checked for that: the app sees only its totals, so ask the person who ran it.</li>
+      <li>In a sponsor report, a number is also hidden when fewer than 10 men are not in it: the sponsor knows its own people.</li>
       <li>In one study, the same group with a different number can't go out twice.</li>
       <li>What a study found is written by hand. The app catches small numbers in it, but the second admin must read it.</li>
     </ul>

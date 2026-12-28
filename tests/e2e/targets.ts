@@ -246,6 +246,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/admin/rights (signed in)', url: '/admin/rights', group: 'staff' }, // F239, N65
   { name: '/admin/incidents/breach (signed in)', url: '/admin/incidents/breach', group: 'staff' }, // F240, N64
   { name: '/admin/incidents (signed in)', url: '/admin/incidents', group: 'staff' }, // F237, N63
+  { name: '/admin/sponsors/report (signed in)', url: '/admin/sponsors/report', group: 'staff' }, // F368, SP-05
   { name: '/admin/releases (signed in)', url: '/admin/releases', group: 'staff' }, // F366, N68
   { name: '/admin/transparency (signed in)', url: '/admin/transparency', group: 'staff' }, // F230, N69
   { name: '/staff/comfort (signed in)', url: '/staff/comfort', group: 'staff' }, // F224, X-37
@@ -253,6 +254,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/admin/pilot (signed in)', url: '/admin/pilot', group: 'staff' }, // F223
   { name: '/staff/status (signed in)', url: '/staff/status', group: 'staff' }, // F220, PR-06
   { name: '/admin/invites (signed in)', url: '/admin/invites', group: 'staff' }, // F219, MD-26
+  { name: '/sponsors/report/[code]', url: '/sponsors/report/synthetic-link', group: 'native' }, // F368, N75: opened by a sponsor, no account
   { name: '/studies/request/[code]', url: '/studies/request/synthetic-link', group: 'native' }, // F271, N76: opened by a researcher, no account
   { name: '/partner/join/[code]', url: '/partner/join/synthetic-link', group: 'native' }, // F268, N123: opened by anybody
   { name: '/staff/join/[code]', url: '/staff/join/synthetic-link', group: 'native' }, // F219, MD-26: opened by anybody

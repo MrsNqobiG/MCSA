@@ -288,7 +288,7 @@ export function wire(logic, host) {
         id: 'real:' + e.handle, name: e.handle, av: demo.av, role: e.profession, langs: (e.languages ?? []).join(', '), next: '',
         bio: copyOverrides.additions.expertRealBio.value,
         facts: [{ label: 'Speaks', value: (e.languages ?? []).join(', ') || '—' }, { label: 'Verified', value: 'by a person' }],
-        how: copyOverrides.additions.expertRealHow.value, real: true
+        how: e.how || copyOverrides.additions.expertRealHow.value, modes: e.modes
       }));
       const by = expertFilters(s.x_experts, s.expertFilter), shown = new Set(by.shown.map((e) => 'real:' + e.handle));
       v.expertFilters = by.pills.map((p) => ({ label: p.label, bg: p.on ? 'var(--t-text)' : 'var(--t-surface)', pick: () => logic.setState({ expertFilter: p.label }) }));
@@ -389,6 +389,9 @@ export function wire(logic, host) {
         pick: () => { if (!t.off) logic.setState({ bookTime: i }); }
       }));
     }
+    // N49 (L1148): only the ways to talk this professional offers; when his pick is not one of them, the first that is
+    const ways = realEx && v.expert.modes, mode = !ways || ways.includes(s.bookMode) ? s.bookMode : ways[0];
+    if (ways) v.bookModes = v.bookModes.filter((m) => ways.includes(m.label)).map((m) => ({ ...m, border: m.label === mode ? 'var(--t-text)' : '' }));
     v.confirmBooking = () => {
       if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
       const ex = realEx;
@@ -396,7 +399,7 @@ export function wire(logic, host) {
       if (cd && cd.times[s.bookTime]?.off) return; // never a time the calendar says he cannot take
       const day = cd ? cd.dow + ' ' + cd.d : ['Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19'][s.bookDay ?? 0];
       const time = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'][s.bookTime];
-      if (host && ex) host.requestBooking({ expertHandle: ex, mode: s.bookMode ?? 'Call', day, time });
+      if (host && ex) host.requestBooking({ expertHandle: ex, mode: mode ?? 'Call', day, time });
       else if (host) host.reportDemo(); // a demo expert: nothing to book
     };
     // E4 (M3.7): the on-call switch is the server's; the design's label/colour logic follows it

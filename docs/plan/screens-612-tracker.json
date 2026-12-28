@@ -2,8 +2,8 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 177,
-    "partly": 102,
-    "demo": 216,
+    "partly": 103,
+    "demo": 215,
     "listed-built": 8,
     "code+test": 12,
     "code-only": 17,
@@ -4213,10 +4213,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "demo",
+      "status": "partly",
       "how": "set by hand",
-      "evidence": "/expert/demo/profile — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the professional check; nothing is sent or kept"
+      "evidence": "/expert/profile — tests/e2e/expert-profile.spec.ts, tests/tier1/experts.test.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1148: how I work, languages and ways to talk, shown to men and used by booking; what a person verified can't be changed. No council name, registration for men, area, in-person sessions or gender (open)"
     },
     {
       "code": "N45",

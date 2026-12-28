@@ -9,8 +9,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 177 |
-| partly works | 102 |
-| demo only | 216 |
+| partly works | 103 |
+| demo only | 215 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 25 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
-| §8 Professional (pro) journey | 5 | 9 | 43 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
+| §8 Professional (pro) journey | 5 | 10 | 42 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 4 | 9 | 22 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
@@ -460,7 +460,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-03 | More information needed | [P] keep | demo only | set by hand | /expert/demo/more-needed — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | PR-04 | Not verified, and appeal | [P] keep | demo only | set by hand | /expert/demo/declined — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | N107 | Professional walk-out (verified welcome) | [P] changed | demo only | set by hand | /expert/demo/welcome — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
-| N49 | Professional profile editor | [P] changed | demo only | set by hand | /expert/demo/profile — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
+| N49 | Professional profile editor | [P] changed | partly works | set by hand | /expert/profile — tests/e2e/expert-profile.spec.ts, tests/tier1/experts.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1148: how I work, languages and ways to talk, shown to men and used by booking; what a person verified can't be changed. No council name, registration for men, area, in-person sessions or gender (open) |
 | N45 | Availability and on-call rota | [P] changed | partly works | set by hand | /expert/hours and /expert/sessions — tests/e2e/expert-hours.spec.ts, tests/tier1/booking-availability.test.ts (chromium pass 28 Dec 2026, Postgres 16); on-call switch on /expert — L1140: weekly hours, held by the server when a man asks or moves; the on-call switch is real. No rota, shifts, caps or swaps, and no calendar sync (section 12.3) |
 | N44 | Alert settings | [D] changed | demo only | set by hand | /expert/demo/alert-settings — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |
 | N51 | My pay | [D] changed | demo only | set by hand | /expert/demo/pay — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the professional check; nothing is sent or kept |

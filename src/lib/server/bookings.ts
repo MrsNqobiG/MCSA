@@ -54,9 +54,10 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   const startsAt = nextSlot(slot.day, slot.time);
   if (!startsAt) return { ok: false, reason: 'bad_slot' };
   const op = getPool('operational');
-  const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
+  const ex = (await op.query(`SELECT a.id, a.handle, p.modes FROM operational.accounts a LEFT JOIN operational.expert_profiles p ON p.account_id = a.id WHERE lower(a.handle) = lower($1) AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
   if (ex.id === memberId) return { ok: false, reason: 'self' };
+  if (ex.modes && !ex.modes.includes(slot.mode)) return { ok: false, reason: 'bad_mode' }; // N49: a way this professional doesn't offer
   if (await closedThen(ex.id, startsAt)) return { ok: false, reason: 'bad_slot' }; // N45
   // L809: counted and saved in one go, one request at a time per man, so taps at the same moment cannot pass the limit together
   let rows: { id: string }[];

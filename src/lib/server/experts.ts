@@ -13,7 +13,7 @@ import { beforeDecrypt } from './decrypt-guard';
  *
  * Rules this module keeps (CLAUDE.md §2/§4; staff-trust addendum v1):
  *  - the registration number is stored encrypted and is NEVER returned by a member-visible
- *    function (`listVerifiedExperts` selects handle, profession, languages — nothing else);
+ *    function (`listVerifiedExperts` selects handle, profession, languages, their own words and the ways they offer — nothing else);
  *  - credential files live under CREDENTIAL_DIR (never static/), validated by magic bytes, size
  *    and an allowlist, and are read only by `credentialFile()` for verification staff — every read
  *    is audited;
@@ -205,11 +205,33 @@ export async function decideVerification(staff: { accountId: string; role: strin
   return { ok: true };
 }
 
-/** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. Never a name, never a registration.
+/** N49 (L1148): what a verified professional may change about what men see. The parts a person checked are not among them (L1147). */
+export const EXPERT_LANGUAGES = ['English', 'isiZulu', 'isiXhosa', 'Sesotho', 'Afrikaans', 'Setswana'] as const; // E1's own list
+export type Shown = { how: string; languages: string[]; modes: string[] };
+export type ShownWhy = 'language' | 'mode' | 'long' | 'contact' | 'not_verified';
+const CONTACT = /(?:\d[ ().-]?){7,}|@|https?:|www\.|\b[a-z0-9-]+\.(?:co|com|org|net|me|za|link|app)\b/i;
+export async function shownProfile(accountId: string): Promise<(Shown & { profession: string }) | null> {
+  const r = (await getPool('operational').query(`SELECT profession, coalesce(how_i_work, '') AS how, languages, modes FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0];
+  return r ?? null;
+}
+export async function saveShown(accountId: string, s: Shown): Promise<{ ok: true } | { ok: false; reason: ShownWhy }> {
+  const how = s.how.replace(/\r\n/g, '\n').trim(), now = await shownProfile(accountId), modes = ['Call', 'Video', 'Text'].filter((m) => s.modes.includes(m));
+  const languages = [...new Set([...EXPERT_LANGUAGES, ...(now?.languages ?? [])])].filter((l) => s.languages.includes(l));
+  const no: ShownWhy | null = !languages.length ? 'language' : !modes.length ? 'mode' : how.length > 400 ? 'long' : CONTACT.test(how) ? 'contact' : null;
+  if (no) return { ok: false, reason: no };
+  const r = await getPool('operational').query(
+    `UPDATE operational.expert_profiles p SET how_i_work = $2, languages = $3, modes = $4, updated_at = now() FROM operational.accounts a
+      WHERE p.account_id = $1 AND a.id = p.account_id AND a.role = 'expert' AND a.expert_status = 'verified'`, [accountId, how || null, languages, modes]);
+  if (!r.rowCount) return { ok: false, reason: 'not_verified' };
+  await auditEvent(accountId, 'expert.shown_saved', {}); // never the words
+  return { ok: true };
+}
+
+/** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, how they work, the ways they offer, the outlined badge. Never a name, never a registration.
  *  All of them, by name (L823): the page and search have only this list, so a man cut from its end could never be found. Each is let in by a person, so it stays short. */
 export async function listVerifiedExperts() {
   const { rows } = await getPool('operational').query(
-    `SELECT a.handle, p.profession, p.languages FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
+    `SELECT a.handle, p.profession, p.languages, p.how_i_work AS how, p.modes FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL ORDER BY lower(a.handle), a.handle`); // L829: small and capital letters together
-  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], verified: true }));
+  return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], how: r.how as string | null, modes: r.modes as string[], verified: true }));
 }

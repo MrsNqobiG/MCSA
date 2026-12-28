@@ -75,7 +75,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [e.accountId]);
     const list = await ex.listVerifiedExperts();
     const mine = list.find((x) => x.handle === e.handle);
-    expect(mine).toEqual({ handle: e.handle, profession: 'Psychologist', languages: ['English', 'isiZulu'], verified: true });
+    expect(mine).toEqual({ handle: e.handle, profession: 'Psychologist', languages: ['English', 'isiZulu'], how: null, modes: ['Call', 'Video', 'Text'], verified: true });
     expect(JSON.stringify(list)).not.toContain('9876543');
     expect(JSON.stringify(await feed.feedFor(e.accountId))).not.toContain('9876543');
     const st = await ex.myStatus(e.accountId);
@@ -177,5 +177,25 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     // declined: they may put it right and send it again
     expect(await ex.decideVerification(mod, e.accountId, 'declined', 'registration lapsed (synthetic)')).toEqual({ ok: true });
     expect(await ex.saveProfile(e.accountId, { profession: 'Counsellor', years: '3–5', registration: REG, languages: ['English'] })).toEqual({ ok: true });
+  });
+
+  it('L1148 (N49): a verified professional changes only what is theirs to say; men see it, and can only ask for a way that is offered', async () => {
+    const e = await newExpert(), bk = await import('../../src/lib/server/bookings');
+    await ex.saveProfile(e.accountId, { profession: 'Counsellor', years: '3–5', registration: REG, languages: ['English'] });
+    const good = { how: ' I listen first.\r\nThen we plan. ', languages: ['isiZulu', 'English', 'Klingon'], modes: ['Text', 'Fax'] };
+    expect(await ex.saveShown(e.accountId, good)).toEqual({ ok: false, reason: 'not_verified' });
+    await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [e.accountId]);
+    const seen = async () => (await ex.listVerifiedExperts()).find((x) => x.handle === e.handle);
+    expect(await seen()).toEqual({ handle: e.handle, profession: 'Counsellor', languages: ['English'], how: null, modes: ['Call', 'Video', 'Text'], verified: true });
+    for (const [part, reason] of [[{ how: 'Call me on 082 000 0000' }, 'contact'], [{ how: 'me@example.test' }, 'contact'], [{ how: 'see example.co.za' }, 'contact'], [{ how: 'x'.repeat(401) }, 'long'], [{ languages: [] }, 'language'], [{ modes: ['Fax'] }, 'mode']] as const)
+      expect(await ex.saveShown(e.accountId, { ...good, ...(part as object) }), reason).toEqual({ ok: false, reason });
+    expect((await seen())!.how).toBeNull();
+    expect(await ex.saveShown(e.accountId, { ...good, how: 'I have worked for 12 years, since 2014. 45 minutes each time.' })).toEqual({ ok: true }); // numbers that are not a contact
+    expect(await ex.saveShown(e.accountId, good)).toEqual({ ok: true });
+    expect(await seen()).toEqual({ handle: e.handle, profession: 'Counsellor', languages: ['English', 'isiZulu'], how: 'I listen first.\nThen we plan.', modes: ['Text'], verified: true });
+    const man = await id.signUp({ handle: handle(), passphrase: 'correct horse battery', role: 'member', acks: ALL, consents: [true, false, false, false] }), manId = (man as { accountId: string }).accountId;
+    const free = (await bk.availability(e.handle)) as { days: { dow: string; d: string; times: { time: string; off: boolean }[] }[] }, day = free.days.find((d) => d.times.some((t) => !t.off))!;
+    const ask = (mode: 'Call' | 'Text') => bk.requestBooking(manId, e.handle, { mode, day: `${day.dow} ${day.d}`, time: day.times.find((t) => !t.off)!.time });
+    expect(await ask('Call')).toEqual({ ok: false, reason: 'bad_mode' }); expect((await ask('Text')).ok).toBe(true);
   });
 });

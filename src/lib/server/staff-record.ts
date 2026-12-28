@@ -15,7 +15,7 @@ export const WORK: Record<string, string> = {
   'ticket.claimed': 'You took a help request', 'ticket.progress': 'You recorded a step on a help request', 'ticket.returned': 'A help request you had went back to the others', 'ticket.name_removed': 'A name was taken off a help request you had',
   'question.answered': 'You answered a question', 'question.paused': 'Reading questions was paused for you for a while',
   'booking.confirmed': 'You confirmed a session', 'booking.declined': 'You declined a session', 'booking.time_offered': 'You offered another time', 'booking.called_off': 'You called off a session', 'booking.hours_set': 'You changed your hours', 'sessions.desk_viewed': 'You opened the sessions desk',
-  'expert.profile_saved': 'You saved your professional details', 'expert.credential_uploaded': 'You sent in a document', 'expert.submitted_for_review': 'You sent your details to be checked',
+  'expert.profile_saved': 'You saved your professional details', 'expert.shown_saved': 'You changed what men see on your profile', 'expert.credential_uploaded': 'You sent in a document', 'expert.submitted_for_review': 'You sent your details to be checked',
   'expert.verified': 'You verified a professional', 'expert.declined': 'You declined a professional', 'verify.queue_viewed': 'You opened the list of professionals to check',
   'moderate.queue_viewed': 'You opened the moderation page', 'moderate.decisions_viewed': 'You opened past decisions', 'moderate.ai_suggested': 'You asked for a suggestion on a report', 'report.decided': 'You decided a report', 'second_look.decided': 'You decided a second look',
   'review.queue_viewed': 'You opened the distress queue', 'review.marked_reviewed': 'You marked an item as looked at',

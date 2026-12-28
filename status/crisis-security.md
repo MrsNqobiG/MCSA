@@ -179,6 +179,13 @@ Operator, 15 Dec (relayed): "finish all remaining crisis path work... with a lov
 - Commit author: the operator chose "MrsNqobiG" in this session when asked (see status/operator-answers.md, 15 Dec); the nqobile-arch relay is not applied in this lane.
 - Order after L402: staff-deny-default, then the November chain rebased onto the current build branch, then L327/L328 and the rest.
 
+## 28 Dec, 11:00 UTC — two branches close to their next review
+- **Limits:** nothing merged, no pull request. Not run in Firefox or on a real phone. The full unit suite of the sign-in branch ran before its last three small changes; it runs once more before the review.
+- **Sign-in and kept requests (`claude/session-lookup-honest`, L941, L943, L945, L946, L948, L949):** the fifth review said BLOCK, 44 findings; all fixed, and written down with a guard each. The largest: a new "I'm not safe" could be taken for the answer about an older, kept one. 4,128 tests, 27 of 27 audits, about 750 browser tests each in Chromium, mobile Chrome and WebKit. The remaining browser files are running; then its sixth review.
+- **Field keys (`wip/field-key-rotation-main`, L942):** the sixth review's findings are fixed; 3,771 tests, 27 of 27 audits, 318 browser tests in each of three browsers, 96.9 % of planted faults caught. Its seventh review is running.
+- **Stuck phones ring the admins (`wip/stuck-phone-alerts`, L951):** joined with the fixes above; 4,158 tests pass. Reviewed after the sign-in branch.
+- **For the operator (new):** asking a man again about a request kept from an earlier visit is the build's own proposal, and it waits for him with no time limit; the line "Something saved on this phone hasn't been sent" may be untrue after a lost answer.
+
 ## 8 Dec handover (superseded by the lines above where they differ)
 # Crisis and security: HANDOVER (8 Dec 2026, evening) — PAUSED by the operator; nothing restarts without the operator's word
 Operator, 8 Dec, word for word (relayed by the supervisor): "pause all the builds and prepare for gemini to take over until tomorrow". This lane has stopped. No new gate or build was started after that message.

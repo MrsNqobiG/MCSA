@@ -155,6 +155,9 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     expect(await add(id)).toBe('too_many');
     expect(await add(id, sub(), first.endpoint)).toBe('added');
     expect(await push.devicesOf(id)).toHaveLength(5);
+    // what is not an address is no old phone: nothing is taken off his list, and nothing half done stays
+    const spare = await expert(); for (const old of [null, 7, '', { a: 1 }]) expect(await push.addDevice(spare, { subscription: sub(), old, userAgent: '' })).toBe('added');
+    expect(await push.devicesOf(spare)).toHaveLength(4);
     const shared = sub();
     await add(next, shared, (sub()).endpoint);
     const third = await expert();
@@ -165,6 +168,14 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     expect(await push.removeDevice(next, d.id)).toBe(false);
     calls = []; expect(await push.testDevice(next, d.id)).toBe(false); expect(calls).toHaveLength(0);
     expect(await push.removeDevice(third, d.id)).toBe(true);
+  });
+
+  it('the new phone can\'t be stored: the old one is still on his list, and the fault is said', async () => {
+    const id = await expert(), first = sub(); await add(id, first);
+    const pool = (await import('../../src/lib/server/db')).getPool('operational'), real = await pool.connect(), ask = real.query.bind(real) as (...a: unknown[]) => unknown;
+    const spy = vi.spyOn(pool, 'connect').mockImplementationOnce(async () => real); (real as { query: unknown }).query = (...a: unknown[]) => String(a[0]).includes('INSERT INTO') ? Promise.reject(new Error('synthetic')) : ask(...a);
+    try { await expect(push.addDevice(id, { subscription: sub(), old: first.endpoint, userAgent: '' })).rejects.toThrow('synthetic'); } finally { spy.mockRestore(); (real as { query: unknown }).query = ask; }
+    for (let i = 0; i < 3; i++) expect(await push.devicesOf(id)).toHaveLength(1);
   });
 
   it('the ladder: with no phone the alert waits and is counted; the moment one is added it goes out; the SMS step is never called sent', async () => {

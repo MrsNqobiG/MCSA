@@ -24,7 +24,7 @@ export function browserStore() {
       return { objectStore: (n: string) => {
         const b = boxes.get(n)!, ask = (f: () => unknown) => { if (!open) throw new Error('TransactionInactiveError'); const { r, tell } = request(); asks.push(() => { try { r.result = f(); tell('success'); } catch (e) { r.error = e; tell('error'); } }); return r; };
         return {
-          get: (k: unknown) => ask(() => b.rows.get(k)), getAll: () => ask(() => [...b.rows.values()]), count: () => ask(() => b.rows.size), delete: (k: unknown) => ask(() => void b.rows.delete(k)), put: (v: unknown, k: unknown) => ask(() => void b.rows.set(k, v)),
+          get: (k: unknown) => ask(() => b.rows.get(k)), getAll: () => ask(() => [...b.rows.values()]), count: () => ask(() => b.rows.size), delete: (k: unknown) => ask(() => void b.rows.delete(k)), put: (v: unknown, k?: unknown) => ask(() => void b.rows.set(b.keyPath ? (v as Record<string, unknown>)[b.keyPath] : k, v)),
           add: (v: object, k?: unknown) => ask(() => { if (b.keyPath) { const id = b.next++; b.rows.set(id, { ...v, [b.keyPath]: id }); return id; } if (b.rows.has(k)) throw new Error('ConstraintError'); b.rows.set(k, v); return k; })
         };
       } };

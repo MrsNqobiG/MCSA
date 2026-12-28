@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { saysNoSignal } from './offline';
 
 /**
  * L315 — found while designing O4 (advisor trace, 21 Nov). With no signal he turns Crisis features ON (the consent move is
@@ -38,6 +39,7 @@ test('Crisis features turned on with no signal, then "I\'m not safe": when signa
   // no signal for his writes
   await page.route('**/api/consent', (r) => (r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.continue()));
   await page.route('**' + TICKET, (r) => r.abort('internetdisconnected'));
+  await saysNoSignal(page);
   await page.locator(SWITCH).nth(CRISIS_FEATURES).click();
   await expect(page.locator('body')).toContainText('Saved on this phone, not sent yet');
   // the designed "no connection" panel (G1) covers the screen until he answers it; one tap clears it
@@ -67,5 +69,33 @@ test('Crisis features turned on with no signal, then "I\'m not safe": when signa
   expect(answers[0].reason).toBe('consent_required');
   expect(answers[1].consented).toBe(true);
   expect(String(answers[1].queuedBy).toLowerCase()).toBe(handle.toLowerCase());
+  await expect.poll(() => keptCount(p2), { timeout: 10_000 }).toBe(0);
+});
+
+// L948: the clock is put back while both wait. Nobody can say if his yes came before or after his own "no", so it does not count, and the switch is off.
+// He is told so, and his request goes at once without his name. It is never dropped with the yes it leaned on.
+test('his yes cannot be placed in time, so it is not taken: he is told, and "I\'m not safe" still reaches the team, without his name', async ({ page, context }) => {
+  await join(page);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=privacy')]);
+  const say = () => { const done = page.waitForResponse((r) => r.url().endsWith('/api/consent') && r.request().method() === 'POST'); return Promise.all([done, page.locator(SWITCH).nth(CRISIS_FEATURES).click()]); };
+  await say(); await say(); // yes, and then his own no
+  await page.route('**/api/consent', (r) => (r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.continue()));
+  await page.route('**' + TICKET, (r) => r.abort('internetdisconnected'));
+  await page.locator(SWITCH).nth(CRISIS_FEATURES).click();
+  await expect.poll(() => keptCount(page)).toBe(1);
+  const panel = page.locator('[data-host-screen="queued"] button').first();
+  if (await panel.isVisible()) await panel.click();
+  await page.locator('[data-action="back"]:visible').first().click();
+  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click();
+  await page.locator('[data-host="help-not-safe"] button').click();
+  await expect.poll(() => keptCount(page)).toBe(2);
+  await page.close();
+
+  const p2 = await context.newPage(), answers: [number, boolean][] = [];
+  await p2.clock.setFixedTime(Date.now() - 86_400_000);
+  p2.on('response', (r) => { if (new URL(r.url()).pathname === TICKET && r.request().method() === 'POST') answers.push([r.status(), Boolean((r.request().postDataJSON() ?? {}).notHim)]); });
+  await Promise.all([p2.waitForResponse((r) => r.url().endsWith('/api/me')), p2.goto('/?screen=home')]);
+  await expect.poll(() => answers, { timeout: 20_000 }).toEqual([[403, false], [403, false], [200, true]]);
+  await expect(p2.locator('body')).toContainText('A yes you gave on this phone was not taken, so that choice is still off.');
   await expect.poll(() => keptCount(p2), { timeout: 10_000 }).toBe(0);
 });

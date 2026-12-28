@@ -23,8 +23,8 @@ export interface Receipt { n: number; title: string; listTitle: string; at: stri
 
 export async function receipts(accountId: string): Promise<Receipt[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT r.purpose, r.granted, r.captured_at AS at, r.wording_version AS version, w.wording,
-            row_number() OVER (ORDER BY r.id)::int AS n, lead(r.captured_at) OVER (PARTITION BY r.purpose ORDER BY r.id) AS next
+    `SELECT r.purpose, r.granted, r.at, r.wording_version AS version, w.wording,
+            row_number() OVER (ORDER BY r.id)::int AS n, lead(r.at) OVER (PARTITION BY r.purpose ORDER BY r.id) AS next
        FROM operational.consent_records r JOIN operational.consent_wordings w ON w.version = r.wording_version
       WHERE r.account_id = $1 ORDER BY r.id DESC`, [accountId]);
   const status = (r: (typeof rows)[number]): string => {

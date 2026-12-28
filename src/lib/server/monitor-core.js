@@ -107,8 +107,8 @@ const DETECTORS = {
     if (!f) return null;
     // L62: + dropped database connections (a restart/failover the pool survived — a person should know)
     // L95/L96: + the shared limiter falling back to per-process counts, and a failed rate-bucket purge
-    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0) + (f.expert_page_part_failed ?? 0) + (f.session_lookup_failed ?? 0) + (f.session_answer_failed ?? 0) + (f.sign_out_failed ?? 0) + (f.detector_failed ?? 0); // L943: an on-call expert's page could not load a part; L352: a blind decryption guard is a failure a person must see
-    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0, expertPagePartFailures: f.expert_page_part_failed ?? 0, sessionLookupFailures: f.session_lookup_failed ?? 0, sessionAnswerFailures: f.session_answer_failed ?? 0, signOutFailures: f.sign_out_failed ?? 0, detectorFailures: f.detector_failed ?? 0 } : null;
+    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0) + (f.expert_page_part_failed ?? 0) + (f.session_lookup_failed ?? 0) + (f.session_answer_failed ?? 0) + (f.sign_out_failed ?? 0) + (f.detector_failed ?? 0) + (f.monitor_tick_failed ?? 0); // L943: an on-call expert's page could not load a part; L352: a blind decryption guard is a failure a person must see
+    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, monitorTickFailures: f.monitor_tick_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0, expertPagePartFailures: f.expert_page_part_failed ?? 0, sessionLookupFailures: f.session_lookup_failed ?? 0, sessionAnswerFailures: f.session_answer_failed ?? 0, signOutFailures: f.sign_out_failed ?? 0, detectorFailures: f.detector_failed ?? 0 } : null;
   },
   // L943: an on-call expert opened his page and could not see who is waiting. The list says so to him; this tells the people running it.
   async expert_queue_unreadable({ c, metrics }) {
@@ -134,11 +134,14 @@ const DETECTORS = {
   // O6: a help request kept on a man's phone is still unsent after a flush (the page's content-free beacon). Counts per
   // age bucket and device class only. A phone with no signal cannot say so: this sees only phones that reach us.
   /** @param {{ q: (sql: string, params?: unknown[]) => Promise<{ rows: { age_bucket: string, device_class: string, n: number }[] }>, now: Date, c: { windowSeconds: number } }} ctx */
+  // Only quarters of an hour that are over: an alert's own time would otherwise say to the half minute what the stored one was rounded
+  // to hide (when he pressed). So the monitor hears of it up to 15 minutes later. This incident calls nobody.
   async help_queue_stuck({ q, now, c }) {
+    const over = new Date(Math.floor(now.getTime() / 900_000) * 900_000);
     const { rows } = await q(
       `SELECT coalesce(props->>'ageBucket', 'unknown') AS age_bucket, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n
-         FROM analytics.events WHERE event = 'help_queue_stuck' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
-        GROUP BY 1, 2`, [now, c.windowSeconds]);
+         FROM analytics.events WHERE event = 'help_queue_stuck' AND at >= $1::timestamptz - make_interval(secs => $2) AND at < $1
+        GROUP BY 1, 2`, [over, c.windowSeconds]);
     if (!rows.length) return null;
     const order = /** @type {string[]} */ (AGE_BUCKETS.map((b) => b.label)); // the one list the page and the endpoint use (O9: no hand copy)
     /** @param {string} b */

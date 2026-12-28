@@ -21,7 +21,7 @@ function note() {
 }
 const BOX = 'textarea, input:not([type=hidden], [type=checkbox], [type=radio], [type=submit], [type=button], [type=file])';
 /** the boxes that hold something the page itself did not put there @returns {HTMLTextAreaElement[]} */
-const filled = () => /** @type {any[]} */ ([...document.querySelectorAll(BOX)]).filter((b) => b.value !== b.defaultValue);
+const filled = () => /** @type {(HTMLInputElement & { name: string })[]} */ ([...document.querySelectorAll(BOX)]).filter((b) => b.value !== b.defaultValue);
 /** @param {HTMLTextAreaElement[]} boxes @param {boolean} [running] the page's own code already runs, so it is told as well */
 const empty = (boxes, running) => boxes.forEach((b) => { b.value = b.defaultValue; if (running) b.dispatchEvent(new Event('input', { bubbles: true })); });
 /** Still his, but has his sign-in run out by itself? Only MCSA knows, and only its real answer counts ("Only with signal"), never the browser's

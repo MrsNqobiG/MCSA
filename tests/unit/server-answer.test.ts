@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classifyAnswer } from '../../src/lib/server-answer.js';
+import { classifyAnswer, mayHaveArrived } from '../../src/lib/server-answer.js';
 
 /**
  * Light gate L141-148 blocker (MockupApp.svelte:111): a 429, 404 or 413 from the demo link's proxy counted as "the
@@ -45,4 +45,13 @@ describe('classifyAnswer: only our own server settles a kept request', () => {
     expect(classifyAnswer(200, null)).toBe('retry');
     expect(classifyAnswer(200, { hello: 'world' })).toBe('retry');
   });
+});
+
+describe('mayHaveArrived: when nobody can say that it was not sent', () => {
+  const ours = { ok: false }, t = (over: object) => mayHaveArrived({ aborted: false, online: true, ...over });
+  it.each([
+    ['no answer in time', { aborted: true, online: false }, true], ['a line that broke while the phone was online', {}, true], ['no signal, and the phone said so', { online: false }, false],
+    ['our 503', { status: 503, json: ours }, false], ['a 503 from something on the way', { status: 503, json: null }, true], ['our 500', { status: 500, json: ours }, true], ['a 502', { status: 502 }, true],
+    ['a 200 nobody can read', { status: 200, json: null }, true], ['399', { status: 399 }, true], ['turned away, 400', { status: 400 }, false], ['turned away, 499', { status: 499, json: null }, false], ['an answer, whatever the phone thinks of its line', { online: false, status: 502 }, true]
+  ])('%s: %o', (_w, over, out) => { expect(t(over)).toBe(out); });
 });

@@ -7,6 +7,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import cfg from '../../../config/firesides.v0.json';
+  import { newClientRef } from '$lib/client-ref.js';
 
   type F = { id: string; name: string; desc: string; rules: string[]; welcome: string };
   let list = $state<F[]>([]);
@@ -16,7 +17,7 @@
   let said = $state('');
   let busy = $state(false);
 
-  /** The request never reached anyone. A time limit, or an answer we could not use, is not "no connection". */
+  /** We could not be reached. A time limit, or an answer we could not use, is not "no connection". */
   const noSignal = (e: unknown) => e instanceof TypeError;
   let cut = $state(false);
 
@@ -36,15 +37,16 @@
 
   async function post(path: string, body: unknown) {
     busy = true;
+    const online = navigator.onLine !== false; // read before: a line that drops after it has left also says 'offline'
     try {
-      const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const r = await fetch(path, { method: 'POST', signal: AbortSignal.timeout(12_000), headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       return (await r.json().catch(() => ({ ok: false }))) as { ok: boolean; reason?: string };
-    } catch (e) { return { ok: false, reason: noSignal(e) ? 'offline' : 'late' }; } finally { busy = false; }
+    } catch (e) { return { ok: false, reason: noSignal(e) && !online ? 'offline' : 'late' }; } finally { busy = false; }
   }
   async function join(f: F) {
     const r = await post('/api/firesides/join', { roomId: f.id, consented: true });
     asking = null;
-    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : 'That did not work. Nothing was saved.';
+    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : r.reason === 'late' ? "We can't tell if that went through. The list below is what we hold." : 'That did not work. Nothing was saved.';
     await load();
   }
   // L415: the conversation, for members only (the server refuses anyone else). Sent means the server said so; nothing
@@ -54,6 +56,7 @@
   let posts = $state<P[]>([]);
   let threadPhase = $state<'loading' | 'ready' | 'error'>('loading');
   let draft = $state('');
+  let ref = { of: '', id: '' as string | undefined }; // the same words sent again are the same post, so a lost answer never makes two
   async function openThread(f: F) {
     open = f.id; threadPhase = 'loading';
     try {
@@ -68,16 +71,17 @@
   async function send(f: F) {
     const body = draft.trim();
     if (!body) return;
-    const r = await post('/api/posts', { roomId: f.id, body });
-    if (r.ok) { draft = ''; said = 'Sent to the Fireside.'; await openThread(f); }
-    else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : 'Not sent. Your words are still in the box.';
+    if (ref.of !== f.id + body) ref = { of: f.id + body, id: newClientRef() };
+    const r = await post('/api/posts', { roomId: f.id, body, clientRef: ref.id });
+    if (r.ok) { draft = ''; ref = { of: '', id: '' }; said = 'Sent to the Fireside.'; await openThread(f); }
+    else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : r.reason === 'late' ? "We can't tell if it was sent. Your words are still in the box. If you send them again, they are posted once." : 'Not sent. Your words are still in the box.';
   }
   async function report(postId: string, roomId: string) {
     said = (await fileReport(fetch, 'post', postId, roomId, null)).line; // F30: with no signal it waits on this phone
   }
   async function leave(f: F) {
     const r = await post('/api/firesides/leave', { roomId: f.id });
-    said = r.ok ? 'You left. Your membership is deleted.' : 'That did not work. You are still in it.';
+    said = r.ok ? 'You left. Your membership is deleted.' : r.reason === 'late' ? "We can't tell if that went through. The list below is what we hold." : 'That did not work. You are still in it.';
     await load();
   }
 </script>

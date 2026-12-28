@@ -62,9 +62,10 @@ describe.skipIf(!HAVE_DB)('/api/me doors', () => {
       try { const [status, b] = await ask(); expect([status, b.signedIn, b.consents], part).toEqual([200, true, whole.consents]); if (part === 'today') expect(b.checkedInToday).toBeNull(); }
       finally { down[part] = false; }
     }
+    const m = await import('../../src/lib/server/metrics');
     for (const part of ['consents', 'rooms'] as const) {
-      down[part] = true;
-      try { expect(await ask(), part).toEqual([503, { ok: false, reason: 'unavailable' }]); } finally { down[part] = false; }
+      down[part] = true; m.snapshotAndReset();
+      try { expect(await ask(), part).toEqual([503, { ok: false, reason: 'unavailable' }]); expect(m.snapshotAndReset().failOpen.session_answer_failed, 'and the monitor hears of it').toBe(1); } finally { down[part] = false; }
     }
   });
 

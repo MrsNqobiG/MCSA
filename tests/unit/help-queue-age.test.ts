@@ -14,8 +14,8 @@ describe('helpAgesOf (pure)', () => {
       { id: 4, msg: { path: TICKET, body: { tappedAt: -5 } } },
       { id: 5, msg: { path: TICKET, body: {}, queuedAt: 0 } },
       { id: 6, msg: { path: TICKET, body: { tappedAt: 'x' as never } } },
-      { id: 7, msg: { path: TICKET, body: { tappedAt: now - 2000 } } }
-    ] as Parameters<typeof helpAgesOf>[0], now)).toEqual([{ id: 3, ageSeconds: 4 }, { id: 7, ageSeconds: 2 }]);
+      { id: 7, msg: { path: TICKET, body: { tappedAt: now - 2000, clientRef: 'his' } } }
+    ] as Parameters<typeof helpAgesOf>[0], now)).toEqual([{ ref: '3', ageSeconds: 4 }, { ref: 'his', ageSeconds: 2 }]);
   });
 });
 
@@ -46,7 +46,7 @@ describe('how long each request kept on this phone has waited (a stand-in store,
   it('only help requests, each with its age; one that cannot be read is left out, and the store is closed again', async () => {
     for (const listed of [undefined, null]) {
       const seen = await phone({ listed, items: [{ id: 4, msg: { path: TICKET, body: { tappedAt: ago(600) } } }, { id: 5, msg: {}, broken: true }, { id: 6, msg: { path: '/api/checkin', queuedAt: ago(9) } }, { id: 7, msg: { path: TICKET, queuedAt: ago(60) } }] });
-      expect(await keptHelpAges()).toEqual([{ id: 4, ageSeconds: 600 }, { id: 7, ageSeconds: 60 }]);
+      expect(await keptHelpAges()).toEqual([{ ref: '4', ageSeconds: 600 }, { ref: '7', ageSeconds: 60 }]);
       expect(seen).toEqual({ opened: 1, closed: 1 });
     }
   });

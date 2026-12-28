@@ -59,6 +59,17 @@ describe('a write to /api from another site is refused, however the address is w
   });
 });
 
+describe('the page list in the security map is the one the code uses', () => {
+  it('each page may be kept, and no page that may is missing there', async () => {
+    const { readFileSync } = await import('node:fs');
+    const one = (p: string) => p.replace(/^\/welcome\/.+/, '/welcome/…');
+    const row = readFileSync('docs/security/ws6-asvs-map.md', 'utf8').split('\n').find((l) => l.startsWith('| V14.3.2'))!, said = row.slice(row.indexOf('These pages say'), row.indexOf('(L949)'));
+    const listed = [...said.matchAll(/`(\/[^`]*)`/g)].map((x) => x[1]), pages = Object.keys(import.meta.glob('../../src/routes/**/+page.svelte')).map((f) => f.slice('../../src/routes'.length, -'/+page.svelte'.length).replace(/\[\w+\]/g, 'story') || '/');
+    const may = []; for (const x of pages) if ((await ask(x)).res.headers.get('cache-control') === 'private, no-cache') may.push(one(x));
+    expect([...new Set(may)].sort()).toEqual([...new Set(listed)].sort());
+  });
+});
+
 describe('the session lookup failed: that is not "signed out"', () => {
   const me = async (e: never) => (await import('../../src/routes/api/me/+server')).GET(e) as Promise<Response>;
   const out = async (e: never) => (await import('../../src/routes/api/auth/signout/+server')).POST(e) as Promise<Response>;
@@ -173,8 +184,10 @@ describe('the session lookup failed: that is not "signed out"', () => {
   it('and if that fails too, it says so and leaves the cookie, so the phone asks again', async () => {
     auth.getSession.mockRejectedValue(new Error('down'));
     auth.signOut.mockRejectedValue(new Error('down'));
+    const m = await import('../../src/lib/server/metrics'); m.snapshotAndReset();
     const { res, cookies } = await ask('/api/auth/signout', { ...post, sid: 's1' });
     expect([res.status, await res.json(), cookies.cleared]).toEqual([503, { ok: false, reason: 'unavailable' }, []]);
+    expect(m.snapshotAndReset().failOpen.sign_out_failed, 'and the monitor hears of it').toBe(1);
   });
   it('signed in: his session is ended; signed out, or no cookie: nothing to end', async () => {
     auth.getSession.mockResolvedValueOnce({ id: 's2' });

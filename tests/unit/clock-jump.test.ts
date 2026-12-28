@@ -116,7 +116,7 @@ describe('what a kept item says when it is sent at last: exactly this, and nothi
     const { helpAgesOf } = await import('../../src/lib/offline-queue.js');
     const item = (queuedAt: unknown) => ({ id: 1, msg: { path: '/api/crisis/tickets', queuedAt } }) as never;
     expect([undefined, 'x', 0, -5, Infinity].map((t) => helpAgesOf([item(t)], 1_000_000).length)).toEqual([0, 0, 0, 0, 0]);
-    expect(helpAgesOf([item(1_000_000 - 7000)], 1_000_000)).toEqual([{ id: 1, ageSeconds: 7 }]);
+    expect(helpAgesOf([item(1_000_000 - 7000)], 1_000_000)).toEqual([{ ref: '1', ageSeconds: 7 }]);
   });
 });
 
@@ -149,10 +149,20 @@ describe('how long ago, by a phone whose clock may have been changed', () => {
     try { expect((await import('../../src/lib/offline-queue.js')).secondsSince(now - ms)).toBe(out); } finally { vi.useRealTimers(); }
   });
   it.each([undefined, null, 0, 'x', NaN])('%s is no time at all', async (v) => { expect((await import('../../src/lib/offline-queue.js')).secondsSince(v)).toBeUndefined(); });
-  it('kept, and pressed "in the future": just stuck, never new; a small step counts from now', async () => {
+  it('a tap made before the app was running: asked about while it is recent; with a clock put back since, only where it is known who is here', async () => {
+    const { freshTap } = await import('../../src/lib/offline-queue.js');
+    vi.useFakeTimers({ now });
+    try {
+      const at = (ago: number) => [freshTap({ at: now - ago }, 10, true), freshTap({ at: now - ago }, 10, false)];
+      expect([at(0), at(600_000), at(601_000), at(-59_000), at(-3600_000)]).toEqual([[true, true], [true, true], [false, false], [true, true], [true, false]]);
+      for (const nothing of [null, undefined, '']) expect(freshTap(nothing, 10, true)).toBe(false);
+      expect([freshTap({}, 10, true), freshTap({}, 10, false)]).toEqual([true, false]);
+    } finally { vi.useRealTimers(); }
+  });
+  it('kept, and pressed "in the future": not known, never new; a small step counts from now', async () => {
     const { helpAgesOf } = await import('../../src/lib/offline-queue.js');
     const at = (t: number) => helpAgesOf([{ id: 1, msg: { path: '/api/crisis/tickets', queuedAt: 1, body: { tappedAt: t } } }], 1_000_000)[0].ageSeconds;
-    expect([at(1_301_000), at(1_300_000), at(1_002_000), at(940_000)]).toEqual([300, 0, 0, 60]);
+    expect([at(1_301_000), at(1_300_000), at(1_002_000), at(940_000)]).toEqual([null, 0, 0, 60]);
   });
   it('the live request leaves the age out and says so; it never says "now"', async () => {
     vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {} });

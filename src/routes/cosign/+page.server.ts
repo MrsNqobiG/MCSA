@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { mySharedGoals, myGrootman, stopSharing } from '$lib/server/grootman';
+import { notKnown } from '$lib/server/authz';
 import { askedOfMe, myBackers, takeBackAsk } from '$lib/server/plan-backers';
 
 /**
@@ -21,6 +22,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 const Id = z.object({ shareId: z.uuid() });
 export const actions: Actions = {
   takeBack: async ({ locals, request }) => {
+    if (notKnown(locals)) return fail(503, { message: 'MCSA could not do that. He still has the copy. Try again.' });
     if (!locals.session) throw redirect(303, '/signin?next=%2Fcosign');
     const p = Id.safeParse(Object.fromEntries(await request.formData()));
     if (!p.success) return fail(400, { message: 'That copy is already gone.' });

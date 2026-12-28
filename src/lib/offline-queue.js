@@ -409,14 +409,14 @@ export async function keptByPath() {
  * @param {number} now @returns {{ id: number, ageSeconds: number }[]}
  */
 export function helpAgesOf(items, now) {
-  /** @type {{ id: number, ageSeconds: number }[]} */
+  /** @type {{ ref: string, ageSeconds: number | null }[]} */
   const out = [];
   for (const { id, msg } of items) {
     if (msg?.path !== '/api/crisis/tickets') continue;
     const at = Number(msg.body?.tappedAt || msg.queuedAt);
     const age = Math.round((now - at) / 1000);
-    // ahead of the clock by more than the first step: the clock was changed, and the age is not known. It counts as just stuck, never as new
-    if (Number.isFinite(at) && at > 0) out.push({ id, ageSeconds: age < -300 ? 300 : Math.max(0, age) });
+    // ahead of the clock by more than the first step: the clock was changed, and the age is not known (help-stuck.js counts from there)
+    if (Number.isFinite(at) && at > 0) out.push({ ref: String(msg.body?.clientRef ?? id), ageSeconds: age < -300 ? null : Math.max(0, age) });
   }
   return out;
 }
@@ -480,6 +480,17 @@ export async function takeEarlyTap(owner, hinted, minutes) {
 }
 
 /**
+ * May he still be asked about it? L948: his phone's clock may have been set right since he pressed. Put back, the time can't be used: then he is
+ * asked if it is known who is here, and otherwise it goes, or a time far ahead would keep the note for as long. Limit: a clock put
+ * forward past the minutes looks exactly like a note that is old, so then he is not asked.
+ * @param {any} msg @param {number} minutes @param {boolean} known */
+export const freshTap = (msg, minutes, known) => {
+  if (!msg) return false;
+  const s = secondsSince(msg.at);
+  return s === undefined ? known : s <= minutes * 60;
+};
+
+/**
  * L826: the note kept beside the queue, because the last man's queue was still being deleted when he pressed. It is only for the man
  * whose short hash is in it, once the server has said it is him; until then it stays, and once its time is up it goes.
  * @param {string} owner @param {number} minutes @returns {Promise<boolean>}
@@ -500,7 +511,7 @@ async function takeSpareTap(owner, minutes) {
       const [k, note] = await Promise.all(['k', EARLY].map((n) => done(db.transaction(KEYS).objectStore(KEYS).get(n))));
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* none, or unreadable: it goes, below */ }
-      const age = Date.now() - Number(msg?.at), fresh = age >= 0 && age <= minutes * 60_000;
+      const fresh = freshTap(msg, minutes, Boolean(ownerOf(owner)));
       if (fresh && !ownerOf(owner)) return false;
       const tag = ownerOf(owner) ? await manTag(ownerOf(owner)) : '';
       const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
@@ -522,8 +533,7 @@ async function takeKeptTap(owner, hinted, minutes) {
     if (!note) return false;
     let msg;
     try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* unreadable: deleted below */ }
-    const age = Date.now() - Number(msg?.at);
-    const fresh = age >= 0 && age <= minutes * 60_000;
+    const fresh = freshTap(msg, minutes, Boolean(ownerOf(owner)) || hinted);
     if (fresh && !ownerOf(owner) && (!hinted || justIn())) return false; // F310: the note names the hint's man, who may not be the one who has just come in: it waits
     const mine = ownerOf(owner) ? await tagOf(db, owner) : (await done(db.transaction(KEYS).objectStore(KEYS).get(HINT)))?.tag;
     const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);

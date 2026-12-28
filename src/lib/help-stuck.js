@@ -13,8 +13,22 @@ import { deviceClassOf } from './device-class.js';
  * sign-in has ended: that request cannot go until he signs in, so it is the likeliest one to be stuck.
  * Best-effort, never awaited on the help path: its failure changes nothing on his screen or in what is sent.
  */
-/** @type {Set<string>} */
+/** By the request's own reference (it never leaves the phone): a store's numbers start again when it is emptied. @type {Set<string>} */
 const said = new Set();
+/** How old each was at the last look. An age never goes back: where the clock was changed it is not known, and it is counted from here on
+ *  as just stuck, so each step comes once and the reports move on. @type {Map<string, { at: number, age: number }>} */
+const seen = new Map();
+/** @param {{ ref: string, ageSeconds: number | null }[]} kept */
+function aged(kept) {
+  const now = performance.now();
+  for (const ref of seen.keys()) if (!kept.some((k) => k.ref === ref)) seen.delete(ref);
+  return kept.map(({ ref, ageSeconds }) => {
+    const s = seen.get(ref), counted = s ? s.age + (now - s.at) / 1000 : 0;
+    const age = Math.max(ageSeconds ?? (s ? 0 : 300), counted);
+    seen.set(ref, { at: now, age });
+    return { ref, ageSeconds: age };
+  });
+}
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let wake;
 /** Tries to send what is kept; set by the page. @type {(() => Promise<unknown>) | undefined} */
@@ -29,7 +43,8 @@ async function step() {
 }
 /** Something was just kept: only set the clock for its first age step. It is about to be sent, so nothing is said yet. */
 export async function watchKept() {
-  const kept = await keptHelpAges().catch(() => []);
+  const read = await keptHelpAges().catch(() => null); // could not be read: nothing is forgotten
+  const kept = read ? aged(read) : [];
   clearTimeout(wake);
   const next = Math.min(...kept.map((k) => untilNextBucket(k.ageSeconds)));
   // up to a minute late, at random: the moment it is reported then does not give away the moment he pressed
@@ -40,7 +55,7 @@ export async function reportStuck() {
   const kept = await watchKept();
   for (const k of kept) {
     const ageBucket = bucketFor(k.ageSeconds);
-    const what = `${k.id}:${ageBucket}`;
+    const what = `${k.ref}:${ageBucket}`;
     if (!ageBucket || said.has(what)) continue;
     said.add(what);
     void tell(ageBucket).catch(() => false).then((taken) => { if (!taken) said.delete(what); });

@@ -139,6 +139,20 @@ describe('a new release on his phone', () => {
     const { did, result } = await step('install', ['/help']);
     expect([did.length, result, beacons()]).toEqual([1, 'failed', ['sw_install_failed']]);
   });
+  it('an older phone has no AbortSignal.timeout: the card is kept all the same', async () => {
+    const real = AbortSignal.timeout;
+    try { (AbortSignal as { timeout?: unknown }).timeout = undefined; const { did, result } = await step('install'); expect([did[0].endsWith(' /help'), did.at(-1), result]).toEqual([true, 'ready', 'done']); }
+    finally { AbortSignal.timeout = real; }
+  });
+  it('the line is dead: after a minute the card is given up, and we hear of it; an answer in time leaves no clock running', async () => {
+    let asked: Request | undefined, end: Promise<unknown> | undefined, card = () => never<void>();
+    vi.stubGlobal('caches', { open: async () => ({ add: (k: unknown) => { if (typeof k === 'string') return Promise.resolve(); asked = k as Request; return Promise.race([card(), new Promise((_, no) => { asked!.signal.addEventListener('abort', () => no(new Error('late'))); })]); }, addAll: async () => {} }), keys: async () => [], delete: async () => true });
+    vi.stubGlobal('Request', class { signal: AbortSignal; constructor(public url: string, o: RequestInit) { this.signal = o.signal!; } });
+    const install = () => { on.install({ waitUntil: (p: Promise<unknown>) => { end = p.then(() => 'done', () => 'failed'); } }); };
+    install(); await vi.advanceTimersByTimeAsync(59_999); expect([asked!.signal.aborted, beacons()]).toEqual([false, []]);
+    await vi.advanceTimersByTimeAsync(1); expect([await end, beacons()]).toEqual(['failed', ['sw_install_failed']]);
+    card = async () => {}; install(); await vi.advanceTimersByTimeAsync(5000); expect(await end).toBe('done'); await vi.advanceTimersByTimeAsync(120_000); expect(asked!.signal.aborted).toBe(false);
+  });
   it('clears out old copies only: today\'s card, app and pictures stay; a store that hangs holds no page up', async () => {
     names = ['mcsa-old-shell', 'something else'];
     expect((await step('activate')).did).toEqual(['gone mcsa-old-shell', 'gone something else']);

@@ -9,8 +9,8 @@ const g = globalThis as unknown as { window?: unknown };
 let had: unknown, online = new Set<() => void>();
 beforeAll(() => { had = g.window; g.window = { addEventListener: (_: string, f: () => void) => online.add(f), removeEventListener: (_: string, f: () => void) => online.delete(f) }; });
 afterAll(() => { g.window = had; });
-beforeEach(() => { online = new Set(); vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => { online = new Set(); vi.useFakeTimers(); vi.stubGlobal('navigator', { onLine: false }); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 const sent = (line = 'sent') => new Response(JSON.stringify({ ok: true, line }), { status: 200, headers: { 'content-type': 'application/json' } });
 
 /** `signal`: is there any; `hold`: the next copy waits before it is written */
@@ -27,12 +27,12 @@ function page() {
 const oneRequest = (bodies: Record<string, unknown>[]) => { expect(new Set(bodies.map((b) => b.clientRef)).size).toBe(1); expect(bodies.at(-1)).toMatchObject({ notHim: true }); };
 
 describe('"I\'m not <handle>" and a log-out in another tab', () => {
-  it('it went as him, "not him" with no signal, then the log-out: not saved, and it goes by itself when signal is back', async () => {
+  it('it went as him, "not him" with no signal, then the log-out: the team has it and his name may be on it, he is told that, and it goes by itself when signal is back', async () => {
     const { p, r, says, back, wiped } = page();
     await r.start(); expect(says()).toBe('sent');
     p.signal = false; await r.notHim();
-    expect(says()).toBe('queued'); expect(p.kept).toHaveLength(1); expect(p.kept[0]).toMatchObject({ notHim: true });
-    wiped(); expect(says()).toBe('notSaved');
+    expect(says()).toBe('nameStays'); expect(p.kept).toHaveLength(1); expect(p.kept[0]).toMatchObject({ notHim: true });
+    wiped(); expect(says()).toBe('nameStays');
     await back(); expect(says()).toBe('sentNoReply'); oneRequest(p.bodies);
     const n = p.bodies.length; await vi.advanceTimersByTimeAsync(3_600_000); await back(); expect(p.bodies).toHaveLength(n); // answered: never again
   });
@@ -40,7 +40,7 @@ describe('"I\'m not <handle>" and a log-out in another tab', () => {
     const { p, r, says, back, wiped } = page();
     await r.start(); wiped(); expect(says()).toBe('sent');
     p.signal = false; await r.notHim();
-    expect(p.kept).toEqual([]); expect(p.states).not.toContain('queued'); expect(says()).toBe('notSaved');
+    expect(p.kept).toEqual([]); expect(p.states).not.toContain('queued'); expect(says()).toBe('nameStays');
     await back(); expect(says()).toBe('sentNoReply'); oneRequest(p.bodies); r.cancel();
   });
   it('the log-out lands while the copy is being swapped: never left on "saved", nothing left on the phone, and it goes when signal is back', async () => {

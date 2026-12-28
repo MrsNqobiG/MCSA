@@ -72,8 +72,10 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (
     await ins(AGE_BUCKETS[0].label, 'android', base + 60e3);
     await ins(AGE_BUCKETS[0].label, 'android', base + 90e3);
     await ins(AGE_BUCKETS[2].label, 'ios', base + 120e3);
-    await ins(AGE_BUCKETS[0].label, 'android', base - (c.windowSeconds + 60) * 1000); // outside the window
-    const alerts = await runDetectors({ q, now: new Date(base + 180e3), cfg, only: ['help_queue_stuck'] });
+    await ins(AGE_BUCKETS[0].label, 'android', base - (c.windowSeconds + 60) * 1000); // long before the window
+    const look = (after: number) => runDetectors({ q, now: new Date(base + after), cfg, only: ['help_queue_stuck'] });
+    expect([await look(180e3), await look(900e3 - 1)], 'the quarter is not over: an alert now would give away to the half minute when he pressed').toEqual([[], []]);
+    const alerts = await look(900e3);
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({ detector: 'help_queue_stuck', class: 'net-health', severity: 'page' });
     const s = alerts[0].summary as unknown as { stuck: { ageBucket: string; deviceClass: string; n: number }[]; oldestBucket: string; windowSeconds: number };
@@ -90,7 +92,7 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (
     await call({ event: 'help_queue_stuck', deviceClass: 'desktop', ageBucket: AGE_BUCKETS[0].label });
     await owner.query(`UPDATE monitor.incidents SET status = 'closed', guard = 'tests/tier1/help-queue-stuck.test.ts' WHERE detector = 'help_queue_stuck' AND status = 'open'`); // one from another test proves nothing
     const { monitorTick } = await import('../../src/lib/server/monitor');
-    await monitorTick(new Date());
+    await monitorTick(new Date(Date.now() + 900_000)); // the quarter it came in is over
     const open = (await owner.query(`SELECT count(*)::int n FROM monitor.incidents WHERE detector = 'help_queue_stuck' AND status = 'open'`)).rows[0].n;
     expect(open).toBe(1);
   });

@@ -1,6 +1,7 @@
 import { error, redirect, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { notKnown, NOT_SENT } from '$lib/server/authz';
 import { menteeShares, coSign, suggestTweak } from '$lib/server/grootman';
 
 /**
@@ -26,12 +27,14 @@ const Tweak = z.object({ line: z.string().trim().min(1).max(300) });
 
 export const actions: Actions = {
   cosign: async ({ locals, params }) => {
+    if (notKnown(locals)) return fail(503, { message: NOT_SENT });
     if (!locals.session) throw redirect(303, '/signin');
     if (!UUID.test(params.shareId)) return fail(400, { message: 'That Plan is no longer there.' });
     const ok = await coSign(locals.session.accountId, params.shareId);
     return ok ? { message: 'Co-signed. He will see it.' } : fail(400, { message: "That Plan was already co-signed, or it is not one of your men's." });
   },
   tweak: async ({ locals, params, request }) => {
+    if (notKnown(locals)) return fail(503, { message: NOT_SENT });
     if (!locals.session) throw redirect(303, '/signin');
     if (!UUID.test(params.shareId)) return fail(400, { message: 'That Plan is no longer there.' });
     const parsed = Tweak.safeParse(Object.fromEntries(await request.formData()));

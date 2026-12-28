@@ -98,6 +98,7 @@ describe('"I\'m not <handle>" (N20)', () => {
     expect(t.kept).toEqual([]);
   });
   it('with no signal: the kept copy is marked, so it can never go later under that name', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
     const t = requester(() => { throw new Error('no signal'); });
     await t.r.start();
     expect(t.kept[0]).not.toHaveProperty('notHim');
@@ -105,7 +106,7 @@ describe('"I\'m not <handle>" (N20)', () => {
     expect(t.kept).toHaveLength(1);
     expect(t.kept[0]).toMatchObject({ notHim: true, clientRef: t.bodies[0].clientRef });
     expect(t.states.at(-1)).toBe('queued');
-    t.r.cancel();
+    t.r.cancel(); vi.unstubAllGlobals();
   });
   it('pressed while the first copy is on its way: a second copy follows it, marked', async () => {
     let first!: (r: Response) => void;

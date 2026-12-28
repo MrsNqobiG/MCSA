@@ -30,8 +30,8 @@ const Body = z.object({
   // consent is recorded with the words he saw, then the ticket is his. Never changes his switch.
   askedNow: z.boolean().optional(),
   // L93: seconds since he tapped (a retried or queued request), so the human knows how late it is. A sanity bound only:
-  // nonsense from a clock that jumped is not used, and never refuses him (the phone deletes what we refuse).
-  attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(undefined),
+  // nonsense from a clock that jumped is not used (-1: it said something, and it cannot be true), and never refuses him (the phone deletes what we refuse).
+  attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
   // L948: the phone's clock was changed since he pressed, so it cannot say how long ago that was. The human is told so.
   ageUnknown: z.boolean().optional().catch(undefined),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
@@ -52,6 +52,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     // even a malformed request gets the help pointer
     return json({ ok: false, helpUrl: '/help' }, { status: 400 });
   }
+  const saidAge = parsed.data.attemptedSeconds, waited = saidAge === -1 ? undefined : saidAge; // the only two readings of it
   if (!storeConfigured('clinical')) {
     return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
   }
@@ -74,14 +75,16 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   // One he says is NOT his (N20) has no name to wait for: it goes at once.
   const notHim = parsed.data.notHim === true, notChecked = !locals.session && !!locals.sessionUnknown;
   const later = () => json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
+  // the team has it, under the name he says is not his: never told to him as "not sent". 503, so his phone tries again until the name is off
+  const withTeam = () => json({ ok: false, helpUrl: '/help', reason: 'with_team' }, { status: 503 });
   if (asked && notChecked && !notHim) return later();
-  const ageUnknown = parsed.data.attemptedSeconds === undefined && (parsed.data.ageUnknown === true || !!parsed.data.queuedBy);
+  const ageUnknown = waited === undefined && (saidAge === -1 || parsed.data.ageUnknown === true || !!parsed.data.queuedBy);
   const nameless = shared || notHim || (asked && !locals.session);
   const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
   /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const arrived = (named: boolean) => {
     if (!parsed.data.queuedBy) return {};
-    const s = parsed.data.attemptedSeconds;
+    const s = waited;
     const name = named ? '' : ', without your name';
     if (s === undefined) return { notice: `Your request for help has reached the on-call team${name}.` }; // never "1 minute ago" for an age nobody knows
     const [n, unit] = s < 5400 ? [s / 60, 'minute'] : s < 129600 ? [s / 3600, 'hour'] : [s / 86400, 'day'];
@@ -97,7 +100,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     const account = locals.session?.accountId;
     if (notHim && !shared && ref && account) await takeNameOff(ref, account); // N20: it had gone under the name of the man signed in here
     const prior = asked && ref ? await ticketByRef(ref) : null;
-    if (prior?.raisedBy && notHim && notChecked) return later(); // the team has it already; the wrong name comes off once we can see whose sign-in this is
+    if (prior?.raisedBy && notHim && notChecked) return withTeam(); // the wrong name comes off once we can see whose sign-in this is
     if (prior && (nameless || prior.raisedBy !== locals.session?.accountId)) return sent(prior.tier, prior.raisedBy !== null);
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
@@ -111,7 +114,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       nameless ? { ok: true as const, raisedBy: null } : ticketIdentity({
         accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true,
         ref: ref ?? null,
-        askedAt: parsed.data.attemptedSeconds !== undefined ? new Date(Date.now() - parsed.data.attemptedSeconds * 1000) : null
+        askedAt: waited !== undefined ? new Date(Date.now() - waited * 1000) : null, ageUnknown
       }),
       floodMark(address)
     ]);
@@ -127,13 +130,14 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       hint: parsed.data.hint,
       text: parsed.data.text,
       clientRef: ref,
-      meta: { ...(parsed.data.attemptedSeconds ? { attemptedSeconds: parsed.data.attemptedSeconds } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(floodGroup ? { floodGroup } : {}) }
+      meta: { ...(waited ? { attemptedSeconds: waited } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(floodGroup ? { floodGroup } : {}) }
     });
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.
     if (res.broadcast) requestTick(); // L103: debounced
     // two copies at once: if the one with the name was stored first, the name comes off now
     if (notHim && !shared && ref && account) await takeNameOff(ref, account);
+    if (notHim && notChecked && ref && (await ticketByRef(ref))?.raisedBy) return withTeam(); // stored between the first look and now
     if (nameless) return sent(res.tier, false);
     return json({ ok: true, ticketId: res.ticketId, tier: res.tier, ...arrived(who.raisedBy !== null), helpUrl: '/help' });
   } catch {

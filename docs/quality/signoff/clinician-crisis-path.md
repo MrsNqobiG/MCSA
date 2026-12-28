@@ -30,7 +30,7 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 |---|---|
 | `config/triage.v0.json` | The severity tier for each source (e.g. "I'm not safe", a heavy check-in, a lexicon match); which check-in faces escalate (`checkinEscalates`); the Tier-1 timeout before fallback |
 | `config/lexicon.v2.json` | The words and idioms that pre-sort a post to the human queue (they never block a post or decide anything). The words about suicide and self-harm are signed on their own page: `clinician-suicide-words.md` |
-| `config/crisis-retry.v0.json` | How often the phone retries "I'm not safe" while open; `lateTicketMaxAgeSeconds` (whether a very late request is still raised) |
+| `config/crisis-retry.v0.json` | How often the phone retries "I'm not safe" while open; `lateTicketMaxAgeSeconds` (whether a very late request is still raised); `sayLateFromSeconds` (60): from how long a wait on his phone you are told that he pressed earlier |
 | `config/crisis-ticket-lifecycle.v0.json` | The claim lease (600 s), what "first contact made" and "still with him" mean, and when a lapsed claim returns to the queue |
 | `config/copy-overrides.v0.json` | The plain lines a man sees on the crisis path ("Sent to the on-call team", "Saved on this phone, not sent yet", the heavy-day card) |
 
@@ -47,6 +47,8 @@ They are live and marked as not signed. The words, the ones left out, the mistak
 3. Unassessed tickets (no tier) sort after Tier 2 and 3 in the expert's queue and are not counted on its line (L301). Should they count, or sort higher?
 4. Whether checking the queue by hand (no phone is alerted until a paid provider is approved) is acceptable beyond a synthetic demo.
 5. **#44 the care thread (A1-13).** A man's own consented Tier-1 "I'm not safe" opens a thread; the claiming expert reads it (with a reason, logged) and answers. Loop 1 is server-only, with NO member-facing copy yet, and no AI or lexicon on any message. 'Seen by a counsellor' is NOT built. For you: is a one-to-one thread with the on-call expert the right shape for a man in a Tier-1 moment, what opening/holding/closing words should it carry, and should the expert see his earlier check-ins or ticket text in it? All of its wording, when written, is unsigned until you sign it.
+6. **What you read about a request that waited on his phone (L948).** On the waiting list and beside a man you hold: "This waited on his phone before it reached us. It is from (the day and time he pressed).", or "This waited on his phone before it reached us. We can't tell for how long." Are these the right words, and is a minute the right point to start saying it?
+7. **What he reads while his request is not through (L946).** `ticketQueuedOurs`, `ticketQueuedNotSure`, `ticketNameStays` and `ticketNotTried` in `config/copy-overrides.v0.json` are the build's own words. Each ends by sending him to a number.
 
 ## 4. Privacy facts for the clinician and the lawyer together
 

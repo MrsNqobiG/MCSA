@@ -3,6 +3,7 @@
   // or block a goal. He sees only what the man chose to share: the goal, its step, and how many days he showed up.
   import HelpLink from '$lib/HelpLink.svelte';
   import { page } from '$app/state';
+  import { enhance } from '$app/forms';
   let { data, form } = $props();
 </script>
 
@@ -30,7 +31,7 @@
           {#if s.cosignedAt}
             <p class="gm-done">You co-signed this.</p>
           {:else}
-            <form method="POST" action="?/cosign" class="gm-act">
+            <form method="POST" action="?/cosign" use:enhance class="gm-act">
               <input type="hidden" name="shareId" value={s.shareId} />
               <button class="gm-primary">Co-sign this goal</button>
             </form>
@@ -38,7 +39,7 @@
           {#if s.tweak}
             <p class="gm-tweak">Your suggestion: {s.tweak}</p>
           {:else}
-            <form method="POST" action="?/tweak" class="gm-tweakform">
+            <form method="POST" action="?/tweak" use:enhance class="gm-tweakform">
               <label for="line-{s.shareId}">Suggest one line (optional)</label>
               <input id="line-{s.shareId}" name="line" maxlength="300" />
               <input type="hidden" name="shareId" value={s.shareId} />

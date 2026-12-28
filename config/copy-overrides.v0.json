@@ -182,6 +182,22 @@
       "value": "We can't tell if it was sent, and this phone could not keep it. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 27 Dec, the build's own words, not the operator's): the same place, when no answer came in time. Plain crisis voice, no kasi. Never promises contact."
     },
+    "ticketQueuedOurs": {
+      "value": "Saved on this phone, not sent yet. We couldn't take it just now, and this phone tries again. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, kept on the phone, when our server answered and did not take it, so his signal is not the reason. Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketQueuedNotSure": {
+      "value": "Saved on this phone. We can't tell yet if it was sent, so this phone tries again. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, kept on the phone, when a try got no answer and so may have arrived. Sent again it is still one request. Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketNameStays": {
+      "value": "The on-call team has your request. The name of the person signed in here may still be on it, and we are taking it off. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, he said it isn't him, the team has the request, and the name could not be taken off yet. Plain crisis voice, no kasi. Never promises contact."
+    },
+    "ticketNotTried": {
+      "value": "Not sent: we can't check who is signed in on this phone. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, pressed while the sign-in check has failed and this phone knows nobody, so nothing was tried or kept. Plain crisis voice, no kasi. Never promises contact."
+    },
     "dmBlock": {
       "value": "Block",
       "status": "COPY-UNREVIEWED — new; the design has no block control, the MDR requires an easy one"

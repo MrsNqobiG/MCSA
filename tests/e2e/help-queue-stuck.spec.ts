@@ -116,3 +116,37 @@ test('his sign-in has ended and a request is still kept: staff are told that one
   await page.goto('/?screen=home');
   expect(Object.keys((await said).postDataJSON()).sort()).toEqual(['ageBucket', 'deviceClass', 'event']);
 });
+
+// L945's own wiring in the app: nothing below fires 'online' or loads the page again. The page is simply left open.
+test('the app is left open and the request will not go: it is tried again when it turns 30 minutes old, and only then is it reported', async ({ page }) => {
+  await page.clock.install();
+  await joinWithCrisisConsent(page);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]);
+  const happened: string[] = [];
+  page.on('request', (r) => { const p = new URL(r.url()).pathname; if (r.method() !== 'POST') return; if (p === TICKET) happened.push('try'); if (p === BEACON) happened.push((r.postDataJSON() as { ageBucket?: string }).ageBucket ?? ''); });
+  await page.route('**' + TICKET, (route) => route.fulfill(PROXY_503));
+  await page.locator('[data-action="crisisNotSafe"]').click();
+  await expect.poll(() => happened.includes('try')).toBe(true);
+  // past every planned try (the last is at 5 minutes, give or take) and the first report
+  for (let i = 0; i < 10; i++) { await page.clock.runFor(60_000); await page.waitForTimeout(100); }
+  expect(happened.filter((h) => h !== 'try')).toEqual(['5m']);
+  happened.length = 0;
+  for (let i = 0; i < 25; i++) { await page.clock.runFor(60_000); await page.waitForTimeout(60); }
+  await expect.poll(() => happened, { timeout: 10_000 }).toEqual(['try', '30m']);
+});
+
+test('we cannot check who he is, again and again: the kept request is reported all the same', async ({ page }) => {
+  await page.clock.install();
+  await joinWithCrisisConsent(page);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]);
+  await page.route('**' + TICKET, (r) => r.fulfill(PROXY_503));
+  await page.locator('[data-action="crisisNotSafe"]').click();
+  await expect(page.locator('[data-action="crisisNotSafe"]').or(page.locator(NUMBERS)).first()).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.route('**/api/me', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false,"reason":"unavailable"}' }));
+  await page.goto('/help'); await page.clock.fastForward(6 * 60_000);
+  const said = page.waitForRequest((r) => new URL(r.url()).pathname === BEACON && (r.postData() ?? '').includes('help_queue_stuck'));
+  await page.goto('/?screen=home');
+  for (let i = 0; i < 4; i++) { await page.clock.runFor(10_000); await page.waitForTimeout(100); }
+  expect(((await said).postDataJSON() as { ageBucket: string }).ageBucket).toBe('5m');
+});

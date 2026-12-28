@@ -1,7 +1,7 @@
 import cfg from '../../config/crisis-retry.v0.json';
 import { newClientRef } from './client-ref.js';
 import { secondsSince } from './offline-queue.js';
-import { classifyAnswer } from './server-answer.js';
+import { classifyAnswer, mayHaveArrived } from './server-answer.js';
 
 /**
  * L93 — F-009 A+B (operator approved A+B 17 Oct; brief docs/proposals/crisis-ticket-retry.md; pre-mortem A9).
@@ -16,12 +16,22 @@ import { classifyAnswer } from './server-answer.js';
  * every attempt); sign-out or wipe (cancel()); the page closing.
  */
 const TICKET = '/api/crisis/tickets';
+/** His request has not been answered yet: a log-out waits for it, and a second press is the same request. */
+export const WAITING = ['sending', 'queued', 'queuedOurs', 'queuedNotSure', 'nameStays'];
+
+/**
+ * The one place that chooses what he is told while it has not been taken. "Not sent" only where that is certain, "no connection" only
+ * where the phone itself said so before the try.
+ * @param {{ kept: boolean, unsure?: boolean, heard?: boolean, told?: boolean }} run */
+const lineOf = (run) => run.told ? 'nameStays'
+  : run.kept ? (run.unsure ? 'queuedNotSure' : run.heard ? 'queuedOurs' : 'queued')
+  : run.unsure ? 'notSure' : run.heard ? 'notTaken' : 'notSaved';
 
 /**
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | 'notTaken' | 'notSure' | 'signedOut' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'queuedOurs' | 'queuedNotSure' | 'nameStays' | 'notSaved' | 'notTaken' | 'notSure' | 'signedOut' | '') => void,
  *   pageHandle?: () => string,
  *   whoIsHere?: () => string,
  *   askNow?: () => void,
@@ -30,7 +40,7 @@ const TICKET = '/api/crisis/tickets';
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, told?: boolean, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -39,7 +49,8 @@ export function createHelpRequester(deps) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
     run.busy = true;
-    let outcome = 'retry', line, heard = false;
+    const online = navigator.onLine !== false;
+    let outcome = 'retry', line, /** @type {number | undefined} */ status, /** @type {any} */ json = null;
     // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
     // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
     const now = run.page ? '' : deps.whoIsHere?.();
@@ -49,15 +60,20 @@ export function createHelpRequester(deps) {
       const ago = secondsSince(run.tappedAt);
       const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
-      heard = true;
-      const json = await res.json().catch(() => null);
+      status = res.status;
+      json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
+      if (json?.reason === 'with_team') run.told = true; // it is there already, under the name he says is not his
       if (answer === 'sent') { outcome = 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
       else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
     finally { clearTimeout(t); run.busy = false; }
     if (run !== cur || run.done) return;
+    run.heard = status !== undefined;
+    if (outcome === 'sent') run.told = true;
+    // this one may have arrived: a later try that surely failed doesn't change that
+    else if (mayHaveArrived({ aborted: ctrl.signal.aborted, online, status, json })) run.unsure = true;
     if (asHim && run.notHim) { void attempt(run); return; } // N20: he said it isn't him while this copy was on its way: again, without the name
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
@@ -68,9 +84,7 @@ export function createHelpRequester(deps) {
       return;
     }
     run.attempt++;
-    if (ctrl.signal.aborted) run.unsure = true; // this one may have arrived: a later try that surely failed doesn't change that
-    // nothing is kept, so the line must not blame his signal for our fault, nor say "not sent" when it may have been
-    deps.setState(run.kept ? 'queued' : run.unsure ? 'notSure' : heard ? 'notTaken' : 'notSaved');
+    deps.setState(lineOf(run));
     if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
     else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
@@ -145,8 +159,12 @@ export function createHelpRequester(deps) {
     /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] @param {any} [body] the copy that was answered */
     settledByQueue(ref, sent, line, body) {
       if (!cur || cur.ref !== ref) return false;
-      if (cur.notHim && !body?.notHim) return true; // N20: that was the first copy, under a name he has since said is not his: the marked one is still to go
+      if (cur.notHim && !body?.notHim) { // N20: that was the first copy, under a name he has since said is not his: the marked one is still to go
+        if (sent && !cur.over) { cur.told = true; if (!cur.busy) deps.setState(lineOf(cur)); } // the team has it now, and that name may be on it
+        return true;
+      }
       cur.over = true; // answered: never again when signal is back
+      if (sent) cur.told = true;
       finish(cur);
       deps.setState(sent ? (line ?? 'sent') : '');
       return true;
@@ -189,7 +207,7 @@ export function createHelpRequester(deps) {
       if (!was) return; // not kept yet: start() sees it
       run.taken = true;
       if (run.done) window.addEventListener('online', run.onOnline);
-      if (!run.busy) deps.setState(run.unsure ? 'notSure' : 'notSaved');
+      if (!run.busy) deps.setState(lineOf(run));
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {

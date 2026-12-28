@@ -148,7 +148,7 @@ describe('the brother\'s fund', () => {
     expect(await go('x')).toEqual(gone);
     f.take.mockResolvedValue(false); expect(await go()).toEqual(gone);
     f.take.mockImplementation(down); expect(await go()).toEqual([503, { bad: true, message: 'MCSA could not do that. The request is still there. Try again.' }]);
-    expect(await go(ID, unknown)).toEqual([503, { bad: true, message: 'Not sent. Please try again.' }]);
+    expect(await go(ID, unknown)).toEqual([503, { bad: true, message: 'MCSA could not do that. The request is still there. Try again.' }]);
   });
 });
 

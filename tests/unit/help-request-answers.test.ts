@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { createHelpRequester } from '../../src/lib/help-request.js';
 
 /**
@@ -10,6 +10,10 @@ const g = globalThis as unknown as { window?: unknown };
 let had: unknown;
 beforeAll(() => { had = g.window; g.window = { addEventListener() {}, removeEventListener() {} }; });
 afterAll(() => { g.window = had; });
+// "no signal" is only ever said where the phone says so itself; the tests about a phone that thinks it is online set it
+const onLine = (yes: boolean) => vi.stubGlobal('navigator', { onLine: yes });
+beforeEach(() => onLine(false));
+afterEach(() => { vi.unstubAllGlobals(); });
 
 const html = (status: number) => new Response('<!doctype html><p>proxy</p>', { status, headers: { 'content-type': 'text/html' } });
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -32,21 +36,31 @@ async function run(answer: () => Response) {
 }
 
 describe('the in-app attempts: only our own server settles a help request', () => {
-  it.each([400, 403, 404, 413, 429, 502])('a proxy\'s HTML %i: try again, the kept copy stays, the line says queued', async (status) => {
+  it.each([[400, 'queuedOurs'], [403, 'queuedOurs'], [404, 'queuedOurs'], [413, 'queuedOurs'], [429, 'queuedOurs'], [500, 'queuedNotSure'], [502, 'queuedNotSure'], [503, 'queuedNotSure'], [504, 'queuedNotSure']])('a proxy\'s HTML %i: try again, the kept copy stays, the line says %s', async (status, line) => {
     const out = await run(() => html(status));
     expect(out.removed).toBe(0);
     expect(out.asked).toBe(0);
-    expect(out.states.at(-1)).toBe('queued');
+    expect(out.states.at(-1)).toBe(line);
   });
   it('our CSRF 403 (a set-up fault, not his refusal): try again, the kept copy stays', async () => {
     const out = await run(() => json(403, { ok: false, reason: 'cross_origin', helpUrl: '/help' }));
     expect(out.removed).toBe(0);
-    expect(out.states.at(-1)).toBe('queued');
+    expect(out.states.at(-1)).toBe('queuedOurs');
+  });
+  it('our own 500 may have come after it was stored; our own 503 did not', async () => {
+    expect((await run(() => json(500, { ok: false }))).states.at(-1)).toBe('queuedNotSure');
+    expect((await run(() => json(503, { ok: false, reason: 'store_unavailable' }))).states.at(-1)).toBe('queuedOurs');
+  });
+  it('it went and the answer was lost on the way: the phone thinks it is online, so nobody can say it was not sent', async () => {
+    const lost = () => { throw new TypeError('x'); };
+    onLine(true); expect((await run(lost)).states.at(-1)).toBe('queuedNotSure');
+    onLine(false); expect((await run(lost)).states.at(-1)).toBe('queued');
   });
   it('a 200 that is not ours (no ok:true): try again', async () => {
     const out = await run(() => json(200, { hello: 'world' }));
     expect(out.removed).toBe(0);
     expect(out.states).not.toContain('sent');
+    expect(out.states.at(-1), 'a 200 nobody can read').toBe('queuedNotSure');
   });
   it('our server took it: sent, and the kept copy is removed', async () => {
     const out = await run(() => json(200, { ok: true, ticketId: 't' }));
@@ -114,13 +128,13 @@ describe('F41: another man has signed in on this phone since the page was opened
       await vi.advanceTimersByTimeAsync(24 * 3600_000); // every scheduled attempt fails
       const spent = bodies.length;
       expect(spent, 'as many as the schedule says, and no more').toBe((await import('../../config/crisis-retry.v0.json')).default.attemptsAtSeconds.length);
-      expect(states.at(-1)).toBe('queued');
+      expect(states.at(-1)).toBe('queuedNotSure');
       r.notHisSession('another-ref');
       expect(bodies.length).toBe(spent);
       r.notHisSession(bodies[0].clientRef);
       await vi.advanceTimersByTimeAsync(1000);
       expect(bodies.length).toBe(spent + 1);
-      expect(states.at(-1), 'nothing is kept any more, and he is told so').toBe('notTaken');
+      expect(states.at(-1), 'nothing is kept any more, and he is told so').toBe('notSure');
       r.cancel();
     } finally { vi.useRealTimers(); }
   });
@@ -139,9 +153,9 @@ describe('nothing could be kept on his phone: the line says only what is known',
     expect(states.at(-2)).toBe('notSaved');
     expect(await words('ticketNotSaved')).toContain('no connection');
   });
-  it.each([502, 503])('something answered %i: not his signal', async (status) => {
-    const { r, states, run } = await lost(async () => html(status)); await run; r.cancel();
-    expect(states.at(-2)).toBe('notTaken');
+  it.each([['a page from something on the way', () => html(502), 'notSure'], ['our own "not now"', () => json(503, { ok: false, reason: 'store_unavailable' }), 'notTaken'], ['turned away', () => html(413), 'notTaken']])('something answered, %s: not his signal', async (_w, answer, line) => {
+    const { r, states, run } = await lost(async () => answer()); await run; r.cancel();
+    expect(states.at(-2)).toBe(line);
     expect(await words('ticketNotTaken')).not.toContain('connection');
   });
   it('no answer in time: it may have gone, so it never says that it did not', async () => {
@@ -167,13 +181,13 @@ describe('nothing could be kept on his phone: the line says only what is known',
       // kept on the phone, and then a log-out in another tab takes the copy: the same
       n = 0; keeps = true; states.length = 0;
       const k = make(), kept = k.start();
-      await vi.advanceTimersByTimeAsync(12_000); await kept; expect(states.at(-1)).toBe('queued');
+      await vi.advanceTimersByTimeAsync(12_000); await kept; expect(states.at(-1)).toBe('queuedNotSure');
       k.keptIsGone(); expect(states.at(-1)).toBe('notSure'); k.cancel();
     } finally { vi.useRealTimers(); }
   });
   it('each line sends him to a number, and each state has its line on the screen', async () => {
     const wire = (await import('node:fs')).readFileSync('src/lib/mockup-runtime/wire.js', 'utf8');
-    for (const [state, key] of [['notSaved', 'ticketNotSaved'], ['notTaken', 'ticketNotTaken'], ['notSure', 'ticketNotSure']]) {
+    for (const [state, key] of [['notSaved', 'ticketNotSaved'], ['notTaken', 'ticketNotTaken'], ['notSure', 'ticketNotSure'], ['queuedOurs', 'ticketQueuedOurs'], ['queuedNotSure', 'ticketQueuedNotSure'], ['nameStays', 'ticketNameStays'], ['notTried', 'ticketNotTried']]) {
       expect(await words(key)).toContain('Please use a number above now.');
       expect(wire).toContain(`${state}: '${key}'`);
     }
@@ -244,7 +258,7 @@ describe('what goes out, and when', () => {
       await a.r.goNow(); expect([a.sent.length, a.states]).toEqual([1, ['sending']]);
       go(); await first;
       const second = a.r.goNow(); expect(a.states.at(-1)).toBe('sending'); await vi.advanceTimersByTimeAsync(0); go(); await second;
-      expect([a.sent.length, a.states.at(-1)]).toEqual([2, 'queued']);
+      expect([a.sent.length, a.states.at(-1)]).toEqual([2, 'queuedNotSure']);
     } finally { a.end(); }
   });
 });
@@ -323,7 +337,7 @@ describe('N20 joined with F261: "it isn\'t me" on a page where another tab has l
     const { p, r, signal, end } = page();
     try {
       p.ok = true; await r.start(); expect(p.states.at(-1)).toBe('sent'); p.ok = false; r.keptIsGone(); p.gate = Promise.reject(new Error('full')); p.gate.catch(() => {});
-      await r.notHim(); expect(p.states.at(-1)).toBe('notSaved');
+      await r.notHim(); expect(p.states.at(-1), 'the team has it, and the name may still be on it').toBe('nameStays');
       p.ok = true; await signal(); expect(p.sent.map((b) => b.notHim ?? false)).toEqual([false, true]); expect(new Set(p.sent.map((b) => b.clientRef)).size).toBe(1);
     } finally { end(); }
   });

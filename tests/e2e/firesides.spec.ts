@@ -147,3 +147,26 @@ test('L415: members talk in the Fireside; a non-member sees nothing and cannot p
     for (const m of [a, b, c]) await m.ctx.close();
   }
 });
+
+test('L946: "no connection" only where the phone could not reach us; a busy server is our side, and a lost answer is not "not sent"', async ({ browser }) => {
+  const a = await newMan(browser);
+  await call(a.page, '/api/firesides'); await hold(['fs-lgbtq'], a.handle);
+  expect((await call(a.page, '/api/firesides/join', { roomId: 'fs-lgbtq', consented: true })).status).toBe(200);
+  await a.page.route('**/api/firesides', (r) => r.fulfill({ status: 503, json: { ok: false, reason: 'busy' } }));
+  await a.page.reload();
+  await expect(a.page.getByRole('alert')).toContainText('It may be our side'); await expect(a.page.getByRole('main')).not.toContainText('No connection');
+  await a.page.unroute('**/api/firesides'); await a.page.route('**/api/firesides', (r) => r.abort());
+  await a.page.getByRole('button', { name: 'Try again' }).click();
+  await expect(a.page.getByRole('alert')).toContainText('No connection');
+  await a.page.unroute('**/api/firesides'); await a.page.getByRole('button', { name: 'Try again' }).click();
+  await a.page.getByRole('button', { name: /open the conversation/i }).first().click();
+  // the words arrive, and the answer is lost on the way back
+  let once = false;
+  await a.page.route('**/api/posts', async (r) => { if (once) return r.continue(); once = true; await r.fetch(); await r.abort(); });
+  const box = a.page.getByRole('textbox').first(), send = a.page.getByRole('button', { name: /^send/i }).first();
+  await box.fill('synthetic words, sent once'); await send.click();
+  await expect(a.page.getByText("We can't tell if it was sent.").first()).toBeVisible(); await expect(box).toHaveValue('synthetic words, sent once');
+  await send.click(); await expect(a.page.getByText('Sent to the Fireside.').first()).toBeVisible();
+  expect((await call(a.page, '/api/rooms/fs-lgbtq/posts')).json.posts.filter((p: { body: string }) => p.body === 'synthetic words, sent once')).toHaveLength(1);
+  await a.ctx.close();
+});

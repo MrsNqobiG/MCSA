@@ -157,7 +157,7 @@ for (const answered of [true, false]) test(`he asks for a person on HELP during 
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click();
   if (answered) { await page.waitForURL((u) => u.pathname === '/' && !u.search); return; }
-  await expect(page.getByText('Your request for a person has not gone yet, so nothing was deleted.')).toBeVisible();
+  await expect(page.getByText('Your request for a person is not finished, so nothing was deleted.')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('mcsa.out.v1'))).toBeNull();
   await page.goto('/journal'); await expect(page.locator('main')).toContainText('A synthetic line.');
 });

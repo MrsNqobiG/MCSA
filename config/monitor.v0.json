@@ -54,7 +54,7 @@
       "severity": "page",
       "method": "count > 0 in window",
       "windowSeconds": 1800,
-      "reads": "analytics.events(event, props, at) — content-free beacons from the page: event 'help_queue_stuck' + coarse age bucket (src/lib/help-queue-age.js) + coarse device class; a help request kept on his phone still unsent after a flush (O6). Sees only phones that reach the server with the app open. Opens an incident; calls nobody. The stored time is rounded down to a quarter of an hour, so it cannot be matched to one man's request; the window is two of those."
+      "reads": "analytics.events(event, props, at) — content-free beacons from the page: event 'help_queue_stuck' + coarse age bucket (src/lib/help-queue-age.js) + coarse device class; a help request kept on his phone still unsent after a flush (O6). Sees only phones that reach the server with the app open. Opens an incident; calls nobody. Read only once that quarter is over, so it is seen up to 15 minutes later and the time of the alert gives nothing away. The stored time is rounded down to a quarter of an hour, so it cannot be matched to one man's request; the window is two of those."
     },
     "expert_queue_unreadable": {
       "class": "net-health",

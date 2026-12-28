@@ -129,7 +129,9 @@ self.addEventListener('install', (event) => {
       try {
         // the card MUST cache or install fails loudly; 'reload': never the copy the browser itself kept from before a correction
         // a minute is long for a card this small: past it the line is dead, and an install that hangs would never be told or tried again
-        await help.add(new Request(HELP_URL, { cache: 'reload', redirect: 'error', signal: AbortSignal.timeout(60_000) }));
+        // (a timer of its own: older phones have no AbortSignal.timeout, and without the card nothing here installs)
+        const line = new AbortController(), t = setTimeout(() => line.abort(), 60_000);
+        try { await help.add(new Request(HELP_URL, { cache: 'reload', redirect: 'error', signal: line.signal })); } finally { clearTimeout(t); }
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;

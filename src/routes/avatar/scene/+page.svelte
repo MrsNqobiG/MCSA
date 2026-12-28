@@ -55,6 +55,7 @@
       const r = him.state === 'in' ? await send(fetch, 'POST', '/api/profile/scene', { scene: id }) : null;
       if (r && !r.ok && r.reason === 'signed_out') { him = { state: 'out', src: him.src }; return stop('Not saved: you have been signed out. Sign in again to save it to your account. Your pick is still here.'); }
       if (r && !r.ok && r.reason === 'rate_limited') return stop('Not saved: that is a lot of changes in a short time. Try again in a few minutes. Your pick is still here.');
+      if (him.state === 'unknown' && navigator.onLine !== false) return stop('Not saved. We could not check it is you just now. Try again in a moment. Your pick is still here.'); // ⟦COPY-UNREVIEWED⟧
       if (!r?.ok) return stop('Not saved. Check your signal and try again. Your pick is still here.');
       try { localStorage.removeItem(SCENE_CHOICE_KEY); } catch { /* storage blocked: nothing was kept */ }
     }

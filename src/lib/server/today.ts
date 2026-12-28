@@ -57,6 +57,8 @@ export async function today(accountId: string, role: string, now = new Date()): 
   for (const p of rallies.rows) list.push({ kind: 'rally', text: 'Brothers want to rally on your post. Your yes or not now', at: null, href: `/rally/confirm?post=${p.id}` });
   const plan = plans.filter((p) => p.answer === null && !quiet.has(p.handle)).length;
   if (plan) list.push({ kind: 'cosign', text: plan === 1 ? 'A brother asks you to back his Plan' : `${plan} brothers ask you to back their Plans`, at: null, href: '/cosign' });
+  const did = plans.filter((p) => p.did === 'told' && !quiet.has(p.handle)).length; // F402 (BM-32)
+  if (did) list.push({ kind: 'cosign', text: did === 1 ? 'A brother did the step you co-signed. Can you confirm?' : `${did} brothers did a step you co-signed. Can you confirm?`, at: null, href: '/better-man/tasks/confirm' });
   const shared = goals.rows.filter((g: { handle: string }) => !quiet.has(g.handle)).length;
   if (shared) list.push({ kind: 'cosign', text: shared === 1 ? 'One of your men asks you to co-sign a goal' : `Your men ask you to co-sign ${shared} goals`, at: null, href: '/grootman/requests' });
   if (card?.standing === 'open' && !card.shared) list.push({ kind: 'card', text: 'Your welcome card is ready. Share it, or not', at: null, href: '/welcome/card' });

@@ -31,11 +31,12 @@
   {:else if said}<p class="notice" role="status">{said}</p>
   {:else if form && 'done' in form}<p class="notice" role="status">Confirmed. He can see it.</p>{/if}
   {#if !data.signedIn}
-    <p>If you walk with men as their grootman, the tasks they finished show here once you're signed in.</p>
+    <p>If you walk with men as their grootman, or co-signed a brother's Plan, what they finished shows here once you're signed in.</p>
     <a class="lk-btn wide" href="/signin?next=/better-man/tasks/confirm" data-sveltekit-reload>Sign in</a>
   {:else if data.failed}<p role="status">This can't load right now. Try again in a moment.</p>
-  {:else if !data.tasks.length}<p>Nothing to confirm right now.</p>
+  {:else if !data.tasks.length && !data.steps.length}<p>Nothing to confirm right now.</p>
   {:else}
+    {#if data.steps.length}<ul>{#each data.steps as s (s.id)}<li data-step={s.id}><h2>{s.title}</h2><p class="meta">{s.handle} says he did the step you co-signed.</p><div class="row"><a class="lk-btn" href="/cosign/{s.id}" data-sveltekit-preload-data="off" aria-label="Look and confirm: {s.title}">Look and confirm</a></div></li>{/each}</ul>{/if}
     <ul>
       {#each data.tasks as t (t.id)}
         <li data-task={t.id}>

@@ -33,7 +33,7 @@ export function planJournal(input, now = Date.now()) {
   return { .../** @type {JournalAnswers} */ (out), at: now };
 }
 
-/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, memberHandle?: string, brother?: boolean, ref?: string, by?: string | null, seen?: boolean, declined?: boolean }} Share */
+/** @typedef {{ shareId: string, title: string, step?: string, cosignedAt: string | null, tweak: string | null, memberHandle?: string, brother?: boolean, ref?: string, did?: 'told' | 'confirmed' | null, by?: string | null, seen?: boolean, declined?: boolean }} Share */
 
 /** @typedef {'waiting' | 'cosigned' | 'tweak' | 'declined' | 'gone'} Standing */
 /** The man he asked can't answer any more: he left the crew, or is not his grootman now (F156). @param {Share} s */

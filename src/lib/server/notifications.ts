@@ -120,6 +120,7 @@ export const lines = {
   taskYes: (handle: string) => `${handle} said yes to the task you set.`,
   taskNo: (handle: string) => `${handle} passed on the task you set. That's his call.`,
   taskDone: (handle: string) => `${handle} finished the task you set, and wanted you to know.`,
+  stepDone: (handle: string) => `${handle} says he did the step you co-signed. You can confirm it.`,
   taskConfirmed: (handle: string) => `${handle} saw that you did it. Sharp.`,
   checkInSoon: () => 'You planned to talk with somebody soon. Open it for the time.',
   grootOffer: () => 'We may have a grootman for you. Say yes or no.',
@@ -230,6 +231,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'staff_notice': case 'second_look': return '/messages/notices';
     case 'shoutout': return '/shoutouts';
     case 'backAsked': return '/cosign';
+    case 'stepDone': return ref ? `/cosign/${encodeURIComponent(ref)}` : '/cosign';
     case 'grootAway': case 'grootBack': case 'grootPaired': return '/?screen=bigbro';
     case 'grootOffer': case 'grootStillLooking': case 'grootStepped': case 'grootOver': return '/grootman/ask';
     case 'taskSet': case 'taskConfirmed': return '/better-man/tasks/offer';
@@ -280,7 +282,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'talk_question': return ref ? `/events/on/${ref}/ask` : '/events';
     case 'eventOff': return ref ? `/events/on/${ref}` : '/events';
     case 'fund': return '/better-man/brothers-fund';
-    case 'backAnswer': return '/better-man/plans';
+    case 'backAnswer': case 'stepConfirmed': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';
     case 'booking': return '/profile/pros';
     case 'free_session': return '/bookings/sessions';

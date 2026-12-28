@@ -23,6 +23,7 @@
   let row = $state<PlanRow | null>(null);
   let busy = $state(false);
   let error = $state('');
+  const said = $derived(page.url.searchParams.get('told'));
   const cs = $derived(row ? cosignState(row.goal, data.shares) : { state: 'none' as const });
   const who = $derived(cs.state === 'none' ? '' : (cs.share.by ?? (cs.share.brother ? 'A brother' : 'The grootman you had then')));
 
@@ -66,6 +67,18 @@
   {:else if cs.state === 'cosigned'}
     <p class="big">Co-signed by {who}. Respect.</p>
     {#if cs.share.tweak}<p class="meta">He also suggested: {cs.share.tweak}</p>{/if}
+    {#if said === 'no'}<p class="err" role="alert">That was not sent. This is how it stands now.</p>{/if}
+    {#if cs.share.brother && cs.share.by}
+      {#if cs.share.did === 'told'}<p role="status">You told {who} you did it. He hasn't confirmed it yet.</p>
+      {:else if cs.share.did}<p role="status">{who} confirmed that you did it. Sharp. You can tell him again tomorrow.</p>
+      {:else}
+        <form method="POST" action="/better-man/plans/cosign/sent?/did&plan={row.id}">
+          <input type="hidden" name="shareId" value={cs.share.shareId} />
+          <button type="submit" class="lk-btn wide">Tell {who} I did it</button>
+        </form>
+        <p class="meta">He sees only that you did the step he co-signed, and can confirm it. If your Man Power is on, a confirmed step earns points once a day.</p>
+      {/if}
+    {/if}
   {:else if cs.state === 'tweak'}
     <p class="big">{who} suggests:</p>
     <blockquote>{cs.share.tweak}</blockquote>

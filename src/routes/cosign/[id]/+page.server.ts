@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
-import { answerAsk, openAsk, type Answer } from '$lib/server/plan-backers';
+import { answerAsk, confirmDone, openAsk, type Answer } from '$lib/server/plan-backers';
 import { limited } from '$lib/server/ratelimit';
 
 /** F12 · N117, a brother's view. openAsk finds only what was sent to HIM and is still his to answer; anything else is a 404. */
@@ -26,6 +26,12 @@ async function answer(locals: App.Locals, id: string, a: Answer, said: string) {
 }
 
 export const actions: Actions = {
+  confirm: async ({ locals, params }) => {
+    if (!locals.session) throw redirect(303, `/signin?next=${encodeURIComponent(`/cosign/${params.id}`)}`); const me = locals.session.accountId;
+    if (await limited(`cosign:${me}`, 30, 10 * 60 * 1000)) return fail(429, { bad: true, line: '', message: 'That was a lot at once. Try again in a few minutes.' });
+    try { return (await confirmDone(me, params.id)) ? { bad: false, line: '', message: 'Confirmed. He can see it.' } : fail(409, { bad: true, line: '', message: 'This changed while you were looking. Here is how it stands now.' }); }
+    catch { return fail(503, { bad: true, line: '', message: 'MCSA could not save that. Try again.' }); }
+  },
   cosign: ({ locals, params }) => answer(locals, params.id, { as: 'cosigned' }, 'Co-signed. He will see it.'),
   pass: ({ locals, params }) => answer(locals, params.id, { as: 'declined' }, 'No problem. He will see that you pass this time.'),
   tweak: async ({ locals, params, request }) => {

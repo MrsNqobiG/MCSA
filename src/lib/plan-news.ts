@@ -1,6 +1,6 @@
 // F54: the co-sign news for his Plans pages, asked for after the page opens (GET /api/cosign/news). His Plans are on his
 // phone and must open with no signal, so no Plans page waits for the server before it shows.
-type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null; brother: boolean; by: string | null; seen: boolean; declined: boolean; ref?: string };
+type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null; brother: boolean; by: string | null; seen: boolean; declined: boolean; ref?: string; /** F402 */ did?: 'told' | 'confirmed' | null };
 export type PlanNews = { waiting: boolean; signedIn: boolean; sharesFailed: boolean; grootman: string | null; /** F148: he is on a break */ grootmanAway?: boolean; brothers: string[]; shares: Share[] };
 
 // checked by hand: a validation library here would be saved on every phone (23 kB)
@@ -11,7 +11,7 @@ function share(v: unknown): Share | null {
   const s = v as Record<string, unknown> | null;
   if (!s || typeof s !== 'object' || !text(s.shareId) || !text(s.title) || !orNull(s.cosignedAt) || !orNull(s.tweak) || !yesNo(s.brother) || !orNull(s.by) || !yesNo(s.seen) || !yesNo(s.declined)) return null;
   if (s.ref !== undefined && !text(s.ref)) return null;
-  return { shareId: s.shareId, title: s.title, cosignedAt: s.cosignedAt, tweak: s.tweak, brother: s.brother, by: s.by, seen: s.seen, declined: s.declined, ...(text(s.ref) ? { ref: s.ref } : {}) };
+  return { shareId: s.shareId, title: s.title, cosignedAt: s.cosignedAt, tweak: s.tweak, brother: s.brother, by: s.by, seen: s.seen, declined: s.declined, ...(text(s.ref) ? { ref: s.ref } : {}), ...(s.did === 'told' || s.did === 'confirmed' ? { did: s.did } : {}) };
 }
 function read(v: unknown): PlanNews | null {
   const a = v as Record<string, unknown> | null;

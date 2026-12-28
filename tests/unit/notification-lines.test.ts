@@ -50,6 +50,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   grootOffer: () => [lines.grootOffer()], grootOfferHis: () => [lines.grootOfferHis()], grootNoMatch: () => [lines.grootNoMatch()], grootStillLooking: () => [lines.grootStillLooking()],
   backAsked: () => [lines.backAsked('Thabo_Rise')],
   backed: () => [lines.backed('Thabo_Rise')],
+  stepDone: () => [lines.stepDone('Thabo_Rise')],
   backTweak: () => [lines.backTweak('Thabo_Rise')],
   backPassed: () => [lines.backPassed('Thabo_Rise')],
   welcome: () => [lines.welcome('Thabo_Rise')],

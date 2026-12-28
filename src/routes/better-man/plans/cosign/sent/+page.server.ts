@@ -2,7 +2,8 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions } from './$types';
 import { stopSharing } from '$lib/server/grootman';
-import { takeBackAsk } from '$lib/server/plan-backers';
+import { takeBackAsk, tellDone } from '$lib/server/plan-backers';
+import { limited } from '$lib/server/ratelimit';
 import { planIdOf } from '$lib/plans.js';
 
 /**
@@ -12,6 +13,14 @@ import { planIdOf } from '$lib/plans.js';
 const Stop = z.object({ shareId: z.string().uuid() });
 
 export const actions: Actions = {
+  // F402 (BM-32): from his answer page, which has no server part of its own, so what came of it goes back in the address
+  did: async ({ locals, request, url }) => {
+    if (!locals.session) return fail(401, { message: 'Sign in first.' });
+    const parsed = Stop.safeParse(Object.fromEntries(await request.formData())), plan = planIdOf(url.searchParams.get('plan')), me = locals.session.accountId;
+    if (await limited(`plan-did:${me}`, 30, 60 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. He was not told. Try again in an hour.' });
+    let ok; try { ok = parsed.success && (await tellDone(me, parsed.data.shareId)); } catch { return fail(503, { message: 'No connection to the server, so we can’t say if he was told. Open the Plan again to see.' }); }
+    throw redirect(303, plan === null ? '/better-man/plans' : `/better-man/plans/cosign/answer?plan=${plan}&told=${ok ? 'yes' : 'no'}`);
+  },
   cancel: async ({ locals, request, url }) => {
     if (!locals.session) return fail(401, { message: 'Sign in first.' });
     const parsed = Stop.safeParse(Object.fromEntries(await request.formData()));

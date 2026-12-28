@@ -1432,8 +1432,8 @@
       "section": "§3 Better Man: growth, learning and Man Power",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/better-man/tasks/confirm, /grootman/task/[id] — tests/e2e/task-confirm.spec.ts, tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts",
-      "note": "F157, F256: the grootman who set it confirms, only when the man chose to tell him, and the man earns Man Power once a day if his is on. Left: a co-signer confirming, and staff after a wait (the wait is OPEN for the operator)"
+      "evidence": "/better-man/tasks/confirm, /grootman/task/[id], /cosign/[id] — tests/e2e/task-confirm.spec.ts, tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts, tests/tier1/cosign.test.ts, tests/e2e/step-confirm.spec.ts",
+      "note": "F157, F256: the grootman who set it confirms, only when the man chose to tell him. F402: a brother who co-signed a Plan confirms a step the man told him about. Either earns the man Man Power once a day if his is on. Left: staff after a wait (the wait is OPEN for the operator)"
     },
     {
       "code": "BM-35",

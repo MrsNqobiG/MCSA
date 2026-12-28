@@ -145,7 +145,7 @@ test('his journal entry is read to him a sentence at a time, and stops when he d
   await page.setViewportSize({ width: 320, height: 640 });
   await phone(page);
   await wrote(page, 'Fixed the gate today. My son held the torch.');
-  await page.locator('main').getByRole('button', { name: /^Read this entry aloud/ }).click();
+  await page.locator('main').getByRole('button', { name: /^Read aloud, the entry of/ }).click();
   await expect(b(page, 'Pause')).toBeFocused();
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((x) => `${x.id} ${x.nodes[0]?.target}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), 'overflows at 320 px').toBe(false);
@@ -160,7 +160,7 @@ test('his journal entry is read to him a sentence at a time, and stops when he d
 test('a voice that works online never gets his words, and he is told why nothing is read', async ({ page }) => {
   await phone(page, 'online');
   await wrote(page, 'Fixed the gate today.');
-  await page.locator('main').getByRole('button', { name: /^Read this entry aloud/ }).click();
+  await page.locator('main').getByRole('button', { name: /^Read aloud, the entry of/ }).click();
   await expect(page.locator('main')).toContainText('Your words are never sent to one online.');
   expect(await said(page)).toEqual([]);
 });

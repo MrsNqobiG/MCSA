@@ -244,7 +244,7 @@
               <button type="button" class="lk-btn ghost sm" onclick={cancel}>Keep it</button>
             {:else}
               {#if hearing === e.id}<ReadAloud lines={sentences(e.text)} label="Read it again" his start />
-              {:else}<button type="button" class="lk-btn ghost sm" aria-label="Read this entry aloud, {when(e.at)}" onclick={() => (hearing = e.id)}>Read aloud</button>{/if}
+              {:else}<button type="button" class="lk-btn ghost sm" aria-label="Read aloud, the entry of {when(e.at)}" onclick={() => (hearing = e.id)}>Read aloud</button>{/if}
               <button type="button" class="lk-btn ghost sm" id="del-{e.id}" aria-label="Delete this entry, {when(e.at)}" onclick={() => ask(e.id)}>Delete this entry</button>
             {/if}
           </li>

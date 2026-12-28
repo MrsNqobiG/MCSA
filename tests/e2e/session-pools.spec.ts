@@ -60,7 +60,8 @@ test('his sponsor pays for the first, the general pool for the next, and when bo
     await db.query(`DELETE FROM operational.bookings WHERE member_account_id = $1 AND day = 'Mon 1'`, [await id(man)]); // deleted, not cancelled: their places go with no man on them
     await page.goto(`/bookings/sessions?for=${year}`); await expect(main).toContainText(`You have used or booked 1 of 52 in ${year}.`); await expect(main.getByRole('link', { name: 'Book a session' })).toBeVisible();
   } finally {
-    await db.query('DELETE FROM operational.general_pool'); await db.query('DELETE FROM operational.sponsors WHERE name = $1', [name]); await db.query('DELETE FROM operational.accounts WHERE handle = ANY($1)', [[man, pro]]);
+    // the pool stays: taking it away here would pull it from under the same test in another browser
+    await db.query('DELETE FROM operational.sponsors WHERE name = $1', [name]); await db.query('DELETE FROM operational.accounts WHERE handle = ANY($1)', [[man, pro]]);
     await ctx.close(); await db.end();
   }
 });

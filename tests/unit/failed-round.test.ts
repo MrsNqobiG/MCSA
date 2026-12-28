@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type pg from 'pg';
+import cfg from '../../config/monitor.v0.json';
 
 /** A database connection after a fault, and a monitor round that failed: neither may cost the next one anything (L945). Stand-ins, so both ends are seen. */
 const f = vi.hoisted(() => ({ q: vi.fn(), release: vi.fn(), detect: vi.fn() }));
@@ -17,6 +18,22 @@ describe('giving a connection back after a fault', () => {
   it.each([['Query read timeout'], ['canceling statement due to statement TIMEOUT']])('"%s": something may still be running there, so it is closed and nothing more is asked of it', async (m) => expect(await back(new Error(m))).toEqual([[], [[true]]]));
   it('it can not even be undone: closed', async () => expect(await back(new Error('x'), false)).toEqual([[['ROLLBACK']], [[true]]]));
   it('not an error at all: undone as ever', async () => expect(await back('timeout')).toEqual([[['ROLLBACK']], [[]]]));
+});
+
+describe('one monitor round', () => {
+  it('one at a time across every server, inside one transaction, with the real settings; a check that fails is written down and counted for the next', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {}), now = new Date('2026-12-28T04:00:00Z'), before = process.env.SMS_SENDER; let got: Record<string, unknown> = {};
+    f.detect.mockImplementation(async (o: Record<string, unknown>) => { got = o; (o.onFail as (n: string) => void)('some_check'); await (o.q as (s: string, p: unknown[]) => Promise<unknown>)('SELECT his', [1]); return []; });
+    try {
+      delete process.env.SMS_SENDER; expect(await monitorTick(now)).toBe(0); expect(got).toMatchObject({ now, cfg, smsOff: true, inTransaction: true });
+      expect(f.q.mock.calls.slice(0, 4)).toEqual([['BEGIN'], [expect.stringContaining('pg_try_advisory_xact_lock'), ['mcsa.job.monitor-tick']], [`SET LOCAL statement_timeout = '4s'`], ['SELECT his', [1]]]); expect(f.q.mock.calls.at(-1)).toEqual(['COMMIT']);
+      expect(JSON.stringify(said.mock.calls)).toMatch(/detector_failed.*some_check/); expect(snapshotAndReset().failOpen.detector_failed).toBe(1);
+      process.env.SMS_SENDER = 'winsms'; await monitorTick(now); expect(got.smsOff).toBe(false);
+    } finally { said.mockRestore(); if (before === undefined) delete process.env.SMS_SENDER; else process.env.SMS_SENDER = before; }
+  });
+  it('another server is at it: nothing is looked at or counted off here', async () => {
+    recordFailOpen('sweep_failed'); f.q.mockImplementation(async () => ({ rows: [{ got: false }] })); expect(await monitorTick()).toBe(0); expect(f.detect).not.toHaveBeenCalled(); expect(snapshotAndReset().failOpen.sweep_failed).toBe(1);
+  });
 });
 
 describe('a monitor round that failed', () => {

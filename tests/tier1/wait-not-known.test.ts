@@ -28,7 +28,14 @@ describe.skipIf(!HAVE_DB)('a wait nobody can date (Tier 1)', () => {
     const a = await man(); expect(await id.hasConsent(a, 'crisis_features')).toBe(false);
     await say(a, true, phone); expect(await id.hasConsent(a, 'crisis_features')).toBe(true);
     const row = (await owner.query(`SELECT captured_at, derived_from FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_features' AND granted`, [a])).rows[0];
-    expect(recent(row.captured_at), 'never a year ago').toBe(true); expect(row.derived_from).toContain('queued on device, wait not known');
+    expect(recent(row.captured_at), 'never a year ago').toBe(true); expect(row.derived_from).toBe('queued on device, wait not known');
+  });
+  it('the longest wait that can be true is still taken as said; an answer given with signal holds no note at all', async () => {
+    const a = await man(), last = async () => (await owner.query(`SELECT source, derived_from FROM operational.consent_records WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [a])).rows[0];
+    await say(a, false, { queuedSeconds: YEAR }); expect(await last()).toEqual({ source: 'offline_queue', derived_from: `queued on device ${YEAR}s` });
+    await say(a, false, {}); expect(await last()).toEqual({ source: 'app', derived_from: null });
+    await say(a, false, { wordingVersion: 'made up' }); expect(await last()).toEqual({ source: 'app', derived_from: 'words on his phone not known' });
+    await say(a, false, { queuedSeconds: 5, wordingVersion: 'made up' }); expect(await last()).toEqual({ source: 'offline_queue', derived_from: 'queued on device 5s; words on his phone not known' });
   });
   it('a "no" he gave himself still wins over it, whenever he gave it; and a later no always takes effect', async () => {
     const a = await man(); await say(a, true, {}); await say(a, false, {});

@@ -1,6 +1,7 @@
 // Batch 12 part 2 (N91, N92, BM-09, BM-30, N116, BM-07, BM-08, BM-31): the pure Plan rules in src/lib/plans.js.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import offer from '../../config/task-offer.v0.json';
 import { planJournal, cosignState, stillAsked, useTweak, planFromOffer, planIdOf, PLANS_COPY, JOURNAL_FIELDS } from '../../src/lib/plans.js';
 import { newGoal, ifThen } from '../../src/lib/goals.js';
 
@@ -64,10 +65,10 @@ describe('BM-08 Use it', () => {
 
 describe('BM-31 accept', () => {
   it('a task offer becomes an active Plan with its line as the step', () => {
-    const g = planFromOffer(PLANS_COPY.taskOffer.demo, 5);
+    const g = planFromOffer(offer.demo, 5);
     expect(g.status).toBe('active');
-    expect(g.step.will).toBe(PLANS_COPY.taskOffer.demo.line);
-    expect(g.title.startsWith(PLANS_COPY.taskOffer.demo.type)).toBe(true);
+    expect(g.step.will).toBe(offer.demo.line);
+    expect(g.title.startsWith(offer.demo.type)).toBe(true);
   });
 });
 
@@ -85,6 +86,6 @@ describe('honesty of the copy', () => {
     expect(raw).not.toMatch(/\bproven\b|\btreatment\b/i);
   });
   it('the demo offer is synthetic', () => {
-    expect(PLANS_COPY.taskOffer.demo.fromHandle).toMatch(/^demo_/);
+    expect(offer.demo.fromHandle).toMatch(/^demo_/);
   });
 });

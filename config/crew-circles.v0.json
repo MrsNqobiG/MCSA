@@ -1,0 +1,22 @@
+{
+  "version": "v0",
+  "status": "Moved out of crews-community.v0.json (L1135): only one page reads it, and every phone saved it.",
+  "circles": [
+    {
+      "name": "Firesides",
+      "line": "Open topic rooms where brothers across South Africa talk straight."
+    },
+    {
+      "name": "Crew",
+      "line": "5 to 8 brothers on one theme with a weekly huddle. Growth and peer support, not therapy."
+    },
+    {
+      "name": "Net",
+      "line": "Up to 5 brothers you personally trust to tap on a hard night."
+    },
+    {
+      "name": "Grootman",
+      "line": "One trained older brother matched to walk beside you (never a counsellor)."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "version": "v0",
+  "status": "Moved out of better-man-more.v0.json (L1135): only one page reads it, and every phone saved it.",
+  "linkups": [
+    {
+      "id": "lu-1",
+      "crewName": "Thursday Dads (Synthetic)",
+      "province": "Western Cape",
+      "venue": "Public coffee spot near Somerset West library",
+      "when": "Saturday 09:30",
+      "hostHandle": "GrootmanSipho_demo",
+      "rule": "Public venue only, zero alcohol pressure, optional RSVP."
+    },
+    {
+      "id": "lu-2",
+      "crewName": "Hustle & Budget (Synthetic)",
+      "province": "Gauteng",
+      "venue": "Public community park pavilion, Pretoria",
+      "when": "Sunday 15:00",
+      "hostHandle": "Member003_demo",
+      "rule": "Public venue only, bring your own notebook if you like."
+    }
+  ]
+}

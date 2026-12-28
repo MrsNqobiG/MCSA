@@ -4,18 +4,49 @@
   "status": "⟦COPY-UNREVIEWED⟧ every line here is new copy; the WOOP and reflection prompts are ⟦PRO-UNREVIEWED⟧ (BM-30: 'prompts reviewed by a pro')",
   "journal": {
     "woop": [
-      { "id": "wish", "label": "Wish", "prompt": "What do you want from this Plan?" },
-      { "id": "outcome", "label": "Outcome", "prompt": "If it works out, what's the best thing about it?" },
-      { "id": "obstacle", "label": "Obstacle", "prompt": "What in you could get in the way?" }
+      {
+        "id": "wish",
+        "label": "Wish",
+        "prompt": "What do you want from this Plan?"
+      },
+      {
+        "id": "outcome",
+        "label": "Outcome",
+        "prompt": "If it works out, what's the best thing about it?"
+      },
+      {
+        "id": "obstacle",
+        "label": "Obstacle",
+        "prompt": "What in you could get in the way?"
+      }
     ],
-    "ifThen": { "label": "Plan", "ifPrompt": "If…", "thenPrompt": "then I…" },
+    "ifThen": {
+      "label": "Plan",
+      "ifPrompt": "If…",
+      "thenPrompt": "then I…"
+    },
     "reflect": [
-      { "id": "did", "prompt": "What did you do?" },
-      { "id": "happened", "prompt": "What happened?" },
-      { "id": "learned", "prompt": "What did you learn?" },
-      { "id": "next", "prompt": "Next step?" }
+      {
+        "id": "did",
+        "prompt": "What did you do?"
+      },
+      {
+        "id": "happened",
+        "prompt": "What happened?"
+      },
+      {
+        "id": "learned",
+        "prompt": "What did you learn?"
+      },
+      {
+        "id": "next",
+        "prompt": "Next step?"
+      }
     ],
-    "gratitude": { "prompt": "One thing you're grateful for this week (optional)", "note": "⟦NEEDS-SOURCE: the evidence for the gratitude prompt is not yet checked (BM-30)⟧" },
+    "gratitude": {
+      "prompt": "One thing you're grateful for this week (optional)",
+      "note": "⟦NEEDS-SOURCE: the evidence for the gratitude prompt is not yet checked (BM-30)⟧"
+    },
     "evidenceLine": "These prompts are inspired by evidence-based goal setting (WOOP and if-then plans). Skip any you like."
   },
   "cosign": {
@@ -30,10 +61,5 @@
     },
     "noneYet": "To ask a brother, you need to be in a crew with him.",
     "goneNote": "He can't answer this one any more. Your Plan carries on."
-  },
-  "taskOffer": {
-    "demo": { "from": "grootman", "fromHandle": "demo_grootman", "type": "Reach out", "line": "Send one message to a friend you haven't spoken to in a while.", "theme": "family", "when": "after supper on Thursday" },
-    "manPowerLine": "Confirmed real-life actions will earn Man Power once men can confirm them here. They earn nothing yet.",
-    "emptyLine": "No tasks waiting. When your grootman or pro sets you one, it shows here."
   }
 }

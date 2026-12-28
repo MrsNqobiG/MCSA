@@ -1,11 +1,11 @@
 <!-- N86 Crews home. F7 (22 Dec 2026): real, GET /api/crews. His crews, what he asked for, the wait list; no numbers. G108 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import places from '../../../config/crew-circles.v0.json';
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import CrewCard from '$lib/look/CrewCard.svelte';
-  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import { crewWhyNot, loadMine, stopWaiting } from '$lib/crews-client';
 
   let got = $state<Awaited<ReturnType<typeof loadMine>> | null>(null);
@@ -56,7 +56,7 @@
     {:else}<PageState state={got?.state ?? 'loading'} what="your crews" retry={load}/>{/if}
     <section class="panel" aria-labelledby="n86-c">
       <h2 id="n86-c">How the circles fit together</h2>
-      <dl>{#each CREWS_COMMUNITY.crews.circles as c (c.name)}<div><dt>{c.name}</dt><dd>{c.line}</dd></div>{/each}</dl>
+      <dl>{#each places.circles as c (c.name)}<div><dt>{c.name}</dt><dd>{c.line}</dd></div>{/each}</dl>
     </section>
     <p class="small"><a href="/?screen=home">Back to Majita</a></p>
   </main>

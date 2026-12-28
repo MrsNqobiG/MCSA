@@ -2,6 +2,7 @@
 <!-- MJ-17 Post a win. F2 (22 Dec 2026): real, POST /api/wins; the wall shows it at once. F7: a man in a
      crew posts to his crew unless he picks the wall (Δ078); there it is a crew message. "Others can try this" is off until he ticks it (Δ163). No Man Power. -->
 <script lang="ts">
+  import copy from '../../../../config/win-copy.v0.json';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -9,14 +10,12 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
-  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import walls from '../../../../config/walls.v0.json';
   import { refForContent } from '$lib/client-ref.js';
   import { whyNot } from '$lib/post-client';
   import { postWin } from '$lib/walls-client';
   import { crewWhyNot, loadMine, say, type CrewCard } from '$lib/crews-client';
 
-  const copy = CREWS_COMMUNITY.mj17;
   let value = $state('');
   let theme = $state('');
   let checked = $state(false);

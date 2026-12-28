@@ -1,0 +1,17 @@
+{
+  "version": "v0",
+  "status": "Moved out of bookings-flow.v0.json (L1135): only one page reads it, and every phone saved it.",
+  "title": "Reschedule or cancel",
+  "lead": "No penalty and no reason needed.",
+  "changeTimeCta": "Change time",
+  "cancelCta": "Cancel session",
+  "cancelTitle": "Cancel this session?",
+  "cancelDesc": "Your professional will see it is cancelled. There is no penalty.",
+  "cancelConfirm": "Cancel session",
+  "cancelKeep": "Keep my session",
+  "cancelling": "Cancelling…",
+  "cancelledHeadline": "Session cancelled. No penalty.",
+  "cancelStill": "No answer came back in time. When we looked again, it was still booked. Try again.",
+  "cancelFailed": "Couldn't cancel it just now.",
+  "notChangeable": "This booking is already declined or cancelled, so there is nothing to change."
+}

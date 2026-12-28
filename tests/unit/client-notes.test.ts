@@ -43,7 +43,7 @@ describe('G39: internal config notes stay out of the browser build', () => {
     const code = walk('src').filter((f) => !/\/server\/|\.?server\.ts$|\/api\/|generated/.test(f))
       .map((f) => fs.readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
     // checked by hand (23 Dec): the same name belongs to another section's line, or to a page's own variable
-    const sameNameElsewhere = ['words.sources', 'n102.queuedNotice', 'mj15.sentNotice', 'n101.offlineNote', 'n7.approvedNotice', 'n7.declinedNotice'];
+    const sameNameElsewhere = ['words.sources', 'queuedNotice', 'mj15.sentNotice', 'n101.offlineNote', 'n7.approvedNotice', 'n7.declinedNotice'];
     for (const n of sameNameElsewhere) expect(code, n).not.toContain(`.${n}`);
     const own = Object.values(NOTES).flat().filter((n) => !sameNameElsewhere.includes(n)).map((n) => n.split('.').pop()!).filter((n) => !['status', 'source', 'note'].includes(n));
     expect(own.length).toBeGreaterThan(20);

@@ -4,15 +4,15 @@
      shows the empty state; only a demo build shows the synthetic offer, labelled. Never expires (Δ014).
      G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import T from '../../../../../config/task-offer.v0.json';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { addGoal } from '$lib/goals-store.js';
-  import { planFromOffer, PLANS_COPY } from '$lib/plans.js';
+  import { planFromOffer } from '$lib/plans.js';
 
   let { data } = $props();
-  const T = PLANS_COPY.taskOffer;
   const offer = T.demo;
   let mounted = $state(false);
   onMount(() => { mounted = true; });

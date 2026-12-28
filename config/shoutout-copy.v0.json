@@ -1,0 +1,10 @@
+{
+  "version": "v0",
+  "status": "Moved out of crews-community.v0.json (L1135): only one page reads it, and every phone saved it.",
+  "title": "Send a shoutout",
+  "lead": "Thank a man for showing up. Only he sees it, unless he chooses to show it.",
+  "lineLabel": "Your shoutout (one line)",
+  "lineHint": "Say what he did. Never mention another man's private struggles.",
+  "submitLabel": "Send",
+  "capReachedNotice": "You've sent all your shoutouts for today. You can send this one tomorrow."
+}

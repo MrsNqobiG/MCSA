@@ -1,0 +1,14 @@
+{
+  "version": "v0",
+  "status": "Moved out of plans.v0.json (L1135): only one page reads it, and every phone saved it.",
+  "demo": {
+    "from": "grootman",
+    "fromHandle": "demo_grootman",
+    "type": "Reach out",
+    "line": "Send one message to a friend you haven't spoken to in a while.",
+    "theme": "family",
+    "when": "after supper on Thursday"
+  },
+  "manPowerLine": "Confirmed real-life actions will earn Man Power once men can confirm them here. They earn nothing yet.",
+  "emptyLine": "No tasks waiting. When your grootman or pro sets you one, it shows here."
+}

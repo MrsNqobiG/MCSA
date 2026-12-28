@@ -2,12 +2,12 @@
 <!-- HP-28 Reschedule or cancel (first drafted by Gemini, batch 02; F21 real change of time, 22 Dec 2026). The booking moves in
      one step on the server, so he never loses the old time without getting the new one, and the professional is told. -->
 <script lang="ts">
+  import copy from '../../../../config/booking-change.v0.json';
   import { tick } from 'svelte';
   import OneBooking from '$lib/components/OneBooking.svelte';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
   import { BOOKINGS_FLOW, canCancel, cancelMyBooking, changeBooking, isPast, openTimes, whyBooking, type Booking } from '$lib/bookings-flow.js';
 
-  const copy = BOOKINGS_FLOW.hp28;
   let one = $state<ReturnType<typeof OneBooking>>();
   let booking = $state<Booking | null>(null), now = $state(0);
   let said = $state(''), busy = $state(false), asking = $state(false);

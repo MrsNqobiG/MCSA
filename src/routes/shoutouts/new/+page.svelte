@@ -2,6 +2,7 @@
 <!-- N102 Send a shoutout. F2 (22 Dec 2026): real, POST /api/shoutouts. He picks from the men he may thank; a grootman can also
      type a handle. No reason is picked for him (Δ083). A "no" never says why, so nothing about the other man leaks. -->
 <script lang="ts">
+  import copy from '../../../../config/shoutout-copy.v0.json';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -10,13 +11,11 @@
   import PageState from '$lib/look/PageState.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
-  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import walls from '../../../../config/walls.v0.json';
   import { refForContent } from '$lib/client-ref.js';
   import { whyNot } from '$lib/post-client';
   import { loadShoutouts, sendShoutout, type Shoutouts } from '$lib/walls-client';
 
-  const copy = CREWS_COMMUNITY.n102;
   let got = $state<Shoutouts | null>(null);
   let to = $state('');
   let value = $state('');

@@ -4,12 +4,12 @@
      Public venues only, zero alcohol pressure, zero attendee counts/public lists, optional RSVP.
      Reviewed 19 Dec: going/not-going is demo only and the toast says nothing was sent. -->
 <script lang="ts">
+  import cfg from '../../../../config/linkups.v0.json';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { Toaster, toast } from '$lib/look/kit/index.js';
-  import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
 
-  const linkups = BETTER_MAN_MORE.linkups;
+  const linkups = cfg.linkups;
   let joinedIds: string[] = $state([]);
 
   function toggleJoin(id: string, crewName: string) {

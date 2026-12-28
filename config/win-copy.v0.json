@@ -1,0 +1,11 @@
+{
+  "version": "v0",
+  "status": "Moved out of crews-community.v0.json (L1135): only one page reads it, and every phone saved it.",
+  "title": "Post a win",
+  "lead": "Share one real step that went well. Your goals stay on this phone. Only the line you post is shared.",
+  "lineLabel": "Your win (one line)",
+  "lineHint": "Plain words are fine.",
+  "tryThisLabel": "Others can try this",
+  "tryThisDetail": "Another man can start his own small Plan from your win. You see how many, never who.",
+  "submitLabel": "Post"
+}

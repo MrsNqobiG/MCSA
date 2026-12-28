@@ -6,6 +6,7 @@
  * No dependency: the PNGs are drawn pixel by pixel and encoded with Node's own zlib (PNG = signature + IHDR + IDAT +
  * IEND, each chunk with its CRC). Deterministic: the same palette gives the same bytes (the unit test checks the
  * committed files match a fresh run).
+ * F396 (ST-24): and the plain-*.png set for the app under a plain name.
  * Writes static/icons/icon-192.png, icon-512.png, icon-maskable-512.png and icon.svg.
  */
 import fs from 'node:fs';
@@ -30,7 +31,7 @@ function chunk(type, data) {
 }
 
 /** size px; `safe` = fraction of the canvas the motif may use (maskable icons keep it inside the 80% safe zone) */
-export function drawIcon(size, { safe = 0.92, rounded = true } = {}) {
+export function drawIcon(size, { safe = 0.92, rounded = true, plain = false } = {}) {
   const raw = Buffer.alloc((size * 4 + 1) * size);
   const c = (size - 1) / 2;
   const R = (size / 2) * safe * 0.62, w = Math.max(2, size * 0.075); // the ring
@@ -45,7 +46,8 @@ export function drawIcon(size, { safe = 0.92, rounded = true } = {}) {
         inside = qx * qx + qy * qy <= corner * corner;
       }
       const d = Math.hypot(x - c, y - c);
-      const ring = Math.abs(d - R) <= w / 2;
+      // F396: the plain app ("My Week") has three lines instead of the ring
+      const ring = plain ? Math.abs(x - c) <= R && [-1, 0, 1].some((k) => Math.abs(y - c - k * R * 0.7) <= w / 2) : Math.abs(d - R) <= w / 2;
       const col = ring ? RING : GROUND;
       const o = y * (size * 4 + 1) + 1 + x * 4;
       raw[o] = col[0]; raw[o + 1] = col[1]; raw[o + 2] = col[2]; raw[o + 3] = inside ? 255 : 0;
@@ -77,6 +79,10 @@ export const FILES = {
   'icon-512.png': () => drawIcon(512),
   'icon-maskable-512.png': () => drawIcon(512, { safe: 0.8, rounded: false }),
   'icon.svg': () => Buffer.from(svgIcon()),
+  'plain-192.png': () => drawIcon(192, { plain: true }),
+  'plain-512.png': () => drawIcon(512, { plain: true }),
+  'plain-maskable-512.png': () => drawIcon(512, { plain: true, safe: 0.8, rounded: false }),
+  'plain-apple-180.png': () => drawIcon(180, { plain: true, safe: 0.8, rounded: false }), // an iPhone cuts its own corners
 };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {

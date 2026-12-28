@@ -60,7 +60,7 @@ describe('static guards: ON-01, ON-02, ON-28, ON-30', () => {
     guard(PAGES);
     for (const f of PAGES) {
       const src = fs.readFileSync(f, 'utf8');
-      expect(src, f).not.toMatch(/localStorage|\/settings\/icon|\/welcome\/(start|join|customise|phone-safety)/);
+      expect(src, f).not.toMatch(/localStorage|\/welcome\/(start|join|customise|phone-safety)/);
     }
     // the tour's stop links all point at routes or app screens that exist
     for (const s of cfg.on30.stops) expect(s.href).toMatch(/^\/(help|better-man|\?screen=(home|settings)(&overlay=checkin)?)$/);

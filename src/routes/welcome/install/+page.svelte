@@ -135,6 +135,7 @@
       {/if}
     {/if}
 
+    <p class="small"><a href="/settings/icon" data-action="on01.icon">Choose an icon</a></p>
     <p class="small"><a href="/" data-sveltekit-reload>Back to start</a></p>
   </main>
 </LookPage>

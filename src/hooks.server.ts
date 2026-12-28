@@ -178,7 +178,8 @@ export const handle: Handle = async ({ event, resolve }) => {
     if (shut) return secure(new Response(null, { status: 303, headers: { location: to, 'cache-control': 'no-store' } }));
   }
 
-  const response = await resolve(event);
+  // F396 (ST-24): the one page that adds the app under a plain name has a manifest of its own; the phone must never read the usual name there
+  const response = await resolve(event, event.url.pathname === '/settings/icon/plain' ? { transformPageChunk: ({ html }) => html.replace('href="/manifest.webmanifest"', 'href="/my-week.webmanifest"') } : {});
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

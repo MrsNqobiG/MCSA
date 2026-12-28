@@ -634,7 +634,7 @@
     "ST-22": {
       "status": "partly",
       "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
+      "note": "F396: real state per row; the plain icon has its row and the lock-screen row is true again. The PIN is not asked for, and quick exit and leave-no-trace are not built, so no \"all done\" line"
     },
     "BM-06": {
       "status": "partly",
@@ -2274,6 +2274,11 @@
       "status": "works",
       "evidence": "/?screen=home, /privacy/research/[id], /admin/studies/[id] — tests/tier1/study-questions.test.ts, tests/e2e/study-question.spec.ts (28 Dec 2026)",
       "note": "F395: fixed answers only, 3 a day for 7 days, quiet hours, one tap to skip. An answer with no signal waits on the open page, not on the phone. Made-up studies only until the ethics committee and the lawyer sign"
+    },
+    "ST-24": {
+      "status": "partly",
+      "evidence": "/settings/icon, /settings/icon/plain — tests/e2e/app-icon.spec.ts, tests/unit/icons.test.ts (28 Dec 2026)",
+      "note": "F396: the usual icon and a plain one with a plain name (\"My Week\", the name is a stand-in); the plain one is added as an app of its own. Never tried on a real phone, and the entry says to test before promising it: works only after that"
     }
   }
 }

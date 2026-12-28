@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 273,
-    "partly": 176,
+    "partly": 177,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 6,
     "test-only": 8,
-    "not-found": 55,
+    "not-found": 54,
     "stub": 3,
     "not-started": 31,
     "blocked": 12,
@@ -3358,7 +3358,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
+      "note": "F396: real state per row; the plain icon has its row and the lock-screen row is true again. The PIN is not asked for, and quick exit and leave-no-trace are not built, so no \"all done\" line"
     },
     {
       "code": "ST-24",
@@ -3366,10 +3366,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/settings/icon, /settings/icon/plain — tests/e2e/app-icon.spec.ts, tests/unit/icons.test.ts (28 Dec 2026)",
+      "note": "F396: the usual icon and a plain one with a plain name (\"My Week\", the name is a stand-in); the plain one is added as an app of its own. Never tried on a real phone, and the entry says to test before promising it: works only after that"
     },
     {
       "code": "N39",

@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 273 |
-| partly works | 176 |
+| partly works | 177 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 6 |
 | named in a test only | 8 |
-| not found in code | 55 |
+| not found in code | 54 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
 | blocked on a decision | 12 |
@@ -32,7 +32,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 20 | 23 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
 | §5 Messages and safety tools | 27 | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
-| §6 Profile and Settings | 37 | 14 | 0 | 0 | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 0 | 2 |
+| §6 Profile and Settings | 37 | 15 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 24 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
@@ -372,8 +372,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N35 | Download my data | [B] changed | works (checked) | set by hand | /settings/download-data — tests/e2e/settings-batch-11-part1.spec.ts (no passphrase, a wrong one, then his real file), tests/e2e/passphrase-step.spec.ts, tests/tier1/confirm-himself.test.ts (Chromium, mobile Safari, Firefox 24 Dec 2026) — F107: the server asks for his passphrase before the file is made (SG3, from main). Wording unreviewed |
 | ST-20 | Sponsor code | [D] changed | works (checked) | set by hand | /settings/sponsor-code, /admin/sponsors — tests/e2e/sponsor-code.spec.ts, tests/tier1/sponsor-codes.test.ts, tests/e2e/session-pools.spec.ts (28 Dec 2026) — F65, F384: he types a code and his bookings use that sponsor's sessions first; when they run out, the general pool. Sessions a year is typed by the admin per sponsor (per contract, open) |
 | ST-21 | PIN and quick exit | [D] changed | not found in code | text search |  |
-| ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — real state per row; the PIN is not asked for, and quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line |
-| ST-24 | Choose an app icon | [D] NEW | not found in code | text search |  |
+| ST-22 | Shared phone check-up | [P] changed | partly works | set by hand | /settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16) — F396: real state per row; the plain icon has its row and the lock-screen row is true again. The PIN is not asked for, and quick exit and leave-no-trace are not built, so no "all done" line |
+| ST-24 | Choose an app icon | [D] NEW | partly works | set by hand | /settings/icon, /settings/icon/plain — tests/e2e/app-icon.spec.ts, tests/unit/icons.test.ts (28 Dec 2026) — F396: the usual icon and a plain one with a plain name ("My Week", the name is a stand-in); the plain one is added as an app of its own. Never tried on a real phone, and the entry says to test before promising it: works only after that |
 | N39 | Devices and sessions | [P] keep | partly works | set by hand | Settings, Where you are signed in — tests/e2e/devices.spec.ts, tests/tier1/my-sessions.test.ts (22 Dec 2026) — F41: signing out everywhere else works. The kind of phone and when it was last used need a change to sessions (docs/plan/needs-crisis.md) |
 | N40 | Change passphrase / new recovery codes | [P] changed | not found in code | text search |  |
 | N41 | About and legal | [B] keep | partly works | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts (chromium pass 19 Dec 2026, production build) — company and IO details NEEDS-SOURCE |

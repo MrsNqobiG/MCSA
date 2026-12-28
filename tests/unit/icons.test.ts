@@ -41,4 +41,11 @@ describe('install icons (L118)', () => {
       expect(Buffer.compare(buf, FILES[name]()), `${name} is not what tools/gen-icons.mjs makes`).toBe(0);
     }
   });
+
+  it('F396 (ST-24): the plain app names MCSA nowhere, is an app of its own, and its icons are the generated ones', () => {
+    const text = fs.readFileSync('static/my-week.webmanifest', 'utf8'), m = JSON.parse(text);
+    expect(text).not.toMatch(/mcsa|conference|majita|\bmen\b|\bmen's\b/i); expect([m.name, m.short_name, m.start_url, m.display]).toEqual(['My Week', 'My Week', '/', 'standalone']); expect(m.id).not.toBe(manifest.id ?? manifest.start_url);
+    for (const { src, sizes } of [...m.icons, { src: '/icons/plain-apple-180.png', sizes: '180x180' }] as { src: string; sizes: string }[]) { const buf = fs.readFileSync(path.join('static', src)), { w, h } = pngSize(buf); expect(`${w}x${h}`).toBe(sizes); expect(Buffer.compare(buf, FILES[path.basename(src) as keyof typeof FILES]())).toBe(0); }
+    expect(FILES['plain-192.png']().equals(FILES['icon-192.png']())).toBe(false);
+  });
 });

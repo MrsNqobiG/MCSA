@@ -154,6 +154,8 @@ export const TARGETS: Target[] = [
   { name: '/messages/lock-preview', url: '/messages/lock-preview', group: 'native' }, // G36
   { name: '/settings/notifications', url: '/settings/notifications', group: 'native' }, // G34
   { name: '/settings/reminders', url: '/settings/reminders', group: 'native' }, // F392
+  { name: '/settings/icon', url: '/settings/icon', group: 'native' }, // F396
+  { name: '/settings/icon/plain', url: '/settings/icon/plain', group: 'native' }, // F396
   { name: '/settings/backup', url: '/settings/backup', group: 'native' }, // G34
   { name: '/welcome/ready', url: '/welcome/ready', group: 'native' }, // G34
   { name: '/messages/[id]/info', url: '/messages/00000000-0000-4000-8000-000000000000/info', group: 'native' }, // G34

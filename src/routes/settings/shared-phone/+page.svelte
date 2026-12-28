@@ -1,5 +1,5 @@
 <!-- ST-22 Shared phone check-up (first drafted by Gemini, batch 11; recovered 22 Dec 2026, G36). Each row says what is true on
-     this phone now. No "all done" line: the PIN is not asked for yet, and quick exit, a neutral icon and leave-no-trace are not
+     this phone now. No "all done" line: the PIN is not asked for yet, and quick exit and leave-no-trace are not
      built, so the page never tells a man his phone is safe to share. -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -23,7 +23,8 @@
     // F147: what box-drafts.js keeps, and the risk the operator accepted on 25 Dec 2026
     { id: 'unsent', title: 'Words you have not sent, and unsaved profile picks', now: 'Kept on this phone, encrypted, until you send or save them, clear them or log out. If your sign-in ends by itself and there is no signal, the next person could still see them. A question to a professional is never kept.', href: '/?screen=settings' },
     { id: 'sound', title: 'Sounds', now: soundOn && look.mode === 'best' ? 'On. Someone near you could hear the app.' : 'Off.', href: '/?screen=settings' },
-    { id: 'lock', title: 'Lock screen', now: 'Nothing is sent there today.', href: '/messages/lock-preview' },
+    { id: 'lock', title: 'Lock screen', now: 'Empty, unless you turned on "Tell me on my phone". Then it says one line, with no name and no reason.', href: '/settings/reminders' },
+    { id: 'icon', title: 'App icon', now: 'The name under the usual one says MCSA. There is a plain one.', href: '/settings/icon' },
     { id: 'files', title: 'Files you save', now: 'Your data file and a journal export stay on the phone after you log out. Delete them yourself.', href: '/settings/download-data' },
     { id: 'pin', title: 'App PIN', now: `${pin ? 'Set, but not working yet' : 'Not set, and not working yet'}: MCSA doesn't ask for it when it opens.`, href: '/lock/pin' }
   ]);
@@ -44,7 +45,7 @@
       </ul>
     {:else}<p role="status">Checking this phone…</p>{/if}
     <p>MCSA can't block screenshots, and anyone holding your unlocked phone can open your browser.</p>
-    <p class="small">Not available yet: quick exit, a neutral app icon, and an app that leaves no trace.</p>
+    <p class="small">Not available yet: quick exit, and an app that leaves no trace.</p>
     <p><a class="back" href="/?screen=settings">Back to Settings</a></p>
   </main>
 </LookPage>

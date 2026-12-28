@@ -109,6 +109,8 @@
     "/session-expired"
   ],
   "needsSignal": {
+    "/settings/icon": "F396: a phone fetches the name and the picture from MCSA before it adds an app",
+    "/settings/icon/plain": "F396: a phone fetches the name and the picture from MCSA before it adds an app",
     "/ask-expert": "a question goes to a pro",
     "/ask-expert/[id]": "an answer from a pro",
     "/ask-expert/mine": "answers from pros",

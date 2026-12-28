@@ -1,3 +1,10 @@
+# Crisis and security: 28 Dec 2026, 14:40 UTC: sign-in branch simplified after its seventh gate; gate 8 is reading it now
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. The sign-in branch's seventh gate was a BLOCK (37 findings). Gate 8 runs now on the repaired code. Firefox can't run on this machine; no real phone.
+- **What changed there:** most findings had one cause: a help request left from an earlier visit was sent by the same code as one pressed now, so they got in each other's way. The old one now goes only through the phone's own queue, with its own line that tells him to call. Also: a request and its first record are stored together or not at all; a Yes after a log-out no longer stops without a word.
+- **Measured:** 4,165 tests, 27 audits, 792 browser tests in Chromium passed; planted faults 91 to 98 % on the changed help code. A phone-sized Chrome and WebKit are running.
+- **Key branch** (L942): 323 browser tests passed in each of three browsers (one WebKit page crash, passed 6 of 6 when repeated). Full suite running; then audits and its gate 8.
+- **Stuck alerts** (L951): push sender's tests added. Full checks and first gate come after the other two.
+
 # Crisis and security: 28 Dec 2026, 13:00 UTC: sign-in branch repaired after its sixth gate; last measurements running, then gate 7
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. The sign-in branch's sixth gate was a BLOCK (36 findings). All are repaired, or put to the operator, clinician or lawyer; no new gate has read the repairs yet. Firefox can't run on this machine; no real phone.
 - **Sign-in branch** (`claude/session-lookup-honest`): 4,147 tests pass, 27 audits, type-check and code scan clean. Still to run: planted faults on the new lines, three browsers. Then gate 7.

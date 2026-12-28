@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 254 |
-| partly works | 180 |
+| partly works | 181 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 69 |
+| not found in code | 68 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
 | blocked on a decision | 12 |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 13 | 20 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 17 | 25 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 2 | 4 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 17 | 26 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 2 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -627,7 +627,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | RS-04 | Run on real data and disclosure check [D design; R real data] | [-] changed | partly works | set by hand | /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F271: hidden under 10, zeros, rounding, a second hidden group, overlap with an earlier release. Not built: running code by itself, dominance, a researcher console |
 | N68 | Data releases | [D] changed | works (checked) | set by hand | /admin/releases — tests/tier1/releases.test.ts, tests/e2e/releases.spec.ts — F271, F366: the four kinds that exist (transparency report, research table, what a study found, sponsor report) in one list: what waits, what went out, who checked and who agreed. The yes is given on the release's own page, where the checks run again. The dominance check can't be made on a research table: the app sees only its totals, and the page says so |
 | N78 | Public release register and transparency report | [D] changed | works (checked) | set by hand | /transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F262, F368: anybody can read it, signed in or not (operator, 26 Dec). The quarterly report in full; each sponsor report and research table as a line with its date and why, never whose |
-| N74 | Open indicators (Tier 0) | [D] changed | not found in code | text search |  |
+| N74 | Open indicators (Tier 0) | [D] changed | partly works | set by hand | /indicators, /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/indicators.spec.ts — F374: men who asked for a session, had one, got a grootman, did a task, were at a crew huddle; only men whose Research switch is on, to the ten below, after two admins agreed. Waits for the lawyer's signature. Not built: where men stop on the way to a person, "What nearly stopped you?" in public, and the first way in (not stored) |
 | N77 | Methodology and disclosure policy | [D] keep | works (checked) | set by hand | /numbers — tests/tier1/numbers-page.test.ts, tests/e2e/numbers.spec.ts — F242: open to anyone, signed in or not. Every number is read from what the app works with. The page that should lead to it (N74) is not built, so About MCSA links it. The rules wait for a lawyer and a clinician |
 | RS-05 | Consent tiers overview | [P] keep | works (checked) | set by hand | /admin/studies/consent — tests/tier1/research-consent.test.ts, tests/e2e/research-consent.spec.ts — F371: the app's switch (tier A), studies over time (B), interviews (C) and who stopped, as totals: under ten hidden, the rest to the nearest five. An admin reads it: there is no data custodian role yet (RS-06) |
 | RS-06 | Research ID custodian [D separation; P screen] | [-] keep | blocked on a decision | set by hand | F270: the link between a man and his research number is made and destroyed by the app (ST-13), so nobody has withdrawals to apply. A page that shows the links would let its reader name the men in a study: who may be custodian, apart from the admins and the researchers, is the operator's to decide |

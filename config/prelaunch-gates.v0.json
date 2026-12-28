@@ -185,6 +185,17 @@
       }
     },
     {
+      "id": "open-indicators-lawyer",
+      "title": "Totals about what men did, public to anybody: a lawyer must say whether the words beside the Research switch cover them, above all the two lines about sessions",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/lawyer/N74.md",
+        "quote": "clear enough for a total that anybody can read"
+      }
+    },
+    {
       "id": "share-details-lawyer",
       "title": "A man sharing his real name and area with a professional: the consent wording, the privacy notice (it says MCSA takes no real name) and how long the copy is kept",
       "owner": "Lawyer",

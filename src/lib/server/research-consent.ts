@@ -3,7 +3,7 @@ import { total } from './studies';
 
 /**
  * F371 (RS-05): how many men said yes to each kind of research, and how many stopped. Totals only: under ten hidden, the rest to the nearest five.
- * A: the app's own switch, "help research". B: questions over some time. C: interviews and group talks. Each yes is its own; none opens another.
+ * A: the app's own switch, "Research". B: questions over some time. C: interviews and group talks. Each yes is its own; none opens another.
  * A man who left a study keeps only a "no" there, so who stopped B or C is counted from the AUDIT log, which never says which study.
  */
 type Me = { accountId: string; role: string };

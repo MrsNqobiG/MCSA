@@ -85,7 +85,7 @@ describe.skipIf(!HAVE_DB)('F200: bans', () => {
 
   it('what stays open to him: help, his care, his data and leaving; everything else is closed, a page nobody has thought of yet too', () => {
     const open = (p: string) => b.openToBanned(new URL('https://x.test' + p));
-    for (const p of ['/help', '/help/numbers', '/help/__data.json', '/?screen=help', '/?screen=triage', '/?screen=privacy', '/api/crisis/tickets', '/api/consent', '/api/me/export', '/api/me/delete', '/api/auth/signout', '/banned', '/care', '/safety-plan', '/bookings', '/privacy/access', '/settings/contact', '/goodbye', '/_app/immutable/x.js', '/service-worker.js', '/manifest.webmanifest']) expect(open(p), p).toBe(true);
+    for (const p of ['/help', '/help/numbers', '/help/__data.json', '/?screen=help', '/?screen=triage', '/?screen=privacy', '/api/crisis/tickets', '/api/consent', '/api/me/export', '/api/me/delete', '/api/auth/signout', '/banned', '/care', '/safety-plan', '/bookings', '/privacy/access', '/settings/contact', '/numbers', '/transparency', '/indicators', '/goodbye', '/_app/immutable/x.js', '/service-worker.js', '/manifest.webmanifest']) expect(open(p), p).toBe(true);
     for (const p of ['/', '/?screen=home', '/__data.json', '/?screen=room', '/firesides', '/wins', '/crews/x', '/grootman', '/events', '/messages/x', '/cosign', '/better-man/plans/cosign/sent', '/something-new', '/api/posts', '/api/feed', '/api/dm/x', '/api/something-new', '/api/helpful', '/helpful', '/api/rooms/x.js/posts', '/crews/x.js', '/api//posts', '/%61pi/posts']) expect(open(p), p).toBe(false);
   });
 });

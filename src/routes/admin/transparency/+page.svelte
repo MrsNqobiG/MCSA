@@ -4,6 +4,7 @@
   import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DATE_TIME } from '$lib/sa-time';
   import { quarterName as name } from '$lib/quarter';
+  import type { Group } from '$lib/server/transparency';
   let { data, form } = $props();
   const at = (d: string | null) => (d ? FMT_DATE_TIME.format(new Date(d)) : '');
   const DID: Record<string, string> = { sent: 'Sent. A different admin must agree.', agreed: 'You agreed. Anybody can read it now.', refused: 'You said no. The one who sent it can read why.', withdrawn: 'Taken back.' };
@@ -11,10 +12,10 @@
 </script>
 
 <!-- N69 Transparency report builder (F230). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
-{#snippet table(figures: Record<string, number | null>)}
-  {#each data.groups as g (g.id)}
-    <h3>{g.name}</h3>
-    <dl>{#each g.items as [k, label] (k)}<div data-figure={k}><dt>{label}</dt><dd>{figures[k] ?? 'Not shown'}</dd></div>{/each}</dl>
+{#snippet table(figures: Record<string, number | null>, groups: Group[])}
+  {#each groups as g (g.id)}
+    <h3>{g.name}</h3>{#if g.men}<p>Men, not times. Only men whose "Research" switch is on, to the ten below. Shown to anybody at <a href="/indicators">What men did</a>.</p>{/if}
+    <dl>{#each g.items as [k, label] (k)}<div data-figure={k}><dt>{label}</dt><dd>{figures[k] === null || figures[k] === undefined ? 'Not shown' : `${g.men ? 'About ' : ''}${figures[k]}`}</dd></div>{/each}</dl>
   {/each}
 {/snippet}
 <svelte:head><title>Transparency report</title></svelte:head>
@@ -34,7 +35,7 @@
     {:else if data.figures}
       <section aria-label="Draft for {name(data.quarter)}" data-draft={data.quarter}>
         <p><b>Draft for {name(data.quarter)}</b></p>
-        {@render table(data.figures)}
+        {@render table(data.figures, data.groups)}
       </section>
       {#if Object.values(data.figures).every((v) => v === null)}<p>There is nothing that can be shown for these months.</p>
       {:else}<form method="POST" action="?/send"><input type="hidden" name="quarter" value={data.quarter} /><button>Send to a second admin</button></form>{/if}
@@ -44,7 +45,7 @@
     {#each data.all as r (r.id)}<section class="one" aria-label="{name(r.quarter)}, {STATE[r.state]}" data-report={r.quarter} data-state={r.state}>
       <p><b>{name(r.quarter)}: {STATE[r.state]}.</b> Sent by {r.mine ? 'you' : (r.by ?? 'an admin whose account is gone')}, {at(r.at)}.{r.decidedAt && r.state !== 'withdrawn' ? ` Decided by ${r.decidedBy ?? 'an admin whose account is gone'}, ${at(r.decidedAt)}.` : ''}</p>
       {#if r.note}<p>Why not: {r.note}</p>{/if}
-      <details open={r.state === 'waiting'}><summary>The numbers</summary>{@render table(r.figures)}</details>
+      <details open={r.state === 'waiting'}><summary>The numbers</summary>{@render table(r.figures, r.groups)}</details>
       {#if r.state === 'waiting'}
         {#if r.mine}<p>A different admin must decide this.</p><form method="POST" action="?/back"><input type="hidden" name="id" value={r.id} /><button class="ghost">Take it back</button></form>
         {:else}

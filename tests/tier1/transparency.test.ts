@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
-import { GROUPS, quarters, safeFigures, type Count } from '../../src/lib/server/transparency';
+import { GROUPS, groupsIn, quarters, safeFigures, type Count } from '../../src/lib/server/transparency';
 
 /** F230 (N69) — no small number, no number that is mostly one person, and nothing that can be worked out; two different admins. Real database. */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER);
@@ -41,4 +41,26 @@ describe.skipIf(!HAVE_DB)('the report (Tier 1)', () => {
     const seen = await t.published(); expect(seen).toHaveLength(1); expect(Object.keys(seen[0]).sort()).toEqual(['at', 'figures', 'quarter']); expect(seen[0]).toMatchObject({ quarter: Q, figures: { banned: null } }); // F262 (N78): of all those sent, only the agreed one, and nobody's name
     await owner.query('DELETE FROM operational.staff_notices WHERE id = ANY($1)', [ids]); await owner.query('DELETE FROM operational.transparency_reports');
   });
+});
+
+/** F374 (N74). What men did with other people: each man once, only men who said yes to research, to the ten below. Real database. */
+describe.skipIf(!HAVE_DB)('what men did with other people (Tier 1)', () => {
+  it('counts men, not times; a man who said no, took it back, or never answered is not in it; the numbers go down to the ten', async () => {
+    const t = await import('../../src/lib/server/transparency'), db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }), Q = quarters()[2], tag = randomBytes(4).toString('hex'), day = `${Q.slice(0, 4)}-${String(Number(Q.slice(6)) * 3 - 1).padStart(2, '0')}-10`; await db.connect();
+    const make = async (n: number, role = 'member') => (await db.query(`INSERT INTO operational.accounts (handle, role, pass_hash) SELECT 'ti_${tag}_' || gen_random_uuid(), $2, 'x' FROM generate_series(1, $1) RETURNING id`, [n, role])).rows.map((r) => r.id as string);
+    const say = (ids: string[], yes: boolean) => db.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version) SELECT unnest($1::uuid[]), 'research', $2, $3`, [ids, yes, `ti-${tag}`]);
+    const [pro] = await make(1, 'expert'), [ad] = await make(1, 'admin'), me = { accountId: ad, role: 'admin' }; let slot = 0;
+    const book = async (ids: string[], status: string, notMet = false) => { for (const id of ids) await db.query(`INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, status, created_at, starts_at, not_met_at) VALUES ($1, $2, 'Call', 'Mon', '10:00', $3, $4::date, $4::date + make_interval(mins => $5), CASE WHEN $6 THEN $4::date + interval '2 days' END)`, [id, pro, status, day, 60 + 60 * slot++, notMet]); };
+    try {
+      await db.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, 'research', 'Made-up words')`, [`ti-${tag}`]);
+      const base = await t.draft(me, Q); expect(base).toMatchObject({ asked_pro: null, met_pro: null, got_grootman: null });
+      const yes = await make(14), no = await make(12), back = await make(12), quiet = await make(12); await say(yes, true); await say(no, false); await say(back, true); await say(back, false);
+      await book([...no, ...back, ...quiet], 'confirmed'); await book(yes.slice(0, 9), 'confirmed'); await book(yes.slice(0, 9), 'confirmed'); expect((await t.draft(me, Q)).asked_pro, 'nine men, eighteen sessions').toBeNull();
+      await book(yes.slice(9), 'cancelled'); let f = await t.draft(me, Q); expect(f.asked_pro, 'fourteen men').toBe(10); expect(f.met_pro, 'nine had it').toBeNull();
+      await book(yes.slice(9, 10), 'confirmed', true); expect((await t.draft(me, Q)).met_pro, 'one where they did not meet').toBeNull(); await book(yes.slice(9, 10), 'confirmed'); expect((await t.draft(me, Q)).met_pro).toBe(10);
+      const groot = await make(14); for (let i = 0; i < 14; i++) await db.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source, status, created) VALUES ($1, $2, 'test', 'ended', $3::date)`, [yes[i], groot[i], day]); f = await t.draft(me, Q); expect(f.got_grootman).toBe(10); expect(JSON.stringify(f)).not.toContain('14');
+      await say(yes.slice(0, 5), false); expect((await t.draft(me, Q)).got_grootman, 'five switched it off').toBeNull(); expect((await t.draft(me, quarters()[0])).asked_pro, 'other months').toBeNull();
+    } finally { await db.query('DELETE FROM operational.bookings WHERE expert_account_id = $1', [pro]); await db.query(`DELETE FROM operational.accounts WHERE handle LIKE 'ti\\_${tag}\\_%'`); await db.query('DELETE FROM operational.consent_wordings WHERE version = $1', [`ti-${tag}`]); await db.end(); }
+  });
+  it('a report from before these were counted has no such part, so nothing says "not shown" for what was never counted', () => { expect(groupsIn({ filed: null, kept: 20 }).map((g) => g.id)).toEqual(['reports']); expect(groupsIn(safeFigures(all(10))).map((g) => g.id)).toEqual(GROUPS.map((g) => g.id)); });
 });

@@ -2199,6 +2199,11 @@
       "status": "blocked",
       "evidence": "",
       "note": "Needs an ethics approval and a clinician who governs the study. The crisis route for the questionnaire is the clinician's"
+    },
+    "N74": {
+      "status": "partly",
+      "evidence": "/indicators, /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/indicators.spec.ts",
+      "note": "F374: men who asked for a session, had one, got a grootman, did a task, were at a crew huddle; only men whose Research switch is on, to the ten below, after two admins agreed. Waits for the lawyer's signature. Not built: where men stop on the way to a person, \"What nearly stopped you?\" in public, and the first way in (not stored)"
     }
   }
 }

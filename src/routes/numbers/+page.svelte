@@ -37,6 +37,12 @@
     <p class="links"><a href="/transparency">What we made public</a></p>
   </section>
 
+  <section data-count="people">
+    <h3>What men did with other people</h3>
+    <p>How many men asked for a session, had one, got a grootman, did a task with him or were at a crew huddle, for three months at a time. Only men who switched on "Research" in Privacy are in it. Each man counts once, and we round down to the ten below, so nobody can count men one by one.</p>
+    <p class="links"><a href="/indicators">What men did</a></p>
+  </section>
+
   <h2>What a number can't tell you</h2>
   <ul>
     <li>When two numbers move together, it does not prove that one causes the other.</li>

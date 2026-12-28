@@ -22,7 +22,7 @@
         <h2 id="r-{r.quarter}">How we stepped in, {quarterName(r.quarter)}</h2>
         <p class="small">Made public on {FMT_DAY.format(new Date(r.at))}. Why: so anybody can see how often staff stepped in, and what men did with their own data.</p>
         <details open={i === 0}><summary>The numbers<span class="sr"> for {quarterName(r.quarter)}</span></summary>
-          {#each data.groups as g (g.id)}
+          {#each r.groups as g (g.id)}
             <h3>{g.name}</h3>
             <dl>{#each g.items as [k, label] (k)}<div data-figure={k}><dt>{label}</dt><dd>{r.figures[k] ?? 'Not shown'}</dd></div>{/each}</dl>
           {/each}
@@ -35,7 +35,7 @@
         <ul>{#each data.out as o, i (i)}<li data-out={o.kind}>{o.kind === 'sponsor' ? `Two totals for a sponsor, ${quarterName(o.quarter!)}: about how many men joined with its code, and about how many had a session.` : 'A table for a researcher, from made-up data only.'} Agreed on {FMT_DAY.format(new Date(o.at))}. {o.kind === 'sponsor' ? 'Why: so a sponsor can see what it pays for.' : 'Why: a study an ethics committee approved.'}</li>{/each}</ul></section>
     {/if}
   {/if}
-  <p class="links"><a href="/numbers">How our numbers are made</a> <a href="/settings/contact">Ask us about it</a> <a href="/settings/about">About MCSA</a></p>
+  <p class="links"><a href="/indicators">What men did with other people</a> <a href="/numbers">How our numbers are made</a> <a href="/settings/contact">Ask us about it</a> <a href="/settings/about">About MCSA</a></p>
 </main>
 </LookPage>
 

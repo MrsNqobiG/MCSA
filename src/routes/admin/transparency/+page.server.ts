@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
-import { GROUPS, LEAST, NOTE, decide, draft, quarters, reports, send } from '$lib/server/transparency';
+import { LEAST, NOTE, decide, draft, groupsIn, quarters, reports, send } from '$lib/server/transparency';
 
 // plain page: the app's own code is not loaded here
 export const csr = false;
@@ -12,11 +12,11 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = admin(locals), choices = quarters(), asked = url.searchParams.get('quarter') ?? '', quarter = choices.includes(asked) ? asked : choices[0];
-  const base = { choices, quarter, groups: GROUPS, least: LEAST, most: NOTE, did: url.searchParams.get('did') };
+  const base = { choices, quarter, least: LEAST, most: NOTE, did: url.searchParams.get('did') };
   try {
-    const all = await reports(me), live = all.some((r) => r.quarter === quarter && (r.state === 'waiting' || r.state === 'agreed'));
-    return { ...base, down: false, all, live, figures: live ? null : await draft(me, quarter) };
-  } catch { return { ...base, down: true, all: [], live: false, figures: null }; }
+    const all = (await reports(me)).map((r) => ({ ...r, groups: groupsIn(r.figures) })), live = all.some((r) => r.quarter === quarter && (r.state === 'waiting' || r.state === 'agreed'));
+    const figures = live ? null : await draft(me, quarter); return { ...base, down: false, all, live, figures, groups: figures ? groupsIn(figures) : [] };
+  } catch { return { ...base, down: true, all: [], live: false, figures: null, groups: [] }; }
 };
 const SAY = {
   already: 'A report for these months is already waiting or agreed. Nothing was sent.', not_yet: 'Pick a quarter that is over. Nothing was sent.', gone: 'This was decided or taken back already. Nothing changed.',

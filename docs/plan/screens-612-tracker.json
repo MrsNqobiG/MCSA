@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 254,
-    "partly": 180,
+    "partly": 181,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 69,
+    "not-found": 68,
     "stub": 3,
     "not-started": 31,
     "blocked": 12,
@@ -5940,10 +5940,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/indicators, /admin/transparency — tests/tier1/transparency.test.ts, tests/e2e/indicators.spec.ts",
+      "note": "F374: men who asked for a session, had one, got a grootman, did a task, were at a crew huddle; only men whose Research switch is on, to the ten below, after two admins agreed. Waits for the lawyer's signature. Not built: where men stop on the way to a person, \"What nearly stopped you?\" in public, and the first way in (not stored)"
     },
     {
       "code": "N77",

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
-import { createHelpRequester } from '../../src/lib/help-request.js';
+import { createHelpRequester, WAITING } from '../../src/lib/help-request.js';
 
 /**
  * Step 4 review (9 Nov): the in-app attempts for "I'm not safe" (help-request.js) must treat only OUR server's answer as
@@ -227,6 +227,23 @@ describe('what goes out, and when', () => {
       expect(a.sent[2].body).toMatchObject({ clientRef, ageUnknown: true }); expect(a.sent[2].body).not.toHaveProperty('attemptedSeconds');
     } finally { a.end(); }
   });
+  it('the lines that mean "not answered yet", as the log-out and a second press read them', () => { expect(WAITING).toEqual(['sending', 'queued', 'queuedOurs', 'queuedNotSure', 'nameStays']); });
+  it('with the team already under the name he says is not his: said so, and it is tried again; the reason alone counts', async () => {
+    const said = async (body: object) => { const a = await app(() => json(503, body)); try { await a.r.start(); return a.states.at(-1); } finally { a.end(); } };
+    expect([await said({ ok: false, reason: 'with_team' }), await said({ ok: false, reason: 'busy' }), await said({ ok: false })]).toEqual(['nameStays', 'queuedOurs', 'queuedOurs']);
+  });
+  it('a page that never learnt his name, and somebody else is named here since he pressed: it goes without a name; he himself: as his', async () => {
+    let here = ''; const a = await app(() => html(502), { whoIsHere: () => here });
+    try {
+      here = 'he'; await a.r.start({ askedNow: true }); await a.r.goNow(); here = ''; await a.r.goNow(); expect(a.sent.map((s) => [s.body.askedNow, s.body.notHim])).toEqual(Array(3).fill([true, undefined]));
+      here = 'another'; await a.r.goNow(); expect([a.sent[3].body.askedNow, a.sent[3].body.notHim]).toEqual([undefined, true]);
+    } finally { a.end(); }
+  });
+  it('no answer after his twelve seconds: the try is given up; an answer in time leaves no clock behind', async () => {
+    const signals: AbortSignal[] = [], a = await app(() => html(502));
+    const over = (reply: () => Promise<Response>) => { vi.stubGlobal('fetch', (async (_: string, o: { signal: AbortSignal }) => { signals.push(o.signal); return reply(); }) as unknown as typeof fetch); };
+    try { over(async () => json(200, { ok: true, ticketId: 't' })); await a.r.start(); await vi.advanceTimersByTimeAsync(60_000); expect(signals.map((s) => s.aborted)).toEqual([false]); } finally { a.end(); }
+  });
   it('he said yes in the moment: that goes with it, live and kept', async () => {
     const a = await app(() => json(403, { ok: false, reason: 'consent_required' }), { askNow: () => { throw new Error('asked twice'); } });
     try {
@@ -324,6 +341,20 @@ describe('N20 joined with F261: "it isn\'t me" on a page where another tab has l
       await r.notHim(); expect(p.kept).toEqual([]); expect(p.states).not.toContain('queued'); expect(p.states.at(-1)).toBe('notSaved');
       p.ok = true; await signal(); expect(p.sent.map((b) => b.notHim)).toEqual([true]); expect(p.states.at(-1)).toBe('sent');
     } finally { end(); }
+  });
+  it('the queue answers for the first copy, under the name he says is not his: the marked one is still to go, and the line says whose name may be there', async () => {
+    const { p, r, signal, end } = page();
+    try {
+      expect(r.settledByQueue('x', true)).toBe(false); await r.start(); await r.notHim(); const ref = r.ref()!; p.states.length = 0;
+      expect([r.settledByQueue('another', true), r.settledByQueue(ref, false), p.states]).toEqual([false, true, []]); // refused: nothing is there under any name
+      expect([r.settledByQueue(ref, true), p.states]).toEqual([true, ['nameStays']]); expect(r.unanswered()).toBe(true);
+      p.ok = true; await signal(); expect(p.sent.map((b) => b.notHim)).toEqual([true]); expect(p.states.at(-1)).toBe('sent');
+      p.states.length = 0; expect([r.settledByQueue(ref, true), p.states], 'answered already: the line stands').toEqual([true, []]);
+    } finally { end(); }
+  });
+  it('the marked copy itself is answered: that is the answer', async () => {
+    const { p, r, signal, end } = page();
+    try { await r.start(); await r.notHim(); expect(r.settledByQueue(r.ref(), true, 'sentNoReply', { notHim: true })).toBe(true); expect(p.states.at(-1)).toBe('sentNoReply'); p.ok = true; await signal(); expect(p.sent).toEqual([]); } finally { end(); }
   });
   it('logged out while the marked copy is being kept: never told it is saved', async () => {
     const { p, r, end } = page(); let open = () => {};

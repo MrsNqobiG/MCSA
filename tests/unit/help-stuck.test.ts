@@ -51,6 +51,18 @@ describe('a help request stuck on the phone is reported', () => {
       expect(sent.map((s) => JSON.parse(String(s.o.body)).ageBucket)).toEqual(['5m', '30m']);
     } finally { vi.useRealTimers(); }
   });
+  it('two are kept while the clock is put back, and one of them goes: the other keeps its age; the first, seen again, starts anew', async () => {
+    vi.useFakeTimers();
+    try {
+      await vi.advanceTimersByTimeAsync(5_000_000); // the page has been open for a while
+      const report = await fresh(), told = () => sent.splice(0).map((s) => JSON.parse(String(s.o.body)).ageBucket);
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 1790 }, { ref: 'r2', ageSeconds: 1000 }]); await report(); expect(told()).toEqual(['5m', '5m']);
+      await vi.advanceTimersByTimeAsync(5_000); kept.mockResolvedValue([{ ref: 'r1', ageSeconds: null }, { ref: 'r2', ageSeconds: null }]); await report(); expect(told()).toEqual([]);
+      await vi.advanceTimersByTimeAsync(6_000); expect(told()).toEqual(['30m']);
+      kept.mockResolvedValue([{ ref: 'r2', ageSeconds: null }]); await report(); kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 0 }, { ref: 'r2', ageSeconds: null }]); await report();
+      await vi.advanceTimersByTimeAsync(790_000); expect(told(), 'r2 at half an hour; r1 at five minutes was said before').toEqual(['30m']);
+    } finally { vi.useRealTimers(); }
+  });
   it('a new request under an old number is a new one: known by its own reference', async () => {
     const report = await fresh();
     kept.mockResolvedValue([{ ref: 'first', ageSeconds: 400 }]); await report(); await settle();

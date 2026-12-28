@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { helpAgesOf, keptHelpAges } from '../../src/lib/offline-queue.js';
-import { untilNextBucket } from '../../src/lib/help-queue-age.js';
+import { AGE_BUCKETS, bucketFor, untilNextBucket } from '../../src/lib/help-queue-age.js';
 
 /** O6: which things kept on the phone count as a help request that is stuck, and for how long. */
 const TICKET = '/api/crisis/tickets';
@@ -19,6 +19,11 @@ describe('helpAgesOf (pure)', () => {
   });
 });
 
+describe('which age step it has passed: a label, never a time', () => {
+  it('the four labels, as the server takes them', () => expect(AGE_BUCKETS.map((b) => [b.label, b.seconds])).toEqual([['5m', 300], ['30m', 1800], ['2h', 7200], ['1d', 86400]]));
+  it.each([[-1, null], [0, null], [299, null], [300, '5m'], [1799, '5m'], [1800, '30m'], [7200, '2h'], [86_399, '2h'], [86_400, '1d'], [9e9, '1d'], [Number.NaN, null], [Infinity, null]])('%s s: %s', (age, label) => { expect(bucketFor(age)).toBe(label); });
+});
+
 describe('when the next age step comes', () => {
   it.each([[0, 300], [299, 1], [300, 1500], [1800, 5400], [86_399, 1], [86_400, Infinity], [Number.NaN, Infinity]])('%s s: in %s s', (age, left) => {
     expect(untilNextBucket(age)).toBe(left);
@@ -27,7 +32,7 @@ describe('when the next age step comes', () => {
 
 describe('how long each request kept on this phone has waited (a stand-in store, real encryption)', () => {
   /** the smallest store that answers as IndexedDB does; only reads are possible */
-  async function phone(o: { listed?: string[] | null; items?: { id: number; msg: unknown; broken?: boolean }[]; down?: boolean }) {
+  async function phone(o: { listed?: string[] | null; items?: { id: number; msg: unknown; broken?: boolean }[]; down?: boolean; unmade?: boolean }) {
     const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
     const items = await Promise.all((o.items ?? []).map(async ({ id, msg, broken }) => {
       const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -35,7 +40,7 @@ describe('how long each request kept on this phone has waited (a stand-in store,
     }));
     const seen = { opened: 0, closed: 0 };
     const answer = (result: unknown, error?: Error) => { const r: Record<string, unknown> = { result, error }; setTimeout(() => (r[error ? 'onerror' : 'onsuccess'] as () => void)?.(), 0); return r; };
-    const db = { objectStoreNames: { contains: () => true }, close: () => { seen.closed++; },
+    const db = { objectStoreNames: { contains: () => !o.unmade }, close: () => { seen.closed++; },
       transaction: () => ({ objectStore: (n: string) => ({ get: () => answer(k), getAll: () => (o.down ? answer(null, new Error('down')) : answer(n === 'items' ? items : [k])) }) }) };
     vi.stubGlobal('indexedDB', { ...(o.listed === null ? {} : { databases: async () => (o.listed ?? ['other', 'mcsa-queue']).map((name) => ({ name })) }), open: () => { seen.opened++; return answer(db); } });
     return seen;
@@ -53,6 +58,10 @@ describe('how long each request kept on this phone has waited (a stand-in store,
   it('no store on this phone: nothing, and none is made', async () => {
     const seen = await phone({ listed: ['other'] });
     expect([await keptHelpAges(), seen]).toEqual([[], { opened: 0, closed: 0 }]);
+  });
+  it('a store that was never finished holds nothing; where the phone can not list its stores, that is not known', async () => {
+    const seen = await phone({ unmade: true }); expect([await keptHelpAges(), seen]).toEqual([[], { opened: 1, closed: 1 }]);
+    await phone({ unmade: true, listed: null }); await expect(keptHelpAges()).rejects.toThrow('no queue on this phone');
   });
   it('the store fails: said, never "nothing is waiting", and it is closed', async () => {
     const seen = await phone({ down: true });

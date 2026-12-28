@@ -67,6 +67,22 @@ describe.skipIf(!HAVE_DB)('a report about a grootman', () => {
     expect(await p.pausedNow(g.id)).toBe(false); await expect.poll(() => heard(g)).toEqual(['grootOpenAgain', 'grootPaused']);
   });
 
+  it('F412: whatever comes at the same moment, he hears of each change once, and is never left paused without a word', async () => {
+    const mod = await staff('moderator'), quiet = () => new Promise((r) => setTimeout(r, 400));
+    for (let i = 0; i < 6; i++) {
+      const { man, g } = await pair(), others = [await join(), await join()], all = [man, ...others];
+      await Promise.all(all.map((w) => rep.fileReport(w.id, { kind: 'member', ref: g.handle }))); await quiet(); expect(await heard(g)).toEqual(['grootPaused']);
+      const last = await join(), first = await reportOf(man, g); // one is decided as another comes in: still paused, nothing new to say
+      await Promise.all([rep.decideReport(mod, first, 'kept', 'note'), rep.fileReport(last.id, { kind: 'member', ref: g.handle })]); await quiet(); expect(await heard(g)).toEqual(['grootPaused']);
+      await Promise.all(await Promise.all([...others, last].map(async (w) => rep.decideReport(mod, await reportOf(w, g), 'kept', 'note')))); await quiet(); expect(await heard(g)).toEqual(['grootOpenAgain', 'grootPaused']);
+      await op.query(`UPDATE operational.reports SET created_at = created_at - interval '2 days' WHERE lower(target_ref) = lower($1)`, [g.handle]); // a new one later is news again
+      await rep.fileReport(man.id, { kind: 'member', ref: g.handle }); await quiet(); expect(await heard(g)).toEqual(['grootOpenAgain', 'grootPaused', 'grootPaused']);
+      await op.query(`UPDATE operational.mentorship SET status = 'ended' WHERE grootman_id = $1`, [g.id]); // his men left meanwhile: he still hears that it is over
+      const open = (await op.query(`SELECT id FROM operational.reports WHERE lower(target_ref) = lower($1) AND status = 'open'`, [g.handle])).rows[0].id as string;
+      await rep.decideReport(mod, open, 'kept', 'note'); await quiet(); expect(await heard(g)).toEqual(['grootOpenAgain', 'grootOpenAgain', 'grootPaused', 'grootPaused']);
+    }
+  }, 60_000);
+
   it('what does not pause him: a report he files himself, one about a post, and one about an earlier account with his name', async () => {
     const { man, g } = await pair();
     await rep.fileReport(g.id, { kind: 'member', ref: man.handle }); expect(await p.pausedNow(g.id)).toBe(false); // he reports his man

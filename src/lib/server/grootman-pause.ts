@@ -1,5 +1,7 @@
 import { getPool } from './db';
-import { lines, notify } from './notifications';
+import { finishing } from './shutdown';
+import { log } from './log';
+import { lines } from './notifications';
 import { recordStaffRead } from './staff-read';
 
 /**
@@ -16,13 +18,25 @@ export const paused = (id: string) => `EXISTS (${ABOUT(id)})`;
 
 export const pausedNow = async (me: string): Promise<boolean> => (await getPool('operational').query(`SELECT ${paused('$1::uuid')} AS yes`, [me])).rows[0].yes;
 
-/** After a report about a man is filed (`change: 'paused'`) or decided: he is told when it paused his role, or opened it again. Once per change. */
-export async function tellPause(handle: string, change: 'paused' | 'open'): Promise<void> {
-  const g = (await getPool('operational').query(
-    `SELECT a.id, (SELECT count(*)::int FROM (${ABOUT('a.id')}) x) AS open FROM operational.accounts a
-      WHERE lower(a.handle) = lower($1) AND a.deletion_requested_at IS NULL AND EXISTS (SELECT 1 FROM operational.mentorship m WHERE m.grootman_id = a.id AND m.status = 'active')`, [handle])).rows[0];
-  if (!g || g.open !== (change === 'paused' ? 1 : 0)) return; // a second report changes nothing for him; one of two decided neither
-  await notify(g.id, 'System', change === 'paused' ? lines.grootPaused() : lines.grootOpenAgain(), null, change === 'paused' ? 'grootPaused' : 'grootOpenAgain');
+/**
+ * After a report about a man is filed or decided: he is told when it paused his role, or opened it again. Once per change. F412: what is true now is held
+ * against what he was last told, one look at a time for each man, so reports that come together can't tell him twice, or leave him paused without a word.
+ * He starts to hear of it only while he walks with somebody; once told he is paused, he also hears when that is over, unless he has no role any more.
+ */
+export const tellPause = (handle: string): Promise<void> => finishing(lookAndTell(handle)); // F42: nobody waits for it, a stop does
+async function lookAndTell(handle: string): Promise<void> {
+  const c = await getPool('operational').connect();
+  try {
+    await c.query('BEGIN'); await c.query(`SELECT pg_advisory_xact_lock(hashtextextended('grootman-pause:' || lower($1), 0))`, [handle]);
+    const g = (await c.query(
+      `SELECT a.id, ${paused('a.id')} AS paused, EXISTS (SELECT 1 FROM operational.mentorship m WHERE m.grootman_id = a.id AND m.status = 'active') AS walks,
+              EXISTS (SELECT 1 FROM operational.grootman_step_backs s WHERE s.grootman_id = a.id AND s.done_at IS NOT NULL) AS back,
+              (SELECT n.why FROM operational.notifications n WHERE n.account_id = a.id AND n.why IN ('grootPaused', 'grootOpenAgain') ORDER BY n.created_at DESC LIMIT 1) = 'grootPaused' AS told
+         FROM operational.accounts a WHERE lower(a.handle) = lower($1) AND a.deletion_requested_at IS NULL`, [handle])).rows[0];
+    const why = !g ? null : g.paused && !g.told && g.walks ? 'grootPaused' : !g.paused && g.told && !g.back ? 'grootOpenAgain' : null;
+    if (why) await c.query(`INSERT INTO operational.notifications (account_id, kind, text, why, created_at) VALUES ($1, 'System', $2, $3, clock_timestamp())`, [g.id, lines[why](), why]);
+    await c.query('COMMIT');
+  } catch { await c.query('ROLLBACK').catch(() => {}); log.error('groot_pause_notice_failed', {}); } finally { c.release(); }
 }
 
 /** GM-44 and GM-45, for an admin: who is paused, since when, and which men that leaves. Everyone named has the read in his own log, in words that don't say why. */

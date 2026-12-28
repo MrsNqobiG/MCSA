@@ -60,7 +60,7 @@ export async function fileReport(
     await db.query('COMMIT');
   } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
   await auditEvent(accountId, 'report.filed', { reportId: id, kind: input.kind }); // ids only, never the reason
-  if (!isDemo && (input.kind === 'member' || input.kind === 'dm')) void tellPause(input.ref, 'paused').catch(() => {}); // F160: a grootman's role pauses while it is open
+  if (!isDemo && (input.kind === 'member' || input.kind === 'dm')) void tellPause(input.ref).catch(() => {}); // F160: a grootman's role pauses while it is open
   return { ok: true };
 }
 
@@ -155,7 +155,7 @@ export async function decideReport(
     client.release();
   }
   await auditEvent(moderator.accountId, 'report.decided', { reportId, decision }); // never the note
-  if (about) void tellPause(about, 'open').catch(() => {});
+  if (about) void tellPause(about).catch(() => {});
   void import('./report-account').then((m) => m.tellSideClosed(reportId)).catch(() => {}); // F218: imported here, it reads this file too
   if (man) void notify(man, 'System', lines.staffNotice(), reportId, 'staff_notice');
   return { ok: true };

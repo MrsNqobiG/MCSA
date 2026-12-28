@@ -139,11 +139,18 @@ async function hold(context: BrowserContext, names: string[]) {
 }
 const slowOut = async (page: Page) => { await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search); };
 const over = (page: Page) => expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull();
+/** With the messages held open the clearing still waits. F411: unless, in Firefox only, a page went away while they were still being opened and wrote that
+ *  down: they are then emptied at once, not deleted later, and the clearing is rightly over. True: emptied. */
+const waitsOrEmptied = async (page: Page): Promise<boolean> => {
+  const noted = await page.evaluate(() => navigator.userAgent.includes('Firefox/') && (sessionStorage.getItem('mcsa.leftopen.v1') ?? '').includes('mcsa-messages'));
+  if (noted) await over(page); else expect(await owed(page)).toBe('w');
+  return noted;
+};
 const theme = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.theme.v1'));
 
 test('A logs out and the delete is slow; B signs in, writes and sets the app: the next open takes nothing of his', async ({ page, context }) => {
   const a = name(), b = name(); await quietJoin(page, b); await context.clearCookies(); await quietJoin(page, a); await through(page, a); await keep(page, 'Words of the first man'); await page.evaluate(() => localStorage.setItem('mcsa.old.scrap', 'his'));
-  const go = await hold(context, ['mcsa-messages']); await slowOut(page); expect(await owed(page)).toBe('w');
+  const go = await hold(context, ['mcsa-messages']); await slowOut(page); await waitsOrEmptied(page);
   await through(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Nothing written yet'); expect(new URL(page.url()).pathname, 'not bounced to the start').toBe('/journal');
   await keep(page, 'Words of the second man'); await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark'));
   await page.goto('/?screen=home'); await page.waitForTimeout(3500); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the second man'); expect(new URL(page.url()).pathname).toBe('/journal');
@@ -152,7 +159,7 @@ test('A logs out and the delete is slow; B signs in, writes and sets the app: th
 });
 
 test('one man: he logs out slowly, signs back in and writes; his new words stay and the old ones are gone', async ({ page, context }) => {
-  const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Old words'); const go = await hold(context, ['mcsa-messages']); await slowOut(page); expect(await owed(page)).toBe('w');
+  const a = name(); await quietJoin(page, a); await through(page, a); await keep(page, 'Old words'); const go = await hold(context, ['mcsa-messages']); await slowOut(page); await waitsOrEmptied(page);
   await through(page, a); await keep(page, 'New words'); await page.goto('/?screen=home'); await page.waitForTimeout(3500); await go(); await over(page);
   await page.goto('/journal'); await expect(main(page)).toContainText('New words'); await expect(main(page)).not.toContainText('Old words');
 });
@@ -201,7 +208,8 @@ const reopen = async (page: Page, context: BrowserContext) => { const next = awa
 for (const same of [false, true]) test(`still owed across two more opens, the app closed in between: ${same ? 'the same man, back again,' : 'the next man'} loses nothing`, async ({ page, context }) => {
   const a = name(), b = same ? a : name(); if (!same) { await quietJoin(page, b); await context.clearCookies(); } await quietJoin(page, a); await through(page, a); await keep(page, 'Old words'); const go = await hold(context, ['mcsa-messages']); await slowOut(page);
   await through(page, b); await keep(page, 'New words'); await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark'));
-  let now = page; for (let i = 0; i < 2; i++) { now = await reopen(now, context); expect(await owed(now)).toBe('w'); await now.goto('/journal'); await expect(main(now)).toContainText('New words'); expect(await theme(now)).toBe('dark'); }
+  const emptied = await waitsOrEmptied(page);
+  let now = page; for (let i = 0; i < 2; i++) { now = await reopen(now, context); expect(await owed(now)).toBe(emptied ? null : 'w'); await now.goto('/journal'); await expect(main(now)).toContainText('New words'); expect(await theme(now)).toBe('dark'); }
   await go(); await over(now); now = await reopen(now, context); await now.goto('/journal'); await expect(main(now)).toContainText('New words'); await expect(main(now)).not.toContainText('Old words'); expect(await theme(now)).toBe('dark');
 });
 

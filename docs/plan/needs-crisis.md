@@ -213,3 +213,6 @@ The clinical lead can now set how many men one professional has in hand (`src/li
 
 ## The end of an on-call shift (PR-51, 28 Dec 2026)
 PR-51 asks that "End shift" takes a professional off call, shows counts of what they handled, and waits until every open case is handed over. I did not build it: handing over (PR-18) and going off call are on your branches. When those are in main I can build the page on top of them. What I need from you: one function that lists the cases a professional still holds (ids and times, no words), and one that hands a case over.
+
+## `crisis-retry.spec.ts` "two lost attempts" counted four sends once in Firefox (28 Dec 2026)
+Not a fault in the app, and I did not change your test. `advance()` moves the page's clock one second for every 25 ms of real time, so 12 page seconds pass in 0.3 real seconds. On a busy machine an answer can take longer than that. The phone then stops that attempt and sends again, as it should, with the same reference. The test expects exactly 3 sends. It failed once in a full run with three workers and passed 10 of 10 by itself. A way to fix it: stop the clock while an attempt is on its way to the server.

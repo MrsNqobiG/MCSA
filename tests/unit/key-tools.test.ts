@@ -12,7 +12,7 @@ afterEach(() => { for (const d of made.splice(0)) fs.rmSync(d, { recursive: true
 const image = (tool: string, files: Record<string, string>) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'key-tools-')); made.push(d);
   for (const [f, text] of Object.entries({ 'package.json': '{"type":"module"}', [tool]: fs.readFileSync(tool, 'utf8'), ...files })) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), text); }
-  return (args: string[] = []) => { const r = spawnSync(process.execPath, [tool, ...args], { cwd: d, encoding: 'utf8', env: { PATH: process.env.PATH, ...PLANTED(), ...Object.fromEntries(['CLINICAL', 'OPERATIONAL', 'AUDIT', 'MONITOR'].map((s) => [`PG_URL_${s}`, 'postgres://u:synthetic-pass@db/x'])) } }); return { code: r.status, out: r.stdout + r.stderr, ran: fs.existsSync(path.join(d, 'ran')) ? fs.readFileSync(path.join(d, 'ran'), 'utf8') : '' }; };
+  return (args: string[] = [], env: Record<string, string> = {}) => { const r = spawnSync(process.execPath, [tool, ...args], { cwd: d, encoding: 'utf8', env: { PATH: process.env.PATH, ...PLANTED(), ...env, ...Object.fromEntries(['CLINICAL', 'OPERATIONAL', 'AUDIT', 'MONITOR'].map((s) => [`PG_URL_${s}`, 'postgres://u:synthetic-pass@db/x'])) } }); return { code: r.status, out: r.stdout + r.stderr, ran: fs.existsSync(path.join(d, 'ran')) ? fs.readFileSync(path.join(d, 'ran'), 'utf8') : '' }; };
 };
 
 describe('tools/rekey-fields.mjs: how it ends', () => {
@@ -43,20 +43,30 @@ describe('tools/rekey-fields.mjs: how it ends', () => {
 describe('tools/release.mjs: the settings first, then the migrations, then the roles', () => {
   const step = (name: string, code = 0) => `import fs from 'node:fs'; fs.appendFileSync('ran', '${name} '); process.exit(${code});`;
   const RIGHT = { missing: [], wrong: [], oldFormat: false, unchecked: 0, badEntries: 0, noKey: false };
-  const run = (settings: string | null, migrate = 0, keys: string | null = `return ${JSON.stringify(RIGHT)};`) => image('tools/release.mjs', { ...(settings === null ? {} : { 'build/tools/settings.mjs': `export function releaseEnv() { ${settings} }` }), ...(keys === null ? {} : { 'build/tools/field-reseal.mjs': `setInterval(() => {}, 1000); export async function keyProblems() { ${keys} }` }), 'tools/migrate.mjs': step('migrate', migrate), 'tools/provision-db.mjs': step('provision') })();
-  it('right settings: both steps, in order', () => expect(run('')).toEqual({ code: 0, out: '', ran: 'migrate provision ' }));
+  const run = (settings: string | null, migrate: number | string = 0, keys: string | null = `return ${JSON.stringify(RIGHT)};`, env = {}) => image('tools/release.mjs', { ...(settings === null ? {} : { 'build/tools/settings.mjs': `export function releaseEnv() { ${settings} }` }), ...(keys === null ? {} : { 'build/tools/field-reseal.mjs': `setInterval(() => {}, 1000); export async function keyProblems() { ${keys} }` }), 'tools/migrate.mjs': typeof migrate === 'string' ? migrate : `console.log('MIGRATED');` + step('migrate', migrate), 'tools/provision-db.mjs': step('provision') })([], env);
+  it('right settings: both steps, in order', () => expect(run('')).toEqual({ code: 0, out: 'MIGRATED\n', ran: 'migrate provision ' }));
   it('wrong settings: nothing runs, and it says which setting', () => expect(run(`throw new Error('REFUSING TO START: FIELD_KEYS: x');`)).toEqual({ code: 1, out: 'REFUSING TO START: FIELD_KEYS: x\n', ran: '' }));
   it('settings that could not be checked: nothing runs, and no message that could quote one', () => {
-    const r = run(`throw new Error('SECRET');`); expect([r.code, r.ran, r.out.includes('SECRET')]).toEqual([1, '', false]);
-    expect(run(null)).toMatchObject({ code: 1, ran: '' });
+    const says = (why: string) => ({ code: 1, out: `release: the settings could not be checked (${why})\n`, ran: '' });
+    for (const [thrown, why] of [[`new Error('SECRET')`, 'no code'], [`Object.assign(new Error('SECRET'), { code: 'EACCES' })`, 'EACCES'], ['null', 'no code'], ['undefined', 'no code']]) expect(run(`throw ${thrown};`), thrown).toEqual(says(why));
+    expect(run(null)).toEqual(says('ERR_MODULE_NOT_FOUND'));
   });
-  it('a migration fails: its exit code, and the roles are not touched', () => expect(run('', 3)).toMatchObject({ code: 3, ran: 'migrate ' }));
-  it.each([[{ missing: [77] }, 'need 1 key(s) that are not in FIELD_KEYS'], [{ wrong: [78, 79] }, '2 key(s) do not open the staff values'], [{ oldFormat: true }, 'older values are stored'], [{ noKey: true }, 'no field key']])('keys that do not open what is stored stop it, and no key id is printed: %j', (fault, says) => {
+  it('a migration fails: its exit code, and the roles are not touched', () => {
+    expect(run('', 3)).toEqual({ code: 3, out: 'MIGRATED\nrelease: tools/migrate.mjs failed\n', ran: 'migrate ' });
+    expect(run('', `process.kill(process.pid, 'SIGKILL');`), 'ended from outside: it has no exit code').toEqual({ code: 1, out: 'release: tools/migrate.mjs failed\n', ran: '' });
+  });
+  it.each([[{ missing: [77] }, 'need 1 key(s) that are not in FIELD_KEYS'], [{ wrong: [78, 79] }, '2 key(s) do not open the staff values'], [{ oldFormat: true }, 'older values are stored'], [{ noKey: true }, 'this server has no field key']])('keys that do not open what is stored stop it, and no key id is printed: %j', (fault, says) => {
     const r = run('', 0, `return ${JSON.stringify({ ...RIGHT, ...fault })};`);
-    expect([r.code, r.ran, r.out.includes(says), /7[789]/.test(r.out)]).toEqual([1, 'migrate provision ', true, false]);
+    const lines = r.out.trimEnd().split('\n');
+    expect([r.code, r.ran, lines.length, lines[1].startsWith('release: ') && lines[1].includes(says), /7[789]/.test(r.out)]).toEqual([1, 'migrate provision ', 3, true, false]);
+    expect(lines[2]).toBe('release: see "Values that do not open" in docs/runbooks/field-key-rotation.md.');
+    // a person who has read the runbook lets it through, in one exact word; with nothing wrong the setting says nothing
+    const env = (v: string) => run('', 0, `return ${JSON.stringify({ ...RIGHT, ...fault })};`, { RELEASE_WITH_KEY_PROBLEMS: v });
+    expect(env('yes').code).toBe(1); const through = env('true'); expect([through.code, through.out]).toEqual([0, r.out + 'release: RELEASE_WITH_KEY_PROBLEMS=true, so it goes on. Take that setting away again after this release.\n']);
+    expect(run('', 0, undefined, { RELEASE_WITH_KEY_PROBLEMS: 'true' }).out).toBe('MIGRATED\n');
   });
   it('could not be asked: said, never called right, and not a reason to stop', () => {
-    for (const keys of [`throw new Error('SECRET');`, `return ${JSON.stringify({ ...RIGHT, unchecked: 2 })};`, null]) { const r = run('', 0, keys); expect([r.code, r.out.includes('NOT CHECKED'), r.out.includes('SECRET')]).toEqual([0, true, false]); }
+    for (const keys of [`throw new Error('SECRET');`, `return ${JSON.stringify({ ...RIGHT, unchecked: 2 })};`, null]) { const r = run('', 0, keys); expect([r.code, r.out]).toEqual([0, 'MIGRATED\nrelease: NOT CHECKED: whether the keys open what is stored could not be asked for every column. Look at "key problems" on the monitor after this release.\n']); }
   });
   it('the build makes the bundle after the app, so the release has it', () => {
     const build = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts.build as string;

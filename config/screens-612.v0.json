@@ -2184,6 +2184,21 @@
       "status": "blocked",
       "evidence": "",
       "note": "F368: no booking records which sponsor pays (F136), so there is no true count. An exact pool would also tell when one man had a session, so it must be hidden or rounded. The size of a man's set of sessions is open (clinical lead)"
+    },
+    "RS-05": {
+      "status": "works",
+      "evidence": "/admin/studies/consent — tests/tier1/research-consent.test.ts, tests/e2e/research-consent.spec.ts",
+      "note": "F371: the app's switch (tier A), studies over time (B), interviews (C) and who stopped, as totals: under ten hidden, the rest to the nearest five. An admin reads it: there is no data custodian role yet (RS-06)"
+    },
+    "RS-06": {
+      "status": "blocked",
+      "evidence": "",
+      "note": "F270: the link between a man and his research number is made and destroyed by the app (ST-13), so nobody has withdrawals to apply. A page that shows the links would let its reader name the men in a study: who may be custodian, apart from the admins and the researchers, is the operator's to decide"
+    },
+    "RS-07": {
+      "status": "blocked",
+      "evidence": "",
+      "note": "Needs an ethics approval and a clinician who governs the study. The crisis route for the questionnaire is the clinician's"
     }
   }
 }

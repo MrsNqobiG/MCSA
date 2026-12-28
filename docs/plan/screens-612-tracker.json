@@ -1,17 +1,17 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 253,
+    "works": 254,
     "partly": 180,
     "demo": 5,
     "listed-built": 5,
     "code+test": 7,
     "code-only": 7,
     "test-only": 8,
-    "not-found": 72,
+    "not-found": 69,
     "stub": 3,
     "not-started": 31,
-    "blocked": 10,
+    "blocked": 12,
     "roadmap": 4,
     "closed": 27
   },
@@ -5962,10 +5962,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/admin/studies/consent — tests/tier1/research-consent.test.ts, tests/e2e/research-consent.spec.ts",
+      "note": "F371: the app's switch (tier A), studies over time (B), interviews (C) and who stopped, as totals: under ten hidden, the rest to the nearest five. An admin reads it: there is no data custodian role yet (RS-06)"
     },
     {
       "code": "RS-06",
@@ -5973,10 +5973,10 @@
       "tag": "-",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "F270: the link between a man and his research number is made and destroyed by the app (ST-13), so nobody has withdrawals to apply. A page that shows the links would let its reader name the men in a study: who may be custodian, apart from the admins and the researchers, is the operator's to decide"
     },
     {
       "code": "RS-07",
@@ -5984,10 +5984,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "not-found",
-      "how": "text search",
+      "status": "blocked",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "Needs an ethics approval and a clinician who governs the study. The crisis route for the questionnaire is the clinician's"
     },
     {
       "code": "N76",

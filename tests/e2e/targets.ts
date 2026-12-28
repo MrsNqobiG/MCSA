@@ -247,6 +247,7 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/admin/incidents/breach (signed in)', url: '/admin/incidents/breach', group: 'staff' }, // F240, N64
   { name: '/admin/incidents (signed in)', url: '/admin/incidents', group: 'staff' }, // F237, N63
   { name: '/admin/sponsors/report (signed in)', url: '/admin/sponsors/report', group: 'staff' }, // F368, SP-05
+  { name: '/admin/studies/consent (signed in)', url: '/admin/studies/consent', group: 'staff' }, // F371, RS-05
   { name: '/admin/releases (signed in)', url: '/admin/releases', group: 'staff' }, // F366, N68
   { name: '/admin/transparency (signed in)', url: '/admin/transparency', group: 'staff' }, // F230, N69
   { name: '/staff/comfort (signed in)', url: '/staff/comfort', group: 'staff' }, // F224, X-37

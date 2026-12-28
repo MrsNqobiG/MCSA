@@ -8,17 +8,17 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 253 |
+| works (checked) | 254 |
 | partly works | 180 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 7 |
 | named in code, no test (unchecked) | 7 |
 | named in a test only | 8 |
-| not found in code | 72 |
+| not found in code | 69 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
-| blocked on a decision | 10 |
+| blocked on a decision | 12 |
 | roadmap, not in scope now | 4 |
 | removed or merged | 27 |
 | **all** | **612** |
@@ -36,7 +36,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §7 Grootman (mentor) journey | 13 | 20 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 1 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 16 | 25 | 0 | 0 | 0 | 0 | 0 | 9 | 0 | 2 | 2 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 17 | 25 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 2 | 4 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 21 | 17 | 0 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -629,9 +629,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N78 | Public release register and transparency report | [D] changed | works (checked) | set by hand | /transparency — tests/tier1/transparency.test.ts, tests/e2e/transparency.spec.ts — F262, F368: anybody can read it, signed in or not (operator, 26 Dec). The quarterly report in full; each sponsor report and research table as a line with its date and why, never whose |
 | N74 | Open indicators (Tier 0) | [D] changed | not found in code | text search |  |
 | N77 | Methodology and disclosure policy | [D] keep | works (checked) | set by hand | /numbers — tests/tier1/numbers-page.test.ts, tests/e2e/numbers.spec.ts — F242: open to anyone, signed in or not. Every number is read from what the app works with. The page that should lead to it (N74) is not built, so About MCSA links it. The rules wait for a lawyer and a clinician |
-| RS-05 | Consent tiers overview | [P] keep | not found in code | text search |  |
-| RS-06 | Research ID custodian [D separation; P screen] | [-] keep | not found in code | text search |  |
-| RS-07 | R9 sub-study governance | [D] changed | not found in code | text search |  |
+| RS-05 | Consent tiers overview | [P] keep | works (checked) | set by hand | /admin/studies/consent — tests/tier1/research-consent.test.ts, tests/e2e/research-consent.spec.ts — F371: the app's switch (tier A), studies over time (B), interviews (C) and who stopped, as totals: under ten hidden, the rest to the nearest five. An admin reads it: there is no data custodian role yet (RS-06) |
+| RS-06 | Research ID custodian [D separation; P screen] | [-] keep | blocked on a decision | set by hand | F270: the link between a man and his research number is made and destroyed by the app (ST-13), so nobody has withdrawals to apply. A page that shows the links would let its reader name the men in a study: who may be custodian, apart from the admins and the researchers, is the operator's to decide |
+| RS-07 | R9 sub-study governance | [D] changed | blocked on a decision | set by hand | Needs an ethics approval and a clinician who governs the study. The crisis route for the questionnaire is the clinician's |
 | N76 | Research request (Tier 2) | [R] keep | partly works | set by hand | /studies/request/[code], /admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts — F271: link, code in, submitted, running, released, only a checked table back. Made-up data only. The ethics letter as a file is not built: its reference is on the study |
 
 ## §11 Screens and states that cut across every journey

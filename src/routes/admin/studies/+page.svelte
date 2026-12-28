@@ -20,6 +20,7 @@
   <h2>Write one down</h2>
   <form method="POST" class="fields"><label>Name men will see<input name="title" required maxlength={data.most.title} value={form?.title ?? ''} /></label>
     <fieldset><legend>What kind</legend><label class="tick"><input type="radio" name="tier" value="B" required /> Questions over some time</label><label class="tick"><input type="radio" name="tier" value="C" required /> Interviews or group talks</label></fieldset><button>Start the draft</button></form>
+  <a class="back" href="/admin/studies/consent">Who said yes to research</a>
   <a class="back" href="/admin">Back to the admin page</a>
 </main>
 

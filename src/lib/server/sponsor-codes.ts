@@ -24,7 +24,7 @@ const hashOf = (typed: string) => createHmac('sha256', env().SESSION_SECRET).upd
 
 /** F377 (SP-02): a contract runs from its first day to its last, both in it, by the day in South Africa. No dates: a draft. */
 const TODAY = `(now() AT TIME ZONE 'Africa/Johannesburg')::date`, STATE = `CASE WHEN s.starts_on IS NULL THEN 'draft' WHEN s.ends_on < ${TODAY} THEN 'ended' WHEN s.starts_on > ${TODAY} THEN 'coming' ELSE 'active' END`;
-export type Contract = 'draft' | 'coming' | 'active' | 'ended';
+type Contract = 'draft' | 'coming' | 'active' | 'ended';
 
 /** `over`: the last day, once the contract has ended. He stays in, and is told that the sessions are over. */
 export type Mine = { sponsor: string; perYear: number; joinedAt: string; over: string | null };

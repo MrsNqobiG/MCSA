@@ -1047,9 +1047,9 @@
       "note": "F145: works from the moment a phone hands the words over; a real Android share sheet is not tried yet, and iPhone does not offer it to web apps"
     },
     "X-17": {
-      "status": "partly",
+      "status": "works",
       "evidence": "src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts",
-      "note": "F146: play, pause, carry on, stop and speed on eight pages, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The journal and the spare keys have read and stop, no pause"
+      "note": "F146, F432: play, pause, carry on, stop and speed, one control on fourteen pages, the journal among them, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The numbers page and the spare keys (Crisis builder) keep a read and stop of their own"
     },
     "N52": {
       "status": "partly",

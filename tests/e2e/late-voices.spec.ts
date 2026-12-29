@@ -23,13 +23,13 @@ test('journal: the voices come a moment later: it reads, and never said the phon
   await page.goto('/journal');
   await page.locator('main textarea').fill('Fixed the gate.');
   await page.getByRole('button', { name: 'Save to this phone' }).click();
-  const read = page.locator('[data-read]').first();
+  const read = page.locator('.aloud button').first();
   await read.click();
-  await expect(read).toHaveText('Stop reading');
-  await expect(page.locator('#voice-note')).toHaveCount(0); expect(await said(page)).toEqual([]);
+  await expect(read).toHaveText('Finding a voice. Tap to stop');
+  await expect(page.locator('.aloud .said').first()).toHaveText(''); expect(await said(page)).toEqual([]);
   await come(page);
   await expect.poll(() => said(page)).toEqual(['Fixed the gate.']);
-  await expect(page.locator('#voice-note')).toHaveCount(0);
+  await expect(page.locator('.aloud .said').first()).toHaveText('');
 });
 
 test('journal: he stops it while the phone is still looking for a voice: nothing is read afterwards', async ({ page }) => {
@@ -37,8 +37,8 @@ test('journal: he stops it while the phone is still looking for a voice: nothing
   await page.goto('/journal');
   await page.locator('main textarea').fill('Fixed the gate.');
   await page.getByRole('button', { name: 'Save to this phone' }).click();
-  const read = page.locator('[data-read]').first();
-  await read.click(); await expect(read).toHaveText('Stop reading');
+  const read = page.locator('.aloud button').first();
+  await read.click(); await expect(read).toHaveText('Finding a voice. Tap to stop');
   await read.click(); await expect(read).toHaveText('Read it to me');
   await come(page); await page.waitForTimeout(300);
   expect(await said(page)).toEqual([]);

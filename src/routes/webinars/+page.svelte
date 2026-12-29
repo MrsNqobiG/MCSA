@@ -3,9 +3,9 @@
      yet, so there is no player and no "save for offline" (Gemini's button saved nothing). The transcript can be read
      aloud by the phone's own speech engine. Copy and demo talks live in config/webinars.v0.json. -->
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { formatDataMb } from '$lib/onboarding.js';
@@ -18,33 +18,11 @@
 
   let selectedId = $state(DEMO_WEBINARS[0]?.id ?? '');
   let mediaMode = $state<'audio' | 'video'>('audio');
-  let reading = $state(false);
 
   const visibleWebinars = DEMO_WEBINARS;
   const current = $derived(visibleWebinars.find((w) => w.id === selectedId) ?? visibleWebinars[0] ?? null);
-
-  function readTranscript() {
-    if (!current || typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      return;
-    }
-    window.speechSynthesis.cancel();
-    reading = true;
-    const utterances = current.transcript.map((line) => new SpeechSynthesisUtterance(line));
-    const last = utterances[utterances.length - 1];
-    if (last) last.onend = () => { reading = false; };
-    for (const u of utterances) window.speechSynthesis.speak(u);
-  }
-
-  function stopReading() {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    reading = false;
-  }
-  onDestroy(stopReading); // F156: also when he leaves by a link inside the app
 </script>
 
-<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
@@ -131,17 +109,8 @@
 
             <p class="meta">{copy.mediaPendingNote}</p>
 
-
             <div class="acts">
-              {#if reading}
-                <button type="button" class="lk-btn ghost wide" onclick={stopReading}>
-                  <Icon name="volume-x" size={16}/> <span>Stop reading</span>
-                </button>
-              {:else}
-                <button type="button" class="lk-btn ghost wide" onclick={readTranscript}>
-                  <Icon name="volume-2" size={16}/> <span>Read transcript aloud</span>
-                </button>
-              {/if}
+              <ReadAloud lines={[...current.transcript]} label="Read transcript aloud" />
             </div>
 
             <details class="tx-box">

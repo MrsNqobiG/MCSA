@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 297 |
-| partly works | 157 |
+| works (checked) | 298 |
+| partly works | 156 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 37 | 20 | 0 | 1 | 0 | 2 | 0 | 3 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 7 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 25 | 16 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 26 | 15 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -664,7 +664,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
 | N85 | Empty states for every list [B some; D all] | [-] keep | works (checked) | set by hand | 27 lists a man has — tests/e2e/empty-states.spec.ts — F214: each says in words that it is empty and gives him somewhere to go. Staff lists have tests of their own |
 | X-16 | Language switcher and its effects [B/D] | [-] changed | works (checked) | set by hand | the first page and Settings — tests/e2e/languages.spec.ts, tests/e2e/settings-batch-11-part1.spec.ts — five languages, the unfinished ones marked "· EN"; what is missing shows in English. Only five strings exist in another language, none signed by a native speaker |
-| X-17 | Read-aloud control | [D] keep | partly works | set by hand | src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts — F146: play, pause, carry on, stop and speed on eight pages, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The journal and the spare keys have read and stop, no pause |
+| X-17 | Read-aloud control | [D] keep | works (checked) | set by hand | src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts — F146, F432: play, pause, carry on, stop and speed, one control on fourteen pages, the journal among them, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The numbers page and the spare keys (Crisis builder) keep a read and stop of their own |
 | X-18 | Voice input and first-use notice [D voice; P notice] | [-] changed | not found in code | text search |  |
 | X-19 | Accessibility baseline [B/D] | [-] changed | not found in code | text search |  |
 | X-33 | Offline placeholder art | [D] keep | works (checked) | set by hand | every face, in the service worker — tests/e2e/offline-cold-open.spec.ts — a plain circle stands in for a face that is not saved, and is never kept in its place, so the real one still comes. Photographs keep their plain tone |

@@ -3,12 +3,12 @@
   // nothing sent. Help comes first. The heavy-words card is his alone: nothing is sent, flagged or read by anyone.
   // States, as the 7 Nov rules ask: loading (words), empty (what is missing, why, a way out), saving, saved, a specific
   // error. Focus never falls to the page body when a button removes itself (review, L430).
-  import { onDestroy, onMount, tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when, spokenParts } from '$lib/journal.js';
-  import { load as loadAccess, speakLines, stopSpeaking, voicesKnown } from '$lib/access-prefs.js';
+  import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when } from '$lib/journal.js';
   import { takeShared } from '$lib/share-in.js';
   import { addEntry, listEntries, deleteEntry, wipeJournal, loadDraft, keepDraft } from '$lib/journal-store.js';
 
@@ -144,7 +144,6 @@
 
   async function remove(id: number) {
     try {
-      if (reading === id) stopReading();
       await deleteEntry(id);
       confirming = null;
       await load();
@@ -156,7 +155,6 @@
   }
 
   async function removeAll() {
-    stopReading();
     const gone = await wipeJournal();
     confirming = null;
     if (gone) { card = null; text = ''; prompt = null; kept = { prompt: null, text: '' }; }
@@ -179,29 +177,6 @@
     await focusId('export');
   }
 
-  /** F100 (BM-11): the phone reads one entry aloud. Only a voice that lives on this phone is used, so his words are not
-   *  sent anywhere to be spoken; where the phone has none, the page says so. One entry at a time; Stop is the same button. */
-  let reading = $state<number | null>(null);
-  let voiceNote = $state('');
-  async function readAloud(e: Entry) {
-    if (reading === e.id) { stopReading(); return; }
-    const go = () => speakLines(spokenParts(e.text), loadAccess(), { lang: 'en', userContent: true, onEnd: () => { if (reading === e.id) reading = null; } });
-    let r = go();
-    if (r.reason === 'no-voice') { // F156: the phone may not have listed its voices yet; the same button stops the wait
-      stopSpeaking(); reading = e.id; voiceNote = '';
-      const here = await voicesKnown();
-      if (reading !== e.id) return;
-      if (!here) { reading = null; return; }
-      r = go();
-    }
-    reading = r.ok ? e.id : null;
-    voiceNote = r.ok ? '' : r.reason === 'no-voice'
-      ? "This phone has no voice of its own for English, so it can't read this aloud. We don't send your words away to be read."
-      : "This phone can't read aloud.";
-  }
-  function stopReading() { stopSpeaking(); reading = null; }
-  onDestroy(() => { if (typeof window !== 'undefined') stopReading(); });
-
   /** BM-12 "Not now": the card goes; his entry is already saved. Focus lands on his list, never nowhere. */
   async function notNow() { card = null; await focusId('past'); }
 
@@ -209,8 +184,7 @@
   let leaving = $state(false);
   async function leave() {
     if (leaving) return;
-    stopSpeaking(); reading = null; // the voice stops first: nobody hears another word
-    leaving = true; // F150: his words are off the screen first; only then does it wait for them to reach the phone
+    leaving = true; // F150: his words are off the screen first, and the voice stops with them (F432); only then does it wait for them to reach the phone
     (document.activeElement as HTMLElement | null)?.blur(); // the keyboard goes too
     const safe = storing.then(keepNow);
     await Promise.race([safe, new Promise((r) => setTimeout(r, 2000))]); // a save that never ends holds him no longer than this
@@ -273,18 +247,17 @@
     {:else}
       {#if unreadable}<p>{unreadable} older {unreadable === 1 ? 'entry' : 'entries'} could not be opened on this phone.</p>{/if}
       <p class="small">"Read it to me" plays through this phone's speaker or earphones. People near you can hear it.</p>
-      {#if voiceNote}<p id="voice-note" role="status">{voiceNote}</p>{/if}
       <ul>
         {#each entries as e (e.id)}
           <li>
             <p class="meta"><time datetime={new Date(e.at).toISOString()}>{when(e.at)}</time>{#if e.prompt} · {e.prompt}{/if}</p>
             <p class="text">{e.text}</p>
+            <ReadAloud lines={[e.text]} label="Read it to me" about={when(e.at)} small />
             {#if confirming === e.id}
               <p id="confirm-q" tabindex="-1">Delete this entry? It can't be brought back.</p>
               <button type="button" class="lk-btn ghost sm" onclick={() => remove(e.id)}>Yes, delete this entry</button>
               <button type="button" class="lk-btn ghost sm" onclick={cancel}>Keep it</button>
             {:else}
-              <button type="button" class="lk-btn ghost sm" data-read={e.id} aria-label="{reading === e.id ? 'Stop reading' : 'Read it to me'}, {when(e.at)}" onclick={() => readAloud(e)}>{reading === e.id ? 'Stop reading' : 'Read it to me'}</button>
               <button type="button" class="lk-btn ghost sm" id="del-{e.id}" aria-label="Delete this entry, {when(e.at)}" onclick={() => ask(e.id)}>Delete this entry</button>
             {/if}
           </li>

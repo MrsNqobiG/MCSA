@@ -281,22 +281,28 @@ test('F100: "Read it to me" reads one entry with the phone\'s own voice, Stop en
   await expect(page.getByText('Saved on this phone.')).toBeVisible();
   await expect(page.getByText('People near you can hear it.')).toBeVisible();
 
-  const read = page.locator('[data-read]').first();
+  const read = page.locator('.aloud button').first(), said = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said), next = () => page.evaluate(() => (window as unknown as { __last: { onend?: () => void } }).__last.onend?.());
   await expect(read).toHaveText('Read it to me');
   await read.click();
-  await expect(read).toHaveText('Stop reading');
+  await expect(read).toHaveText('Pause');
   await expect(read).toBeFocused(); // the same button: focus never falls to the page
-  expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toEqual(['Fixed the gate with my boy.', 'Felt steady after!', 'Slept well']);
+  await next();
+  expect(await said()).toEqual(['Fixed the gate with my boy.', 'Felt steady after!']);
+
+  // F432: he pauses, and it carries on from the same sentence
+  await read.click(); await expect(read).toHaveText('Carry on');
+  await read.click(); await next();
+  expect(await said()).toEqual(['Fixed the gate with my boy.', 'Felt steady after!', 'Felt steady after!', 'Slept well']);
 
   // the voice finishes by itself: the button goes back
-  await page.evaluate(() => (window as unknown as { __last: { onend?: () => void } }).__last.onend?.());
+  await next();
   await expect(read).toHaveText('Read it to me');
 
   // Stop cuts it off
   await read.click();
   const before = await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels);
-  await read.click();
-  await expect(read).toHaveText('Read it to me');
+  await page.getByRole('button', { name: 'Stop reading' }).click();
+  await expect(read).toHaveText('Read it to me'); await expect(read).toBeFocused();
   expect(await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels)).toBeGreaterThan(before);
 
   // deleting the entry he is hearing stops the voice
@@ -316,9 +322,9 @@ test('F100: with only a voice that lives on a company\'s servers, the journal sa
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   await page.locator('main textarea').fill('A line for the voice test');
   await page.getByRole('button', { name: 'Save to this phone' }).click();
-  const read = page.locator('[data-read]').first();
+  const read = page.locator('.aloud button').first();
   await read.click();
-  await expect(page.locator('#voice-note')).toContainText("We don't send your words away to be read.");
+  await expect(page.locator('.aloud .said').first()).toContainText('Nothing is sent away to be read.');
   await expect(read).toHaveText('Read it to me');
   expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll').toBe(true);
@@ -333,15 +339,15 @@ const slowSave = (page: Page) => page.addInitScript(() => {
   const real = crypto.subtle.encrypt.bind(crypto.subtle);
   crypto.subtle.encrypt = async (...a: Parameters<typeof real>) => { await new Promise((r) => setTimeout(r, (window as unknown as { slow?: number }).slow ?? 0)); return real(...a); };
 });
-test('F154: he opens the help page while his entry is being read: the voice stops at once, and Back does not say "Stop reading"', async ({ page }) => {
+test('F154: he opens the help page while his entry is being read: the voice stops at once, and Back does not say it is still reading', async ({ page }) => {
   await fakeVoice(page, [{ lang: 'en-ZA', localService: true }]);
   await page.addInitScript(() => { const s = window.speechSynthesis as unknown as { cancel: () => void }, real = s.cancel; s.cancel = () => { real(); sessionStorage.setItem('cancelled', String(Number(sessionStorage.getItem('cancelled') ?? 0) + 1)); }; });
   await page.goto('/journal');
   await page.locator('main textarea').fill('A synthetic entry.');
   await page.getByRole('button', { name: 'Save to this phone' }).click();
-  const read = page.locator('[data-read]').first(), cancels = () => page.evaluate(() => Number(sessionStorage.getItem('cancelled') ?? 0));
+  const read = page.locator('.aloud button').first(), cancels = () => page.evaluate(() => Number(sessionStorage.getItem('cancelled') ?? 0));
   await read.click();
-  await expect(read).toHaveText('Stop reading');
+  await expect(read).toHaveText('Pause');
   const before = await cancels();
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); // the page is put away but not yet gone
   expect(await cancels()).toBeGreaterThan(before);
@@ -351,6 +357,22 @@ test('F154: he opens the help page while his entry is being read: the voice stop
   await page.evaluate(() => { location.href = '/help'; }); // the way the help link goes: a full page load
   await expect(page).toHaveURL(/\/help$/);
   expect(await cancels()).toBeGreaterThan(again);
+});
+
+test('F432: "Leave now" while an entry is read: the voice stops and says nothing more', async ({ page }) => {
+  await fakeVoice(page, [{ lang: 'en-ZA', localService: true }]);
+  await page.goto('/journal');
+  await page.locator('main textarea').fill('One line. Another line.');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await page.locator('.aloud button').first().click(); await expect(page.locator('.aloud button').first()).toHaveText('Pause');
+  // read in the page itself, in one go: Leave now takes him to another page a moment later
+  const after = await page.evaluate(async () => {
+    const w = window as unknown as { __said: string[]; __cancels: number; __last: { onend?: () => void } }, before = w.__cancels;
+    [...document.querySelectorAll('button')].find((b) => /Leave now/.test(b.textContent ?? ''))!.click();
+    await Promise.resolve(); await Promise.resolve(); w.__last.onend?.(); await Promise.resolve();
+    return { said: w.__said, stopped: w.__cancels > before, words: document.body.innerText.includes('Another line') };
+  });
+  expect(after).toEqual({ said: ['One line.'], stopped: true, words: false });
 });
 
 for (const [when, ms, wait] of [['typed and pressed in one go', 700, 0], ['with the save already running', 1000, 450]] as const) {

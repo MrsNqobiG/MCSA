@@ -1,9 +1,10 @@
 <!-- ON-02 Add to home screen on iPhone (Gemini batch 03, reviewed 19 Dec 2026). Three steps; read-aloud uses the
      phone's own voice. Nothing stored. -->
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onMount } from 'svelte';
   import { onHomeScreen } from '$lib/welcome-flow.js';
   import HelpLink from '$lib/HelpLink.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
@@ -14,36 +15,8 @@
   /** back where he was; the link's own address is for when there is no page before this one */
   const back = (e: MouseEvent) => { if (history.length > 1) { e.preventDefault(); history.back(); } };
 
-  let reading = $state(false);
-  let voiceNote = $state('');
-
-  function readAloud() {
-    voiceNote = '';
-    if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      voiceNote = 'This phone has no voice ready for read-aloud right now.';
-      return;
-    }
-    window.speechSynthesis.cancel();
-    reading = true;
-    const utterances = [
-      ...copy.steps.map((s) => new SpeechSynthesisUtterance(`Step ${s.number}: ${s.title}. ${s.detail}`)),
-      new SpeechSynthesisUtterance(copy.whyLine)
-    ];
-    const last = utterances[utterances.length - 1];
-    if (last) last.onend = () => { reading = false; };
-    for (const u of utterances) window.speechSynthesis.speak(u);
-  }
-
-  onDestroy(() => stopReading()); // F22: the voice never follows him to the next page
-  function stopReading() {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    reading = false;
-  }
 </script>
 
-<svelte:window onpagehide={stopReading} />
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
@@ -75,18 +48,7 @@
       <p class="why">{copy.whyLine}</p>
 
       <div class="acts">
-        {#if reading}
-          <button type="button" class="lk-btn ghost wide" onclick={stopReading}>
-            <Icon name="volume-x" size={18}/> <span>Stop reading</span>
-          </button>
-        {:else}
-          <button type="button" class="lk-btn ghost wide" data-action="on02.readAloud" onclick={readAloud}>
-            <Icon name="volume-2" size={18}/> <span>Read steps aloud</span>
-          </button>
-        {/if}
-        {#if voiceNote}
-          <p class="meta" role="status">{voiceNote}</p>
-        {/if}
+        <ReadAloud lines={[...copy.steps.map((s) => `Step ${s.number}: ${s.title}. ${s.detail}`), copy.whyLine]} label="Read steps aloud" />
         <a class="lk-btn wide" href="/" data-sveltekit-reload onclick={back}>{copy.gotItLabel}</a>
       </div>
     {/if}

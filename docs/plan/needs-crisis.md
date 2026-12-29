@@ -240,3 +240,7 @@ The list wants "My safety plan" on that card, and N24 has been built since (F152
 
 - `/recover/cant-get-in` (ON-25) works, but nothing links to it. The list wants it reached from `/recover` or `/signin`: one link there, "I have no code and no passphrase", would do. Those pages are yours, so I changed nothing.
 - `/welcome/no-signal` (ON-26) is linked from nowhere, and which of its two notes shows is decided by `?card=` in the address, not by what the phone holds. A first visit with no signal is the worker's moment. Either the worker shows it, or it can go. Yours to decide.
+
+## Reading the numbers page aloud (F432, 29 Dec 2026)
+
+`/help/numbers` reads aloud with whatever voice the browser picks. On some phones that voice lives on a company's servers, so the words are sent away to be spoken, it costs data, and it fails with no signal. Nothing of the man's is in it: only our own words and the published numbers. What I recommend: ask the phone for a voice of its own first, as `src/lib/read-aloud.js` does, and say so when there is none. The spare keys (`SpareKeysTools.svelte`) already use only a voice on the phone, but have no Pause; `src/lib/look/ReadAloud.svelte` can take their place. I changed neither: both pages are yours.

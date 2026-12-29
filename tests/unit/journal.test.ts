@@ -92,11 +92,13 @@ describe('F100: his entry in pieces the phone can say (BM-11 read-aloud)', () =>
     expect(parts.join(' ')).toBe(long);
     expect(spokenParts('x'.repeat(130), 60).join('')).toBe('x'.repeat(130)); // no space to cut at: still nothing lost
   });
-  it('the journal page reads aloud with a voice on the phone only (userContent: true), and stops on Leave now', () => {
+  it('the journal page reads only through the shared control, which takes no voice but the phone\'s own (F432)', () => {
     const page = fs.readFileSync('src/routes/journal/+page.svelte', 'utf8');
-    expect(page).toMatch(/speakLines\(spokenParts\(e\.text\), loadAccess\(\), \{ lang: 'en', userContent: true/);
-    expect(page).not.toMatch(/userContent: false/);
-    expect(page).toMatch(/async function leave\(\) \{\s*if \(leaving\) return;\s*stopSpeaking\(\);/);
-    expect(page).not.toMatch(/SpeechRecognition/); // no voice input: on most phones that sends his voice to a company's servers
+    expect(page).toMatch(/<ReadAloud lines=\{\[e\.text\]\}/);
+    expect(page).not.toMatch(/speechSynthesis|speakLines|SpeechRecognition/); // no voice input: on most phones that sends his voice to a company's servers
+  });
+  it('no page speaks by itself with whatever voice the browser picks: that one may send the words to a company (F432)', () => {
+    const own = (fs.readdirSync('src/routes', { recursive: true }) as string[]).filter((f) => f.endsWith('.svelte') && /new SpeechSynthesisUtterance/.test(fs.readFileSync('src/routes/' + f, 'utf8')));
+    expect(own).toEqual(['help/numbers/+page.svelte']); // the Crisis builder's page: only our own words and the published numbers
   });
 });

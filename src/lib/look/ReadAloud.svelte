@@ -11,9 +11,9 @@
   let ready = $state(false); // before this code runs a tap would do nothing
   let reader: ReturnType<typeof createReader> | undefined;
   const on = $derived(now.state === 'reading' || now.state === 'paused');
-  const word = $derived(now.state === 'reading' ? 'Pause' : now.state === 'paused' ? 'Carry on' : now.state === 'looking' ? 'Finding a voice…' : label);
+  const word = $derived(now.state === 'reading' ? 'Pause' : now.state === 'paused' ? 'Carry on' : now.state === 'looking' ? 'Finding a voice. Tap to stop' : label);
   const SAID = {
-    'no-voice': "This phone has no English voice of its own, so it can't read this aloud. The words are on this page.",
+    'no-voice': "This phone has no English voice of its own, so it can't read this aloud. Nothing is sent away to be read. The words are on this page.",
     unsupported: "This phone can't read aloud. The words are on this page.",
     failed: 'The voice stopped. Tap to start again.'
   } as const;
@@ -32,7 +32,7 @@
   const key = $derived(lines.join('\n'));
   let was = '';
   $effect(() => { if (was && was !== key) reader?.stop(); was = key; });
-  const press = () => now.state === 'reading' ? reader?.pause() : now.state === 'paused' ? reader?.resume() : reader?.start([...lines]);
+  const press = () => now.state === 'reading' ? reader?.pause() : now.state === 'paused' ? reader?.resume() : now.state === 'looking' ? reader?.stop() : reader?.start([...lines]);
 </script>
 
 <!-- F154: some browsers go on reading after the page is gone, so any way out ends it -->

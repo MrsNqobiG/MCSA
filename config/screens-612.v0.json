@@ -1683,8 +1683,8 @@
     },
     "X-10": {
       "status": "partly",
-      "evidence": "/settings/area, /better-man, /api/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cut-note.spec.ts",
-      "note": "F248: a man who picked his province reads about a cut there in the next two days, with where we heard it. An admin types the cuts in: no schedule source is chosen. Not on Home yet, and nothing is saved ahead (operator, 23 Dec: Forecast only)"
+      "evidence": "/settings/area, /better-man, /api/power-cuts — tests/tier1/power-cuts.test.ts, tests/e2e/power-cut-note.spec.ts, tests/e2e/power-cut-today.spec.ts",
+      "note": "F248: a man who picked his province reads about a cut there in the next two days, with where we heard it. F452: the soonest one is a line on Home's Today card. An admin types the cuts in: no schedule source is chosen. Nothing is saved ahead (operator, 23 Dec: Forecast only)"
     },
     "PR-38": {
       "status": "partly",

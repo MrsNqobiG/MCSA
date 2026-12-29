@@ -9,6 +9,7 @@
   import { onMount } from 'svelte';
   import Icon from './Icon.svelte';
   import { read } from '$lib/recovered-client';
+  import { AREA_STORAGE_KEY, areaFromStorage } from '$lib/profile-settings.js';
 
   type Ask = { study: string; title: string; by: string; q: number; day: string; ask: string; choices: string[] };
   let { busy = false }: { busy?: boolean } = $props(); // his check-in just went in: no study asks him anything beside it
@@ -25,9 +26,21 @@
   const when = (at: string) => new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(at));
   const line = (i: Item) => (i.at && !/ on now$/.test(i.text) ? `${i.text}, ${when(i.at)}` : i.text);
 
+  // F452 (X-10): the soonest cut in the area he picked. One line, for the page it opens has them all; it names no place, for the man next to him reads Home too
+  function near(cuts: { province: string | null; from: string }[] = []): Item[] {
+    let area = '';
+    try { area = areaFromStorage(localStorage.getItem(AREA_STORAGE_KEY)); } catch { /* storage blocked: no area, no line */ }
+    const c = area && cuts.find((x) => x.province === null || x.province === area);
+    if (!c) return [];
+    return [{ kind: 'cut', text: Date.parse(c.from) <= Date.now() ? 'A power cut near you is on now' : 'A power cut near you', at: c.from, href: '/settings/area' }];
+  }
   async function load() {
     const r = await read(fetch, '/api/today');
-    if (r.state === 'ok' && Array.isArray(r.body.items)) { items = r.body.items as Item[]; ask ??= (r.body.ask as Ask | null) ?? null; if (!met) hello = r.body.hello as string; met = true; view = 'ok'; }
+    if (r.state === 'ok' && Array.isArray(r.body.items)) {
+      const got = [...(r.body.items as Item[]), ...near(r.body.cuts as undefined)];
+      items = [...got.filter((i) => i.at).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!)), ...got.filter((i) => !i.at)]; // what has a time first, soonest first
+      ask ??= (r.body.ask as Ask | null) ?? null; if (!met) hello = r.body.hello as string; met = true; view = 'ok';
+    }
     else if (r.state === 'signed_out') view = 'signed_out';
     else if (view !== 'ok') view = 'error'; // what is on the screen stays
   }

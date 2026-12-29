@@ -142,6 +142,7 @@ export async function sendChallenge(accountId: string, i: { from: string; to: st
   await settle(now);
   const id = 'ch-' + randomBytes(5).toString('hex');
   const r = await answer(() => tx(async (q) => {
+    await q.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['challenge-sent:' + accountId]); // F455: his day's limit holds across Firesides too
     if ((await lockRooms(q, i.from, i.to)).size !== 2) throw new No('not_found');
     if (!(await inRoom(q, accountId, i.from))) throw new No('not_allowed');
     if ((await q.query(`SELECT 1 FROM operational.fireside_challenges c WHERE ((c.from_room IN ($1, $2) OR c.to_room IN ($1, $2)) AND ${RUNNING('$3')}) OR (c.from_room = $1 AND ${WAITING('$3')}) LIMIT 1`, [i.from, i.to, now])).rowCount) throw new No('busy');

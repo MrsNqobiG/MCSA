@@ -8,13 +8,15 @@ import type { Topic } from '$lib/contact-topics';
 /** F38 (ST-27): he writes to the team, an admin answers, and he reads it in the app: we hold no email or number. OPERATIONAL store, encrypted. */
 const MAX_OPEN = 5; // stand-in, for the operator
 
-export async function sendNote(me: string, n: { ref: string; topic: Topic; words: string }): Promise<{ ok: true } | { ok: false; reason: 'too_many' }> {
+/** `once`: the words are ours, not his, so while the same note still waits there is no second one (F455: two tabs at the same moment). */
+export async function sendNote(me: string, n: { ref: string; topic: Topic; words: string; once?: boolean }): Promise<{ ok: true } | { ok: false; reason: 'too_many' }> {
   const client = await getPool('operational').connect();
   let id: string | undefined;
   try {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['contact:' + me]);
-    if (!(await client.query('SELECT 1 FROM operational.contact_notes WHERE account_id = $1 AND client_ref = $2', [me, n.ref])).rowCount) {
+    const waits = n.once && (await client.query('SELECT body_enc FROM operational.contact_notes WHERE account_id = $1 AND topic = $2 AND answered_at IS NULL', [me, n.topic])).rows.some((r) => decryptField(r.body_enc) === n.words);
+    if (!waits && !(await client.query('SELECT 1 FROM operational.contact_notes WHERE account_id = $1 AND client_ref = $2', [me, n.ref])).rowCount) {
       if ((await client.query('SELECT count(*)::int AS n FROM operational.contact_notes WHERE account_id = $1 AND answered_at IS NULL', [me])).rows[0].n >= MAX_OPEN) {
         await client.query('ROLLBACK');
         return { ok: false, reason: 'too_many' };

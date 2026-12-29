@@ -66,8 +66,7 @@ export const TALK = 'That was heavy. I want to talk it through.';
 export const talkAsked = async (me: string): Promise<string | null> => (await myNotes(me)).find((n) => n.topic === 'grootman' && n.words === TALK && !n.answer)?.at ?? null;
 export async function askTalk(me: string, ref: string): Promise<'ok' | 'not_grootman' | 'too_many'> {
   if (!(await isGrootman(me))) return 'not_grootman';
-  if (await talkAsked(me)) return 'ok'; // he waits already: once is enough
-  return (await sendNote(me, { ref, topic: 'grootman', words: TALK })).ok ? 'ok' : 'too_many';
+  return (await sendNote(me, { ref, topic: 'grootman', words: TALK, once: true })).ok ? 'ok' : 'too_many';
 }
 
 /** s23: what was written about him */

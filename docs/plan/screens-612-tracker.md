@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 291 |
-| partly works | 161 |
+| works (checked) | 293 |
+| partly works | 159 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -31,13 +31,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §2 Majita: the brotherhood | 51 | 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 30 | 13 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
-| §5 Messages and safety tools | 27 | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
+| §5 Messages and safety tools | 28 | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 37 | 15 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 7 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 23 | 18 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 24 | 17 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -293,7 +293,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MS-03 | "Can we talk?" received | [D] changed | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: Yes, Not now, Block or report; no Fireside named |
 | MS-04 | Request outcome (sender's view) [D accepted; P otherwise] | [-] keep | works (checked) | set by hand | /messages/requests/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F17: yes opens the conversation; every other end reads closed, with no reason |
 | A20 | DM thread (conversation) | [B] changed | partly works | mock-up inventory, set by hand | /messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F17, F18, F20: real thread, sent once, edit, delete, read marks; with no signal what he writes waits on the phone and goes once, in order. Left: stickers, voice, and opening a conversation page fresh with no signal at all. The heavy-words offer is CLINICIAN-UNSIGNED |
-| MS-05 | Conversation info | [P] changed | partly works | set by hand | /messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026) — Block, mute, report, read receipts, remove and the link to his profile are real; block, mute and report also with no signal (F17 to F20, F29, F30). Left: the worried page it links to is a demo |
+| MS-05 | Conversation info | [P] changed | works (checked) | set by hand | /messages/[id]/info — tests/e2e/conversation-info.spec.ts, tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts — F426: every control on it, checked in what the server holds; block, mute and report also with no signal (F29, F30). The worried page it leads to (MJ-14) sends nothing yet and says so: Crisis builder |
 | MS-06 | Message actions sheet | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: a button on each message, not a long press only; Edit goes when the time is up. No sticker or voice actions |
 | MS-07 | Edit a message | [D] keep | works (checked) | set by hand | /messages/[id] — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: 15 minutes (stand-in); when the time runs out his words go to the box to send as new. With no signal it says so and keeps his words. No staff page shows the words before an edit |
 | MS-08 | Delete a message | [D] keep | works (checked) | set by hand | /messages/[id] — tests/e2e/dm.spec.ts, tests/tier1/dm.test.ts (22 Dec 2026) — F18, F20: gone for both men; with no signal it waits, and he can still keep the message |
@@ -673,7 +673,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-22 | "Did that help?" sheet | [D] changed | partly works | set by hand | after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts — one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built |
 | X-25 | Consent receipt | [P] keep | partly works | set by hand | /privacy/receipts — tests/e2e/receipts.spec.ts, tests/e2e/consent-receipts.spec.ts, tests/tier1/consent-receipts.test.ts (28 Dec 2026) — The same receipts as N34: what changed, the date, the exact words of that version. Locking them in a chain is in docs/plan/needs-crisis.md |
 | X-36 | Role consents (staff) | [D] NEW | partly works | set by hand | /staff/choices, /grootman/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts, tests/e2e/grootman-choices.spec.ts — F223, F404: the same choices for professionals, moderators and admins, and for a grootman on a page of his own. Not forced as a step after screening; "Join Flexes" waits for the team board (X-41); the wording waits for the lawyer's signature |
-| X-37 | Make it work for me (staff customisation) | [D] NEW | partly works | set by hand | /staff/comfort, /grootman/comfort — tests/e2e/access-no-code.spec.ts, tests/e2e/grootman-choices.spec.ts — F224: reading and hearing settings, phone alerts, his desk. F404: a grootman has his own, with the five languages, reading and hearing, and what he is told. Staff pages are in English only; the grootman language list is as complete as ST-04 |
+| X-37 | Make it work for me (staff customisation) | [D] NEW | works (checked) | set by hand | /staff/comfort, /grootman/comfort — tests/e2e/conversation-info.spec.ts, tests/e2e/access-no-code.spec.ts, tests/e2e/grootman-choices.spec.ts — F224, F404, F426: reading and hearing, phone alerts for those on call, his desk; a grootman also picks his language and what he is told. Staff pages are in English, as decided on 24 Oct; the other languages wait for native speakers (ST-04) |
 | X-38 | Applicant waiting room | [D] NEW | partly works | set by hand | /expert/check — tests/e2e/expert-check.spec.ts, tests/e2e/applicant-wall.spec.ts — F235: glad to have him, which check, what happens next, the tour, about MCSA. Not built: the wall read-only (X-40), a last known status with no signal, and "refer a pro" (the list does not say which screen) |
 | X-39 | Demo tour (applicants) | [D] NEW | works (checked) | set by hand | /expert/tour — tests/e2e/expert-check.spec.ts, tests/unit/applicant-tour.test.ts — F235: five stops, made-up posts under DEMO DATA, leave at any stop |
 | X-40 | Public Majita wall (read-only, applicants) | [D] NEW | not found in code | text search |  |

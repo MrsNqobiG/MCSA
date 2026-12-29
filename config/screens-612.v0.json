@@ -607,9 +607,9 @@
       "note": "F30: his real list; with no signal the last one this phone saw, with what still waits"
     },
     "MS-05": {
-      "status": "partly",
-      "evidence": "/messages/[id]/info — tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts (22 Dec 2026)",
-      "note": "Block, mute, report, read receipts, remove and the link to his profile are real; block, mute and report also with no signal (F17 to F20, F29, F30). Left: the worried page it links to is a demo"
+      "status": "works",
+      "evidence": "/messages/[id]/info — tests/e2e/conversation-info.spec.ts, tests/e2e/dm.spec.ts, tests/e2e/mutes.spec.ts",
+      "note": "F426: every control on it, checked in what the server holds; block, mute and report also with no signal (F29, F30). The worried page it leads to (MJ-14) sends nothing yet and says so: Crisis builder"
     },
     "N32": {
       "status": "partly",
@@ -1527,9 +1527,9 @@
       "note": "F223, F404: the same choices for professionals, moderators and admins, and for a grootman on a page of his own. Not forced as a step after screening; \"Join Flexes\" waits for the team board (X-41); the wording waits for the lawyer's signature"
     },
     "X-37": {
-      "status": "partly",
-      "evidence": "/staff/comfort, /grootman/comfort — tests/e2e/access-no-code.spec.ts, tests/e2e/grootman-choices.spec.ts",
-      "note": "F224: reading and hearing settings, phone alerts, his desk. F404: a grootman has his own, with the five languages, reading and hearing, and what he is told. Staff pages are in English only; the grootman language list is as complete as ST-04"
+      "status": "works",
+      "evidence": "/staff/comfort, /grootman/comfort — tests/e2e/conversation-info.spec.ts, tests/e2e/access-no-code.spec.ts, tests/e2e/grootman-choices.spec.ts",
+      "note": "F224, F404, F426: reading and hearing, phone alerts for those on call, his desk; a grootman also picks his language and what he is told. Staff pages are in English, as decided on 24 Oct; the other languages wait for native speakers (ST-04)"
     },
     "N67": {
       "status": "partly",

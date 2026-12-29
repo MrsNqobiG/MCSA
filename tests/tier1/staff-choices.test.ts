@@ -14,18 +14,18 @@ describe.skipIf(!HAVE_DB)('staff choices', () => {
     s = await import('../../src/lib/server/staff-choices'); owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
     return async () => { await owner.query(`DELETE FROM operational.accounts WHERE handle LIKE 'sc\\_%'`); await owner.end(); };
   });
-  const say = (me: string, yes: boolean, wording = s.CHOICES[0].wording) => s.choose(me, [{ id: 'pilot_contact', wording, yes }]);
+  const say = (me: string, yes: boolean, wording = s.CHOICES[0].wording) => s.choose(me, [{ id: 'pilot_contact', wording, yes }], 'moderator');
 
   it('off at first; yes, no and yes again are three lines; the same answer twice is one', async () => {
-    const me = await one(); expect((await s.myChoices(me.id))[0]).toMatchObject({ yes: false, at: null }); expect(await listed(me.handle)).toBe(false);
+    const me = await one(); expect((await s.myChoices(me.id, 'moderator'))[0]).toMatchObject({ yes: false, at: null }); expect(await listed(me.handle)).toBe(false);
     expect(await say(me.id, true)).toBe(true); expect(await say(me.id, true)).toBe(true); expect(await listed(me.handle)).toBe(true);
     expect(await say(me.id, false)).toBe(true); expect(await listed(me.handle)).toBe(false); expect(await say(me.id, true)).toBe(true);
     expect((await s.choicesExport(me.id)).map((r) => [r.yes, r.wording])).toEqual([true, false, true].map((y) => [y, s.CHOICES[0].wording]));
     const log = (await owner.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'staff.choice'`, [me.id])).rows; expect(log.map((l) => l.meta)).toEqual([{}, {}, {}]); // never which way
   });
   it('words that changed count as not answered, and an answer to old words is refused', async () => {
-    const me = await one(); expect(await say(me.id, true, 'f'.repeat(64))).toBe(false); expect(await s.choose(me.id, [{ id: 'flexes', wording: s.CHOICES[0].wording, yes: true }])).toBe(false); expect(await s.choose(me.id, [])).toBe(false);
-    await say(me.id, true); await owner.query(`UPDATE operational.staff_choices SET wording = 'old' WHERE account_id = $1`, [me.id]); expect((await s.myChoices(me.id))[0]).toMatchObject({ yes: false, at: null }); expect(await listed(me.handle)).toBe(false);
+    const me = await one(); expect(await say(me.id, true, 'f'.repeat(64))).toBe(false); expect(await s.choose(me.id, [{ id: 'flexes', wording: s.CHOICES[0].wording, yes: true }], 'moderator')).toBe(false); expect(await s.choose(me.id, [], 'moderator')).toBe(false);
+    await say(me.id, true); await owner.query(`UPDATE operational.staff_choices SET wording = 'old' WHERE account_id = $1`, [me.id]); expect((await s.myChoices(me.id, 'moderator'))[0]).toMatchObject({ yes: false, at: null }); expect(await listed(me.handle)).toBe(false);
   });
   it('a man who does not work here any more is not in the list, and his answers go with his account', async () => {
     const me = await one(); await say(me.id, true); await owner.query(`UPDATE operational.accounts SET role = 'member' WHERE id = $1`, [me.id]); expect(await listed(me.handle)).toBe(false);

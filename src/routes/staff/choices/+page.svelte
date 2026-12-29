@@ -22,6 +22,7 @@
         <label class="tick"><input type="checkbox" name={c.id} value="yes" checked={c.yes} aria-describedby="w-{c.id}" /> {c.title}</label>
         <p id="w-{c.id}">{c.words}</p>
         {#if c.at}<p>You said {c.yes ? 'yes' : 'no'} on <time datetime={c.at}>{WHEN.format(new Date(c.at))}</time>.</p>{/if}
+        {#if c.id === 'flexes' && c.yes}<p><a class="back" href="/staff/flexes">Your team's board</a></p>{/if}
       {/each}
       <button>{data.first ? 'Save and go on' : 'Save'}</button>
     </form>

@@ -1,14 +1,14 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 301,
-    "partly": 154,
+    "works": 303,
+    "partly": 153,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
     "code-only": 6,
     "test-only": 8,
-    "not-found": 51,
+    "not-found": 50,
     "stub": 3,
     "not-started": 31,
     "blocked": 12,
@@ -3907,8 +3907,8 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/grootman/record — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts",
-      "note": "F158: what is kept, who can see it, his own log; no team board (Flexes) part; whether MD-21 is the same page is OPEN; needs signal"
+      "evidence": "/grootman/record — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts, tests/e2e/flexes.spec.ts",
+      "note": "F158, F439: what is kept, who can see it, his own log, and his part in Flexes if he joined; whether MD-21 is the same page is OPEN; needs signal"
     },
     {
       "code": "GM-32",
@@ -4964,7 +4964,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts",
-      "note": "F223, F433: one choice, being asked about the pilot; the step after the staff notice. \"Join Flexes\" waits for the team board (X-41), which is not built. No queue when there is no signal: a staff page needs signal. A lawyer has not signed the words"
+      "note": "F223, F433, F439: being asked about the pilot, and Flexes; the step after the staff notice. No queue when there is no signal: a staff page needs signal. A lawyer has not signed the words"
     },
     {
       "code": "MD-03",
@@ -5313,10 +5313,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts",
-      "note": "F164, F165, F356: his own entries in plain words, the reason he gave, when his reading was stopped, the notice he read and when, and a link to what the system watches; no Flexes"
+      "evidence": "/staff/record — tests/e2e/staff-record.spec.ts, tests/tier1/staff-record.test.ts, tests/tier1/flexes.test.ts, tests/e2e/flexes.spec.ts, tests/unit/staff-choices.test.ts",
+      "note": "F164, F165, F356, F439: his own entries in plain words, the reason he gave, when his reading was stopped, the notice he read and when, a link to what the system watches, and his part in Flexes if he joined"
     },
     {
       "code": "MD-23",
@@ -6383,7 +6383,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/staff/choices, /grootman/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts, tests/e2e/grootman-choices.spec.ts",
-      "note": "F223, F404: the same choices for professionals, moderators and admins, and for a grootman on a page of his own. For staff it is the step after the notice (F433), never forced; \"Join Flexes\" waits for the team board (X-41); the wording waits for the lawyer's signature"
+      "note": "F223, F404, F439: the same choices for professionals, moderators and admins, and for a grootman on a page of his own; Flexes only for moderators and grootmen. For staff it is the step after the notice (F433), never forced. No queue with no signal; the wording waits for the lawyer's signature"
     },
     {
       "code": "X-37",
@@ -6435,10 +6435,10 @@
       "tag": "D",
       "disposition": "NEW",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "works",
+      "how": "set by hand",
+      "evidence": "/staff/flexes, /grootman/flexes — tests/tier1/flexes.test.ts, tests/e2e/flexes.spec.ts, tests/unit/staff-choices.test.ts",
+      "note": "F439: opt-in, a team total of care actions by finished week, never a name, a rank, speed or volume; too few joined looks like nothing done. Moderators' supervision is not recorded anywhere, so it is not counted. No prize is decided (operator). Waits for the lawyer's signature"
     },
     {
       "code": "X-42",

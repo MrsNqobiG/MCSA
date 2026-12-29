@@ -37,6 +37,14 @@
       </ul>
       <p><a href="/privacy/access">Who has seen your record</a></p>
     </section>
+    {#if data.flexes}
+      <section aria-labelledby="gr-f" data-flexes>
+        <h2 id="gr-f">Your part in Flexes</h2>
+        <p>Only you see this. The board shows the team, never you. The last {data.flexes.weeks} full weeks:</p>
+        <ul>{#each data.flexes.actions as a (a.name)}<li>{a.name}: {a.weeks} of {data.flexes.weeks} weeks</li>{/each}</ul>
+        <p><a href="/grootman/flexes">The grootmen's board</a></p>
+      </section>
+    {/if}
     <section aria-labelledby="gr-l">
       <h2 id="gr-l">What you did{data.paged ? ', earlier' : ''}</h2>
       {#if data.failed}<p role="status">Your list can't load right now. Try again in a moment.</p>

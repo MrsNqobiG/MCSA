@@ -171,6 +171,7 @@ export const TARGETS: Target[] = [
   { name: '/grootman/match', url: '/grootman/match', group: 'native' }, // F149: GM-10
   { name: '/grootman/rules', url: '/grootman/rules', group: 'native' }, // F158: GM-27
   { name: '/grootman/record', url: '/grootman/record', group: 'native' }, // F158: GM-31
+  { name: '/grootman/flexes', url: '/grootman/flexes', group: 'native' }, // F439: X-41, shut to him here
   { name: '/grootman/choices', url: '/grootman/choices', group: 'native' }, // F404: X-36
   { name: '/grootman/comfort', url: '/grootman/comfort', group: 'native' }, // F404: X-37
   { name: '/grootman/pay', url: '/grootman/pay', group: 'native' }, // F365: GM-29
@@ -289,6 +290,7 @@ export const MODERATOR_TARGETS: Target[] = [
   { name: '/staff/practice (signed in)', url: '/staff/practice', group: 'staff' }, // F170, MD-20
   { name: '/staff/ended (signed in)', url: '/staff/ended', group: 'staff' }, // F183, MD-25
   { name: '/staff/notice (signed in)', url: '/staff/notice', group: 'staff' }, // F180, MD-01
+  { name: '/staff/flexes (signed in)', url: '/staff/flexes', group: 'staff' }, // F439, X-41: to his choices until he joins
   { name: '/staff/shift (signed in)', url: '/staff/shift', group: 'staff' }, // F168, MD-03
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },

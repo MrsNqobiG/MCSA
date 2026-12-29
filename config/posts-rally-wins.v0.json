@@ -22,14 +22,6 @@
     "noReplies": "No replies yet.",
     "replySent": "Your reply is posted."
   },
-  "mj12": {
-    "title": "Edit your post",
-    "lead": "It will show a small “Edited” mark, so conversations stay honest.",
-    "fieldLabel": "Post text",
-    "saveLabel": "Save changes",
-    "cancelLabel": "Cancel",
-    "savedToast": "Changes saved (marked Edited)."
-  },
   "n9": {
     "title": "Report a post or reply",
     "lead": "Reports go to MCSA moderators. The person you report is never told who reported.",

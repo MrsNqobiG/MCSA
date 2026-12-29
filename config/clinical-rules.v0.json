@@ -128,6 +128,18 @@
       "group": "men"
     },
     {
+      "file": "post-edit",
+      "name": "Changing a post",
+      "what": "What a man is told when he changes his words.",
+      "group": "men"
+    },
+    {
+      "file": "walkout",
+      "name": "The walk-out",
+      "what": "What is said to a man as he walks in, and when he came from Help.",
+      "group": "men"
+    },
+    {
       "file": "cant-get-in",
       "name": "A man who can't get in",
       "what": "What is said when he has lost his way in, with help first.",

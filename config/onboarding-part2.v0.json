@@ -23,14 +23,6 @@
     "notOnYet": "Not switched on yet: setting a PIN here does not lock MCSA yet. The app does not ask for it when it opens. This screen is a preview of the PIN step.",
     "forgotNote": "Forgot it? While the lock is not switched on, you can turn the PIN off on the Set a PIN page. What happens to a forgotten PIN once the lock is on is not decided yet."
   },
-  "n99": {
-    "title": "Welcome to the brotherhood",
-    "cheerLine": "Make some noise for @{handle}!",
-    "subLine": "You showed up. That is already the hardest part.",
-    "skipLabel": "Skip",
-    "firstStepLabel": "Your first tiny step",
-    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away."
-  },
   "n101": {
     "title": "Milestone reached",
     "noManPowerNote": "This is yours. It is private unless you share it.",

@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 285,
-    "partly": 167,
+    "works": 287,
+    "partly": 165,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -1221,10 +1221,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "tests/e2e/better-man-home.spec.ts; tests/e2e/better-man.spec.ts",
+      "note": "F421: the lesson he asked to see again, the look-back on its day, his days, and Stuck: crew, grootman, lesson. The courses it opens are still DEMO copy"
     },
     {
       "code": "BM-01",
@@ -1232,10 +1232,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "evidence": "tests/e2e/better-man-home.spec.ts",
+      "note": "offered once, read again from \"What is Better Man?\""
     },
     {
       "code": "L1",
@@ -1323,7 +1323,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "courses and templates are build-written DEMO copy; tool steps CLINICIAN-UNSIGNED; BM-38 answers not kept"
+      "note": "the Plan, its encrypted keeping and its next steps are real (tests/e2e/better-man.spec.ts). The suggested goals are DEMO copy: no professional has signed one"
     },
     {
       "code": "N116",

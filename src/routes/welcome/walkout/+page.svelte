@@ -7,10 +7,9 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
-  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import copy from '../../../../config/walkout.v0.json';
   import { presetSrc, stockAvatar } from '$lib/avatar-describe.js';
 
-  const copy = ONBOARDING_P2.n99;
   const fromHelp = $derived(page.url.searchParams.get('from') === 'help');
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading'), handle = $state(''), face = $state('');
   let head = $state<HTMLElement>();

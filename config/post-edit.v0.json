@@ -1,0 +1,9 @@
+{
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ MJ-12, change a post, from posts-rally-wins.v0.json (F421): the page needs signal, so a phone no longer saves its words.",
+  "title": "Edit your post",
+  "lead": "It will show a small “Edited” mark, so conversations stay honest.",
+  "fieldLabel": "Post text",
+  "saveLabel": "Save changes",
+  "cancelLabel": "Cancel",
+  "savedToast": "Changes saved (marked Edited)."
+}

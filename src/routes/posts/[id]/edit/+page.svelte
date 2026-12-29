@@ -9,10 +9,10 @@
   import PageState from '$lib/look/PageState.svelte';
   import { Field } from '$lib/look/kit/index.js';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import copy from '../../../../../config/post-edit.v0.json';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import { loadPost, editWords, whyNot, type Loaded } from '$lib/post-client';
 
-  const copy = POSTS_RALLY_WINS.mj12;
   const id = page.params.id ?? '';
   let got = $state<Loaded | null>(null);
   const post = $derived(got?.state === 'ok' ? got.post : null);

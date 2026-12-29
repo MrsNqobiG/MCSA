@@ -3,6 +3,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify } from './notifications';
 import { rememberCommunityRoom } from './posts';
+import { HAS_MODERATOR } from './firesides';
 import cfg from '../../../config/firesides.v0.json';
 import timeCfg from '../../../config/bookings.v0.json';
 
@@ -138,6 +139,24 @@ export async function communityRooms() {
   return rows as { id: string; name: string; desc: string }[];
 }
 
+/** F458 (MD-25) — Firesides whose moderator has gone, for another one to take over. A private one that never had a moderator is not here: opening it is
+ *  a decision of its own. Crews have their own (crews.ts). */
+const ALONE = `r.tier <> 'crew' AND (r.held_by IS NOT NULL OR r.community) AND NOT ${HAS_MODERATOR}`;
+export async function firesidesAlone(staff: Staff): Promise<{ id: string; name: string }[]> {
+  if (!DECIDERS.has(staff.role)) return [];
+  return (await getPool('operational').query(`SELECT r.id, r.name FROM operational.rooms r WHERE ${ALONE} ORDER BY r.name LIMIT 50`)).rows;
+}
+export async function takeFireside(staff: Staff, id: string): Promise<boolean> {
+  if (!DECIDERS.has(staff.role)) return false;
+  const op = getPool('operational'), was = (await op.query(`SELECT r.held_by FROM operational.rooms r WHERE r.id = $1 AND ${ALONE}`, [id])).rows[0];
+  if (!was) return false;
+  // of two who press at once the second finds another holder than he read, and is told no
+  const r = await op.query(
+    `UPDATE operational.rooms r SET held_by = m.id FROM operational.accounts m WHERE r.id = $1 AND m.id = $2 AND m.role IN ('moderator', 'admin') AND m.deletion_requested_at IS NULL AND r.held_by IS NOT DISTINCT FROM $3`, [id, staff.accountId, was.held_by]);
+  if (r.rowCount) await auditEvent(staff.accountId, 'fireside.held', {}); // never which: a private one says something about the men in it
+  return (r.rowCount ?? 0) > 0;
+}
+
 async function canEditRoom(staff: Staff, roomId: string): Promise<boolean> {
   if (roomId.startsWith('k-')) return false; // F7: a crew has its charter, not room rules or pins
   if (staff.role === 'admin') return true;
@@ -227,7 +246,7 @@ export async function pinUp(staff: Staff, pinId: string): Promise<{ ok: true } |
 /** MJ-04 for anyone who can see the room: who holds it, the rules, the pins (a pinned post shows its own words). */
 export async function rulesAndPins(roomId: string) {
   const op = getPool('operational');
-  const room = (await op.query(`SELECT r.held_by, a.handle FROM operational.rooms r LEFT JOIN operational.accounts a ON a.id = r.held_by WHERE r.id = $1`, [roomId])).rows[0];
+  const room = (await op.query(`SELECT a.handle FROM operational.rooms r LEFT JOIN operational.accounts a ON a.id = r.held_by AND ${HAS_MODERATOR} WHERE r.id = $1`, [roomId])).rows[0];
   const rules = (await op.query(`SELECT rules FROM operational.room_rules WHERE room_id = $1`, [roomId])).rows[0]?.rules as string[] | undefined;
   const pins = (await op.query(
     `SELECT p.id, COALESCE(p.title, left(x.body, 120)) AS title, p.url, p.post_id AS "postId", a.role AS "byRole"
@@ -261,7 +280,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
  *  opened it, for an hour or until he closes it; one he never opened did not happen, so the next one is next week's. */
 export type Weekly = { state: 'upcoming' | 'live' | 'ended' | 'no_moderator'; /** false: nobody holds the room */ held: boolean; day: string; time: string; questions: string[]; startsAt: string; openedAt: string | null; endsAt: string | null };
 async function thisWeek(roomId: string, now: Date) {
-  const r = (await getPool('operational').query(`SELECT f.weekday, f.time, f.questions, rm.held_by FROM operational.fireside_rituals f JOIN operational.rooms rm ON rm.id = f.room_id WHERE f.room_id = $1`, [roomId])).rows[0];
+  const r = (await getPool('operational').query(`SELECT f.weekday, f.time, f.questions, CASE WHEN ${HAS_MODERATOR} THEN r.held_by END AS held_by FROM operational.fireside_rituals f JOIN operational.rooms r ON r.id = f.room_id WHERE f.room_id = $1`, [roomId])).rows[0];
   if (!r) return null;
   const off = timeCfg.utcOffsetMinutes * 60_000;
   const local = new Date(now.getTime() + off);

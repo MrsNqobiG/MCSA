@@ -5348,8 +5348,8 @@
       "section": "§9 Moderators",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/staff/ended, /admin/access — tests/tier1/role-removal.test.ts, tests/tier1/role-stops.test.ts, tests/e2e/role-removal.spec.ts, tests/e2e/role-stops.spec.ts",
-      "note": "F183, F359: the role ended or stopped for now, and why; a stop is lifted by an admin and agreed by another. The page does not say what happened to a moderator's open items, and he can't open his old staff record (open)"
+      "evidence": "/staff/ended, /admin/access — tests/tier1/role-removal.test.ts, tests/tier1/role-stops.test.ts, tests/e2e/role-removal.spec.ts, tests/e2e/role-stops.spec.ts, tests/tier1/fireside-holder.test.ts, tests/e2e/fireside-take-over.spec.ts",
+      "note": "F183, F359: the role ended or stopped for now, and why; a stop is lifted by an admin and agreed by another. F458: the page says what happens to a Fireside or crew he held, and another moderator takes it over. He can't open his old staff record (open: may he?)"
     },
     {
       "code": "N106",

@@ -22,7 +22,7 @@
   <main class="f10" data-screen-code="MJ-04" data-state={got?.state ?? 'loading'}>
     <h1>{a?.name ?? 'Fireside rules'}</h1>
     {#if a}
-      <p class="lede">{a.heldBy ? `Held by ${a.heldBy}.` : 'No moderator holds this Fireside yet.'}</p>
+      <p class="lede">{a.heldBy ? `Held by ${a.heldBy}.` : 'No moderator holds this Fireside now.'}</p>
       {#if a.own}<section class="panel" aria-labelledby="mj4-r"><h2 id="mj4-r">Rules of this Fireside</h2><ol>{#each a.rules as r, i (i)}<li>{r}</li>{/each}</ol></section>{/if}
       {#if a.waits.links || a.waits.words}<section class="panel" aria-labelledby="mj4-w"><h2 id="mj4-w">What waits for a person</h2><p>Posts with {a.waits.links && a.waits.words ? 'a web link or a known scam phrase' : a.waits.links ? 'a web link' : 'a known scam phrase'} wait for a person to read them first. It is a fixed rule, not AI. Help never waits.</p></section>{/if}
       <section class="panel" aria-labelledby="mj4-h"><h2 id="mj4-h">House rules</h2>{#if !a.own}<p>This Fireside has no rules of its own yet. These always count.</p>{/if}<ol>{#each a.house as r, i (i)}<li>{r}</li>{/each}</ol></section>

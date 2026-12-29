@@ -43,7 +43,7 @@
   {#if form?.look}<p class="ok" role="status">{form.look === 'changed' ? 'Decision changed. He is told, with your reason.' : 'Decision kept. He is told, with your reason.'}</p>{/if}
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
-  {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : form.crew === 'name_yes' ? 'Crews can use that name.' : form.crew === 'name_no' ? 'That name is out. Any man who has it now gets another one.' : 'Declined. He can read your reason.'}</p>{/if}
+  {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'fireside' ? 'You hold that Fireside now.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : form.crew === 'name_yes' ? 'Crews can use that name.' : form.crew === 'name_no' ? 'That name is out. Any man who has it now gets another one.' : 'Declined. He can read your reason.'}</p>{/if}
   {#if form?.fireside}<p class="ok" role="status">{form.fireside === 'changes' ? 'Changes asked for: he can read your note, and it comes back here when he sends it again' : form.fireside === 'approved' ? 'Fireside request approved: the room is open, held by the moderator you named' : 'Fireside request declined: he can read your note'}.</p>{/if}
   {#if form?.autoRules}<p class="ok" role="status">Saved. It holds from the next post on. {form.autoRules}</p>{/if}
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
@@ -139,6 +139,16 @@
         </form>
       </article>
     {/each}
+    {#if data.firesidesAlone.length}
+      <!-- F458: their moderator has gone; men see that nobody holds them -->
+      <h2 class="section">Firesides without a moderator</h2>
+      {#each data.firesidesAlone as r (r.id)}
+        <article class="item">
+          <p>{r.name} has no moderator. Its weekly Fireside can't run until somebody holds it.</p>
+          <form method="POST" action={act('firesideHold')}><input type="hidden" name="id" value={r.id} /><button>Take over {r.name}</button></form>
+        </article>
+      {/each}
+    {/if}
     {#if data.held.length}
       <!-- L613 (MJ-04, N11): the rooms you hold: rules, pins, the weekly Fireside -->
       <h2 class="section">Rooms you hold</h2>

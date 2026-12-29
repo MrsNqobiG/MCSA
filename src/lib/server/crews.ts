@@ -309,9 +309,12 @@ export async function crewsWithoutHolder(staff: Staff): Promise<{ id: string; na
 }
 export async function takeOver(staff: Staff, id: string): Promise<boolean> {
   if (!DECIDERS.has(staff.role) || !isCrewId(id)) return false;
-  const r = await getPool('operational').query(
-    `WITH w AS (UPDATE operational.crews w SET held_by = $2 WHERE w.id = $1 AND w.status = 'open' AND NOT ${HELD} RETURNING w.id)
-     UPDATE operational.rooms r SET held_by = $2 FROM w WHERE r.id = w.id`, [id, staff.accountId]);
+  const op = getPool('operational'), was = (await op.query(`SELECT w.held_by FROM operational.crews w WHERE w.id = $1 AND w.status = 'open' AND NOT ${HELD}`, [id])).rows[0];
+  if (!was) return false;
+  // F458: of two who press at once the second finds another holder than he read, and is told no
+  const r = await op.query(
+    `WITH w AS (UPDATE operational.crews w SET held_by = $2 WHERE w.id = $1 AND w.status = 'open' AND w.held_by IS NOT DISTINCT FROM $3 RETURNING w.id)
+     UPDATE operational.rooms r SET held_by = $2 FROM w WHERE r.id = w.id`, [id, staff.accountId, was.held_by]);
   if (r.rowCount) await auditEvent(staff.accountId, 'crew.held', { crewId: id });
   return (r.rowCount ?? 0) > 0;
 }

@@ -89,6 +89,7 @@
   ul { list-style: none; margin: 0; padding: 0; }
   li + li { border-top: 1px solid var(--lk-hair); }
   a { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--t-text); font-weight: 600; font-size: calc(15px * var(--lk-a)); text-decoration: none; }
+  a :global(svg) { flex: none; } /* a long line never squeezes its icon */
   a span { min-width: 0; overflow-wrap: anywhere; }
   p { margin: 0; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   p:empty { display: none; }

@@ -17,7 +17,9 @@ export interface Step { id: string; at: string; by: string | null; kind: Kind; w
 const admin = (me: Me) => { if (me.role !== 'admin') throw new Error('forbidden'); };
 const text = (s: string, most: number) => { const t = s.replace(/\r\n/g, '\n').trim(); return t && t.length <= most ? t : null; };
 const read = (b: Buffer | null): string | null => { if (!b) return null; try { return decryptField(b); } catch { return 'These words can not be read.'; } };
-const COLS = `i.*, b.handle AS by, l.handle AS lead, o.handle AS ops FROM operational.incidents i LEFT JOIN operational.accounts b ON b.id = i.opened_by LEFT JOIN operational.accounts l ON l.id = i.lead_id LEFT JOIN operational.accounts o ON o.id = i.ops_id`;
+// F460: while it is open, only somebody who is an admin now leads or mends it; a closed one keeps who did
+const STILL = (a: 'l' | 'o') => `(i.closed_at IS NOT NULL OR (${a}.role = 'admin' AND ${a}.deletion_requested_at IS NULL))`;
+const COLS = `i.*, b.handle AS by, l.handle AS lead, o.handle AS ops FROM operational.incidents i LEFT JOIN operational.accounts b ON b.id = i.opened_by LEFT JOIN operational.accounts l ON l.id = i.lead_id AND ${STILL('l')} LEFT JOIN operational.accounts o ON o.id = i.ops_id AND ${STILL('o')}`;
 const row = (r: Record<string, any>): Incident => ({ id: r.id, title: read(r.title_enc)!, started: r.started_at.toISOString(), opened: r.opened_at.toISOString(), by: r.by, lead: r.lead, ops: r.ops, data: r.personal_data, closed: r.closed_at?.toISOString() ?? null, guard: read(r.guard_enc) });
 
 export const incidentsOpen = async (): Promise<number> => (await getPool('operational').query('SELECT count(*)::int AS n FROM operational.incidents WHERE closed_at IS NULL')).rows[0].n;

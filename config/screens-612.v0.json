@@ -1593,8 +1593,8 @@
     },
     "N63": {
       "status": "works",
-      "evidence": "/admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts",
-      "note": "F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. If men's data may be touched it can not close before the breach steps are done (F240)"
+      "evidence": "/admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts, tests/tier1/incident-lead-gone.test.ts",
+      "note": "F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. If men's data may be touched it can not close before the breach steps are done (F240). F460: while it is open, nobody is named as leading or mending it once his admin role has ended"
     },
     "N66": {
       "status": "partly",

@@ -56,7 +56,7 @@ export async function onePost(viewer: string, postId: string, after?: string | n
     `SELECT p.id, p.parent_id, a.handle, p.room_id, r.name AS room_name, p.body, p.card, p.created_at, p.edited_at, (p.account_id = $1) AS mine,
             (p.replies_closed OR r.tier = 'sensitive') AS closed, r.tier, r.wall, p.show_counts, p.rally_opened_at, p.rally_declined_at, p.rally_asked_at, p.rally_answer,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_ask,
-            p.created_at + make_interval(mins => $3) AS edit_until, p.created_at + make_interval(mins => $3) > now() AS in_window,
+            p.created_at + make_interval(mins => $3) AS edit_until, p.created_at + make_interval(mins => $3) > now() AND NOT EXISTS (SELECT 1 FROM operational.crew_linkups l WHERE l.post_id = p.id) AS in_window,
             EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'respect') AS my_respect,
             EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'solidarity') AS my_solidarity,
             EXISTS (SELECT 1 FROM operational.saved_posts s WHERE s.post_id = p.id AND s.account_id = $1) AS my_saved,
@@ -118,7 +118,7 @@ export async function editPost(accountId: string, postId: string, raw: string, w
   try {
     await client.query('BEGIN');
     const p = (await client.query(
-      `SELECT body, room_id, parent_id, presort_due, rally_opened_at, created_at + make_interval(mins => $3) > now() AS in_window FROM operational.posts
+      `SELECT body, room_id, parent_id, presort_due, rally_opened_at, created_at + make_interval(mins => $3) > now() AND NOT EXISTS (SELECT 1 FROM operational.crew_linkups l WHERE l.post_id = posts.id) AS in_window FROM operational.posts -- F446: a link-up stays as a person read it
         WHERE id = $1 AND account_id = $2 AND (NOT hidden OR EXISTS (SELECT 1 FROM operational.post_holds h WHERE h.post_id = posts.id AND h.state = 'waiting')) AND deleted_at IS NULL AND NOT is_demo FOR UPDATE`, [postId, accountId, editWindowMinutes])).rows[0];
     if (!p) result = { ok: false, reason: 'not_found' };
     else if (!p.in_window) result = { ok: false, reason: 'window_closed' };

@@ -13,7 +13,7 @@ import { readRuling, writeNotices } from './notices';
  * the distress check, which runs on a held post exactly as on any other. No AI, no score: the two tests below are the whole of it.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export type HoldKind = 'link' | 'scam_word' | 'burst'; // 'burst': a moderator held it with others like it (spam-burst.ts)
+export type HoldKind = 'link' | 'scam_word' | 'burst' | 'linkup'; // 'linkup': a crew link-up always waits (crew-linkups.ts). 'burst': a moderator held it with others like it (spam-burst.ts)
 export interface AutoRules { links: boolean; words: string[] }
 type Staff = { accountId: string; role: string };
 
@@ -70,7 +70,7 @@ export interface MyHeld { postId: string; kind: HoldKind; room: string; reply: b
 /** MJ-09: his own posts that wait. Nobody else's, and never who will decide. */
 export async function myHeld(accountId: string): Promise<MyHeld[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, h.kind, r.name AS room, p.parent_id IS NOT NULL AS reply, p.body, h.held_at, p.created_at + make_interval(mins => $2) > now() AS can_edit FROM operational.post_holds h JOIN operational.posts p ON p.id = h.post_id JOIN operational.rooms r ON r.id = p.room_id
+    `SELECT p.id, h.kind, r.name AS room, p.parent_id IS NOT NULL AS reply, p.body, h.held_at, p.created_at + make_interval(mins => $2) > now() AND h.kind <> 'linkup' AS can_edit FROM operational.post_holds h JOIN operational.posts p ON p.id = h.post_id JOIN operational.rooms r ON r.id = p.room_id
       WHERE p.account_id = $1 AND h.state = 'waiting' AND p.deleted_at IS NULL ORDER BY h.held_at DESC LIMIT 50`, [accountId, editMinutes.editWindowMinutes]);
   return rows.map((r) => ({ postId: r.id, kind: r.kind, room: r.room, reply: r.reply, words: r.body, at: r.held_at.toISOString(), canEdit: r.can_edit }));
 }

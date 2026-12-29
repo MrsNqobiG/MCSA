@@ -9,6 +9,7 @@ import { settle } from '$lib/server/challenges';
 import { tellBreakGlass } from '$lib/server/break-glass';
 import { finishStaffStepBacks } from '$lib/server/staff-step-back';
 import { finishStepBacks } from '$lib/server/grootman-step-back';
+import { forgetComing, tellOff } from '$lib/server/crew-linkups';
 import { sweepCheckIns } from '$lib/server/grootman-check-in';
 import { forgetWhoCame } from '$lib/server/events';
 import { forgetQuestions } from '$lib/server/talk-questions';
@@ -79,6 +80,8 @@ function initOnce() {
       sweepCheckIns().catch(() => { log.error('check_in_sweep_failed', {}); }); // F153: GM-13
       sweepTasks().catch(() => { log.error('task_sweep_failed', {}); }); // F157: GM-47
       forgetQuestions().catch(() => { log.error('question_sweep_failed', {}); }); // F387: BM-16
+      tellOff().catch(() => { log.error('linkup_sweep_failed', {}); }); // F446: N12
+      forgetComing().catch(() => { log.error('linkup_sweep_failed', {}); });
       forgetWhoCame().catch(() => { log.error('event_sweep_failed', {}); }); // F173: N12
       callOffLostTalks().catch(() => { log.error('talk_sweep_failed', {}); }); // F246: PR-39
       settle().catch(() => { log.error('challenge_settle_failed', {}); });

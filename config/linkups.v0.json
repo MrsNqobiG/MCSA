@@ -1,0 +1,13 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ F446: the numbers are stand-ins the operator can change. A link-up needs a day's notice because a person reads it first.",
+  "hoursAhead": 24,
+  "daysAhead": 60,
+  "perManPerCrew": 2,
+  "forgetHours": 24,
+  "rules": [
+    "Meet where other people are around: never at somebody's home.",
+    "Nobody has to come, and nobody has to drink.",
+    "Tell somebody you trust where you are going, and leave whenever you want to."
+  ]
+}

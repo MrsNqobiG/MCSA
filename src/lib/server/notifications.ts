@@ -146,6 +146,7 @@ export const lines = {
   crewDeclined: () => 'A moderator did not open the crew you asked for. The reason is under My crew.',
   crewFound: () => 'A crew with the theme, language and time you picked is open.',
   crewOffer: () => 'A moderator found another crew you could move to. Read its charter first, then decide.',
+  linkupOff: (when: string) => `The link-up on ${when} is off.`,
   missedYou: () => 'A brother in your crew missed you this week. Come by when it suits you.',
   challengeInvite: () => 'Another Fireside has challenged one of yours. Say yes, or let it go.',
   challengeStarted: () => 'A Fireside challenge has started. Play, cheer or leave it.',
@@ -244,6 +245,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'crew_yours': case 'crew_nudge': return ref ? `/crews/${ref}` : null;
     case 'crew_wait': case 'crew_move': return ref ? `/crews/charter?crew=${ref}` : null;
     case 'crew_asked': return '/crews';
+    case 'linkup_off': return '/events/linkups';
     case 'challenge': case 'challenge_part': return ref ? `/challenges/${ref}` : null;
     case 'held_post': return '/posts/held';
     case 'staff_notice': case 'second_look': return '/messages/notices';

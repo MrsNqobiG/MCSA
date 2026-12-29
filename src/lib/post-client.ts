@@ -32,7 +32,7 @@ const WHY: Record<string, string> = {
   bad_room: 'This post is no longer here.',
   paused: 'A moderator paused your posting in this room for now. The reason is in Staff notices. Help is always open to you.',
   replies_closed: 'Replies were closed while you were writing.',
-  window_closed: 'The time for changing this post has passed. You can still delete it.',
+  window_closed: "This post can't be changed any more. You can still delete it.",
   rally_open: 'A rally is open on this post, so its words stay as they are. You can still delete it.',
   stays_closed: 'Replies stay closed on this post.',
   declined: 'A moderator already looked at this and kept it to stickers.',

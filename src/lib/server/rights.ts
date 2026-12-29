@@ -135,6 +135,8 @@ export async function exportData(accountId: string) {
     huddlesOpenedOrClosed: await rowsOf(`SELECT crew_id AS "crewId", day::text, opener_id = $1 AS "yourTurn", CASE WHEN closed_by = $1 THEN closed_at END AS "closedAt" FROM operational.crew_huddles WHERE $1 IN (opener_id, closed_by) ORDER BY day`),
     awards: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_awards WHERE account_id = $1 ORDER BY month`),
     awardsSuggested: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_award_picks WHERE from_id = $1 ORDER BY month`),
+    linkUpsSuggested: await rowsOf(`SELECT l.crew_id AS "crewId", l.starts_at AS "startsAt", l.off_at AS "offAt", l.post_id AS "postId" FROM operational.crew_linkups l JOIN operational.posts p ON p.id = l.post_id WHERE p.account_id = $1 ORDER BY l.starts_at`),
+    linkUpsComing: await rowsOf(`SELECT l.crew_id AS "crewId", l.starts_at AS "startsAt", x.captured_at AS "saidOn" FROM operational.crew_linkup_coming x JOIN operational.crew_linkups l ON l.post_id = x.post_id WHERE x.account_id = $1 ORDER BY l.starts_at`),
     missedYouSent: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_nudges WHERE from_id = $1 ORDER BY week`)
   };
   const manPower = {

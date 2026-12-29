@@ -41,13 +41,13 @@ describe('N12 events routes: honest demo, no check-in promises, nothing kept on 
   const EVENT_FILES = [
     'src/routes/events/+page.svelte',
     'src/routes/events/[id]/+page.svelte',
-    'src/routes/events/[id]/rsvp/+page.svelte',
-    'src/routes/events/linkups/+page.svelte',
-    'src/routes/events/linkups/new/+page.svelte'
+    'src/routes/events/[id]/rsvp/+page.svelte'
   ] as const;
+  // F446: crew link-ups are real now (tests/tier1/crew-linkups.test.ts), so they keep every rule here but the demo label
+  const REAL = ['src/routes/events/linkups/+page.svelte', 'src/routes/events/linkups/new/+page.svelte'];
 
   it('labels every events screen N12, never links the missing check-in, and never promises Man Power', () => {
-    for (const file of EVENT_FILES) {
+    for (const file of [...EVENT_FILES, ...REAL]) {
       const src = fs.readFileSync(file, 'utf8');
       const markup = src.replace(/<!--[\s\S]*?-->/g, '');
       expect(markup, file).toContain('data-screen-code="N12"');
@@ -56,7 +56,7 @@ describe('N12 events routes: honest demo, no check-in promises, nothing kept on 
       expect(markup, file).not.toMatch(/localStorage\.setItem|sessionStorage/);
       expect(markup, file).not.toMatch(/buildNeutralCalendarIcs/);
       expect(src.indexOf('<HelpLink/>'), file).toBeLessThan(src.indexOf('<LookPage>'));
-      expect(markup, file).toContain('DEMO DATA');
+      expect(markup.includes('DEMO DATA'), file).toBe(!REAL.includes(file));
     }
   });
 });

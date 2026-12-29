@@ -17,7 +17,7 @@ const IN_FILE: Record<string, string> = {
   show_up_days: 'daysShowedUp', milestones: 'milestones', shoutouts: 'shoutouts', welcome_cards: 'welcomeCard', welcome_says: 'welcomes',
   staff_notices: 'staffNotices', second_looks: 'staffNotices', fireside_requests: 'firesideRequests', reports: 'reportsYouMade', notifications: 'notifications',
   lesson_progress: 'lessons', rally_requests: 'ralliesYouAskedFor', bookings: 'timeYouBooked', booking_ratings: 'timeYouBooked', asked_once: 'questionsAskedOnce', session_waits: 'waitingForFreeCare',
-  crew_members: 'crews', crew_waits: 'crews', crew_goal_ticks: 'crews', crew_nudges: 'crews', crew_huddle_passes: 'crews', crew_huddle_presence: 'crews', crew_award_picks: 'crews', crew_awards: 'crews',
+  crew_members: 'crews', crew_waits: 'crews', crew_goal_ticks: 'crews', crew_nudges: 'crews', crew_linkup_coming: 'crews', crew_huddle_passes: 'crews', crew_huddle_presence: 'crews', crew_award_picks: 'crews', crew_awards: 'crews',
   man_power: 'manPower', man_power_earned: 'manPower', challenge_parts: 'challenges', challenge_hidden: 'challenges',
   plan_backers: 'planCosigns', fund_requests: 'brothersFund', contact_notes: 'whatYouWroteToTheTeam', talk_requests: 'talkRequests', mentorship: 'grootman', goal_shares: 'grootman',
   dm_messages: 'messagesYouWrote', dm_threads: 'messagesYouWrote', dm_edits: 'messagesBeforeEdits', dm_removed: 'conversationsRemoved', dm_blocks: 'menYouBlocked', mutes: 'menYouMuted', message_settings: 'readReceipts',

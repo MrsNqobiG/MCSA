@@ -86,6 +86,11 @@
           <a class="lk-btn ghost wide" href="/crews/{id}/awards">Monthly awards</a>
         </section>
       {/if}
+      <section class="panel" aria-labelledby="n89-l">
+        <h2 id="n89-l">Next link-up</h2>
+        <p>{crew.linkup ? `${whenSA(crew.linkup.startsAt)}. ${crew.linkup.where}` : 'None planned yet.'}</p>
+        <a class="lk-btn ghost wide" href="/events/linkups">{crew.linkup ? 'Open it' : 'Suggest one'}</a>
+      </section>
       <section class="panel" aria-labelledby="n89-g">
         <h2 id="n89-g">This week's goal</h2>
         {#if crew.goal}

@@ -3,9 +3,10 @@ import { read, send, type Failed, type Sent } from './recovered-client';
 import type { CrewCard, CrewPage as Page, Picks, myCrews } from './server/crews';
 import type { Awards, Huddle } from './server/crew-huddles';
 import { whyNot } from './post-client';
+import { WEEKDAY_WHEN } from './sa-time';
 
 export type { Awards, CrewCard, Huddle, Picks };
-export type CrewPage = Page & { huddle: Pick<Huddle, 'state' | 'startsAt' | 'opener'> | null; smallCrew: boolean; /** F131: his heavy words are pre-sorted (he gave the crisis consent) */ heavyRead: boolean };
+export type CrewPage = Page & { huddle: Pick<Huddle, 'state' | 'startsAt' | 'opener'> | null; /** F446 */ linkup: { startsAt: string; where: string; coming: boolean } | null; smallCrew: boolean; /** F131: his heavy words are pre-sorted (he gave the crisis consent) */ heavyRead: boolean };
 export type Mine = Awaited<ReturnType<typeof myCrews>> & { membersOnly?: true };
 const at = (id: string, part = '') => `/api/crews/${encodeURIComponent(id)}${part}`;
 const has = (c: unknown): c is CrewCard => typeof (c as CrewCard | undefined)?.id === 'string';
@@ -66,7 +67,7 @@ export async function loadOffer(f: typeof fetch, id: string, not: string[] = [])
 }
 export const answerOffer = (f: typeof fetch, id: string, a: { stay: true } | { to: string; agreed: true }): Promise<Sent> => send(f, 'POST', at(id, '/merge'), a);
 /** "Sunday 27 December, 16:00", always South African time */
-export const whenSA = (iso: string): string => new Intl.DateTimeFormat('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Johannesburg' }).format(new Date(iso));
+export const whenSA = (iso: string): string => WEEKDAY_WHEN.format(new Date(iso));
 
 const WHY: Record<string, string> = {
   members_only: 'Crews are for members.',

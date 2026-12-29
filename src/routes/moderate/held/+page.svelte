@@ -6,7 +6,7 @@
   import mod from '../../../../config/moderation.v0.json';
   let { data, form } = $props();
   const kept = $derived((form && 'kept' in form ? form.kept : {}) as Record<string, string>);
-  const WHY = { link: 'It has a web link.', scam_word: "It has a phrase on this room's list.", burst: 'A moderator held it with others that say almost the same.' };
+  const WHY = { link: 'It has a web link.', scam_word: "It has a phrase on this room's list.", burst: 'A moderator held it with others that say almost the same.', linkup: 'It is a crew link-up: men meeting in real life. Look for a public place, never a home, and nobody pushed to come or to drink.' };
 </script>
 
 <!-- MD-07 Held posts (F196). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->

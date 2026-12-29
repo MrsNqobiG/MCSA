@@ -1,6 +1,6 @@
 {
   "version": "v0",
-  "status": "⟦COPY-UNREVIEWED⟧ Batch 14 (§3 Better Man, part 3 of 3), reviewed 19 Dec 2026. Events and link-ups are SYNTHETIC demo data (no real event, venue, person or recording). Man Power terms: wording UNSIGNED, ⟦LEGAL-UNSIGNED⟧ (Screens List BM-24; CPA s35 question in MCSA_CANONICAL_DECISIONS.md). Removed on review: demo professionals list, course catalogue duplicate, starter Plans (goals.v0.json has the starters), the resources list, and the recorded talks (no talk page kept: overlapped /webinars, and its downloads did nothing) (invented guide titles pointing at real organisations' sites).",
+  "status": "⟦COPY-UNREVIEWED⟧ Batch 14 (§3 Better Man, part 3 of 3), reviewed 19 Dec 2026. Events are SYNTHETIC demo data (no real event, venue, person or recording). Man Power terms: wording UNSIGNED, ⟦LEGAL-UNSIGNED⟧ (Screens List BM-24; CPA s35 question in MCSA_CANONICAL_DECISIONS.md). Removed on review: demo professionals list, course catalogue duplicate, starter Plans (goals.v0.json has the starters), the resources list, and the recorded talks (no talk page kept: overlapped /webinars, and its downloads did nothing) (invented guide titles pointing at real organisations' sites).",
   "events": [
     {
       "id": "evt-indaba-cpt",
@@ -37,26 +37,6 @@
       "venueNote": "Public park entrance — bring water and comfortable shoes.",
       "checkinCode": "WALK-GP26",
       "summary": "Easy 3 km walk with brothers and grootmen — zero fitness pressure."
-    }
-  ],
-  "linkups": [
-    {
-      "id": "lu-1",
-      "crewName": "Thursday Dads (Synthetic)",
-      "province": "Western Cape",
-      "venue": "Public coffee spot near Somerset West library",
-      "when": "Saturday 09:30",
-      "hostHandle": "GrootmanSipho_demo",
-      "rule": "Public venue only, zero alcohol pressure, optional RSVP."
-    },
-    {
-      "id": "lu-2",
-      "crewName": "Hustle & Budget (Synthetic)",
-      "province": "Gauteng",
-      "venue": "Public community park pavilion, Pretoria",
-      "when": "Sunday 15:00",
-      "hostHandle": "Member003_demo",
-      "rule": "Public venue only, bring your own notebook if you like."
     }
   ]
 }

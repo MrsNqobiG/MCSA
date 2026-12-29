@@ -131,7 +131,7 @@ export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean;
 export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
 export type Visibility = 'room' | 'public' | 'trusted';
 
-export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility; repliesClosed?: boolean; clientRef?: string; /** F108: 'help' or 'tool:<id>', on his own post only, never a reply */ card?: string; /** F2: posted through walls.ts */ wall?: { theme?: string; othersCanTry?: boolean } }): Promise<CreatePostResult> {
+export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility; repliesClosed?: boolean; clientRef?: string; /** F446: when his crew's link-up starts (crew-linkups.ts) */ linkup?: Date; /** F108: 'help' or 'tool:<id>', on his own post only, never a reply */ card?: string; /** F2: posted through walls.ts */ wall?: { theme?: string; othersCanTry?: boolean } }): Promise<CreatePostResult> {
   const body = input.body.trim();
   if (!body) return { ok: false, reason: 'empty' };
   if (input.visibility !== undefined && !VISIBILITIES.includes(input.visibility)) return { ok: false, reason: 'bad_visibility' };
@@ -168,7 +168,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   }
 
   // F196 (MD-04): the room's own fixed rule can make it wait for a person. It is saved either way, and step 2 below runs either way.
-  const held = input.isDemo ? null : whyHeld(await autoRules(input.roomId), body);
+  const held = input.isDemo ? null : input.linkup ? 'linkup' : whyHeld(await autoRules(input.roomId), body);
   // 1. publish — always, first.
   const { rows } = await getPool('operational').query(
     `WITH p AS (
@@ -177,11 +177,12 @@ export async function createPost(input: { accountId: string; roomId: string; bod
                  $3::uuid IS NULL AND $2 NOT LIKE 'k-%' AND COALESCE((SELECT show_counts FROM operational.message_settings WHERE account_id = $1), false)) -- F19, ST-06: a post, not a reply or a crew's own talk
        ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id),
      h AS (INSERT INTO operational.post_holds (post_id, kind) SELECT id, $12 FROM p WHERE $12::text IS NOT NULL),
+     l AS (INSERT INTO operational.crew_linkups (post_id, crew_id, starts_at) SELECT id, $2, $13 FROM p WHERE $13::timestamptz IS NOT NULL), -- F446
      w AS (INSERT INTO operational.post_wins (post_id, theme, others_can_try) SELECT id, $9, $10 FROM p WHERE $9::text IS NOT NULL)
      SELECT id FROM p`,
     [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true, input.parentId ? 'public' : (input.visibility ?? 'public'),
       !input.parentId && input.repliesClosed === true, input.clientRef ?? null,
-      input.wall?.theme ?? null, input.wall?.othersCanTry === true, !input.parentId && knownCard(input.card) ? input.card : null, held]
+      input.wall?.theme ?? null, input.wall?.othersCanTry === true, !input.parentId && knownCard(input.card) ? input.card : null, held, input.linkup ?? null]
   );
   if (!rows.length) { // the same post, sent again after a lost answer: it is already here, once
     const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);

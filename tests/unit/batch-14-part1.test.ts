@@ -4,7 +4,7 @@ import manPower from '../../config/man-power.v0.json';
 import seed from '../../docs/extracted/seed-data.json';
 import fund from '../../config/brothers-fund.v0.json';
 import TERMS from '../../config/man-power-terms.v0.json';
-import { BETTER_MAN_MORE, filterEventsCatalogue, validateLinkupProposal } from '../../src/lib/better-man-more.js';
+import { BETTER_MAN_MORE, filterEventsCatalogue } from '../../src/lib/better-man-more.js';
 
 describe('Man Power config', () => {
   it('knows how many steps each Learn track has (a finished track earns, a step does not)', () => {
@@ -32,7 +32,7 @@ describe('Man Power terms and the brother\'s fund copy', () => {
   });
 });
 
-describe('events (synthetic) and link-ups', () => {
+describe('events (synthetic)', () => {
   it('every event is marked synthetic', () => {
     for (const e of BETTER_MAN_MORE.events) expect(e.title).toMatch(/\(Synthetic\)/);
   });
@@ -41,11 +41,5 @@ describe('events (synthetic) and link-ups', () => {
     expect(r.items.every((e) => e.province === 'Gauteng' || e.province === 'National (Online)')).toBe(true);
     expect(r.hasFilters).toBe(true);
     expect(filterEventsCatalogue(BETTER_MAN_MORE.events).items.length).toBe(BETTER_MAN_MORE.events.length);
-  });
-  it('a link-up needs a public venue and sane lengths', () => {
-    expect(validateLinkupProposal({ venue: 'Library steps', when: 'Sat 10:00', isPublicVenue: false })).toEqual({ ok: false, reason: 'public_venue_required' });
-    expect(validateLinkupProposal({ venue: 'ab', when: 'Sat 10:00', isPublicVenue: true })).toEqual({ ok: false, reason: 'bad_venue' });
-    const ok = validateLinkupProposal({ venue: 'Library steps', when: 'Sat 10:00', isPublicVenue: true });
-    expect(ok).toMatchObject({ ok: true, requiresGuideApproval: true, usesGps: false, heavyWords: false });
   });
 });

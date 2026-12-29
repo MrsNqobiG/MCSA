@@ -134,13 +134,19 @@ export async function openThread(meId: string, otherHandle: string): Promise<{ o
   const may = await openTo(meId, other);
   if (!may.ok) return may;
   if (may.threadId) return { ok: true, threadId: may.threadId, handle: other.handle };
-  const op = getPool('operational');
-  const today = (await op.query(`SELECT count(*)::int n FROM operational.dm_threads WHERE opened_by = $1 AND created_at > now() - interval '1 day'`, [meId])).rows[0].n;
-  if (today >= dmCfg.maxNewThreadsPerDay) return { ok: false, reason: 'rate_limited' };
-  const made = await op.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1) ON CONFLICT DO NOTHING RETURNING id`, [meId, other.id]);
-  if (made.rowCount) await auditEvent(meId, 'dm.thread_opened', { threadId: made.rows[0].id, withRole: other.role }); // ids and a role, never a handle or a word
-  const id = made.rows[0]?.id ?? (await op.query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [meId, other.id])).rows[0].id; // both opened it at once: one conversation
-  return { ok: true, threadId: id, handle: other.handle };
+  // F456: one at a time per man, so his day's limit holds when he (or a script) presses many at once
+  const r = await inTx(async (tx) => {
+    await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['dm-open:' + meId]);
+    const had = async () => (await tx.query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [meId, other.id])).rows[0]?.id as string | undefined;
+    const before = await had();
+    if (before) return { id: before, made: false };
+    if ((await tx.query(`SELECT count(*)::int n FROM operational.dm_threads WHERE opened_by = $1 AND created_at > now() - interval '1 day'`, [meId])).rows[0].n >= dmCfg.maxNewThreadsPerDay) return null;
+    const made = await tx.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1) ON CONFLICT DO NOTHING RETURNING id`, [meId, other.id]);
+    return { id: (made.rows[0]?.id ?? (await had())) as string, made: !!made.rowCount }; // both opened it at once: one conversation
+  });
+  if (!r) return { ok: false, reason: 'rate_limited' };
+  if (r.made) await auditEvent(meId, 'dm.thread_opened', { threadId: r.id, withRole: other.role }); // ids and a role, never a handle or a word
+  return { ok: true, threadId: r.id, handle: other.handle };
 }
 
 /** MS-05's words for how they know each other. */
@@ -328,7 +334,7 @@ export async function send(meId: string, threadId: string, body: string, clientR
   if (!t) return { ok: false, reason: 'not_found' };
   const op = getPool('operational');
   // before anything that may have changed since: a message that already landed is never called "not sent"
-  const again = async () => (clientRef ? (await op.query(`SELECT id, thread_id AS "threadId" FROM operational.dm_messages WHERE sender_id = $1 AND client_ref = $2`, [meId, clientRef])).rows[0] : null);
+  const again = async (q: Pick<PoolClient, 'query'> = op) => (clientRef ? (await q.query(`SELECT id, thread_id AS "threadId" FROM operational.dm_messages WHERE sender_id = $1 AND client_ref = $2`, [meId, clientRef])).rows[0] : null);
   const same = (m: { id: string; threadId: string }) => (m.threadId === threadId ? { ok: true as const, id: m.id } : { ok: false as const, reason: 'bad_ref' });
   const landed = await again();
   if (landed) return same(landed);
@@ -338,15 +344,18 @@ export async function send(meId: string, threadId: string, body: string, clientR
     if (!STICKER_CATEGORIES.includes(text)) return { ok: false, reason: 'bad_request' };
     if (!(await stickersFor(meId, t.other_id))) return { ok: false, reason: 'no_stickers' };
   }
-  const hour = (await op.query(`SELECT count(*)::int n FROM operational.dm_messages WHERE sender_id = $1 AND created_at > now() - interval '1 hour'`, [meId])).rows[0].n;
-  if (hour >= dmCfg.maxMessagesPerHour) return { ok: false, reason: 'rate_limited' };
-  const { rows, rowCount } = await inTx(async (tx) => {
+  const r = await inTx(async (tx) => {
+    await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['dm-send:' + meId]); // F456: his hour's limit holds when many are sent at once, in any conversations
+    const there = await again(tx); // the same message twice at once: the first press has stored it by now
+    if (there) return { there: there as { id: string; threadId: string } };
+    if ((await tx.query(`SELECT count(*)::int n FROM operational.dm_messages WHERE sender_id = $1 AND created_at > now() - interval '1 hour'`, [meId])).rows[0].n >= dmCfg.maxMessagesPerHour) return null;
     await tx.query(`UPDATE operational.dm_threads SET last_at = now() WHERE id = $1`, [threadId]); // the lock removeThread() waits for; the time is taken after it
-    return tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, card, created_at) VALUES ($1, $2, $3, $4, $5, clock_timestamp()) ON CONFLICT (sender_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`, [threadId, meId, text, clientRef, card]);
+    return { id: (await tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, card, created_at) VALUES ($1, $2, $3, $4, $5, clock_timestamp()) RETURNING id`, [threadId, meId, text, clientRef, card])).rows[0].id as string };
   });
-  if (!rowCount) return same(await again()); // the same message twice at once
-  void notifyMessage(t.other_id, threadId, rows[0].id, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });
-  return { ok: true, id: rows[0].id }; // no audit entry per message: the audit log records events, never conversation volume per pair
+  if (!r) return { ok: false, reason: 'rate_limited' };
+  if ('there' in r) return same(r.there!);
+  void notifyMessage(t.other_id, threadId, r.id, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });
+  return { ok: true, id: r.id }; // no audit entry per message: the audit log records events, never conversation volume per pair
 }
 
 /** Block / unblock — easy, immediate, both directions in effect; audited with ids only. */

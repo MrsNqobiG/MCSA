@@ -38,6 +38,20 @@ async function askHim(postId: string): Promise<void> {
   if (first.rowCount) void notify(first.rows[0].account_id, 'System', lines.rallyAsk(), postId, 'rally_ask');
 }
 
+/** His ask, stored. True: he had asked for this one already. Null: the day's limit. F456: one at a time per man, so the limit holds when he presses many at once. */
+async function askOnce(accountId: string, postId: string): Promise<boolean | null> {
+  const q = await getPool('operational').connect();
+  try {
+    await q.query('BEGIN');
+    await q.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['rally-ask:' + accountId]);
+    const had = !!(await q.query(`SELECT 1 FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId])).rowCount;
+    const full = !had && (await q.query(`SELECT count(*)::int n FROM operational.rally_requests WHERE account_id = $1 AND created_at > now() - interval '1 day'`, [accountId])).rows[0].n >= rallyCfg.maxRequestsPerDay;
+    if (!had && !full) await q.query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, accountId]);
+    await q.query('COMMIT');
+    return full ? null : had;
+  } catch (e) { await q.query('ROLLBACK').catch(() => {}); throw e; } finally { q.release(); }
+}
+
 type Asked = { ok: true; asked: number; mine: boolean } | { ok: false; reason: string };
 /** F6: the count in the answer is his own ask only; how many asked is the moderator's to know until the rally is open. */
 export async function requestRally(accountId: string, postId: string, on: boolean): Promise<Asked> {
@@ -47,10 +61,8 @@ export async function requestRally(accountId: string, postId: string, on: boolea
   if (post.rally_opened_at) return { ok: false, reason: 'already_open' };
   if (on && post.rally_declined_at) return { ok: false, reason: 'declined' };
   if (on) {
-    const had = (await op.query(`SELECT 1 FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId])).rowCount;
-    const today = (await op.query(`SELECT count(*)::int n FROM operational.rally_requests WHERE account_id = $1 AND created_at > now() - interval '1 day'`, [accountId])).rows[0].n;
-    if (!had && today >= rallyCfg.maxRequestsPerDay) return { ok: false, reason: 'daily_cap' };
-    await op.query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, accountId]);
+    const had = await askOnce(accountId, postId);
+    if (had === null) return { ok: false, reason: 'daily_cap' };
     if (!had) await auditEvent(accountId, 'rally.requested', { postId });
     if (post.own) await answerRally(accountId, postId, true); // asking for his own rally is his yes
     else await askHim(postId);

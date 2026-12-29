@@ -10,18 +10,6 @@
     "declined": "The professional couldn't make that time. You can pick another.",
     "cancelled": "Cancelled. No penalty."
   },
-  "n29": {
-    "title": "My bookings",
-    "lead": "Your sessions with verified professionals. No penalty for cancelling.",
-    "loading": "Getting your bookings…",
-    "signedOut": "Sign in to see your bookings. Help never needs an account.",
-    "error": "Couldn't get your bookings just now. Check your signal and try again.",
-    "retry": "Try again",
-    "empty": "No sessions booked yet.",
-    "bookCta": "Book a session",
-    "detailsCta": "Details",
-    "changeCta": "Cancel or change"
-  },
   "hp26": {
     "title": "Booking confirmation",
     "missing": "That booking isn't in your list.",

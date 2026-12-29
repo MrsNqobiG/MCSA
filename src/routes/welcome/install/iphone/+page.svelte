@@ -1,15 +1,18 @@
 <!-- ON-02 Add to home screen on iPhone (Gemini batch 03, reviewed 19 Dec 2026). Three steps; read-aloud uses the
      phone's own voice. Nothing stored. -->
 <script lang="ts">
-  import { onDestroy } from 'svelte';
-  import { page } from '$app/state';
+  import { onDestroy, onMount } from 'svelte';
+  import { onHomeScreen } from '$lib/welcome-flow.js';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
 
   const copy = ONBOARDING_CONFIG.on02;
-  const alreadyInstalled = $derived(page.url.searchParams.get('state') === 'installed');
+  let alreadyInstalled = $state(false); // F422: asked of the phone, never of the address
+  onMount(() => { alreadyInstalled = onHomeScreen(); });
+  /** back where he was; the link's own address is for when there is no page before this one */
+  const back = (e: MouseEvent) => { if (history.length > 1) { e.preventDefault(); history.back(); } };
 
   let reading = $state(false);
   let voiceNote = $state('');
@@ -84,7 +87,7 @@
         {#if voiceNote}
           <p class="meta" role="status">{voiceNote}</p>
         {/if}
-        <a class="lk-btn wide" href="/" data-sveltekit-reload>{copy.gotItLabel}</a>
+        <a class="lk-btn wide" href="/" data-sveltekit-reload onclick={back}>{copy.gotItLabel}</a>
       </div>
     {/if}
   </main>

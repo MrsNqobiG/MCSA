@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 287 |
-| partly works | 165 |
+| works (checked) | 289 |
+| partly works | 163 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -27,9 +27,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 18 | 13 | 1 | 0 | 2 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 19 | 12 | 1 | 0 | 2 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 51 | 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 29 | 14 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
+| §3 Better Man: growth, learning and Man Power | 30 | 13 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
 | §5 Messages and safety tools | 27 | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 37 | 15 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
@@ -45,7 +45,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Code | Screen | List tag | Status | How decided | Evidence / note |
 |---|---|---|---|---|---|
 | ON-01 | Install prompt | [D] changed | works (checked) | set by hand | /welcome/install — tests/e2e/first-visit.spec.ts, tests/e2e/onboarding-batch-03-part1..3.spec.ts (22 Dec 2026) — F29: offered on Home from the second visit, once a visit; "Not now" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone |
-| ON-02 | Add to home screen on iPhone | [P] changed | partly works | set by hand | /welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| ON-02 | Add to home screen on iPhone | [P] changed | works (checked) | set by hand | tests/e2e/iphone-steps.spec.ts; tests/e2e/onboarding-batch-03-part2.spec.ts — F422: knows from the phone if MCSA is on the home screen. Not tried on a real iPhone; the pictures are icons |
 | ON-03 | Getting your phone ready | [P] keep | works (checked) | set by hand | /welcome/ready — tests/e2e/first-visit.spec.ts, tests/e2e/recovered-batch-2.spec.ts (22 Dec 2026) — F29: a first visit says on the landing that the phone is saving, then what really was saved; the page behind Settings lists each part |
 | N1 | Splash / app start | [P] changed | not found in code | text search |  |
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
@@ -63,7 +63,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-30 | Show me around (offer and stops) | [D] NEW | partly works | set by hand | /welcome/tour — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reached from the walk-out and Settings; stops link to the real screens instead of sitting on top of them |
 | ON-07 | Under 18: help for you | [D] changed | works (checked) | set by hand | /welcome/under-18 — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap from the landing; nothing kept; no youth line until one is sourced and dialled |
 | A2b | Your data, your call | [-] MERGED into A2 | removed or merged | list disposition | MERGED into A2 |
-| ON-08 | Make it easier to read and hear | [D] changed | partly works | set by hand | /welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — reuses AccessSettings |
+| ON-08 | Make it easier to read and hear | [D] changed | partly works | set by hand | /welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — F422: nothing links to this step. The front page opens /access, the same settings, without a language row or "Skip, I'm fine" |
 | ON-09 | Privacy and safety on this phone | [D] changed | named in a test only | text search | tests/e2e/onboarding-batch-04-part2.spec.ts |
 | A3 | Describe your avatar | [D] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-10 | Making your avatar | [P] keep | named in a test only | text search | tests/e2e/onboarding-batch-03-part3.spec.ts |
@@ -90,9 +90,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-24 | Welcome back | [D] keep | partly works | set by hand | /?screen=home — tests/e2e/welcome-back.spec.ts, tests/tier1/today.test.ts — F408: one line on the Today card when the app opens, from his second day, with how many notifications he has not read. Left: with no signal it does not show; a PIN first (N4 waits for the operator) |
 | /signin | Sign in | [B] keep | partly works | set by hand | /signin — tests/e2e/front-door.spec.ts, tests/e2e/passphrase-step.spec.ts — F259: the wrong passphrase, the same words when a handle does not exist, and in, with and without scripts; with no signal the page is swapped for the help card, not told "sign-in needs signal" (Crisis builder) |
 | /recover | Get back in | [B] changed | partly works | set by hand | /recover — tests/e2e/front-door.spec.ts — F259: a code works once, other phones are signed out, five new codes only with his passphrase, with and without scripts; with no signal the page is swapped for the help card, not told "sign-in needs signal" (Crisis builder) |
-| ON-25 | Can't get back in | [P] keep | partly works | set by hand | /recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| ON-25 | Can't get back in | [P] keep | partly works | set by hand | /recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — the page works, but nothing links to it: /recover belongs to the Crisis builder (needs-crisis.md, F422) |
 | N6 | Signed out (session expired or elsewhere) | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts (chromium, 25 Dec 2026), tests/e2e/onboarding-batch-04-part3.spec.ts — F123, F154: every page that finds nobody signed in links here with the same words for everybody, and this page says "if you were signed in", so another man on the phone learns nothing. It cannot tell a time-out from a sign-out elsewhere, so it names both. Sign-in does not take him back to the page he was on yet (needs-crisis); the home screen shows its usual sign-in, without these words |
-| ON-26 | First visit, no signal | [P] changed | partly works | set by hand | /welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) |
+| ON-26 | First visit, no signal | [P] changed | partly works | set by hand | /welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build) — linked from nowhere, and its note comes from the address, not from the phone (needs-crisis.md, F422) |
 
 ## §2 Majita: the brotherhood
 
@@ -188,7 +188,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | BM-37 | Tool evidence and source | [D] NEW | works (checked) | set by hand | tests/e2e/better-man-doors.spec.ts — waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-37.md. No study was opened again to check its figures. |
 | BM-38 | After a tool (three short questions) | [D] NEW | partly works | set by hand | /better-man/tools/[id]/after — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026) — F16: the tool and "Did that help?" are kept on the phone. How he feels and his note are not (storage policy needs the operator); no booking offer from a low score or frequent use (thresholds open); no group totals |
 | BM-39 | "Is this normal?" cards | [D] NEW | works (checked) | set by hand | tests/e2e/better-man-doors.spec.ts — waits for the clinician's signature: docs/quality/signoff/items/clinician/BM-39.md |
-| BM-41 | My patterns (on his phone) | [D] NEW | partly works | set by hand | /better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026); /better-man/share-tools — tests/e2e/tool-share.spec.ts — F16: his own counts with the reason, on, off and reset. F364: he can send a count per tool to a professional he has a session with. The numbers that decide when a pattern shows are stand-ins |
+| BM-41 | My patterns (on his phone) | [D] NEW | works (checked) | set by hand | tests/e2e/better-man.spec.ts; tests/e2e/tool-share.spec.ts; tests/unit/batch-13-part1.test.ts — F16, F364: his own patterns with the reason, on, off, reset; he can send a count per tool to a professional. Waits for a regulatory adviser (sheet PR-52). When a pattern shows is a stand-in |
 | N118 | Goal reflection | [-] MERGED into BM-30 | removed or merged | list disposition | MERGED into BM-30 |
 | BM-10 | Plan done | [P] changed | works (checked) | set by hand | tests/e2e/plan-reached.spec.ts; tests/unit/goals.test.ts — F418: the day he reached it is kept on his phone; share it as a win, start another, milestones. A goal he ticks off himself earns no Man Power. |
 | N93 | Weekly look-back | [D] changed | works (checked) | set by hand | /better-man/lookback — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts, tests/unit/goals.test.ts (22 Dec 2026) — F16: his week counted on the phone, two questions kept in his journal, done once a week. No reminder |

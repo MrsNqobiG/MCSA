@@ -2,14 +2,14 @@
      A failure is never shown as "no bookings". Not here: Join (no call provider), a reserved course of sessions, a copy for no signal. -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import copy from '../../../config/my-bookings.v0.json';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import PageState from '$lib/look/PageState.svelte';
-  import { BOOKINGS_FLOW, bookingLine, canCancel, canRate, groupBookings, isPast, loadMyBookings, when, type Booking } from '$lib/bookings-flow.js';
+  import { bookingLine, canCancel, canRate, groupBookings, isPast, loadMyBookings, when, type Booking } from '$lib/bookings-flow.js';
 
   type Loaded = Awaited<ReturnType<typeof loadMyBookings>>;
-  const copy = BOOKINGS_FLOW.n29;
   let result = $state<Loaded | null>(null);
   let now = $state(0);
   const groups = $derived(result?.state === 'ok' ? groupBookings(result.bookings, now) : null);

@@ -234,3 +234,8 @@ The list wants "My safety plan" on that card, and N24 has been built since (F152
 
 - `openIncident` in `src/lib/server/monitor.ts` looks for an open incident, then adds one, with nothing between. Two servers looking at the same moment can each add one. Read, not seen happen, and not tested.
 - What would settle it: a unique index on `monitor.incidents (detector) WHERE status = 'open'` and `ON CONFLICT DO NOTHING`, or one look at a time. Yours to decide; I changed nothing.
+
+## Two pages with no way in (F422, 29 Dec 2026)
+
+- `/recover/cant-get-in` (ON-25) works, but nothing links to it. The list wants it reached from `/recover` or `/signin`: one link there, "I have no code and no passphrase", would do. Those pages are yours, so I changed nothing.
+- `/welcome/no-signal` (ON-26) is linked from nowhere, and which of its two notes shows is decided by `?card=` in the address, not by what the phone holds. A first visit with no signal is the worker's moment. Either the worker shows it, or it can go. Yours to decide.

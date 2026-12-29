@@ -18,6 +18,7 @@ export const NOTES = {
   'better-man-tools.v0.json': ['_refs', 'source', 'status', 'patterns._note'],
   'brothers-fund.v0.json': ['status'],
   'rally-ask.v0.json': ['status'],
+  'my-bookings.v0.json': ['status'],
   'walkout.v0.json': ['status'],
   'post-edit.v0.json': ['status'],
   'rally-yes.v0.json': ['status'],

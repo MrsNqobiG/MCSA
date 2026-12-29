@@ -10,7 +10,7 @@
   import { Toaster, toast } from '$lib/look/kit/index.js';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
   import { notNow } from '$lib/install-offer';
-  import { resolveInstallSurface } from '$lib/welcome-flow.js';
+  import { onHomeScreen, resolveInstallSurface } from '$lib/welcome-flow.js';
 
   interface BeforeInstallPromptEvent extends Event {
     prompt: () => Promise<void>;
@@ -40,7 +40,7 @@
 
   onMount(() => {
     detectedOffline = navigator.onLine === false;
-    detectedInstalled = window.matchMedia?.('(display-mode: standalone)').matches === true;
+    detectedInstalled = onHomeScreen();
     detectedIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     const onPrompt = (e: Event) => {
       e.preventDefault();

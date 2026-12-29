@@ -1,0 +1,13 @@
+{
+  "status": "⟦COPY-UNREVIEWED⟧ N29, my bookings, from bookings-flow.v0.json (F422): the page needs signal, so a phone no longer saves its words.",
+  "title": "My bookings",
+  "lead": "Your sessions with verified professionals. No penalty for cancelling.",
+  "loading": "Getting your bookings…",
+  "signedOut": "Sign in to see your bookings. Help never needs an account.",
+  "error": "Couldn't get your bookings just now. Check your signal and try again.",
+  "retry": "Try again",
+  "empty": "No sessions booked yet.",
+  "bookCta": "Book a session",
+  "detailsCta": "Details",
+  "changeCta": "Cancel or change"
+}

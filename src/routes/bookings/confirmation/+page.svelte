@@ -1,6 +1,7 @@
 <!-- HP-26 Booking confirmation (first drafted by Gemini, batch 02; wired 19 Dec 2026; F21, 22 Dec). The status is the server's:
      never "confirmed" before the professional has. The calendar file is built on the phone, with no name and no health words. -->
 <script lang="ts">
+  import mine from '../../../../config/my-bookings.v0.json';
   import OneBooking from '$lib/components/OneBooking.svelte';
   import { BOOKINGS_FLOW, buildCalendarIcs, canCancel, canRate, changeBooking, isPast, whyBooking, type Booking } from '$lib/bookings-flow.js';
 
@@ -40,7 +41,7 @@
       <button type="button" class="ghost" onclick={() => download(b)}>{copy.addCalendarLabel}</button>
       <p class="small">{copy.calendarPrivacyNote}</p>
       <a class="ghost" href="/bookings/details?id={id}">Share your name and area</a>
-      <a class="ghost" href="/bookings/change?id={id}">{BOOKINGS_FLOW.n29.changeCta}</a>
+      <a class="ghost" href="/bookings/change?id={id}">{mine.changeCta}</a>
     {:else if canRate(b, now)}<a class="ghost" href="/bookings/after?id={id}">{b.rating ? 'Change my answer' : 'How was it?'}</a>
     {:else}<a class="primary" href="/?screen=experts">{copy.pickAnotherSlot}</a>{/if}
     <a class="ghost" href="/ask-expert/report?who={encodeURIComponent(b.expertHandle)}">Report {b.expertHandle}</a>

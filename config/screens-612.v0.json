@@ -77,9 +77,9 @@
       "note": "F29: offered on Home from the second visit, once a visit; \"Not now\" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone"
     },
     "ON-02": {
-      "status": "partly",
-      "evidence": "/welcome/install/iphone — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "status": "works",
+      "evidence": "tests/e2e/iphone-steps.spec.ts; tests/e2e/onboarding-batch-03-part2.spec.ts",
+      "note": "F422: knows from the phone if MCSA is on the home screen. Not tried on a real iPhone; the pictures are icons"
     },
     "ON-28": {
       "status": "works",
@@ -104,7 +104,7 @@
     "ON-08": {
       "status": "partly",
       "evidence": "/welcome/access — tests/e2e/onboarding-batch-03-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "reuses AccessSettings"
+      "note": "F422: nothing links to this step. The front page opens /access, the same settings, without a language row or \"Skip, I'm fine\""
     },
     "N99": {
       "status": "works",
@@ -124,7 +124,7 @@
     "ON-25": {
       "status": "partly",
       "evidence": "/recover/cant-get-in — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "note": "the page works, but nothing links to it: /recover belongs to the Crisis builder (needs-crisis.md, F422)"
     },
     "N6": {
       "status": "works",
@@ -134,7 +134,7 @@
     "ON-26": {
       "status": "partly",
       "evidence": "/welcome/no-signal — tests/e2e/onboarding-batch-04-part1..3.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": ""
+      "note": "linked from nowhere, and its note comes from the address, not from the phone (needs-crisis.md, F422)"
     },
     "N104": {
       "status": "works",
@@ -732,9 +732,9 @@
       "note": "F15: balance typed in by staff, one answer per request. Criteria for choosing are an open operator decision"
     },
     "BM-41": {
-      "status": "partly",
-      "evidence": "/better-man/tools/patterns — tests/e2e/better-man.spec.ts, tests/unit/batch-13-part1.test.ts (22 Dec 2026); /better-man/share-tools — tests/e2e/tool-share.spec.ts",
-      "note": "F16: his own counts with the reason, on, off and reset. F364: he can send a count per tool to a professional he has a session with. The numbers that decide when a pattern shows are stand-ins"
+      "status": "works",
+      "evidence": "tests/e2e/better-man.spec.ts; tests/e2e/tool-share.spec.ts; tests/unit/batch-13-part1.test.ts",
+      "note": "F16, F364: his own patterns with the reason, on, off, reset; he can send a count per tool to a professional. Waits for a regulatory adviser (sheet PR-52). When a pattern shows is a stand-in"
     },
     "A19": {
       "status": "works",

@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { hello, today } from '$lib/server/today';
 import { cutsSoon } from '$lib/server/power-cuts';
+import { workNow } from '$lib/server/planned-work';
 import { askNow } from '$lib/server/study-questions';
 import { log } from '$lib/server/log';
 
@@ -13,5 +14,6 @@ export const GET: RequestHandler = async ({ locals }) => {
   const items = await today(me.accountId, me.role);
   // F452 (X-10): every coming cut, for every province. His phone keeps his own: which area he picked never comes here
   const cuts = await cutsSoon().then((all) => all.map((c) => ({ province: c.province, from: c.from })), () => { log.warn('power_cuts_unavailable'); return []; });
-  return json({ ok: true, hello: await hi, items, ask: await ask, cuts });
+  const w = await workNow().catch(() => { log.warn('planned_work_unavailable'); return null; }); // F454 (N84): before and during, not after
+  return json({ ok: true, hello: await hi, items, ask: await ask, cuts, work: w && w.state !== 'over' ? { from: w.from, on: w.state === 'running' } : null });
 };

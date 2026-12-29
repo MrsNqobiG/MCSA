@@ -27,9 +27,17 @@ test('planned, on now, and done: what the admin types is what a man reads', asyn
     const page = await look('/system/maintenance'); await expect(page).toContainText('Work on the app is planned. Sending and saving may not work:'); await expect(page).toContainText(time(20).slice(11)); await clean(man);
     await expect(await look('/better-man')).toContainText('Work on the app is planned.'); await clean(man); await man.locator('[data-work]').getByRole('link', { name: 'More about this' }).click(); await expect(man).toHaveURL(/\/system\/maintenance$/);
 
+    // F454: and on Home, for a man who is signed in: beside what waits on him, never as something that waits on him
+    expect((await man.request.post('/api/auth/signup', { data: { handle: 'wh_' + Math.random().toString(36).slice(2, 10), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }, headers: { origin: BASE } })).ok()).toBe(true);
+    await homeThatKnowsHim(man);
+    const card = man.getByRole('region', { name: 'Today' }), line = card.getByRole('link', { name: /app/ }), home = async () => { await man.goto('/?screen=home'); await expect(card).toHaveAttribute('data-today', 'ok'); };
+    await home(); await expect(line).toHaveText(new RegExp(`Work on the app is planned, \\w{3},? ${time(20).slice(11)}`)); await expect(card.getByRole('listitem').filter({ hasText: 'app' })).toHaveCount(0);
+    for (const theme of ['light', 'dark'] as const) { await turn(man, theme); await settled(man); expect(await man.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true); expect((await new AxeBuilder({ page: man }).include('.today-card').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${theme} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]); }
+
     await db.query(`UPDATE operational.planned_work SET starts_at = now() - interval '5 minutes'`); await boss.goto('/staff/status'); await expect(boss.locator('p[data-work="running"]')).toContainText('Work on the app is on now.'); await expect(await look('/system/maintenance')).toContainText('We are working on the app now.');
+    await home(); await expect(line).toHaveText('We are working on the app now'); await line.click(); await expect(man).toHaveURL(/\/system\/maintenance$/);
     await boss.goto('/admin/maintenance'); await expect(row).toContainText('On now.'); await clean(boss); await boss.getByRole('button', { name: /^It is done/ }).click(); await expect(boss.getByRole('status')).toContainText('Men now read that it is done.');
-    await expect(await look('/system/maintenance')).toHaveText('The work on the app is done.');
+    await expect(await look('/system/maintenance')).toHaveText('The work on the app is done.'); await home(); await expect(line).toHaveCount(0);
     await man.unrouteAll(); await man.route('**/api/maintenance', (r) => r.abort()); await man.goto('/system/maintenance'); await expect(man.getByRole('status')).toContainText("We can't say if work is planned just now."); await expect(man.locator('main .help-out a[href="/help"]')).toBeVisible();
     await man.goto('/better-man'); await expect(man.getByText('Your Plans and journal work offline')).toBeVisible(); await expect(man.locator('[data-work]')).toHaveCount(0); // nothing is said when we could not look
   } finally { await db.query('DELETE FROM operational.planned_work'); await db.end(); await c.close(); }

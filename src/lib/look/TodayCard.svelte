@@ -18,7 +18,7 @@
   type Item = { kind: string; text: string; at: string | null; href: string };
   const ICON: Record<string, string> = { session: 'clock', huddle: 'users', notice: 'flag', talk: 'mail', rally: 'users', cosign: 'shield', card: 'users', step: 'book' };
   const SHOWN = 4;
-  let hello = $state('');
+  let hello = $state(''), work = $state<{ from: string; on: boolean } | null>(null);
   let view = $state<'loading' | 'ok' | 'error' | 'signed_out'>('loading');
   let items = $state<Item[]>([]), step = $state(false), all = $state(false), due = $state(''), timer: ReturnType<typeof setTimeout> | undefined;
   // F48: his own reminder comes first and says nothing about the Plan: Home is what the man next to him sees
@@ -39,6 +39,7 @@
     if (r.state === 'ok' && Array.isArray(r.body.items)) {
       const got = [...(r.body.items as Item[]), ...near(r.body.cuts as undefined)];
       items = [...got.filter((i) => i.at).sort((a, b) => Date.parse(a.at!) - Date.parse(b.at!)), ...got.filter((i) => !i.at)]; // what has a time first, soonest first
+      work = (r.body.work as typeof work) ?? null;
       ask ??= (r.body.ask as Ask | null) ?? null; if (!met) hello = r.body.hello as string; met = true; view = 'ok';
     }
     else if (r.state === 'signed_out') view = 'signed_out';
@@ -76,6 +77,7 @@
     {#if list.length > SHOWN}<button class="lk-btn ghost sm" aria-expanded={all} aria-controls="today-list" onclick={() => { all = !all; }}>{all ? 'Show fewer' : `Show ${list.length - SHOWN} more`}</button>{/if}
   {/if}
   <p role="status">{#if view === 'loading'}Looking for what is waiting…{:else if view === 'error'}We could not get what is waiting for you. Check your signal.{:else if !list.length}Nothing is waiting on you.{/if}</p>
+  {#if work}<a href="/system/maintenance"><Icon name="clock" size={18} /><span>{work.on ? 'We are working on the app now' : `Work on the app is planned, ${when(work.from)}`}</span></a>{/if}
   {#if view === 'error'}<button class="lk-btn ghost sm" onclick={load}>Try again</button>{/if}
 </section>
 {#if ask && !busy}{#await Study() then Q}<Q.default {ask} />{:catch}<!-- no signal: the question waits for the next time -->{/await}{/if}

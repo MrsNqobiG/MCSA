@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import manPower from '../../config/man-power.v0.json';
 import seed from '../../docs/extracted/seed-data.json';
 import fund from '../../config/brothers-fund.v0.json';
+import TERMS from '../../config/man-power-terms.v0.json';
 import { BETTER_MAN_MORE, filterEventsCatalogue, validateLinkupProposal } from '../../src/lib/better-man-more.js';
 
 describe('Man Power config', () => {
@@ -13,10 +14,10 @@ describe('Man Power config', () => {
 
 describe('Man Power terms and the brother\'s fund copy', () => {
   it('keeps the decided Man Power rules and leaves the legal and company facts open', () => {
-    const t = BETTER_MAN_MORE.manPowerTerms;
+    const t = TERMS.manPowerTerms;
     expect(t.clauses.join(' ')).toMatch(/At most 25 a day/);
     expect(t.clauses.join(' ')).toMatch(/challenge score/);
-    expect((BETTER_MAN_MORE as { _refs: Record<string, string> })._refs.manPowerTermsNote).toMatch(/LEGAL-UNSIGNED.*NEEDS-SOURCE/); // the marks are for us
+    expect((TERMS as { _refs: Record<string, string> })._refs.manPowerTermsNote).toMatch(/LEGAL-UNSIGNED.*NEEDS-SOURCE/); // the marks are for us
     expect(JSON.stringify(t)).not.toMatch(/⟦|UNSIGNED|NEEDS-SOURCE/); // and never on a man's screen
   });
   it('the fund says when it is empty, who sees a request, and what a named brother is told (F15)', () => {

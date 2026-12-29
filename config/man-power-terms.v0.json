@@ -1,0 +1,23 @@
+{
+  "_refs": {
+    "manPowerTermsNote": "⟦LEGAL-UNSIGNED⟧ ⟦NEEDS-SOURCE: company name and registration number⟧ Whether Consumer Protection Act s35 applies with nothing to redeem is a lawyer question (operator, 29 Oct).",
+    "manPowerTerms.legalStatus": "⟦LEGAL-UNSIGNED⟧ · Consumer Protection Act s35 loyalty rules: a lawyer has not confirmed that Man Power falls outside them",
+    "manPowerTerms.runBy": "⟦NEEDS-SOURCE: company name and registration number (Screens List BM-24: blank until set)⟧",
+    "manPowerTerms.wording": "UNSIGNED"
+  },
+  "status": "⟦LEGAL-UNSIGNED⟧ BM-24, from better-man-more.v0.json (F442): the words of one page a phone keeps, apart from the synthetic events, which it does not.",
+  "manPowerTerms": {
+    "title": "Man Power terms",
+    "lead": "Plain rules for Man Power. It is optional and free.",
+    "legalStatus": "Man Power has no rand value and there is nothing to swap it for.",
+    "clauses": [
+      "Opt-in: Man Power starts switched off, and you never need it to use the app or to reach help.",
+      "How it is earned: four kinds of action, each counted once a day: a confirmed real-life action (10), showing up (5), backing a brother (5) and learning (5). At most 25 a day. For now, a real-life action is a task your grootman set you, once he confirms you did it.",
+      "Its only use: your share of your Fireside's challenge score.",
+      "It never expires. It can't be bought, spent or transferred.",
+      "Help actions never earn Man Power."
+    ],
+    "runBy": "The company that runs it will be named here before launch.",
+    "wording": "Draft wording, 22 December 2026. A lawyer still has to check it."
+  }
+}

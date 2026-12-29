@@ -1,3 +1,4 @@
+import { SENDERS, STICKER_CATEGORIES } from './stickers';
 import type { PoolClient } from 'pg';
 import dmCfg from '../../../config/dm.v0.json';
 import { getPool } from './db';
@@ -236,7 +237,7 @@ export async function messages(meId: string, threadId: string, before: string | 
         AND NOT EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id = $2::uuid AND m.sender_id <> $1 AND m.read_at IS NULL)`, [meId, threadId]);
   const me = await account('id', meId), over = !!other && (await notWalking(meId, other.id));
   return { threadId, handle: other?.handle ?? '', met: other ? await metWord(meId, other) : null, blocked: other ? await blockedByMe(meId, other.id) : false,
-    readOnly: over || (!!me && !!other && (await needsSession(me, other))), ...(over ? { over } : {}), pair: other ? await pairOf(meId, other.id) : null, earlier: rows.length > dmCfg.page, messages: rows.slice(0, dmCfg.page).reverse() };
+    readOnly: over || (!!me && !!other && (await needsSession(me, other))), ...(over ? { over } : {}), stickers: !!me && !!other && SENDERS.has(me.role) && SENDERS.has(other.role), pair: other ? await pairOf(meId, other.id) : null, earlier: rows.length > dmCfg.page, messages: rows.slice(0, dmCfg.page).reverse() };
 }
 
 /**
@@ -249,6 +250,11 @@ export async function threadInfo(meId: string, threadId: string): Promise<{ hand
   const other = await account('id', t.other_id);
   if (!other) return null; // a man who is leaving still shows here: only one answer less would say who left and who blocked
   return { handle: other.handle, met: await metWord(meId, other), blockedByMe: await blockedByMe(meId, other.id) };
+}
+
+/** F442 (A6): stickers go between men and moderators only */
+async function stickersFor(...ids: string[]): Promise<boolean> {
+  return (await Promise.all(ids.map((x) => account('id', x)))).every((a) => !!a && SENDERS.has(a.role));
 }
 
 /** Why he can't write to this man now, if anything. G35: 'unavailable' is a block and a man who is leaving alike, so it does not say which. */
@@ -270,7 +276,7 @@ export async function editMessage(meId: string, threadId: string, messageId: str
   const no = await cannotWrite(meId, t.other_id);
   if (no) return { ok: false, reason: no };
   const r = (await getPool('operational').query( // one statement: the old words are kept or nothing changes
-    `WITH was AS (SELECT id, body, created_at + make_interval(mins => $5) > now() AS open FROM operational.dm_messages WHERE id = $1 AND thread_id = $2 AND sender_id = $3 AND deleted_at IS NULL FOR UPDATE),
+    `WITH was AS (SELECT id, body, created_at + make_interval(mins => $5) > now() AS open FROM operational.dm_messages WHERE id = $1 AND thread_id = $2 AND sender_id = $3 AND deleted_at IS NULL AND card IS DISTINCT FROM 'sticker' FOR UPDATE),
           kept AS (INSERT INTO operational.dm_edits (message_id, account_id, old_body) SELECT id, $3, body FROM was WHERE open AND body <> $4 AND ($6::text IS NULL OR body = $6) RETURNING message_id),
           done AS (UPDATE operational.dm_messages m SET body = $4, edited_at = now() FROM kept WHERE m.id = kept.message_id RETURNING m.id)
      SELECT was.open OR was.body = $4 AS open, EXISTS (SELECT 1 FROM done) AS changed, was.body FROM was`, [messageId, threadId, meId, text, dmCfg.editWindowMinutes, seen ?? null])).rows[0];
@@ -328,6 +334,10 @@ export async function send(meId: string, threadId: string, body: string, clientR
   if (landed) return same(landed);
   const no = await cannotWrite(meId, t.other_id);
   if (no) return { ok: false, reason: no };
+  if (card === 'sticker') { // F442: one of the seven, between two men who may use them; never to or from a professional (MDR)
+    if (!STICKER_CATEGORIES.includes(text)) return { ok: false, reason: 'bad_request' };
+    if (!(await stickersFor(meId, t.other_id))) return { ok: false, reason: 'no_stickers' };
+  }
   const hour = (await op.query(`SELECT count(*)::int n FROM operational.dm_messages WHERE sender_id = $1 AND created_at > now() - interval '1 hour'`, [meId])).rows[0].n;
   if (hour >= dmCfg.maxMessagesPerHour) return { ok: false, reason: 'rate_limited' };
   const { rows, rowCount } = await inTx(async (tx) => {

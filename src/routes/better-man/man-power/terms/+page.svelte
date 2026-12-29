@@ -5,9 +5,8 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReadAloud from '$lib/look/ReadAloud.svelte';
-  import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
+  import { manPowerTerms as copy } from '../../../../../config/man-power-terms.v0.json';
 
-  const copy = BETTER_MAN_MORE.manPowerTerms;
 
 </script>
 

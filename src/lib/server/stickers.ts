@@ -1,5 +1,6 @@
 import { getPool } from './db';
 import { roomConfig } from './posts';
+import { STICKER_WORDS } from '../sticker-words';
 import { crewStickers } from './crews';
 import { trustedSees } from './post-access';
 
@@ -10,8 +11,8 @@ import { trustedSees } from './post-access';
  * reactions). One per man per post: a new one replaces his last.
  */
 // the design's own seven categories, in its order (src/lib/mockup/logic.js `stickerCats`; guarded by tests/unit/stickers-cats.test.ts)
-export const STICKER_CATEGORIES: readonly string[] = ['I hear you', 'I’m with you', 'Respect', 'Stay standing', 'Celebrate', 'Light', 'Thinking of you'];
-const SENDERS: ReadonlySet<string> = new Set(['member', 'moderator']);
+export const STICKER_CATEGORIES = STICKER_WORDS;
+export const SENDERS: ReadonlySet<string> = new Set(['member', 'moderator']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type SendResult = { ok: true } | { ok: false; reason: 'experts_never' | 'bad_sticker' | 'not_found' | 'not_allowed_here' };

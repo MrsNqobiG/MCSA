@@ -24,6 +24,7 @@
   import { ago } from '$lib/post-client';
   import { play } from '$lib/look/sound.svelte.js';
   import { cantLoad, editMessage, loadThread, MET, why, type Message, type Thread } from '$lib/talk-client';
+  import { STICKER_WORDS } from '$lib/sticker-words';
   import { act, mark, mayRead, onlyFor, onPhone, sendWaiting, takeBack, tell, waitingFor, type Kept } from '$lib/message-store';
 
   const id = $derived(page.params.id ?? '');
@@ -64,7 +65,7 @@
     const row = p?.threads.find((x) => x.id === forId), handle = row?.handle ?? p?.waiting.flatMap((w) => (w.kind !== 'receipts' && w.thread === forId ? [w.handle] : []))[0];
     if (!p || !handle || forId !== id || nth !== run) return;
     away = true;
-    t = { state: 'ok', me: p.who, threadId: forId, handle, met: null, blocked: false, readOnly: false, earlier: false, messages: [] };
+    t = { state: 'ok', me: p.who, threadId: forId, handle, met: null, blocked: false, readOnly: false, stickers: !row?.expert, earlier: false, messages: [] };
     kept = p.waiting.filter((w) => w.kind !== 'receipts' && w.thread === forId);
   }
 
@@ -130,31 +131,31 @@
     else await say(cantLoad(got.state));
     busy = false;
   }
-  async function submit(e: SubmitEvent) {
-    e.preventDefault();
-    const body = text.trim();
+  const submit = (e: SubmitEvent) => { e.preventDefault(); void go(text.trim()); };
+  /** his words, or a sticker (F442): a message of its own that leaves the box alone */
+  async function go(body: string, card?: 'sticker') {
     if (!body || busy || t?.state !== 'ok') return;
     busy = true; said = '';
     const { me, handle } = t;
-    const forId = id, was = drafts.get(forId);
+    const forId = id, key = card ? `${id} ${body}` : id, was = drafts.get(key);
     const ref = was?.ref && was.sent === body ? was.ref : crypto.randomUUID(); // the same words again after a lost answer: the same message
-    drafts.set(forId, { text, sent: body, ref });
-    const r = await act(fetch, { kind: 'send', who: me, thread: forId, handle, at: Date.now(), ref, body });
+    drafts.set(key, { text: card ? '' : text, sent: body, ref });
+    const r = await act(fetch, { kind: 'send', who: me, thread: forId, handle, at: Date.now(), ref, body, ...(card && { card }) });
     const off = r.state === 'done' || r.state === 'waits'; // out of the box: sent, or in its turn on this phone
-    if (off) { const now = drafts.get(forId)?.text ?? ''; drafts.set(forId, { text: now.trim() === body ? '' : now, sent: '', ref: '' }); }
+    if (off) { const now = drafts.get(key)?.text ?? ''; drafts.set(key, { text: now.trim() === body ? '' : now, sent: '', ref: '' }); }
     if (forId !== id) return;
-    if (off) { text = drafts.get(forId)?.text ?? ''; if (hasHeavyWordsInText(body)) heavySent = id; }
+    if (off && !card) { text = drafts.get(forId)?.text ?? ''; if (hasHeavyWordsInText(body)) heavySent = id; }
     if (r.state === 'done') { // only once the server has it
-      play('send'); went = [...went, ...(r.went?.sent.filter((x) => x.thread === forId) ?? [{ kind: 'send' as const, who: me, thread: forId, handle, at: Date.now(), ref, body, id: -1 }])]; // and the older ones that went with it
+      play('send'); went = [...went, ...(r.went?.sent.filter((x) => x.thread === forId) ?? [{ kind: 'send' as const, who: me, thread: forId, handle, at: Date.now(), ref, body, card, id: -1 }])]; // and the older ones that went with it
       await show(me); await load(); await say('Sent.');
     } else if (r.state === 'waits') { await show(me); await say('Not sent yet. It is kept on this phone.'); }
-    else if (r.state === 'unkept') await say(`${why(r.reason === 'gone' ? 'gone' : 'offline')} Your words are still in the box. Sending them again is safe: they arrive once.`);
+    else if (r.state === 'unkept') await say(`${why(r.reason === 'gone' ? 'gone' : 'offline')} ${card ? 'Pressing it again' : 'Your words are still in the box. Sending them again'} is safe: ${card ? 'it arrives' : 'they arrive'} once.`);
     else {
       if (r.reason === 'book_first' || r.reason === 'not_walking') await load();
-      await say(`Not sent. ${why(r.reason)} Your words are still in the box.`);
+      await say(`Not sent. ${why(r.reason)}${card ? '' : ' Your words are still in the box.'}`);
     }
     busy = false;
-    await tick(); document.getElementById('dm-box')?.focus();
+    await focus(card ? 'dm-write' : 'dm-box');
   }
 
   function startEdit() {
@@ -260,11 +261,11 @@
       <a class="skip" href="#dm-write">Go to where you write</a>
       <ol aria-label="Messages">
         {#each t.messages as m (m.id)}
-          <li class:mine={m.mine} id="m-{m.id}" tabindex="-1"><span class="vh">{m.mine ? 'You' : t.handle}:</span>{#if m.deleted}<span class="words gone">Message deleted</span>{:else}<span class="words">{m.body}</span><ShareCard card={m.card} />{/if}<span class="when"><time datetime={m.createdAt}>{ago(m.createdAt)}</time>{#if m.edited && !m.deleted}{' · Edited'}{/if}{#if m.mark}{' · '}<span class="mark" class:read={m.mark === 'read'}><Icon name="check" size={13} />{#if m.mark !== 'sent'}<Icon name="check" size={13} />{/if}{' '}{MARK[m.mark]}</span>{/if}{#if going.has(m.id) && !m.deleted}{' · '}<span class="mark"><Icon name="clock" size={13} />{' '}{going.get(m.id)?.no ? `Not deleted. ${why(going.get(m.id)?.no ?? '')}` : 'Not deleted yet'}</span><button type="button" class="take" disabled={busy} onclick={() => keepAfterAll(m.id)}>Keep it<span class="vh">: {m.body.slice(0, 40)}</span></button>{/if}{#if !m.deleted}<button type="button" class="more" id="o-{m.id}" disabled={busy} onclick={() => { picked = m; canEdit = m.editUntil > Date.now() && t?.state === 'ok' && !t.blocked && !t.readOnly; sheet = true; }}><Icon name="ellipsis" size={20} /><span class="vh">Options for {m.mine ? 'your message' : `${t.handle}'s message`}, {ago(m.createdAt)}</span></button>{/if}</span></li>
+          <li class:mine={m.mine} id="m-{m.id}" tabindex="-1"><span class="vh">{m.mine ? 'You' : t.handle}:</span>{#if m.deleted}<span class="words gone">Message deleted</span>{:else}{@render wordsOf(m)}<ShareCard card={m.card} />{/if}<span class="when"><time datetime={m.createdAt}>{ago(m.createdAt)}</time>{#if m.edited && !m.deleted}{' · Edited'}{/if}{#if m.mark}{' · '}<span class="mark" class:read={m.mark === 'read'}><Icon name="check" size={13} />{#if m.mark !== 'sent'}<Icon name="check" size={13} />{/if}{' '}{MARK[m.mark]}</span>{/if}{#if going.has(m.id) && !m.deleted}{' · '}<span class="mark"><Icon name="clock" size={13} />{' '}{going.get(m.id)?.no ? `Not deleted. ${why(going.get(m.id)?.no ?? '')}` : 'Not deleted yet'}</span><button type="button" class="take" disabled={busy} onclick={() => keepAfterAll(m.id)}>Keep it<span class="vh">: {m.body.slice(0, 40)}</span></button>{/if}{#if !m.deleted}<button type="button" class="more" id="o-{m.id}" disabled={busy} onclick={() => { picked = m; canEdit = m.editUntil > Date.now() && t?.state === 'ok' && !t.blocked && !t.readOnly; sheet = true; }}><Icon name="ellipsis" size={20} /><span class="vh">Options for {m.mine ? 'your message' : `${t.handle}'s message`}, {ago(m.createdAt)}</span></button>{/if}</span></li>
         {/each}
-        {#each went.filter((w) => !lines.some((x) => x.ref === w.ref)) as w (w.ref)}<li class="mine"><span class="vh">You:</span><span class="words">{w.body}</span><span class="when"><span class="mark"><Icon name="check" size={13} />{' '}Sent</span></span></li>{/each}
+        {#each went.filter((w) => !lines.some((x) => x.ref === w.ref)) as w (w.ref)}<li class="mine"><span class="vh">You:</span>{@render wordsOf(w)}<span class="when"><span class="mark"><Icon name="check" size={13} />{' '}Sent</span></span></li>{/each}
         {#each lines as w (w.ref)}
-          <li class="mine"><span class="vh">You:</span><span class="words">{w.body}</span><span class="when"><span class="mark"><Icon name="clock" size={13} />{' '}{w.no ? `Not sent. ${why(w.no)}` : 'Not sent yet'}</span><button type="button" class="take" disabled={busy} onclick={() => back(w)}>Take back<span class="vh"> {w.body.slice(0, 40)}</span></button></span></li>
+          <li class="mine"><span class="vh">You:</span>{@render wordsOf(w)}<span class="when"><span class="mark"><Icon name="clock" size={13} />{' '}{w.no ? `Not sent. ${why(w.no)}` : 'Not sent yet'}</span><button type="button" class="take" disabled={busy} onclick={() => back(w)}>Take back<span class="vh"> {w.body.slice(0, 40)}</span></button></span></li>
         {/each}
       </ol>
       {#if kept.some((w) => !w.no)}<p class="small">It goes the next time you open your messages with signal. If you log out first, it is gone.</p>
@@ -292,6 +293,8 @@
         {#if text.length > MAX - 200}<p class="small">{text.length > MAX ? `${text.length - MAX} letters too long` : `${MAX - text.length} letters left`}</p>{/if}
         <button class="lk-btn wide" disabled={busy || !text.trim()}>{busy ? 'Sending…' : 'Send'}</button>
       </form>
+      {#if t.stickers}<details><summary>Answer without words</summary><p class="small">A sticker goes at once. It is a full stop: nobody has to answer it.</p>
+        <p class="acts">{#each STICKER_WORDS as s (s)}<button type="button" class="lk-btn ghost sm" disabled={busy} onclick={() => go(s, 'sticker')}>{s}</button>{' '}{/each}</p></details>{/if}
     {/if}
     <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={check}>Check for new messages</button>
     {#if t.pair}<p class="small">If tonight is heavy, Help is one tap away.</p>{/if}
@@ -299,6 +302,8 @@
   {:else}<h1>Conversation</h1><PageState state={t?.state ?? 'loading'} what="this conversation" retry={() => { t = null; void load(); }} />{/if}
 </main>
 </LookPage>
+
+{#snippet wordsOf(m: { body: string; card?: string | null })}{@const stk = m.card === 'sticker'}<span class="words" class:stk>{#if stk}<span class="vh">Sticker:{' '}</span>{/if}{m.body}</span>{/snippet}
 
 {#snippet heavy()}
   <aside class="heavy" data-plain="" aria-label="Someone to talk to">
@@ -308,7 +313,7 @@
 {/snippet}
 
 {#if t?.state === 'ok'}
-  <MessageSheet bind:open={sheet} message={picked} {canEdit} handle={t.handle} onedit={startEdit} ondelete={() => (asking = true)} oncopy={copy} onreport={() => (reporting = true)} />
+  <MessageSheet bind:open={sheet} message={picked} canEdit={canEdit && picked?.card !== 'sticker'} handle={t.handle} onedit={startEdit} ondelete={() => (asking = true)} oncopy={copy} onreport={() => (reporting = true)} />
   <ConfirmDialog bind:open={asking} title="Delete this message for both of you?" description="The words go at once and can't come back. He may have read them already." confirm="Delete message" cancel="Keep it" onconfirm={remove} />
   <ReportSheet bind:open={reporting} kind="dm" ref={t.handle} targetHandle={t.handle} />
 {/if}
@@ -324,6 +329,8 @@
   li { align-self: flex-start; max-width: 84%; display: flex; flex-direction: column; gap: 4px; padding: 11px 15px; border-radius: 14px 14px 14px 3px; background: var(--t-surface); box-shadow: var(--lk-lift); font-size: calc(16px * var(--lk-a)); line-height: 1.45; }
   li.mine { align-self: flex-end; border-radius: 14px 14px 3px 14px; background: var(--t-wash); }
   .words { overflow-wrap: anywhere; white-space: pre-wrap; }
+  .stk { font-size: calc(21px * var(--lk-a)); font-weight: 700; }
+  summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; cursor: pointer; }
   .when { color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); }
   .mine .when { color: var(--t-text); }
   .when { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; }

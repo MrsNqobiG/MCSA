@@ -6,7 +6,7 @@ export type Row = { id: string; handle: string; expert: boolean; lastAt: string;
 type Waiting = { id: string; handle: string; mine: boolean; at: string };
 export type Inbox = { state: 'ok'; me: string; unlocked: boolean; marks: boolean[]; threads: Row[]; requests: Waiting[]; canAsk: boolean } | Failed;
 export type Message = { id: string; mine: boolean; body: string; card?: string | null; createdAt: string; edited: boolean; deleted: boolean; mark: 'sent' | 'delivered' | 'read' | null; editFor: number; editUntil: number };
-export type Thread = { state: 'ok'; me: string; threadId: string; handle: string; met: string | null; blocked: boolean; readOnly: boolean; /** F436 */ over?: boolean; pair?: { id: string; his: boolean } | null; earlier: boolean; messages: Message[] } | Failed;
+export type Thread = { state: 'ok'; me: string; threadId: string; handle: string; met: string | null; blocked: boolean; readOnly: boolean; /** F442: both of them may use stickers */ stickers?: boolean; /** F436 */ over?: boolean; pair?: { id: string; his: boolean } | null; earlier: boolean; messages: Message[] } | Failed;
 export type Stand = { state: 'ok'; stand: Standing & { handle?: string } } | Failed;
 export type OneRequest = { state: 'ok'; request: TalkRequest } | Failed;
 
@@ -56,6 +56,7 @@ const WHY: Record<string, string> = {
   later: "You can't ask him again yet. Give it a few weeks.",
   book_first: "A man and a pro can write to each other once a session is confirmed.",
   pro_gone: "This professional can't be booked on MCSA now.",
+  no_stickers: "Stickers don't go to or from a professional.",
   not_walking: "You two don't walk together right now, so you can't write here.",
   staff_never_initiates: 'With your role you can answer a man who wrote to you, but not write first.',
   rate_limited: "You've done that a lot today. Try again tomorrow.",

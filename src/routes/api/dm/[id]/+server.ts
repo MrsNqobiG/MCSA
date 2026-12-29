@@ -24,7 +24,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
   const card = parsed.data.card, pro = proOf(card);
   // F386: only one whom men can book today; he may have stopped while it waited on a phone
   if (pro && !(await publicPro(pro))) return json({ ok: false, reason: 'pro_gone' }, { status: 409 });
-  const res = await send(locals.session.accountId, params.id, parsed.data.body, parsed.data.clientRef ?? null, pro || knownCard(card) ? card! : null);
+  const res = await send(locals.session.accountId, params.id, parsed.data.body, parsed.data.clientRef ?? null, pro || card === 'sticker' || knownCard(card) ? card! : null);
   return json(res, { status: res.ok ? 200 : res.reason === 'not_found' ? 404 : res.reason === 'rate_limited' ? 429 : 400 });
 };
 

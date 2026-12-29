@@ -17,6 +17,7 @@ export const NOTES = {
   // G53: `_refs` keeps the decision numbers and open marks that used to show in a page's own words
   'better-man-tools.v0.json': ['_refs', 'source', 'status', 'patterns._note'],
   'brothers-fund.v0.json': ['status'],
+  'man-power-terms.v0.json': ['_refs', 'status'],
   'rally-ask.v0.json': ['status'],
   'my-bookings.v0.json': ['status'],
   'task-offer.v0.json': ['source', 'status'],
@@ -26,7 +27,7 @@ export const NOTES = {
   'cant-get-in.v0.json': ['status'],
   'post-delete.v0.json': ['status'],
   'booking-change.v0.json': ['status'],
-  'better-man-more.v0.json': ['_refs', 'status'],
+  'better-man-more.v0.json': ['status'],
   'crews-community.v0.json': ['_refs', 'status', 'crews.themes.4.closedWhy'],
   'firesides-challenges.v0.json': ['_refs'],
   'majita-part2.v0.json': ['_refs'],

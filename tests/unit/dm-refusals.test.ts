@@ -14,5 +14,5 @@ describe('a message the server refuses', () => {
   const final = [...part(store, 'const FINAL = new Set([', ']').matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
   it('finds the reasons it is meant to find', () => { for (const r of ['blocked', 'unavailable', 'book_first', 'not_walking', 'pro_gone', 'too_long', 'rate_limited']) expect([...reasons]).toContain(r); });
   it('is final on the phone, or named as one that may pass', () => { expect([...reasons].filter((r) => !final.includes(r) && !MAY_PASS.includes(r) && !NOT_A_MESSAGE.includes(r))).toEqual([]); });
-  it('one that depends on the two of them says why in words of its own', () => { for (const r of ['blocked', 'unavailable', 'book_first', 'not_walking', 'pro_gone', 'too_long']) expect(client, r).toMatch(new RegExp(`^  ${r}: `, 'm')); });
+  it('one that depends on the two of them says why in words of its own', () => { for (const r of ['blocked', 'unavailable', 'book_first', 'not_walking', 'pro_gone', 'no_stickers', 'too_long']) expect(client, r).toMatch(new RegExp(`^  ${r}: `, 'm')); });
 });

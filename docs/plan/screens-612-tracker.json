@@ -1334,7 +1334,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/better-man/plans/cosign/choose — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
-      "note": "F12: a crew brother or his grootman. A moderator, his Net and \"myself\" are not offered; nothing is queued offline (it says so)"
+      "note": "F12: a crew brother or his grootman. His Net can be offered once the Net, which is on the Crisis builder's branch, is in main. A moderator and \"myself\" are not offered; nothing is queued offline (it says so)"
     },
     {
       "code": "BM-07",

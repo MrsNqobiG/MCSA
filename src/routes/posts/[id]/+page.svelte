@@ -2,6 +2,7 @@
      GET /api/posts/[id]; every action says done only once the server said so. Reaction counts are the author's alone
      (operator, 25 Oct). Replies closed looks the same to a reader whatever the reason (src/lib/server/one-post.ts). -->
 <script lang="ts">
+  import StickerRow from '$lib/look/StickerRow.svelte';
   import ShareCard from '$lib/look/ShareCard.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -18,7 +19,7 @@
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
   import { markHelpful } from '$lib/walls-client';
-  import { loadPost, reply, switchReplies, showCounts, react, save, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
+  import { loadPost, reply, switchReplies, showCounts, putSticker, react, save, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
 
   const copy = POSTS_RALLY_WINS.n8;
   const id = $derived(page.params.id ?? '');
@@ -60,6 +61,11 @@
     if (!post) return;
     const key = kind === 'respect' ? 'myRespect' : 'mySolidarity', on = !post[key], count = kind === 'respect' ? 'respectN' : 'solidarityN';
     void act(kind, () => react(fetch, post.id, kind, on), () => set({ [key]: on, counts: post.counts && { ...post.counts, [count]: post.counts[count] + (on ? 1 : -1) } }), "That didn't save.");
+  }
+  function sticker(word: string) {
+    if (!post) return;
+    const s = post.stickers, now = s.mine === word ? null : word;
+    void act('sticker', () => putSticker(fetch, post.id, now), () => { set({ stickers: { ...s, mine: now } }); toast(now ? `Sent: ${now}.` : 'Taken back.', { kind: 'done' }); }, "That didn't save.");
   }
   /** F217 (X-21): the line that says what happened carries the way back; going back says so too, and offers nothing more */
   const told = (text: string, undoing: boolean, back: () => void) => undoing ? toast('Undone.', { kind: 'done' }) : toast(text, { kind: 'done', action: { label: 'Undo', run: back } });
@@ -156,8 +162,10 @@
             <a class="chip" href="/rally/request?post={post.id}" data-action="n8.rally"><Icon name={post.rallyAsk === 'asked' ? 'check' : 'megaphone'} size={16}/> {post.rallyAsk === 'asked' ? 'Rally asked' : copy.rallyLabel}</a>
           {/if}
         </div>
+        {#if post.stickers.mine}<p class="meta" data-my-sticker>Your sticker: {post.stickers.mine}</p>{/if}
+        {#if post.stickers.can.length}<StickerRow words={post.stickers.can} mine={post.stickers.mine} note="One on each post. Press yours again to take it back." busy={!mounted || busy === 'sticker'} press={sticker} />{/if}
         {#if post.own?.rally.asked}<a class="lk-btn ghost wide" href="/rally/confirm?post={post.id}" data-action="n8.rallyAnswer">{post.own.rally.answer ? 'Your answer about a rally' : 'Brothers want to back you'}</a>{/if}
-        {#if post.counts}<p class="meta" data-counts={post.own ? 'own' : 'shown'}>{post.counts.respectN} Respect · {post.counts.solidarityN} Solidarity{#if post.own}{post.own.showCounts ? '. You show these to everyone.' : `. ${copy.ownCounts}`}{/if}</p>{/if}
+        {#if post.counts}<p class="meta" data-counts={post.own ? 'own' : 'shown'}>{post.counts.respectN} Respect · {post.counts.solidarityN} Solidarity{#each post.stickers.got as s (s.label)}{' · '}{s.n} “{s.label}”{/each}{#if post.own}{post.own.showCounts ? '. You show these to everyone.' : `. ${copy.ownCounts}`}{/if}</p>{/if}
         {#if post.askEdits}<a class="lk-btn ghost wide" href="/expert/edits?post={post.id}">Ask for the earlier versions</a>{/if}
       </article>
 

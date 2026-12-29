@@ -30,13 +30,30 @@ export async function sendSticker(who: { accountId: string; role: string }, post
       WHERE p.id = $2 AND NOT p.hidden AND p.deleted_at IS NULL AND a.deletion_requested_at IS NULL
         AND (NOT r.sensitive OR m.account_id IS NOT NULL OR p.account_id = $1) AND ${trustedSees('$1')}`, [who.accountId, postId]); // L618
   if (!rows.length) return { ok: false, reason: 'not_found' };
-  const allowed = roomConfig(rows[0].room_id)?.stickers ?? await crewStickers(rows[0].room_id);
+  const allowed = await allowedIn(rows[0].room_id);
   if (allowed && !allowed.includes(category)) return { ok: false, reason: 'not_allowed_here' };
   await op.query(
     `INSERT INTO operational.post_stickers (post_id, account_id, category, number) VALUES ($1, $2, $3, $4)
      ON CONFLICT (post_id, account_id) DO UPDATE SET category = EXCLUDED.category, number = EXCLUDED.number, created_at = now(), captured_at = now()`,
     [postId, who.accountId, category, number]);
   return { ok: true };
+}
+
+const allowedIn = async (roomId: string): Promise<string[] | null> => roomConfig(roomId)?.stickers ?? await crewStickers(roomId);
+
+/** F443 (N8): on one post, what he may put there (none on his own, none for a professional or an admin), the one he did, and,
+ *  for the author or when he shows his counts, how many of each. */
+export async function stickersAt(viewer: string, post: { id: string; roomId: string; mine: boolean; counted: boolean }): Promise<{ can: string[]; mine: string | null; got: { label: string; n: number }[] }> {
+  const [me, allowed, got] = await Promise.all([
+    getPool('operational').query(`SELECT a.role, (SELECT s.category FROM operational.post_stickers s WHERE s.post_id = $2 AND s.account_id = $1) AS mine FROM operational.accounts a WHERE a.id = $1`, [viewer, post.id]),
+    allowedIn(post.roomId), post.counted ? stickersOn([post.id]) : {}]);
+  const can = !post.mine && SENDERS.has(me.rows[0]?.role) ? STICKER_CATEGORIES.filter((c) => !allowed || allowed.includes(c)) : [];
+  return { can, mine: me.rows[0]?.mine ?? null, got: (got as Record<string, { label: string; n: number }[]>)[post.id] ?? [] };
+}
+
+/** F443: he takes his own sticker back, whenever he likes. Twice is once. */
+export async function takeSticker(accountId: string, postId: string): Promise<void> {
+  if (UUID.test(postId)) await getPool('operational').query(`DELETE FROM operational.post_stickers WHERE post_id = $1 AND account_id = $2`, [postId, accountId]);
 }
 
 /** Counts per category on each post, for the feed. Never who sent them. */

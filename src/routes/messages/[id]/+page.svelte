@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import StickerRow from '$lib/look/StickerRow.svelte';
   import ShareCard from '$lib/look/ShareCard.svelte';
   import { onMount, tick } from 'svelte';
   import { page } from '$app/state';
@@ -293,8 +294,7 @@
         {#if text.length > MAX - 200}<p class="small">{text.length > MAX ? `${text.length - MAX} letters too long` : `${MAX - text.length} letters left`}</p>{/if}
         <button class="lk-btn wide" disabled={busy || !text.trim()}>{busy ? 'Sending…' : 'Send'}</button>
       </form>
-      {#if t.stickers}<details><summary>Answer without words</summary><p class="small">A sticker goes at once. It is a full stop: nobody has to answer it.</p>
-        <p class="acts">{#each STICKER_WORDS as s (s)}<button type="button" class="lk-btn ghost sm" disabled={busy} onclick={() => go(s, 'sticker')}>{s}</button>{' '}{/each}</p></details>{/if}
+      {#if t.stickers}<StickerRow words={STICKER_WORDS} note="It goes at once. A sticker is a full stop: nobody has to answer it." {busy} press={(s) => go(s, 'sticker')} />{/if}
     {/if}
     <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={check}>Check for new messages</button>
     {#if t.pair}<p class="small">If tonight is heavy, Help is one tap away.</p>{/if}
@@ -330,7 +330,6 @@
   li.mine { align-self: flex-end; border-radius: 14px 14px 3px 14px; background: var(--t-wash); }
   .words { overflow-wrap: anywhere; white-space: pre-wrap; }
   .stk { font-size: calc(21px * var(--lk-a)); font-weight: 700; }
-  summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; cursor: pointer; }
   .when { color: var(--t-muted); font-size: calc(12.5px * var(--lk-a)); }
   .mine .when { color: var(--t-text); }
   .when { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; }

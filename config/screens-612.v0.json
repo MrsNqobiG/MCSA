@@ -218,8 +218,8 @@
     },
     "N8": {
       "status": "works",
-      "evidence": "/posts/[id] — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026)",
-      "note": "reads one post with its replies; reply, react, save and ask for a rally are saved and read back"
+      "evidence": "/posts/[id] — tests/e2e/own-post.spec.ts, tests/tier1/own-post.test.ts (22 Dec 2026), tests/e2e/post-stickers.spec.ts, tests/tier1/post-stickers.test.ts",
+      "note": "reads one post with its replies; reply, react, save and ask for a rally are saved and read back. F443: stickers, also where replies are closed; he can take his back"
     },
     "MJ-10": {
       "status": "works",
@@ -309,7 +309,7 @@
     "N89": {
       "status": "works",
       "evidence": "/crews/[id] — tests/e2e/crews.spec.ts, tests/tier1/crews.test.ts (22 Dec 2026)",
-      "note": "the moderator who holds a crew reads only what is reported, not the chat"
+      "note": "the moderator who holds a crew reads only what is reported, not the chat. F443: a message opens as a post, where a sticker answers it"
     },
     "N90": {
       "status": "works",
@@ -584,7 +584,7 @@
     "BM-31": {
       "status": "partly",
       "evidence": "/better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts",
-      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop; F256: earns Man Power once confirmed; needs signal; professionals can't set one yet F360: tasks from a professional show here too"
+      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop, report; F256: earns Man Power once confirmed; F360: a professional's tasks too. Left: an answer given with no signal is not kept on the phone (the operator's yes is needed)"
     },
     "N29": {
       "status": "partly",

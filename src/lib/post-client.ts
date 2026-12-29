@@ -19,6 +19,8 @@ export const switchReplies = (f: typeof fetch, id: string, replies: 'open' | 'cl
 export const showCounts = (f: typeof fetch, id: string, on: boolean): Promise<Sent> => send(f, 'PATCH', url(id), { showCounts: on });
 export const removePost = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'DELETE', url(id));
 export const react = (f: typeof fetch, id: string, kind: 'respect' | 'solidarity', on: boolean): Promise<Sent> => send(f, 'POST', `${url(id)}/react`, { kind, on });
+/** F443: put a sticker on a post, or take his own back (null) */
+export const putSticker = (f: typeof fetch, id: string, word: string | null): Promise<Sent> => send(f, word ? 'POST' : 'DELETE', `${url(id)}/sticker`, word ? { category: word, number: 1 } : undefined);
 export const save = (f: typeof fetch, id: string, on: boolean): Promise<Sent> => send(f, 'POST', '/api/saved', { postId: id, on });
 export const askRally = (f: typeof fetch, id: string, on = true): Promise<Sent> => send(f, 'POST', `/api/rally/${encodeURIComponent(id)}`, { on });
 export const answerRally = (f: typeof fetch, id: string, yes: boolean): Promise<Sent> => send(f, 'POST', `/api/rally/${encodeURIComponent(id)}/answer`, { yes });

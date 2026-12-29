@@ -1,3 +1,4 @@
+import { stickersAt } from './stickers';
 import cfg from '../../../config/one-post.v0.json';
 import walls from '../../../config/walls.v0.json';
 import { getPool } from './db';
@@ -31,6 +32,8 @@ export interface OnePost {
   /** what he may still do about a rally here: ask, wait for the answer, or nothing (a moderator said no) */
   rallyAsk: 'can' | 'asked' | 'closed';
   maxLength: number; replies: 'open' | 'closed'; items: Reply[]; more: string | null;
+  /** F443 (A6): the stickers he may put here, his own, and how many of each (the author's, or shown by him) */
+  stickers: { can: string[]; mine: string | null; got: { label: string; n: number }[] };
   /** hidden (null) from everyone but the author, unless he shows them (operator, 25 Oct; F4) */
   counts: { respectN: number; solidarityN: number } | null;
   own: { /** MJ-16: a brother asked and he can answer; what he said, if anything */ rally: { asked: boolean; answer: 'yes' | 'no' | null };
@@ -81,6 +84,7 @@ export async function onePost(viewer: string, postId: string, after?: string | n
     edited: p.edited_at !== null, mine: p.mine, myRespect: p.my_respect, mySolidarity: p.my_solidarity, mySaved: p.my_saved, rallyOpen,
     rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at || p.wall || p.tier === 'crew' ? 'closed' : p.my_ask || (p.mine && p.rally_answer === 'yes') ? 'asked' : 'can',
     maxLength: maxLength(p.room_id, p.parent_id), replies: p.closed ? 'closed' : 'open', items, more,
+    stickers: await stickersAt(viewer, { id: p.id, roomId: p.room_id, mine: p.mine, counted: p.mine || p.show_counts }),
     counts: p.mine || p.show_counts ? { respectN: p.respect_n, solidarityN: p.solidarity_n } : null,
     own: p.mine ? {
       rally: { asked: !rallyOpen && !p.rally_declined_at && p.rally_asked_at !== null, answer: p.rally_answer },

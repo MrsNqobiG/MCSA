@@ -33,7 +33,7 @@ test('he reads the rules, says so, and finds it in his own record; a changed ver
     await db.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) SELECT m.id, g.id, 'e2e' FROM operational.accounts m, operational.accounts g WHERE m.handle = $1 AND g.handle = $2`, [hm, hg]);
 
     // a man who is no grootman may read them, and is asked nothing
-    await man.goto('/grootman/rules'); await expect(man.getByRole('heading', { name: 'Not settled yet' })).toBeVisible();
+    await man.goto('/grootman/rules'); await expect(man.getByRole('heading', { name: 'Not settled yet' })).toBeVisible(); for (const t of ['both of you will be told', 'Voice calls', 'Help from AI']) await expect(man.locator('main')).toContainText(t); /* F433 */
     await expect(man.getByRole('button', { name: "I've read the rules" })).toHaveCount(0); await clean(man);
     await man.goto('/grootman/record'); await expect(man.getByRole('status')).toContainText('nothing is recorded about you'); await clean(man);
 

@@ -10,6 +10,6 @@
     { "head": "Writing to each other", "lines": ["You can write to him here once your messages to each other are open. Being his grootman doesn't open them early.", "Either of you can block or report the other.", "If somebody reports you, your role pauses while a person looks at it. You are told if it opens again or ends."] },
     { "head": "Your own limits", "lines": ["A grootman starts with at most {most} men.", "You can take a break or step back whenever you want. The team hears first, so your men are not left alone."] }
   ],
-  "later": ["Being paid for this work. How it is funded is not settled."],
+  "later": ["Being paid for this work. The rates and how it is funded are not settled.", "Who on the team may read what you and he write, and only after a report or a worry about safety. It will be written down, and both of you will be told. Until then, no page the team uses shows it.", "Voice calls in the app. There are none.", "Help from AI. There is none, and it stays off until a lawyer has looked at it."],
   "open": ["Background checks", "Training and how many hours", "Which hours you may write in", "The list of kinds of task"]
 }

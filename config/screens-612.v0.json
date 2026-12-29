@@ -1152,9 +1152,9 @@
       "note": "F157: set, take back, his answer, confirm; needs signal (the list wants it queued), and the fixed list of tasks is a stand-in for the operator"
     },
     "GM-27": {
-      "status": "partly",
+      "status": "works",
       "evidence": "/grootman/rules — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts, tests/unit/grootman-rules.test.ts",
-      "note": "F158: the decided rules, what is not settled, and a versioned \"I've read them\"; the rest of the rules is OPEN for the operator; needs signal"
+      "note": "F158, F433: the decided rules, what is decided but not in the app (pay, who may read a conversation after a report, calls, AI), what is not settled, and a versioned \"I've read the rules\" that says what changed. The words wait for the operator's, the clinician's and the lawyer's signatures; needs signal"
     },
     "GM-31": {
       "status": "partly",
@@ -1357,9 +1357,9 @@
       "note": "reports about grootmen first, then men waiting, stepping back, on a break, and the support talks. Not built: applications (GM-37) and training (GM-39), which wait on who may apply (GM-01)"
     },
     "MD-01": {
-      "status": "partly",
+      "status": "works",
       "evidence": "/staff/notice — tests/e2e/staff-notice.spec.ts, tests/tier1/staff-notice.test.ts",
-      "note": "F180: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It is a link on the shift page and in My record; the invite path that would open it by itself (MD-26) is not built. Wording for the lawyer; how long things are kept is open"
+      "note": "F180, F433: read once and again when the words change, with the hash of the words; never a yes and closes nothing. It stands at the top of the shift page until it is read, and the first reading leads on to his choices and to making it work for him. Wording waits for the lawyer; how long things are kept is open"
     },
     "PR-46": {
       "status": "partly",
@@ -1519,12 +1519,12 @@
     "MD-02": {
       "status": "partly",
       "evidence": "/staff/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts",
-      "note": "F223: one choice, being asked about the pilot. \"Join Flexes\" waits for the team board (X-41), which is not built. No queue when there is no signal: a staff page needs signal. A lawyer has not signed the words"
+      "note": "F223, F433: one choice, being asked about the pilot; the step after the staff notice. \"Join Flexes\" waits for the team board (X-41), which is not built. No queue when there is no signal: a staff page needs signal. A lawyer has not signed the words"
     },
     "X-36": {
       "status": "partly",
       "evidence": "/staff/choices, /grootman/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts, tests/e2e/grootman-choices.spec.ts",
-      "note": "F223, F404: the same choices for professionals, moderators and admins, and for a grootman on a page of his own. Not forced as a step after screening; \"Join Flexes\" waits for the team board (X-41); the wording waits for the lawyer's signature"
+      "note": "F223, F404: the same choices for professionals, moderators and admins, and for a grootman on a page of his own. For staff it is the step after the notice (F433), never forced; \"Join Flexes\" waits for the team board (X-41); the wording waits for the lawyer's signature"
     },
     "X-37": {
       "status": "works",

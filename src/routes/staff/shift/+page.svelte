@@ -19,6 +19,7 @@
   <h1>Your shift</h1>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if data.ended && !s?.since}<p class="box" role="status">Your shift has ended. Thank you. Now go and rest.</p>{/if}
+  {#if data.notice !== 'read'}<p class="box">{data.notice === 'changed' ? 'What is written down about you has changed.' : 'You have not read yet what is written down about you.'} <a href="/staff/notice">Read it now</a></p>{/if}
   {#if !s}
     <p class="box" role="alert">Your shift could not be loaded. Open this page again in a moment.</p>
   {:else}
@@ -52,7 +53,7 @@
   <a class="back" href="/staff/guide">Rules and guidance</a>
   <a class="back" href="/staff/look-again">Would you decide the same?</a>
   <a class="back" href="/staff/practice">Practise on made-up reports</a>
-  <a class="back" href="/staff/notice">{data.notice === 'read' ? 'What is written down about you' : data.notice === 'changed' ? 'What is written down about you has changed. Read it' : 'Read what is written down about you'}</a>
+  <a class="back" href="/staff/notice">What is written down about you</a>
   <a class="back" href="/staff/record">My record</a>
   <a class="back" href="/staff/goodbye">Step back from the team</a>
   <a class="back" href="/moderate">Reports</a>

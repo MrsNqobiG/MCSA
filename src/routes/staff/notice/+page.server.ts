@@ -18,8 +18,8 @@ const Form = z.object({ wording: z.string().max(64) });
 export const actions: Actions = {
   default: async ({ locals, request }) => {
     const me = staff(locals), p = Form.safeParse(Object.fromEntries(await request.formData()));
-    let ok; try { ok = p.success && (await readNotice(me.accountId, p.data.wording)); } catch { return fail(503, { message: 'MCSA could not write that down. Nothing changed. Try again.' }); }
+    let ok, first = false; try { first = !(await noticeRead(me.accountId)); ok = p.success && (await readNotice(me.accountId, p.data.wording)); } catch { return fail(503, { message: 'MCSA could not write that down. Nothing changed. Try again.' }); }
     if (!ok) return fail(409, { message: 'These words changed while your page was open. Read them again. Nothing was written down.' });
-    throw redirect(303, '/staff/notice');
+    throw redirect(303, first ? '/staff/choices?new' : '/staff/notice'); // F433: a new staff member goes on: his choices, then making it work for him
   }
 };

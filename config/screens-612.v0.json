@@ -2299,6 +2299,11 @@
       "status": "partly",
       "evidence": "/expert/alerts — tests/e2e/staff-alerts.spec.ts",
       "note": "the Crisis builder's page: alerts on, a test, the phone says it showed, remove a phone. SMS is built and switched off (needs a provider and the operator). Not built: quiet hours, and the line that says who is told next"
+    },
+    "GM-12": {
+      "status": "partly",
+      "evidence": "/messages/[id] — tests/tier1/walk-over.test.ts, tests/e2e/grootman-talk.spec.ts, tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts",
+      "note": "F436: \"Your grootman match\", either writes, waits with no signal, plan a time, set a task, the quiet help line (waits for the clinician's signature); read-only for both once they don't walk together. Not built: stickers in messages, voice input"
     }
   }
 }

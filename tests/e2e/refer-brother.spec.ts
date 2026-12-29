@@ -46,6 +46,15 @@ test("a professional's card goes to a brother, waits with no signal, lands once,
     await m.route('**/api/dm/*', (r) => r.abort()); await m.getByRole('button', { name: 'Send', exact: true }).click(); await expect(m.locator('#sent')).toContainText('Not sent yet.'); expect(await rows(`pro:${other}`)).toEqual([]);
     await m.unrouteAll(); await m.getByRole('link', { name: 'Open the conversation' }).click(); await expect.poll(async () => (await rows(`pro:${other}`)).length).toBe(1); await m.reload(); await expect(m.locator('[data-share-card="pro"]')).toHaveCount(2); expect(await rows(`pro:${other}`)).toHaveLength(1);
 
+    // F437: a card kept with no signal for one who leaves before it goes: he is told why, it is not tried for ever, and his next message still goes
+    await m.goto(`/pros/${pro}`); await m.getByRole('button', { name: 'Send to a brother' }).click(); await expect(m.getByLabel('Which brother?')).toBeVisible();
+    await m.route('**/api/dm/*', (r) => r.abort()); await m.getByRole('button', { name: 'Send', exact: true }).click(); await expect(m.locator('#sent')).toContainText('Not sent yet.');
+    await db.query("UPDATE operational.accounts SET expert_status = 'pending' WHERE handle = $1", [pro]); await m.unrouteAll(); await m.getByRole('link', { name: 'Open the conversation' }).click();
+    await expect(m.getByText("Not sent. This professional can't be booked on MCSA now.").first()).toBeVisible();
+    await m.getByLabel(`Message ${bro}`).fill('synthetic: the next words'); await m.getByRole('button', { name: 'Send', exact: true }).click(); await expect(m.locator('#dm-write')).toHaveText('Sent.');
+    expect((await db.query("SELECT 1 FROM operational.dm_messages WHERE thread_id = $1 AND body = 'synthetic: the next words'", [t])).rowCount).toBe(1); expect(await rows(`pro:${pro}`)).toHaveLength(1);
+    await db.query("UPDATE operational.accounts SET expert_status = 'verified' WHERE handle = $1", [pro]);
+
     // anybody may open the address; signed out he can't send. The one who isn't there says so, and the server refuses such a card
     const x = await xc.newPage(); await x.goto(`/pros/${pro}`); await expect(x.getByRole('link', { name: 'Sign in to send it to a brother' })).toBeVisible();
     await x.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark')); await x.reload(); await clean(x);

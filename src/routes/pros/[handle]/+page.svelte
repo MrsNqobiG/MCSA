@@ -38,7 +38,7 @@
     busy = false; const href = `/messages/${encodeURIComponent(man.id)}`;
     if (r.state === 'done') done = { href, line: `Sent to ${man.name}.` };
     else if (r.state === 'waits') done = { href, line: 'Not sent yet. It is kept on this phone and goes when you open your messages with signal.' };
-    else return say(r.state === 'unkept' ? `${why('offline')} Sending it again is safe: it arrives once.` : r.reason === 'pro_gone' ? "Not sent. This professional can't be booked on MCSA now." : `Not sent. ${why(r.reason)}`);
+    else return say(r.state === 'unkept' ? `${why('offline')} Sending it again is safe: it arrives once.` : `Not sent. ${why(r.reason)}`);
     await tick(); document.getElementById('sent')?.focus();
   }
   async function outside() {

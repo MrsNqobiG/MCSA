@@ -6,7 +6,7 @@ export type Row = { id: string; handle: string; expert: boolean; lastAt: string;
 type Waiting = { id: string; handle: string; mine: boolean; at: string };
 export type Inbox = { state: 'ok'; me: string; unlocked: boolean; marks: boolean[]; threads: Row[]; requests: Waiting[]; canAsk: boolean } | Failed;
 export type Message = { id: string; mine: boolean; body: string; card?: string | null; createdAt: string; edited: boolean; deleted: boolean; mark: 'sent' | 'delivered' | 'read' | null; editFor: number; editUntil: number };
-export type Thread = { state: 'ok'; me: string; threadId: string; handle: string; met: string | null; blocked: boolean; readOnly: boolean; earlier: boolean; messages: Message[] } | Failed;
+export type Thread = { state: 'ok'; me: string; threadId: string; handle: string; met: string | null; blocked: boolean; readOnly: boolean; /** F436 */ over?: boolean; pair?: { id: string; his: boolean } | null; earlier: boolean; messages: Message[] } | Failed;
 export type Stand = { state: 'ok'; stand: Standing & { handle?: string } } | Failed;
 export type OneRequest = { state: 'ok'; request: TalkRequest } | Failed;
 
@@ -44,7 +44,7 @@ export const setReceipts = (f: typeof fetch, on: boolean, as: string): Promise<S
 
 /** how they know each other; the Fireside is never named (Δ082) */
 export const MET: Record<string, string> = {
-  crew: "You're in a crew together.", grootman: 'You walk together: grootman and mentee.', fireside: 'Met in a Fireside', wall: 'Met on the walls',
+  crew: "You're in a crew together.", grootman: 'Your grootman match', fireside: 'Met in a Fireside', wall: 'Met on the walls',
   expert: 'You have a session with this pro.', reached_out: 'He reached out to you.'
 };
 
@@ -55,6 +55,8 @@ const WHY: Record<string, string> = {
   not_met: "You can ask once one of you has replied or reacted to the other, in a Fireside or on a wall.",
   later: "You can't ask him again yet. Give it a few weeks.",
   book_first: "A man and a pro can write to each other once a session is confirmed.",
+  pro_gone: "This professional can't be booked on MCSA now.",
+  not_walking: "You two don't walk together right now, so you can't write here.",
   staff_never_initiates: 'With your role you can answer a man who wrote to you, but not write first.',
   rate_limited: "You've done that a lot today. Try again tomorrow.",
   this_hour: "You've done that a lot in the last hour. Try again later.",

@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 301,
-    "partly": 153,
+    "partly": 154,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
     "code-only": 6,
     "test-only": 8,
-    "not-found": 52,
+    "not-found": 51,
     "stub": 3,
     "not-started": 31,
     "blocked": 12,
@@ -3663,10 +3663,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/messages/[id] — tests/tier1/walk-over.test.ts, tests/e2e/grootman-talk.spec.ts, tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts",
+      "note": "F436: \"Your grootman match\", either writes, waits with no signal, plan a time, set a task, the quiet help line (waits for the clinician's signature); read-only for both once they don't walk together. Not built: stickers in messages, voice input"
     },
     {
       "code": "GM-13",

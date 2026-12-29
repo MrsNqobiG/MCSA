@@ -150,7 +150,7 @@
     } else if (r.state === 'waits') { await show(me); await say('Not sent yet. It is kept on this phone.'); }
     else if (r.state === 'unkept') await say(`${why(r.reason === 'gone' ? 'gone' : 'offline')} Your words are still in the box. Sending them again is safe: they arrive once.`);
     else {
-      if (r.reason === 'book_first') await load();
+      if (r.reason === 'book_first' || r.reason === 'not_walking') await load();
       await say(`Not sent. ${why(r.reason)} Your words are still in the box.`);
     }
     busy = false;
@@ -251,6 +251,7 @@
     <header>
       <h1>{t.handle}</h1>
         {#if t.met}<p class="small">{MET[t.met]}</p>{/if}
+        {#if t.pair}<p class="acts"><a class="lk-btn ghost sm" href="/grootman/check-in/{t.pair.id}">Plan a time to talk</a>{#if t.pair.his}{' '}<a class="lk-btn ghost sm" href="/grootman/task/{t.pair.id}">Set him a task</a>{/if}</p>{/if}
         <p class="acts"><a class="lk-btn ghost sm" href="/messages/{t.threadId}/info">Report, block and more<span class="vh"> about {t.handle}</span></a></p>
     </header>
     {#if t.earlier}<button type="button" class="lk-btn ghost wide" disabled={busy} onclick={earlier}>Show earlier messages</button>{/if}
@@ -271,7 +272,7 @@
     {:else if !away}<p>Nothing here yet. Say hello.</p>{/if}
     <p class="said" role="status" id="dm-write" tabindex="-1">{said}</p>
     {#if t.blocked}<p>You blocked {t.handle}, so neither of you can write here. <a href="/settings/blocked/unblock?handle={encodeURIComponent(t.handle)}">Unblock</a></p>
-    {:else if t.readOnly}<p>{why('book_first')} You can still read what you two wrote.</p>
+    {:else if t.readOnly}<p>{why(t.over ? 'not_walking' : 'book_first')} You can still read what you two wrote.</p>
     {:else if changing}
       {#if hasHeavyWordsInText(changing.text)}{@render heavy()}{/if}
       <form onsubmit={saveEdit} data-screen-code="MS-07">
@@ -293,6 +294,7 @@
       </form>
     {/if}
     <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={check}>Check for new messages</button>
+    {#if t.pair}<p class="small">If tonight is heavy, Help is one tap away.</p>{/if}
     <p class="small" id="dm-end">Only the two of you read this conversation in the app.</p>
   {:else}<h1>Conversation</h1><PageState state={t?.state ?? 'loading'} what="this conversation" retry={() => { t = null; void load(); }} />{/if}
 </main>

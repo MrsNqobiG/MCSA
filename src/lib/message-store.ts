@@ -273,7 +273,7 @@ export async function men(list: Men['list']): Promise<{ who: string; at: number;
 }
 
 /** a clear "no" about the thing itself. Any other answer (busy, a fault, a limit) leaves it waiting. */
-const FINAL = new Set(['unavailable', 'blocked', 'book_first', 'not_found', 'too_long', 'empty', 'bad_request', 'bad_ref']);
+const FINAL = new Set(['unavailable', 'blocked', 'book_first', 'not_walking', 'pro_gone', 'not_found', 'too_long', 'empty', 'bad_request', 'bad_ref']);
 const STOP = new Set(['offline', 'signed_out', 'other_man']);
 const once = (f: typeof fetch, w: Waiting) => w.kind === 'send' ? sendMessage(f, w.thread, w.body, w.ref, w.who, w.card)
   : w.kind === 'delete' ? deleteMessage(f, w.thread, w.message, w.who) : setReceipts(f, w.on, w.who);

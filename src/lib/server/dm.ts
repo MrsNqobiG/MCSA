@@ -3,6 +3,7 @@ import dmCfg from '../../../config/dm.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { env } from './env';
+import { paused } from './grootman-pause';
 import { notifyMessage } from './notifications';
 
 /**
@@ -56,18 +57,21 @@ async function blockedByMe(meId: string, otherId: string): Promise<boolean> {
   return (r.rowCount ?? 0) > 0;
 }
 
+/** SQL: $1 and $2 walk together as grootman and man, and his role is not paused */
+const BOTH = '((g.grootman_id = $1 AND g.member_id = $2) OR (g.grootman_id = $2 AND g.member_id = $1))';
+const WALK_NOW = `g.status = 'active' AND ${BOTH} AND NOT ${paused('g.grootman_id')}`;
 /** Where two men met, for the words on the screen: never which Fireside (Δ082). An exchange is a reply or a reaction between them. */
 export type Met = 'crew' | 'grootman' | 'fireside' | 'wall';
 export async function metKind(x: string, y: string): Promise<Met | null> {
   const between = (who: string) => `((${who} = $1 AND p.account_id = $2) OR (${who} = $2 AND p.account_id = $1)) AND p.deleted_at IS NULL AND NOT p.hidden AND NOT p.is_demo`;
   const r = (await getPool('operational').query(
     `SELECT EXISTS (SELECT 1 FROM operational.crew_members m JOIN operational.crew_members n ON n.crew_id = m.crew_id AND NOT n.hide_row JOIN operational.crews w ON w.id = m.crew_id AND w.status = 'open' WHERE m.account_id = $1 AND n.account_id = $2 AND NOT m.hide_row) AS crew,
-            EXISTS (SELECT 1 FROM operational.mentorship g WHERE g.status = 'active' AND ((g.grootman_id = $1 AND g.member_id = $2) OR (g.grootman_id = $2 AND g.member_id = $1))) AS grootman,
+            EXISTS (SELECT 1 FROM operational.mentorship g WHERE ${WALK_NOW}) AS grootman,
             (SELECT bool_or(NOT wall) FROM (
                SELECT o.wall FROM operational.posts c JOIN operational.posts p ON p.id = c.parent_id JOIN operational.rooms o ON o.id = p.room_id WHERE ${between('c.account_id')} AND c.deleted_at IS NULL AND NOT c.hidden AND NOT c.is_demo
                UNION ALL
                SELECT o.wall FROM operational.reactions c JOIN operational.posts p ON p.id = c.post_id JOIN operational.rooms o ON o.id = p.room_id WHERE ${between('c.account_id')}) e) AS room`, [x, y])).rows[0];
-  return r.crew ? 'crew' : r.grootman ? 'grootman' : r.room === null ? null : r.room ? 'fireside' : 'wall';
+  return r.grootman ? 'grootman' : r.crew ? 'crew' : r.room === null ? null : r.room ? 'fireside' : 'wall';
 }
 
 const PAIR = 'a_id = LEAST($1::uuid, $2::uuid) AND b_id = GREATEST($1::uuid, $2::uuid)';
@@ -82,6 +86,24 @@ async function needsSession(x: Acc, y: Acc): Promise<boolean> {
   return (isExpert(x) || isExpert(y)) && !(await hasSession(x.id, y.id));
 }
 
+/**
+ * F436 (GM-12 "pairing ended (read-only)", GM-33 "a report pauses his whole role") — a conversation that was theirs only because one is the other's
+ * grootman is read-only while they don't walk together: the pairing ended, or his role is paused or was ended by a person. Never where they know each
+ * other another way (a crew, a Fireside, the walls) or were writing before the pairing. The words on the screen don't say which it is.
+ */
+async function notWalking(x: string, y: string): Promise<boolean> {
+  // the row's first day: `created` moves when the same two are paired again, and what they wrote the first time is not older than the pairing
+  const r = (await getPool('operational').query(
+    `SELECT EXISTS (SELECT 1 FROM operational.mentorship g WHERE ${BOTH}) AND NOT EXISTS (SELECT 1 FROM operational.mentorship g WHERE ${WALK_NOW})
+        AND NOT EXISTS (SELECT 1 FROM operational.dm_threads t WHERE t.a_id = LEAST($1::uuid, $2::uuid) AND t.b_id = GREATEST($1::uuid, $2::uuid) AND t.created_at < (SELECT min(LEAST(g.created, g.captured_at)) FROM operational.mentorship g WHERE ${BOTH})) AS over`, [x, y])).rows[0];
+  return r.over && !(await metKind(x, y));
+}
+/** GM-12: the pairing of these two while they walk together, for "Plan a time to talk" and "Set him a task" */
+async function pairOf(me: string, other: string): Promise<{ id: string; his: boolean } | null> {
+  const r = (await getPool('operational').query(`SELECT g.id, g.grootman_id = $1 AS his FROM operational.mentorship g WHERE ${WALK_NOW} ORDER BY g.created LIMIT 1`, [me, other])).rows[0];
+  return r ? { id: r.id, his: r.his } : null;
+}
+
 /** Whether he may write to this man now — every rule of the safety design, in order. A conversation they already have is
  *  theirs; without one, `ask_first` means only the other man's yes opens it (talk.ts). */
 export async function openTo(meId: string, other: Acc): Promise<{ ok: true; threadId: string | null } | { ok: false; reason: string }> {
@@ -93,6 +115,7 @@ export async function openTo(meId: string, other: Acc): Promise<{ ok: true; thre
   // G35: a man who was blocked gets the same answer as for a handle that does not exist
   if (await blocked(me.id, other.id)) return { ok: false, reason: (await blockedByMe(me.id, other.id)) ? 'blocked' : 'not_found' };
   const had = (await getPool('operational').query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [me.id, other.id])).rows[0];
+  if (await notWalking(me.id, other.id)) return { ok: false, reason: 'not_walking' };
   if (had) return { ok: true, threadId: had.id };
   if (isExpert(other)) return me.role !== 'member' ? { ok: false, reason: 'staff_never_initiates' } : (await hasSession(me.id, other.id)) ? { ok: true, threadId: null } : { ok: false, reason: 'book_first' };
   if (isStaff(me)) return { ok: false, reason: 'staff_never_initiates' }; // MDR: OPEN; he answers a conversation the man opened
@@ -211,9 +234,9 @@ export async function messages(meId: string, threadId: string, before: string | 
   await op.query(
     `UPDATE operational.notifications SET read_at = now() WHERE account_id = $1 AND ref = $2 AND why IN ('message', 'talk_yes') AND read_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id = $2::uuid AND m.sender_id <> $1 AND m.read_at IS NULL)`, [meId, threadId]);
-  const me = await account('id', meId);
+  const me = await account('id', meId), over = !!other && (await notWalking(meId, other.id));
   return { threadId, handle: other?.handle ?? '', met: other ? await metWord(meId, other) : null, blocked: other ? await blockedByMe(meId, other.id) : false,
-    readOnly: !!me && !!other && (await needsSession(me, other)), earlier: rows.length > dmCfg.page, messages: rows.slice(0, dmCfg.page).reverse() };
+    readOnly: over || (!!me && !!other && (await needsSession(me, other))), ...(over ? { over } : {}), pair: other ? await pairOf(meId, other.id) : null, earlier: rows.length > dmCfg.page, messages: rows.slice(0, dmCfg.page).reverse() };
 }
 
 /**
@@ -229,11 +252,11 @@ export async function threadInfo(meId: string, threadId: string): Promise<{ hand
 }
 
 /** Why he can't write to this man now, if anything. G35: 'unavailable' is a block and a man who is leaving alike, so it does not say which. */
-async function cannotWrite(meId: string, otherId: string): Promise<'blocked' | 'unavailable' | 'book_first' | null> {
+async function cannotWrite(meId: string, otherId: string): Promise<'blocked' | 'unavailable' | 'book_first' | 'not_walking' | null> {
   if (await blockedByMe(meId, otherId)) return 'blocked';
   const other = await account('id', otherId), me = await account('id', meId);
   if (!other || !me || other.deleted || (await blocked(meId, otherId))) return 'unavailable';
-  return (await needsSession(me, other)) ? 'book_first' : null;
+  return (await needsSession(me, other)) ? 'book_first' : (await notWalking(meId, otherId)) ? 'not_walking' : null;
 }
 
 /** MS-07: change his own message, for a short time after he sent it. It is then marked Edited; the words before are kept (dm_edits). */

@@ -99,7 +99,7 @@ test('a grootman answers his men: a line, a co-sign, and "Not me this time"; the
     // GM-22: co-signed; the days are the ones he shared, and the page says they don't move
     await groot.getByRole('button', { name: 'Co-sign', exact: true }).click();
     await expect(groot.locator('main')).toHaveAttribute('data-answer', 'cosigned');
-    await expect(groot.locator('main')).toContainText("The days don't move here.");
+    await expect(groot.locator('main')).toContainText("The days don't move here by themselves.");
     await groot.reload();
     await expect(groot.locator('main')).toContainText('You co-signed this goal. Respect.');
     expect((await row('Call my father')).cosigned_at).not.toBeNull();

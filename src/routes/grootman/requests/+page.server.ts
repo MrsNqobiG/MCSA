@@ -10,6 +10,6 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   if (await pausedNow(locals.session.accountId)) throw redirect(303, '/grootman'); // GM-33 (F160): that page says why nothing here opens
   try {
     const all = await sharedForGrootman(locals.session.accountId);
-    return { failed: false, asks: all.map(({ shareId, mentorshipId, memberHandle, title, cosignedAt, tweak }) => ({ shareId, mentorshipId, memberHandle, title, signed: !!cosignedAt, suggested: !!tweak })) };
+    return { failed: false, asks: all.map(({ shareId, mentorshipId, memberHandle, title, cosignedAt, tweak, news }) => ({ shown: !!news, shareId, mentorshipId, memberHandle, title, signed: !!cosignedAt, suggested: !!tweak })) };
   } catch { return { failed: true, asks: [] }; }
 };

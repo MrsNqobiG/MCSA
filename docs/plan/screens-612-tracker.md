@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 303 |
-| partly works | 153 |
+| works (checked) | 304 |
+| partly works | 152 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -33,7 +33,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
 | §5 Messages and safety tools | 28 | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 38 | 14 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
-| §7 Grootman (mentor) journey | 17 | 17 | 0 | 0 | 0 | 0 | 0 | 15 | 0 | 3 | 1 | 1 | 0 |
+| §7 Grootman (mentor) journey | 18 | 16 | 0 | 0 | 0 | 0 | 0 | 15 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 37 | 20 | 0 | 1 | 0 | 2 | 0 | 3 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 9 | 21 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
@@ -417,7 +417,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N117 | Co-sign request (co-signer's view) | [D] changed | works (checked) | set by hand | /cosign, /cosign/[id], /grootman/[id]/cosign/[shareId] — tests/e2e/cosign-brother.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts, tests/tier1/cosign.test.ts — F12 a brother's view, F144 a grootman's |
 | GM-20 | Suggest a tweak | [D] keep | works (checked) | set by hand | /grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts — F144: one line, once; a lost answer keeps it |
 | GM-21 | I can't co-sign this one | [P] keep | works (checked) | set by hand | /grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts — F144 |
-| GM-22 | Co-signed goal progress | [P] keep | partly works | set by hand | /grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts — F144: the co-signed goal shows, but the days are the ones from when he shared it; newer days need his own yes |
+| GM-22 | Co-signed goal progress | [P] keep | works (checked) | set by hand | /grootman/[id]/cosign/[shareId], /cosign/mine/[id] — tests/tier1/goal-news.test.ts, tests/e2e/goal-news.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts — F144, F440: the co-signed goal, and what the man showed since by his own press: how it stands, the days, a line. Plans have no target date, so none is shown |
 | GM-23 | "I'm worried about him" (grootman) | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
 | GM-24 | Worried flag sent | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
 | GM-25 | If he's in danger: hand-off card | [P] changed | not started (set by hand) | set by hand | not built; the grootman page only points to the help options |

@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 303,
-    "partly": 153,
+    "works": 304,
+    "partly": 152,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -3795,10 +3795,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
-      "note": "F144: the co-signed goal shows, but the days are the ones from when he shared it; newer days need his own yes"
+      "evidence": "/grootman/[id]/cosign/[shareId], /cosign/mine/[id] — tests/tier1/goal-news.test.ts, tests/e2e/goal-news.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "F144, F440: the co-signed goal, and what the man showed since by his own press: how it stands, the days, a line. Plans have no target date, so none is shown"
     },
     {
       "code": "GM-23",

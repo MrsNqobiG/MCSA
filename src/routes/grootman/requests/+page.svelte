@@ -12,7 +12,7 @@
 {#snippet rows(list: typeof data.asks)}
   <ul>
     {#each list as a (a.shareId)}
-      <li><a class="lk-card lk-pad" href="/grootman/{a.mentorshipId}/cosign/{a.shareId}" data-sveltekit-preload-data="off"><b>{a.title}</b><span>{a.memberHandle}{' · '}{a.signed ? 'You co-signed' : a.suggested ? 'You suggested a tweak' : 'Waiting for you'}</span></a></li>
+      <li><a class="lk-card lk-pad" href="/grootman/{a.mentorshipId}/cosign/{a.shareId}" data-sveltekit-preload-data="off"><b>{a.title}</b><span>{a.memberHandle}{' · '}{a.shown ? 'He showed you how it goes' : a.signed ? 'You co-signed' : a.suggested ? 'You suggested a tweak' : 'Waiting for you'}</span></a></li>
     {/each}
   </ul>
 {/snippet}

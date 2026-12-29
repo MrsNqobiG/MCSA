@@ -30,7 +30,7 @@
     <h2>Copies other men have</h2>
     <ul>
       {#each data.mine as m (m.shareId)}
-        <li class="mine"><p><b>{m.title}</b><span>{m.by ? `With ${m.by}` : "He can't see it now"}</span></p>
+        <li class="mine"><p><b>{m.title}</b><span>{m.by ? `With ${m.by}` : "He can't see it now"}</span>{#if 'show' in m}<a href="/cosign/mine/{m.shareId}" data-sveltekit-preload-data="off" aria-label="Show him how it's going: {m.title}">Show him how it's going</a>{/if}</p>
           <form method="POST" action="?/takeBack" use:enhance={() => async ({ update }) => { await update(); await tick(); document.getElementById('asks-said')?.focus(); }}><input type="hidden" name="shareId" value={m.shareId} /><button type="submit" class="lk-btn ghost sm" aria-label="Take it back: {m.title}">Take it back</button></form></li>
       {/each}
     </ul>
@@ -44,6 +44,7 @@
   p { margin: 0; font-size: calc(16px * var(--lk-a)); }
   p a { display: inline-flex; align-items: center; min-height: 48px; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .mine a { text-decoration: underline; justify-content: center; }
   li a { margin: 0; display: flex; flex-direction: column; gap: 4px; min-height: 48px; color: inherit; text-decoration: none; overflow-wrap: anywhere; font-size: calc(16px * var(--lk-a)); }
   .said { font-weight: 700; }
   .mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); }

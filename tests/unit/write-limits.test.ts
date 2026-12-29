@@ -37,6 +37,7 @@ const NO_LIMIT_FORMS: Record<string, string> = {
   'goals stopShare': 'he can always take back what he shared; sharing is limited',
   'cosign takeBack': 'he can always take it back',
   'better-man/plans/cosign/sent cancel': 'he can always take it back',
+  'cosign/mine/[id] hide': 'he can always take it back',
   'ask-expert/[id] takeBack': 'he can always take it back; asking is limited',
   'ask-expert/mine stop': 'he can always take his yes back',
   'better-man/share-tools stop': 'he can always stop it; sending is limited',

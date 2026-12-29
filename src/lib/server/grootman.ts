@@ -10,6 +10,7 @@ import { encryptField, decryptField } from './crypto';
 import { auditEvent } from './audit';
 import { wordings } from './consent-wording';
 import { lines, notify } from './notifications';
+import { NEWS, newsOf, type GoalNews, type NewsRow } from './goal-news';
 
 export interface Mentee { mentorshipId: string; handle: string; since: string; sharedGoals: number; toCosign: number; lastSharedAt: string | null }
 export interface SharedGoal {
@@ -17,6 +18,8 @@ export interface SharedGoal {
   createdAt: string; cosignedAt: string | null; declinedAt: string | null; tweak: string | null;
   /** the grootman who has it, or null once they are no longer paired */
   by: string | null;
+  /** F440 (GM-22): what he showed since, by his own press */
+  news: GoalNews | null;
 }
 export type ShareResult = { ok: true; shareId: string } | { ok: false; reason: 'no_grootman' | 'consent' | 'empty' | 'passed' };
 
@@ -46,8 +49,8 @@ export async function myMen(grootmanId: string): Promise<Mentee[]> {
   }));
 }
 
-type Row = { id: string; mentorship_id: string; handle: string; by: string | null; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; declined_at: Date | null; tweak_enc: Buffer | null };
-const SHARES = `SELECT s.id, s.mentorship_id, a.handle, CASE WHEN m.status = 'active' THEN g.handle END AS by, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.declined_at, s.tweak_enc
+type Row = { id: string; mentorship_id: string; handle: string; by: string | null; title_enc: Buffer; step_enc: Buffer; days_showed_up: number; created: Date; cosigned_at: Date | null; declined_at: Date | null; tweak_enc: Buffer | null } & NewsRow;
+const SHARES = `SELECT s.id, s.mentorship_id, a.handle, CASE WHEN m.status = 'active' THEN g.handle END AS by, s.title_enc, s.step_enc, s.days_showed_up, s.created, s.cosigned_at, s.declined_at, s.tweak_enc, ${NEWS}
        FROM operational.goal_shares s
        JOIN operational.mentorship m ON m.id = s.mentorship_id
        JOIN operational.accounts a ON a.id = s.member_id
@@ -55,7 +58,7 @@ const SHARES = `SELECT s.id, s.mentorship_id, a.handle, CASE WHEN m.status = 'ac
 const shareOf = (x: Row): SharedGoal => ({
   shareId: x.id, mentorshipId: x.mentorship_id, memberHandle: x.handle, title: decryptField(x.title_enc), step: decryptField(x.step_enc),
   daysShowedUp: x.days_showed_up, createdAt: x.created.toISOString(), cosignedAt: x.cosigned_at?.toISOString() ?? null,
-  declinedAt: x.declined_at?.toISOString() ?? null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null, by: x.by
+  declinedAt: x.declined_at?.toISOString() ?? null, tweak: x.tweak_enc ? decryptField(x.tweak_enc) : null, by: x.by, news: newsOf(x)
 });
 
 /** GM-19: every goal his men have shared with him, the unanswered first. Authorised by the mentorship: only HIS men's shares.
@@ -94,7 +97,7 @@ export async function endedPair(grootmanId: string, mentorshipId: string): Promi
 
 /** His own grootman data for a POPIA s23 access export: who mentors him, who he mentors, and the goals he has shared
  *  (his own words, decrypted). rights.ts folds this into the full export. */
-export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: Omit<SharedGoal, 'memberHandle' | 'shareId' | 'mentorshipId' | 'by'>[]; answersGiven: { to: string; answer: 'cosigned' | 'declined' | null; answeredAt: string; suggestion: string | null }[] }> {
+export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: (Omit<SharedGoal, 'memberHandle' | 'shareId' | 'mentorshipId' | 'by' | 'news'> & { shownSince?: GoalNews })[]; answersGiven: { to: string; answer: 'cosigned' | 'declined' | null; answeredAt: string; suggestion: string | null }[] }> {
   const op = getPool('operational');
   const g = (await op.query(
     `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id WHERE m.member_id = $1 AND m.status = 'active' LIMIT 1`, [accountId])).rows[0];
@@ -109,7 +112,7 @@ export async function grootmanExport(accountId: string): Promise<{ grootman: str
   return {
     grootman: g ? g.handle : null,
     mentees: mentees.map((x: { handle: string; status: string }) => ({ handle: x.handle, status: x.status })),
-    sharedGoals: shares.map(({ title, step, daysShowedUp, createdAt, cosignedAt, declinedAt, tweak }) => ({ title, step, daysShowedUp, createdAt, cosignedAt, declinedAt, tweak })),
+    sharedGoals: shares.map(({ title, step, daysShowedUp, createdAt, cosignedAt, declinedAt, tweak, news }) => ({ title, step, daysShowedUp, createdAt, cosignedAt, declinedAt, tweak, ...(news ? { shownSince: news } : {}) })),
     answersGiven: given.map((x) => ({ to: x.handle, answer: x.cosigned_at ? 'cosigned' : x.declined_at ? 'declined' : null, answeredAt: x.answered_at.toISOString(), suggestion: x.tweak_enc ? decryptField(x.tweak_enc) : null }))
   };
 }

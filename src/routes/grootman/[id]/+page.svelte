@@ -1,6 +1,7 @@
 <!-- N53 · one of his men (L433, F159): what he shows on his profile and the Wins wall, and the goals he chose to share with this grootman.
      A goal is answered on its own page (N117). -->
 <script lang="ts">
+  import { STANDS, daysWord } from '$lib/goal-news';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { page } from '$app/state';
@@ -34,6 +35,7 @@
           <h2><a href="/grootman/{page.params.id}/cosign/{s.shareId}" data-sveltekit-preload-data="off">{s.title}</a></h2>
           <p>{s.step}</p>
           <p class="meta">{s.daysShowedUp === 1 ? '1 day' : `${s.daysShowedUp} days`} he showed up when he shared it</p>
+          {#if s.news}<p class="meta">Since then: {STANDS[s.news.stands].him} {daysWord(s.news.days)}.</p>{/if}
           <p class="stand">{s.signed ? 'You co-signed' : s.suggested ? 'You suggested a tweak' : 'Waiting for you'}</p>
         </li>
       {/each}

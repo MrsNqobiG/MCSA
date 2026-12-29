@@ -7,6 +7,8 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
+  import { STANDS, daysWord } from '$lib/goal-news';
+  import { FMT_DAY } from '$lib/sa-time';
   import type { SubmitFunction } from './$types';
 
   let { data, form } = $props();
@@ -25,7 +27,7 @@
 <HelpLink />
 <LookPage>
 <main class="ask" data-screen-code="N117" data-answer={a.answer ?? 'none'}>
-  <h1>{him} asked you to co-sign a goal</h1>
+  <h1>{a.answer === 'cosigned' ? `${him}'s goal` : `${him} asked you to co-sign a goal`}</h1>
   <section class="lk-card lk-pad" aria-labelledby="n117-plan">
     <h2 id="n117-plan">{a.title}</h2>
     <p>{a.step}</p>
@@ -35,7 +37,10 @@
   {#if lost}<p id="n117-said" class="said" role="alert" tabindex="-1">MCSA didn't answer, so we can't say if that went through. Check your signal, then load this page again.</p>
   {:else if form?.message}<p id="n117-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}</p>{/if}
 
-  {#if a.answer === 'cosigned'}{#if lost || !form?.message}<p class="said">You co-signed this goal. Respect.</p>{/if}<p class="meta">The days don't move here. How he is doing since is his to tell you.</p>{#if a.tweak}<p class="meta">You suggested: {a.tweak}</p>{/if}
+  {#if a.answer === 'cosigned'}{#if lost || !form?.message}<p class="said">You co-signed this goal. Respect.</p>{/if}
+    {#if a.news}<section data-screen-code="GM-22" aria-labelledby="gm22-news"><h2 id="gm22-news">How it's going</h2><p>{STANDS[a.news.stands].him} {daysWord(a.news.days)}.</p>{#if a.news.line}<p>He wrote: {a.news.line}</p>{/if}<p class="meta">He showed you this on {FMT_DAY.format(new Date(a.news.at))}. It changes only when he shows you more.</p></section>
+    {:else}<p class="meta">The days don't move here by themselves. He shows you more when he wants to.</p>{/if}
+    {#if data.canWrite}<a class="lk-btn wide" href="/messages/ask?handle={encodeURIComponent(him)}" data-sveltekit-reload>Send a word of respect</a>{/if}{#if a.tweak}<p class="meta">You suggested: {a.tweak}</p>{/if}
   {:else if a.answer === 'declined'}{#if lost || !form?.message}<p class="said">You passed on this one. His goal carries on.</p>{/if}
   {:else}
     <form method="POST" action="?/cosign" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Co-sign</button></form>

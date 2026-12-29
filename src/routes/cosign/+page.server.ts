@@ -16,7 +16,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = locals.session.accountId;
   try {
     const [asks, mine, shares, weekly] = await Promise.all([askedOfMe(me), myBackers(me), mySharedGoals(me), myWeekly(me)]);
-    return { failed: false, asks: asks.map(({ id, handle, title, answer, did }) => ({ id, handle, title, answer, did })), mine: [...mine.map(({ shareId, title, by }) => ({ shareId, title, by })), ...shares.map(({ shareId, title, by }) => ({ shareId, title, by })), ...weekly.map((w) => ({ shareId: w.id, title: `A weekly check-in, for the Plan you started on ${dayOf(w.startedOn)}`, by: w.by }))] };
+    return { failed: false, asks: asks.map(({ id, handle, title, answer, did }) => ({ id, handle, title, answer, did })), mine: [...mine.map(({ shareId, title, by }) => ({ shareId, title, by })), ...shares.map(({ shareId, title, by, cosignedAt }) => ({ shareId, title, by, ...(by && cosignedAt ? { show: true } : {}) })), ...weekly.map((w) => ({ shareId: w.id, title: `A weekly check-in, for the Plan you started on ${dayOf(w.startedOn)}`, by: w.by }))] };
   } catch { return { failed: true, asks: [], mine: [] }; }
 };
 

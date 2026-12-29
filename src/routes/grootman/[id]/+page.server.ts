@@ -17,5 +17,5 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.id)) throw error(404, 'Not one of your men');
   const me = locals.session.accountId, [m, him, plans, now, weekly] = await Promise.all([menteeShares(me, params.id), manView(me, params.id), plansOf(me), menNow(me), weeklyFor(me)]);
   if (!m || !him) throw error(404, 'Not one of your men');
-  return { handle: m.handle, him, plan: plans[params.id] ?? null, tasks: now[params.id]?.tasks ?? 0, weekly: weekly[params.id] ?? [], shares: m.shares.filter((s) => !s.declinedAt).map(({ shareId, title, step, daysShowedUp, cosignedAt, tweak }) => ({ shareId, title, step, daysShowedUp, signed: !!cosignedAt, suggested: !!tweak })) };
+  return { handle: m.handle, him, plan: plans[params.id] ?? null, tasks: now[params.id]?.tasks ?? 0, weekly: weekly[params.id] ?? [], shares: m.shares.filter((s) => !s.declinedAt).map(({ shareId, title, step, daysShowedUp, cosignedAt, tweak, news }) => ({ news: news && { days: news.days, stands: news.stands }, shareId, title, step, daysShowedUp, signed: !!cosignedAt, suggested: !!tweak })) };
 };

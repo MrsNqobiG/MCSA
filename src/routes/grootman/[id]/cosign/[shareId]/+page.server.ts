@@ -2,6 +2,7 @@ import { error, redirect, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { answerShare, menteeShares, type ShareAnswer } from '$lib/server/grootman';
+import { manView } from '$lib/server/grootman-man';
 import { pausedNow } from '$lib/server/grootman-pause';
 import { limited } from '$lib/server/ratelimit';
 
@@ -22,7 +23,7 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   const s = m.shares.find((x) => x.shareId === params.shareId);
   if (!s) throw error(404, 'He no longer shares that goal.');
   const answer = s.cosignedAt ? 'cosigned' : s.declinedAt ? 'declined' : s.tweak ? 'tweak' : null;
-  return { handle: m.handle, share: { title: s.title, step: s.step, days: s.daysShowedUp, tweak: s.tweak, answer } as const };
+  return { handle: m.handle, share: { title: s.title, step: s.step, days: s.daysShowedUp, tweak: s.tweak, answer, news: s.news } as const, canWrite: !!(await manView(locals.session.accountId, params.id))?.canWrite };
 };
 
 const Tweak = z.object({ line: z.string().trim().min(1).max(300) });

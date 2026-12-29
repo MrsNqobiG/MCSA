@@ -134,6 +134,7 @@ export const lines = {
   grootPairedHis: (handle: string) => `You walk with ${handle} now. You both said yes.`,
   grootNoMatch: () => 'The man you said yes to is not walking with you after all. Thank you for being open to it.',
   grootStillLooking: () => 'That grootman can\'t walk with you right now. We are still looking.',
+  goalNews: (handle: string) => `${handle} showed you how a goal you co-signed is going.`,
   weeklyAsked: (handle: string) => `${handle} started a Plan and asks you to check in with him every week.`,
   backAsked: (handle: string) => `${handle} asked you to back a Plan.`,
   backed: (handle: string) => `${handle} co-signed your Plan.`,
@@ -263,6 +264,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'grootWarned': case 'grootWarnLookAnswered': return '/grootman/warning';
     case 'grootLookAnswered': return '/grootman/second-look';
     case 'grootEnded': return ref ? `/grootman/ended/${encodeURIComponent(ref)}` : '/grootman';
+    case 'goalNews': return '/grootman/requests';
     case 'weeklyAsked': return '/grootman';
     case 'grootAsked': return '/grootman/requests';
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';

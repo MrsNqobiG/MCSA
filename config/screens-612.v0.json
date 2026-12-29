@@ -1037,9 +1037,9 @@
       "note": "F144"
     },
     "GM-22": {
-      "status": "partly",
-      "evidence": "/grootman/[id]/cosign/[shareId] — tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
-      "note": "F144: the co-signed goal shows, but the days are the ones from when he shared it; newer days need his own yes"
+      "status": "works",
+      "evidence": "/grootman/[id]/cosign/[shareId], /cosign/mine/[id] — tests/tier1/goal-news.test.ts, tests/e2e/goal-news.spec.ts, tests/e2e/grootman-requests.spec.ts, tests/tier1/grootman.test.ts",
+      "note": "F144, F440: the co-signed goal, and what the man showed since by his own press: how it stands, the days, a line. Plans have no target date, so none is shown"
     },
     "BM-42": {
       "status": "partly",

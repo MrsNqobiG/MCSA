@@ -16,7 +16,7 @@ test('from a lesson to a Plan: the goal that was offered, or his own words; it s
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
   const up = async (title: string, goals: string[]) => (await db.query(`INSERT INTO operational.pro_lessons (author_id, title, body, sources, goals, status, signed_at, live_at)
     SELECT id, $2, 'Listen a little longer than feels natural.', 'A made-up study', $3, 'live', now(), now() FROM operational.accounts WHERE handle = $1 RETURNING id`, [by, title, goals])).rows[0].id as string;
-  const tag = letters(), withGoal = await up('Listen first ' + tag, [GOAL]), bare = await up('Sit with it ' + tag, []), blanks = await up('Walk it off ' + tag, ['Walk [number] times by [day]']);
+  const tag = letters(), withGoal = await up('Listen first ' + tag, [GOAL]), bare = await up('Sit with it ' + tag, []), blanks = await up('Walk it off ' + tag, ['Walk [number] times by [day]']), towards = await up('One step ' + tag, ['Take one step towards [aim]']);
   try {
     const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET') sent.push(`${r.method()} ${new URL(r.url()).pathname} ${r.postData() ?? ''}`); });
     const clean = async () => { expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); };
@@ -40,6 +40,16 @@ test('from a lesson to a Plan: the goal that was offered, or his own words; it s
     await page.getByLabel('Your number').fill('3'); await expect(main).toContainText(`Walk 3 times by ${said}`); await clean(); await go.click();
     await page.waitForURL('**/better-man/plans/new'); await expect(goal).toHaveValue(`Walk 3 times by ${said}`);
     expect(sent.filter((s) => s.includes('Walk'))).toEqual([]);
+
+    // F453 (N120): what it is for, from the list of N98. A visitor picks; a man who picked before finds his own first
+    const what = page.getByLabel('What it is for'), step = page.getByRole('button', { name: 'Take one step towards …' });
+    await page.goto('/better-man/lessons/' + towards); await step.click(); await expect(go).toBeDisabled(); await expect(what.locator('option')).toHaveCount(11);
+    expect((await page.request.post('/api/auth/signup', { data: { handle: 'la_' + tag, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }, headers: { origin: signal.url } })).ok()).toBe(true);
+    await db.query(`INSERT INTO operational.profiles (account_id, aims, aims_for) SELECT id, '{trade}', 'nobody' FROM operational.accounts WHERE handle = $1 ON CONFLICT (account_id) DO UPDATE SET aims = EXCLUDED.aims`, ['la_' + tag]);
+    await page.goto('/better-man/lessons/' + towards); await step.click(); await expect(what).toHaveValue('A trade or a qualification'); await expect(what.locator('option').nth(1)).toHaveText('A trade or a qualification (you picked this)');
+    await expect(main).toContainText('Take one step towards a trade or a qualification'); await clean();
+    await what.selectOption('Steady work'); await go.click(); await page.waitForURL('**/better-man/plans/new'); await expect(goal).toHaveValue('Take one step towards steady work');
+    expect(sent.filter((s) => /steady work|one step/i.test(s))).toEqual([]);
 
     await page.goto('/better-man/lessons/' + withGoal);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
@@ -75,5 +85,5 @@ test('from a lesson to a Plan: the goal that was offered, or his own words; it s
     await openFresh(page, '/better-man/plans/new');
     await expect(goal).toBeVisible();
     await expect(main).not.toContainText('From the lesson');
-  } finally { await db.query('DELETE FROM operational.pro_lessons WHERE id = ANY($1)', [[withGoal, bare, blanks]]); await db.end(); }
+  } finally { await db.query('DELETE FROM operational.pro_lessons WHERE id = ANY($1)', [[withGoal, bare, blanks, towards]]); await db.end(); }
 });

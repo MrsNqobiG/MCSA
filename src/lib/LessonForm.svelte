@@ -13,7 +13,7 @@
 <p>One on each line. Men see them as you type them.</p>
 <fieldset><legend>Goals he can start a Plan from</legend>
   <p>Up to {most.goals}, if the lesson can be put to work. Say what, how much and by when. Leave them empty if not.</p>
-  <p>Where he should choose for himself, write [number] or [day], each at most once in a goal: “Walk [number] times by [day]”. He picks them on his phone, and nobody sees what he picked.</p>
+  <p>Where he should choose for himself, write [number], [day] or [aim], each at most once in a goal: “Walk [number] times by [day]”, or “Take one step towards [aim]”. The aim is something he works towards, from our list, like “a trade or a qualification”. He picks on his phone, and nobody sees what he picked.</p>
   {#each Array.from({ length: most.goals }, (_, i) => i) as i (i)}<label>Goal {i + 1}<input name="goal" maxlength={most.goal} value={k.goals[i] ?? ''} /></label>{/each}</fieldset>
 {#if l.marked}<p class="box">Somebody who read it marked it sensitive, so a clinician must look at it too. You can’t take that off.</p>
 {:else}<label class="tick"><input type="checkbox" name="sensitive" value="yes" checked={k.sensitive} /> Sensitive: it is about {SENSITIVE}. A clinician must look at it too.</label>{/if}

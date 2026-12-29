@@ -9,8 +9,8 @@
   import { dayFromNow, FMT_DATE_TIME } from '$lib/sa-time';
   let { data } = $props();
   const l = $derived(data.l);
-  let ready = $state(false), open = $state(''), number = $state(''), day = $state('');
-  const today = dayFromNow(0), filled = $derived(fillGoal(open, { number, day }, today));
+  let ready = $state(false), open = $state(''), number = $state(''), day = $state(''), aim = $state('');
+  const today = dayFromNow(0), filled = $derived(fillGoal(open, { number, day, aim }, today));
   onMount(() => { ready = true; });
   const plan = (planTitle: string) => goto('/better-man/plans/new', { state: { planTitle, planFrom: l?.title } }); // kept out of the address
 </script>
@@ -28,10 +28,11 @@
     <article>{#each l.body as p, i (i)}<p class="body">{p}</p>{/each}</article>
     <section aria-labelledby="put-h"><h2 id="put-h">Put it to work this week?</h2>
       <p class="meta">{l.goals.length ? 'Pick one to start a Plan. You can change the words. It stays on this phone.' : 'Start a Plan in your own words. It stays on this phone.'}</p>
-      {#each l.goals as g (g)}<button type="button" class="lk-btn ghost wide" disabled={!ready} aria-expanded={hasBlanks(g) ? open === g : undefined} onclick={() => { if (!hasBlanks(g)) return plan(g); open = open === g ? '' : g; number = day = ''; }}>{g.replace(/\[(number|day)\]/g, '…')}</button>
+      {#each l.goals as g (g)}<button type="button" class="lk-btn ghost wide" disabled={!ready} aria-expanded={hasBlanks(g) ? open === g : undefined} onclick={() => { if (!hasBlanks(g)) return plan(g); open = open === g ? '' : g; number = day = ''; aim = data.aims.find((a) => a.mine)?.label ?? ''; }}>{g.replace(/\[(number|day|aim)\]/g, '…')}</button>
         {#if open === g}<div class="fill">
           {#if g.includes('[number]')}<label>Your number<input type="number" inputmode="numeric" min="1" max="99" value={number} oninput={(e) => (number = e.currentTarget.value)} /></label>{/if}
           {#if g.includes('[day]')}<label>Your day<input type="date" min={today} bind:value={day} /></label>{/if}
+          {#if g.includes('[aim]')}<label>What it is for<select bind:value={aim}><option value="">Pick one</option>{#each data.aims as a (a.label)}<option value={a.label}>{a.label}{a.mine ? ' (you picked this)' : ''}</option>{/each}</select></label>{/if}
           <p aria-live="polite">{filled ?? 'Pick what suits you. Only your phone knows.'}</p>
           <button type="button" class="lk-btn wide" disabled={!filled} onclick={() => plan(filled ?? '')}>Start with this goal</button></div>{/if}{/each}
       <button type="button" class="lk-btn ghost wide" disabled={!ready} onclick={() => plan('')}>Write my own</button></section>
@@ -51,7 +52,7 @@
   .meta, li { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .fill { display: flex; flex-direction: column; gap: 10px; padding-left: 12px; }
   label { font-weight: 700; display: flex; flex-direction: column; gap: 6px; }
-  input { min-height: 48px; padding: 0 12px; box-sizing: border-box; font: inherit; color: var(--t-text); background: var(--t-surface); border: 1px solid var(--t-muted); border-radius: var(--lk-radius-btn); }
+  input, select { min-height: 48px; width: 100%; padding: 0 12px; box-sizing: border-box; font: inherit; color: var(--t-text); background: var(--t-surface); border: 1px solid var(--t-muted); border-radius: var(--lk-radius-btn); }
   ul { margin: 0; padding-left: 20px; } li { overflow-wrap: anywhere; }
   .links { display: flex; flex-wrap: wrap; gap: 0 20px; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }

@@ -4744,7 +4744,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
-      "note": "F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. F448: a goal may have blanks for a number and a day, which the man fills on his phone. Not built: which of his picks a goal serves, and drafts with no signal. A sensitive lesson can't go live: the app has no clinician sign-off for lessons"
+      "note": "F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. F448, F453: a goal may have blanks for a number, a day and what it is for (his own picks first), which the man fills on his phone. Not built: drafts with no signal. A sensitive lesson can't go live: the app has no clinician sign-off for lessons"
     },
     {
       "code": "PR-37",

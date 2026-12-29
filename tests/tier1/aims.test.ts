@@ -34,6 +34,13 @@ describe.skipIf(!HAVE_DB)('aims', () => {
     await a.saveAims(m.id, { picks: [], who: 'everyone' }); expect(await seen(other, m)).toEqual([]);
   });
 
+  it('F453: for a lesson\'s goal, the whole list, his own picks first and marked; a visitor gets it with nothing marked', async () => {
+    const m = await man(), total = cfg.groups.flatMap((g) => g.aims).length; await a.saveAims(m.id, { picks: ['son', 'trade'], who: 'nobody' });
+    const his = await a.aimsFirst(m.id), any = await a.aimsFirst(null);
+    expect(his.slice(0, 3)).toEqual([{ label: 'A trade or a qualification', mine: true }, { label: 'A better son or brother', mine: true }, { label: 'Steady work', mine: false }]);
+    expect([his.length, any.length, any.some((x) => x.mine)]).toEqual([total, total, false]);
+  });
+
   it('"men in my crews": a man in the same open crew, nobody else, and not after one of them leaves', async () => {
     const [m, mate, stranger] = [await man(), await man(), await man()], id = 'k-' + randomBytes(5).toString('hex'); await a.saveAims(m.id, { picks: ['word'], who: 'crews' });
     await (await import('../../src/lib/server/posts')).ensureRooms();

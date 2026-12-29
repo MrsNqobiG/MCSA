@@ -15,6 +15,11 @@ export async function aimsOf(me: string): Promise<Aims> {
   const r = (await getPool('operational').query('SELECT aims, aims_for FROM operational.profiles WHERE account_id = $1', [me])).rows[0];
   return { picks: known(r?.aims ?? []).map((a) => a.id), who: r?.aims_for ?? 'nobody' };
 }
+/** F453 (N120): the list as he reads it, his own picks first, for a lesson's goal with [aim] in it. Read for himself only; nothing is stored. */
+export async function aimsFirst(me: string | null): Promise<{ label: string; mine: boolean }[]> {
+  const picks = me ? (await aimsOf(me)).picks : [];
+  return [...ALL.values()].map((a) => ({ label: a.label, mine: picks.includes(a.id) })).sort((a, b) => Number(b.mine) - Number(a.mine));
+}
 export async function saveAims(me: string, a: Aims): Promise<{ ok: true } | { ok: false; reason: 'too_many' }> {
   const picks = known(a.picks).map((x) => x.id);
   if (picks.length > AIMS_MOST) return { ok: false, reason: 'too_many' };

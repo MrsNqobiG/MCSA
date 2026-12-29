@@ -20,6 +20,7 @@ export const NOTES = {
   'man-power-terms.v0.json': ['_refs', 'status'],
   'rally-ask.v0.json': ['status'],
   'my-bookings.v0.json': ['status'],
+  'booking-confirmed.v0.json': ['status'],
   'task-offer.v0.json': ['source', 'status'],
   'walkout.v0.json': ['status'],
   'post-edit.v0.json': ['status'],

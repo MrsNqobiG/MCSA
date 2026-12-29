@@ -16,7 +16,7 @@ test('from a lesson to a Plan: the goal that was offered, or his own words; it s
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
   const up = async (title: string, goals: string[]) => (await db.query(`INSERT INTO operational.pro_lessons (author_id, title, body, sources, goals, status, signed_at, live_at)
     SELECT id, $2, 'Listen a little longer than feels natural.', 'A made-up study', $3, 'live', now(), now() FROM operational.accounts WHERE handle = $1 RETURNING id`, [by, title, goals])).rows[0].id as string;
-  const tag = letters(), withGoal = await up('Listen first ' + tag, [GOAL]), bare = await up('Sit with it ' + tag, []);
+  const tag = letters(), withGoal = await up('Listen first ' + tag, [GOAL]), bare = await up('Sit with it ' + tag, []), blanks = await up('Walk it off ' + tag, ['Walk [number] times by [day]']);
   try {
     const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET') sent.push(`${r.method()} ${new URL(r.url()).pathname} ${r.postData() ?? ''}`); });
     const clean = async () => { expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); };
@@ -30,6 +30,16 @@ test('from a lesson to a Plan: the goal that was offered, or his own words; it s
     await page.waitForURL('**/better-man/plans/new');
     await expect(main).toContainText('From the lesson Sit with it ' + tag);
     await expect(goal).toHaveValue('');
+
+    // F448 (N120): a goal with blanks; the number and the day are his, picked on his phone
+    await page.goto('/better-man/lessons/' + blanks);
+    const day = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10), said = new Intl.DateTimeFormat('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day));
+    await page.getByRole('button', { name: 'Walk … times by …' }).click();
+    const go = page.getByRole('button', { name: 'Start with this goal' });
+    await page.getByLabel('Your number').fill('100'); await page.getByLabel('Your day').fill(day); await expect(go).toBeDisabled();
+    await page.getByLabel('Your number').fill('3'); await expect(main).toContainText(`Walk 3 times by ${said}`); await clean(); await go.click();
+    await page.waitForURL('**/better-man/plans/new'); await expect(goal).toHaveValue(`Walk 3 times by ${said}`);
+    expect(sent.filter((s) => s.includes('Walk'))).toEqual([]);
 
     await page.goto('/better-man/lessons/' + withGoal);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
@@ -65,5 +75,5 @@ test('from a lesson to a Plan: the goal that was offered, or his own words; it s
     await openFresh(page, '/better-man/plans/new');
     await expect(goal).toBeVisible();
     await expect(main).not.toContainText('From the lesson');
-  } finally { await db.query('DELETE FROM operational.pro_lessons WHERE id = ANY($1)', [[withGoal, bare]]); await db.end(); }
+  } finally { await db.query('DELETE FROM operational.pro_lessons WHERE id = ANY($1)', [[withGoal, bare, blanks]]); await db.end(); }
 });

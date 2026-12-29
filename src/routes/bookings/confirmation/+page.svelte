@@ -1,11 +1,11 @@
 <!-- HP-26 Booking confirmation (first drafted by Gemini, batch 02; wired 19 Dec 2026; F21, 22 Dec). The status is the server's:
      never "confirmed" before the professional has. The calendar file is built on the phone, with no name and no health words. -->
 <script lang="ts">
+  import copy from '../../../../config/booking-confirmed.v0.json';
   import mine from '../../../../config/my-bookings.v0.json';
   import OneBooking from '$lib/components/OneBooking.svelte';
-  import { BOOKINGS_FLOW, buildCalendarIcs, canCancel, canRate, changeBooking, isPast, whyBooking, type Booking } from '$lib/bookings-flow.js';
+  import { buildCalendarIcs, canCancel, canRate, changeBooking, isPast, whyBooking, type Booking } from '$lib/bookings-flow.js';
 
-  const copy = BOOKINGS_FLOW.hp26;
   let one = $state<ReturnType<typeof OneBooking>>();
   let said = $state(''), now = $state(0);
   let busy = $state(false);

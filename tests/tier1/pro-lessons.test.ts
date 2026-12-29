@@ -41,7 +41,7 @@ describe.skipIf(!HAVE_DB)('lessons by professionals (Tier 1)', () => {
   });
   it('two tabs, bad words, and another man\'s lesson change nothing', async () => {
     const n = await L.newLesson(a, 'Draft'); if (!n.ok) throw 0; expect(await L.saveLesson(a, n.id, 1, words())).toEqual({ ok: true }); expect(await L.saveLesson(a, n.id, 1, words({ body: 'Old tab' }))).toEqual({ ok: false, reason: 'moved' });
-    for (const [x, reason] of [[{ title: ' ' }, 'no_title'], [{ body: 'x'.repeat(6001) }, 'too_long'], [{ body: 'Find me on WhatsApp' }, 'leads_out'], [{ goals: ['mail me@you.org'] }, 'leads_out'], [{ goals: ['a', 'b', 'c', 'd'] }, 'too_long'], [{ body: '' }, 'no_words'], [{ sources: '' }, 'no_sources']] as const) expect(await L.saveLesson(a, n.id, 2, words(x), true)).toEqual({ ok: false, reason });
+    for (const [x, reason] of [[{ title: ' ' }, 'no_title'], [{ body: 'x'.repeat(6001) }, 'too_long'], [{ body: 'Find me on WhatsApp' }, 'leads_out'], [{ goals: ['mail me@you.org'] }, 'leads_out'], [{ goals: ['Walk [times] today'] }, 'bad_blank'], [{ goals: ['[day] or [day]'] }, 'bad_blank'], [{ goals: ['a', 'b', 'c', 'd'] }, 'too_long'], [{ body: '' }, 'no_words'], [{ sources: '' }, 'no_sources']] as const) expect(await L.saveLesson(a, n.id, 2, words(x), true)).toEqual({ ok: false, reason });
     expect(await L.saveLesson(b, n.id, 2, words())).toEqual({ ok: false, reason: 'moved' }); expect(await L.lesson(b, n.id)).toBeNull(); expect(await L.lesson(boss, n.id)).toBeNull(); expect(await L.dropLesson(b, n.id)).toBe(false); expect((await status(n.id))).toEqual({ status: 'draft', version: 2 }); expect(await L.dropLesson(a, n.id)).toBe(true);
   });
   it('his data goes with him: in his download, and gone with his account', async () => {

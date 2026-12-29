@@ -1,0 +1,15 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ HP-26, one booking, from bookings-flow.v0.json (F448): its pages need signal, so a phone no longer saves these words.",
+  "title": "Booking confirmation",
+  "missing": "That booking isn't in your list.",
+  "addCalendarLabel": "Add to my calendar",
+  "calendarPrivacyNote": "Downloads a plain calendar file called 'MCSA appointment', with no professional's name, no health words and no account link.",
+  "calendarDone": "Calendar file downloaded.",
+  "noTime": "This booking has no exact time saved, so there is no calendar file for it.",
+  "pickAnotherSlot": "Pick another time",
+  "yesToOffer": "Yes, book this time",
+  "offerTaken": "Booked. The professional is told.",
+  "otherThanOffer": "Pick another time, or cancel",
+  "myBookingsLabel": "See my bookings"
+}

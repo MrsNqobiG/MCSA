@@ -10,19 +10,6 @@
     "declined": "The professional couldn't make that time. You can pick another.",
     "cancelled": "Cancelled. No penalty."
   },
-  "hp26": {
-    "title": "Booking confirmation",
-    "missing": "That booking isn't in your list.",
-    "addCalendarLabel": "Add to my calendar",
-    "calendarPrivacyNote": "Downloads a plain calendar file called 'MCSA appointment', with no professional's name, no health words and no account link.",
-    "calendarDone": "Calendar file downloaded.",
-    "noTime": "This booking has no exact time saved, so there is no calendar file for it.",
-    "pickAnotherSlot": "Pick another time",
-    "yesToOffer": "Yes, book this time",
-    "offerTaken": "Booked. The professional is told.",
-    "otherThanOffer": "Pick another time, or cancel",
-    "myBookingsLabel": "See my bookings"
-  },
   "past": {
     "offered": "The time they offered has passed. You can pick another.",
     "requested": "The time passed before the professional answered. You can pick another.",

@@ -1,12 +1,13 @@
 <!-- HP-28 Reschedule or cancel (first drafted by Gemini, batch 02; F21 real change of time, 22 Dec 2026). The booking moves in
      one step on the server, so he never loses the old time without getting the new one, and the professional is told. -->
 <script lang="ts">
+  import confirmed from '../../../../config/booking-confirmed.v0.json';
   import Slow from '$lib/look/Slow.svelte';
   import { tick } from 'svelte';
   import OneBooking from '$lib/components/OneBooking.svelte';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
   import copy from '../../../../config/booking-change.v0.json';
-  import { BOOKINGS_FLOW, canCancel, cancelMyBooking, changeBooking, isPast, openTimes, whyBooking, type Booking } from '$lib/bookings-flow.js';
+  import { canCancel, cancelMyBooking, changeBooking, isPast, openTimes, whyBooking, type Booking } from '$lib/bookings-flow.js';
 
   let one = $state<ReturnType<typeof OneBooking>>();
   let booking = $state<Booking | null>(null), now = $state(0);
@@ -73,7 +74,7 @@
         {/if}
       {/if}
       <button type="button" class="ghost" disabled={busy} onclick={() => (asking = true)}>{copy.cancelCta}</button>
-    {:else}<p>{isPast(b, now) && canCancel(b) ? 'Its time has passed, so there is nothing to change.' : copy.notChangeable}</p><a class="primary" href="/?screen=experts">{BOOKINGS_FLOW.hp26.pickAnotherSlot}</a>{/if}
+    {:else}<p>{isPast(b, now) && canCancel(b) ? 'Its time has passed, so there is nothing to change.' : copy.notChangeable}</p><a class="primary" href="/?screen=experts">{confirmed.pickAnotherSlot}</a>{/if}
   {/snippet}
 </OneBooking>
 

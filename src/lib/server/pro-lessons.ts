@@ -2,6 +2,7 @@ import type pg from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { leadsOut } from './experts';
+import { blanksOk } from '../goal-blanks';
 import { lines, notify } from './notifications';
 import { LISTED, mine as partnerOf } from './partners';
 
@@ -18,7 +19,7 @@ export const MOST = { title: 80, body: 6000, sources: 1500, goal: 120, goals: 3,
 export type Status = 'draft' | 'waiting' | 'returned' | 'approved' | 'live';
 export interface Words { title: string; body: string; sources: string; goals: string[]; sensitive: boolean }
 export interface Lesson extends Words { id: string; marked: boolean; numbers: string[]; author: string; partner: string | null; typed: boolean; mine: boolean; status: Status; version: number; at: string; looks: { who: string | null; as: string; said: string; note: string; version: number; at: string }[] }
-export type No = 'gone' | 'moved' | 'no_title' | 'no_partner' | 'too_long' | 'leads_out' | 'too_many' | 'no_words' | 'no_sources' | 'yours' | 'no_note' | 'sensitive' | 'numbers' | 'no_down_note' | 'not_listed';
+export type No = 'gone' | 'moved' | 'no_title' | 'no_partner' | 'too_long' | 'bad_blank' | 'leads_out' | 'too_many' | 'no_words' | 'no_sources' | 'yours' | 'no_note' | 'sensitive' | 'numbers' | 'no_down_note' | 'not_listed';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, op = () => getPool('operational');
 const must = (me: Me, ...roles: string[]) => { if (!roles.includes(me.role)) throw new Error('forbidden'); };
 /** an author who is checked and staying: only his lessons are read, looked at or published. A partner's lesson doesn't hang on the admin who typed it. */
@@ -40,6 +41,7 @@ export function check(w: Words): { ok: true; words: Words } | { ok: false; reaso
   if (!words.title) return { ok: false, reason: 'no_title' };
   if (words.title.length > MOST.title || words.body.length > MOST.body || words.sources.length > MOST.sources || words.goals.length > MOST.goals || words.goals.some((g) => g.length > MOST.goal)) return { ok: false, reason: 'too_long' };
   // a source may name a web page; it is shown as plain words, never as a link
+  if (!words.goals.every(blanksOk)) return { ok: false, reason: 'bad_blank' };
   return [words.title, words.body, ...words.goals].some(leadsOut) ? { ok: false, reason: 'leads_out' } : { ok: true, words };
 }
 async function inOne<T>(job: (c: pg.PoolClient) => Promise<T>): Promise<T> {

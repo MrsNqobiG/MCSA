@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 294 |
-| partly works | 158 |
+| works (checked) | 295 |
+| partly works | 157 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 7 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 24 | 17 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 25 | 16 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -669,7 +669,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-19 | Accessibility baseline [B/D] | [-] changed | not found in code | text search |  |
 | X-33 | Offline placeholder art | [D] keep | works (checked) | set by hand | every face, in the service worker — tests/e2e/offline-cold-open.spec.ts — a plain circle stands in for a face that is not saved, and is never kept in its place, so the real one still comes. Photographs keep their plain tone |
 | X-20 | Notification badge (batched) | [B] keep | partly works | set by hand | the bell — tests/e2e/notifications-learn.spec.ts — F259: the real count, gone when read. No quiet hours; how often it is batched is open |
-| X-21 | Toasts and confirmations | [D] changed | partly works | set by hand | src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts, tests/e2e/challenges.spec.ts — F217, F221: Undo on a post (saved, replies, counts), on where a shoutout shows and on the side he picks in a challenge. Muting keeps its own button on the same screen. Not checked against every action in the app |
+| X-21 | Toasts and confirmations | [D] changed | works (checked) | set by hand | src/lib/look/kit/Toaster.svelte and each page's own question — tests/e2e/toast-undo.spec.ts, tests/e2e/challenges.spec.ts, tests/e2e/old-look-backs.spec.ts, tests/e2e/dead-zone.spec.ts, tests/e2e/conversation-info.spec.ts, tests/e2e/studies.spec.ts (chromium, webkit, firefox, 29 Dec 2026) — F217, F221, F428: every delete, remove, leave and take-back button on the men's side was read one by one. Undo where it can be undone; a question that says what goes where it can't. Leaving a Net, sharing a location and posting a mood in public are on the list's own ask-first list, but none of the three exists in the app, so their questions come with them. A Fireside can be joined again, so leaving one does not ask |
 | X-22 | "Did that help?" sheet | [D] changed | partly works | set by hand | after a tool, a course, a Fireside and a crew huddle — tests/e2e/tools.spec.ts, tests/e2e/courses.spec.ts, tests/e2e/fireside-weekly.spec.ts, tests/e2e/crew-huddles.spec.ts — one answer set everywhere. The answers after a tool and a course are kept, on his phone only; nothing is counted together yet (the research switch), and the day-after question for a Net call is not built |
 | X-25 | Consent receipt | [P] keep | partly works | set by hand | /privacy/receipts — tests/e2e/receipts.spec.ts, tests/e2e/consent-receipts.spec.ts, tests/tier1/consent-receipts.test.ts (28 Dec 2026) — The same receipts as N34: what changed, the date, the exact words of that version. Locking them in a chain is in docs/plan/needs-crisis.md |
 | X-36 | Role consents (staff) | [D] NEW | partly works | set by hand | /staff/choices, /grootman/choices, /admin/pilot — tests/tier1/staff-choices.test.ts, tests/unit/staff-choices.test.ts, tests/e2e/staff-choices.spec.ts, tests/e2e/grootman-choices.spec.ts — F223, F404: the same choices for professionals, moderators and admins, and for a grootman on a page of his own. Not forced as a step after screening; "Join Flexes" waits for the team board (X-41); the wording waits for the lawyer's signature |

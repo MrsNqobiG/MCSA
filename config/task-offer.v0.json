@@ -1,0 +1,15 @@
+{
+  "version": "0.1.0",
+  "source": "moved out of config/plans.v0.json on 29 Dec 2026 (F428): only /better-man/tasks/offer uses these words, so they are not saved on the phone with the Plans",
+  "status": "⟦COPY-UNREVIEWED⟧",
+  "demo": {
+    "from": "grootman",
+    "fromHandle": "demo_grootman",
+    "type": "Reach out",
+    "line": "Send one message to a friend you haven't spoken to in a while.",
+    "theme": "family",
+    "when": "after supper on Thursday"
+  },
+  "manPowerLine": "If your Man Power is on, it earns 10 once he confirms you did it. That counts once a day.",
+  "emptyLine": "No tasks waiting. When your grootman or a professional sets you one, it shows here."
+}

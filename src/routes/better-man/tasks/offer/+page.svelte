@@ -11,10 +11,10 @@
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { addGoal } from '$lib/goals-store.js';
   import { dayOf } from '$lib/sa-time';
-  import { planFromOffer, PLANS_COPY } from '$lib/plans.js';
+  import { planFromOffer } from '$lib/plans.js';
+  import T from '../../../../../config/task-offer.v0.json';
 
   let { data, form } = $props();
-  const T = PLANS_COPY.taskOffer;
   const offer = T.demo;
   let mounted = $state(false), busy = $state(false), lost = $state(false), said = $state(''), error = $state('');
   let answer = $state<'open' | 'declined'>('open');

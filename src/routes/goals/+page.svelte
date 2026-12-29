@@ -179,7 +179,11 @@
       <details>
         <summary>Your earlier look-backs</summary>
         <ul>{#each oldWords as l (l)}<li>{l.day}{#if l.worked}{' · '}What worked: {l.worked}{/if}{#if l.next}{' · '}Next step: {l.next}{/if}</li>{/each}</ul>
-        <button type="button" class="lk-btn ghost sm" disabled={busy} onclick={async () => { await write(forgetOldWords, 'Your earlier look-backs are deleted.', "Your phone didn't finish that. Try again."); await focusId('my-goals'); }}>Delete them</button>
+        {#if confirming === -1}
+          <p id="confirm-q" tabindex="-1">Delete these words? They can't be brought back.</p>
+          <button type="button" class="lk-btn ghost sm" disabled={busy} onclick={async () => { if (await write(forgetOldWords, 'Your earlier look-backs are deleted.', "Your phone didn't finish that. Try again.")) { confirming = null; await focusId('my-goals'); } }}>Yes, delete them</button>
+          <button type="button" class="lk-btn ghost sm" onclick={keep}>Keep them</button>
+        {:else}<button type="button" class="lk-btn ghost sm" id="delete--1" onclick={() => ask(-1)}>Delete them</button>{/if}
       </details>
     {/if}
 

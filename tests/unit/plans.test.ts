@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { planJournal, cosignState, stillAsked, useTweak, planFromOffer, planIdOf, PLANS_COPY, JOURNAL_FIELDS } from '../../src/lib/plans.js';
+import taskOffer from '../../config/task-offer.v0.json';
 import { newGoal, ifThen } from '../../src/lib/goals.js';
 
 const plan = () => newGoal({ theme: 'body', title: 'Walk every morning', when: 'before work', will: 'walk to the taxi rank' }, 0);
@@ -69,10 +70,10 @@ describe('BM-08 Use it', () => {
 
 describe('BM-31 accept', () => {
   it('a task offer becomes an active Plan with its line as the step', () => {
-    const g = planFromOffer(PLANS_COPY.taskOffer.demo, 5);
+    const g = planFromOffer(taskOffer.demo, 5);
     expect(g.status).toBe('active');
-    expect(g.step.will).toBe(PLANS_COPY.taskOffer.demo.line);
-    expect(g.title.startsWith(PLANS_COPY.taskOffer.demo.type)).toBe(true);
+    expect(g.step.will).toBe(taskOffer.demo.line);
+    expect(g.title.startsWith(taskOffer.demo.type)).toBe(true);
   });
 });
 
@@ -90,6 +91,6 @@ describe('honesty of the copy', () => {
     expect(raw).not.toMatch(/\bproven\b|\btreatment\b/i);
   });
   it('the demo offer is synthetic', () => {
-    expect(PLANS_COPY.taskOffer.demo.fromHandle).toMatch(/^demo_/);
+    expect(taskOffer.demo.fromHandle).toMatch(/^demo_/);
   });
 });

@@ -8,7 +8,7 @@
   import { DAYS_NEEDED, forecast, fresh, readLearned, writeLearned, type Learned } from '$lib/dead-zone';
 
   // null: this phone will not let the app read its own notes
-  let learned = $state<Learned | null>(fresh()), ready = $state(false), said = $state('');
+  let learned = $state<Learned | null>(fresh()), ready = $state(false), said = $state(''), asking = $state(false);
   const now = $derived(learned ? forecast(learned) : null);
   const any = $derived(!!learned && (learned.days > 0 || (learned.today[0] | learned.today[1]) !== 0));
   const REFUSED = "This phone didn't let us save that. Nothing changed.";
@@ -18,8 +18,9 @@
     if (next && writeLearned(next)) { learned = next; said = done; return true; }
     said = REFUSED; return false;
   }
+  const at = async (id: string) => { await tick(); document.getElementById(id)?.focus(); };
   async function forget() {
-    keep((l) => fresh(l.on), 'Forgotten. It starts again from today.');
+    keep((l) => fresh(l.on), 'Forgotten. It starts again from today.'); asking = false;
     await tick(); document.getElementById('dz-said')?.focus(); // the button may be gone: focus goes to what was said
   }
   onMount(() => { learned = readLearned(); ready = true; });
@@ -53,7 +54,12 @@
         <ul>{#each now.spans as s (s)}<li>{s}</li>{/each}</ul>
         <p class="small">Send what matters before then. Posts and messages you write with no signal wait on your phone and go when signal is back.</p>
       {/if}
-      {#if any}<button type="button" class="lk-btn ghost wide" onclick={forget}>Forget what it learned</button>{/if}
+      {#if any && asking}
+        {@const days = now.state === 'off' ? 0 : now.days}
+        <p id="dz-q" tabindex="-1">Forget {days ? `${days} ${days === 1 ? 'day' : 'days'} of notes` : 'its notes'}? They can't be brought back.</p>
+        <button type="button" class="lk-btn wide" onclick={forget}>Yes, forget them</button>
+        <button type="button" class="lk-btn ghost wide" onclick={() => { asking = false; void at('dz-f'); }}>Keep them</button>
+      {:else if any}<button type="button" id="dz-f" class="lk-btn ghost wide" onclick={() => { asking = true; said = ''; void at('dz-q'); }}>Forget what it learned</button>{/if}
     {/if}
     <a class="quiet" href="/?screen=settings">Back to Settings</a>
   </main>

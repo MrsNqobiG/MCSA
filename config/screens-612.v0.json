@@ -1482,9 +1482,9 @@
       "note": "five languages, the unfinished ones marked \"· EN\"; what is missing shows in English. Only five strings exist in another language, none signed by a native speaker"
     },
     "X-21": {
-      "status": "partly",
-      "evidence": "src/lib/look/kit/Toaster.svelte — tests/e2e/toast-undo.spec.ts, tests/e2e/challenges.spec.ts",
-      "note": "F217, F221: Undo on a post (saved, replies, counts), on where a shoutout shows and on the side he picks in a challenge. Muting keeps its own button on the same screen. Not checked against every action in the app"
+      "status": "works",
+      "evidence": "src/lib/look/kit/Toaster.svelte and each page's own question — tests/e2e/toast-undo.spec.ts, tests/e2e/challenges.spec.ts, tests/e2e/old-look-backs.spec.ts, tests/e2e/dead-zone.spec.ts, tests/e2e/conversation-info.spec.ts, tests/e2e/studies.spec.ts (chromium, webkit, firefox, 29 Dec 2026)",
+      "note": "F217, F221, F428: every delete, remove, leave and take-back button on the men's side was read one by one. Undo where it can be undone; a question that says what goes where it can't. Leaving a Net, sharing a location and posting a mood in public are on the list's own ask-first list, but none of the three exists in the app, so their questions come with them. A Fireside can be joined again, so leaving one does not ask"
     },
     "PR-54": {
       "status": "works",

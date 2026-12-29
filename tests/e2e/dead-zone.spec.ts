@@ -79,6 +79,7 @@ test.describe('with signal', () => {
     await clean(page);
     await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; });
     await page.getByRole('button', { name: 'Forget what it learned' }).click();
+    await page.getByRole('button', { name: 'Yes, forget them' }).click();
     await expect(page.locator('#dz-said')).toHaveText("This phone didn't let us save that. Nothing changed.");
     await expect(main).toHaveAttribute('data-forecast', 'drops');
     await page.reload();
@@ -89,6 +90,15 @@ test.describe('with signal', () => {
     expect(await stored(page)).toMatchObject({ on: false, today: [1 << 5, 0], days: 8 });
     await page.getByRole('switch', { name: 'Learn when my signal drops' }).click();
     await page.getByRole('button', { name: 'Forget what it learned' }).click();
+    // F428: it asks first, and says what goes
+    await expect(page.locator('#dz-q')).toBeFocused();
+    await expect(page.locator('#dz-q')).toHaveText("Forget 9 days of notes? They can't be brought back.");
+    await clean(page);
+    await page.getByRole('button', { name: 'Keep them' }).click();
+    await expect(page.getByRole('button', { name: 'Forget what it learned' })).toBeFocused();
+    expect(await stored(page)).toMatchObject({ days: 8 });
+    await page.getByRole('button', { name: 'Forget what it learned' }).click();
+    await page.getByRole('button', { name: 'Yes, forget them' }).click();
     await expect(page.locator('#dz-said')).toHaveText('Forgotten. It starts again from today.');
     await expect(main).toHaveAttribute('data-forecast', 'learning');
     expect(await stored(page)).toMatchObject({ on: true, day: '', today: [0, 0], days: 0 });

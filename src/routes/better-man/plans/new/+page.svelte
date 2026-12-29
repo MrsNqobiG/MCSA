@@ -12,12 +12,15 @@
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { THEMES, newGoal, MAX_WORDS } from '$lib/goals.js';
   import { addGoal } from '$lib/goals-store.js';
+  import { loadPlans } from '$lib/plans-client';
 
   let mounted = $state(false);
-  let from = $state('');
+  let from = $state(''), first = $state(false);
   onMount(() => { mounted = true; from = page.state.planFrom ?? ''; if (page.state.planTitle) form.title = page.state.planTitle.slice(0, MAX_WORDS);
     // F172: a starter of ours, by its place in the list; never words from the address
-    const [id, i] = (page.url.searchParams.get('start') ?? '').split('.'), t = THEMES.find((x) => x.id === id), s = t?.starters[Number(i)]; if (t && s) { form.theme = t.id; form.title = s; } });
+    const [id, i] = (page.url.searchParams.get('start') ?? '').split('.'), t = THEMES.find((x) => x.id === id), s = t?.starters[Number(i)]; if (t && s) { form.theme = t.id; form.title = s; }
+    // F447 (N98): asked at his first goal, while the box is empty; the first Plan he starts ends it, so nothing is kept about it
+    if (!form.title) void loadPlans().then((r) => { first = r.state === 'ready' && !r.rows.length; }); });
   let form = $state({ theme: '', title: '', when: '', will: '' });
   let error = $state('');
   let saving = $state(false);
@@ -50,6 +53,7 @@
   <p class="lede">One goal, one tiny next step. It stays on this phone, encrypted. Only you see it unless you choose to share it.</p>
 
   {#if from}<p>From the lesson <strong>{from}</strong>.</p>{/if}
+  {#if first}<p>Your first one. <a href="/profile/aims">Pick what you are working towards</a>, and we suggest a goal. Or write your own below.</p>{/if}
   <form onsubmit={start} novalidate>
     <fieldset>
       <legend>Theme</legend>

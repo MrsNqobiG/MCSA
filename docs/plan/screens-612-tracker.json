@@ -344,7 +344,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/profile/aims — tests/e2e/aims.spec.ts, tests/tier1/aims.test.ts",
-      "note": "F172: ten picks, who sees them, and where each leads. Waits for the lawyer: health and faith picks. Not built: \"Something else\" in his own words, asking when he joins, keeping it with no signal"
+      "note": "F172: ten picks, who sees them, and where each leads. Waits for the lawyer: health and faith picks. F447: asked at his first goal, where a Plan starts. Not built: \"Something else\" in his own words (the data rules allow only fixed choices on a profile: the operator decides), keeping it with no signal"
     },
     {
       "code": "ON-15",

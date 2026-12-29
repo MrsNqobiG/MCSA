@@ -14,6 +14,7 @@
   <h1>How MCSA is doing</h1>
   <p>Checked {FMT_DATE_TIME.format(new Date(data.at))}. Counts only, never a man's name or words.</p>
   <p>The help numbers open with no signal and no account, whatever this page says.</p>
+  {#if data.work && data.work.state !== 'over'}<p class="box" data-work={data.work.state}><b>{data.work.state === 'running' ? 'Work on the app is on now.' : 'Work on the app is planned.'}</b> {data.whats[data.work.what]}: {FMT_DATE_TIME.format(new Date(data.work.from))} to {FMT_DATE_TIME.format(new Date(data.work.to))}.</p>{/if}
   <ul class="rows">{#each data.checks as c (c.id)}<li data-check={c.id} data-state={c.state}><h2>{c.name}</h2><p><b>{STATE[c.state]}.</b> {c.line}</p></li>{/each}</ul>
   <a class="back" href="/staff/status">Check again</a>
   {#if data.role === 'admin'}<a class="back" href="/admin/health">The problems the app found</a>{/if}

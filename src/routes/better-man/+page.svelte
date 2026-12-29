@@ -7,6 +7,7 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import WorkNote from '$lib/look/WorkNote.svelte';
   import PowerCutNote from '$lib/look/PowerCutNote.svelte';
   import { AREA_STORAGE_KEY, areaFromStorage } from '$lib/profile-settings.js';
   import { BETTER_MAN_PARTS, BETTER_MAN_SUBTITLE, BETTER_MAN_TITLE } from '$lib/better-man.js';
@@ -150,6 +151,7 @@
   <p class="meta">Your Plans and journal work offline: they live on this phone.</p>
   <!-- last, so nothing moves under his thumb when it comes in -->
   <PowerCutNote {area} />
+  <WorkNote />
 </main>
 </LookPage>
 

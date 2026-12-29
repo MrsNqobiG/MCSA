@@ -8,11 +8,11 @@
   import EmptyState from '$lib/look/EmptyState.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { ConfirmDialog, Toaster, toast } from '$lib/look/kit/index.js';
-  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import WORDS from '../../../config/wall-words.v0.json';
   import { whyNot, ago } from '$lib/post-client';
   import { loadShoutouts, removeShoutout, showShoutout, type Shoutout, type Shoutouts, type ShownOn } from '$lib/walls-client';
 
-  const copy = CREWS_COMMUNITY.n103;
+  const copy = WORDS.n103;
   const PLACES: [ShownOn, string, string][] = [
     ['private', 'Keep private', 'Only you can see it.'], ['profile', 'Show on my profile', 'It is on your profile now.'], ['wall', 'Show on the Wins wall', 'It is on the Wins wall now.']
   ];

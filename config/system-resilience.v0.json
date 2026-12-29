@@ -15,8 +15,18 @@
     "looking": "Checking if the help numbers are saved again…"
   },
   "maintenance": {
-    "title": "The app is being updated",
-    "lead": "Some parts of the app may not work for a short while. Try again in a few minutes.",
+    "title": "Work on the app",
+    "lead": "We can't say if work is planned just now. If something doesn't save, try again in a few minutes.",
+    "none": "No work is planned for the next two days.",
+    "planned": "Work on the app is planned.",
+    "running": "We are working on the app now.",
+    "over": "The work on the app is done.",
+    "what": {
+      "all": "Everything except Help may stop:",
+      "sending": "Sending and saving may not work:",
+      "bookings": "Bookings and sessions may not work:"
+    },
+    "waits": "A message, a post or a check-in you send then waits on your phone and goes by itself after.",
     "helpLine": "The help numbers still open from /help, even without the rest of the app."
   },
   "update": {

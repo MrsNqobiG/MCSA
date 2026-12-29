@@ -433,6 +433,7 @@
     "admin/rights",
     "admin/rota",
     "admin/power-cuts",
+    "admin/maintenance",
     "admin/demo",
     "admin/talks",
     "admin/thanks",

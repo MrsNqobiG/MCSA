@@ -9,7 +9,6 @@ const NO_DOOR: Record<string, string> = {
   '/recover/cant-get-in': 'waits for a link on /recover (needs-crisis.md)',
   '/welcome/access': 'the front page opens /access, the same settings; the joining step belongs to the sign-up pages',
   '/welcome/no-signal': 'the worker shows the help card at that moment (needs-crisis.md)',
-  '/system/maintenance': 'nothing detects the condition yet (N84)',
   '/system/update-available': 'the update line on the page does this job',
   '/showcase/kit': 'for the builders'
 };

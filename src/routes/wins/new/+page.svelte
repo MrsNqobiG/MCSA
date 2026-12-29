@@ -9,13 +9,13 @@
   import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
-  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import WORDS from '../../../../config/wall-words.v0.json';
   import walls from '../../../../config/walls.v0.json';
   import { whyNot } from '$lib/post-client';
   import { postWin } from '$lib/walls-client';
   import { crewWhyNot, loadMine, say, type CrewCard } from '$lib/crews-client';
 
-  const copy = CREWS_COMMUNITY.mj17;
+  const copy = WORDS.mj17;
   let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: his unfinished words stay on his phone
   let theme = $state('');
   let checked = $state(false);

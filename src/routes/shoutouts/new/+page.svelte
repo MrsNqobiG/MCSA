@@ -10,12 +10,12 @@
   import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
-  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import WORDS from '../../../../config/wall-words.v0.json';
   import walls from '../../../../config/walls.v0.json';
   import { whyNot } from '$lib/post-client';
   import { loadShoutouts, sendShoutout, type Shoutouts } from '$lib/walls-client';
 
-  const copy = CREWS_COMMUNITY.n102;
+  const copy = WORDS.n102;
   let got = $state<Shoutouts | null>(null);
   let to = $state('');
   let value = $state('');

@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 305,
-    "partly": 151,
+    "works": 306,
+    "partly": 150,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -6259,10 +6259,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "pages work; nothing detects the condition yet"
+      "evidence": "/system/maintenance, /admin/maintenance, /better-man, /settings/waiting, /staff/status — tests/tier1/planned-work.test.ts, tests/e2e/planned-work.spec.ts",
+      "note": "F444: an admin types in what may stop and until when; men read planned, on now or done, signed in or not. It tells; it switches nothing off. What he posts, writes or checks in while the server fails waits on his phone, encrypted, and goes once. The line is not on Home (Screens builder's)."
     },
     {
       "code": "N85",

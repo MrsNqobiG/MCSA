@@ -4,6 +4,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
+  import WorkNote from '$lib/look/WorkNote.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { mark, onlyFor } from '$lib/message-store';
   import { read } from '$lib/recovered-client';
@@ -87,6 +88,7 @@
     {/if}
     <p class="said" role="status" tabindex="-1" bind:this={line}>{said}</p>
     <p><a class="go" href="/?screen=settings" data-sveltekit-reload>Back to Settings</a></p>
+    <WorkNote />
   </main>
 </LookPage>
 

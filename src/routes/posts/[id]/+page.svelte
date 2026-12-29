@@ -17,7 +17,7 @@
   import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
-  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import WORDS from '../../../../config/wall-words.v0.json';
   import { markHelpful } from '$lib/walls-client';
   import { loadPost, reply, switchReplies, showCounts, putSticker, react, save, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
 
@@ -183,7 +183,7 @@
                     <button type="button" class="dots" data-action="n8.replyMore" aria-label={r.mine ? 'Options for your reply' : `Options for ${r.handle}'s reply`} onclick={() => options({ id: r.id, handle: r.handle, mine: r.mine, isPost: false, canEdit: r.canEdit })}><Icon name="ellipsis" size={20}/></button>
                   </div>
                   <p class="rep-body">{r.body}</p>
-                  {#if r.canMark}<button type="button" class="chip" data-action="n8.helpful" aria-pressed={r.helpful} disabled={busy === r.id} onclick={() => { const on = !r.helpful; void act(r.id, () => markHelpful(fetch, r.id, on), () => { r.helpful = on; }, "That didn't save."); }}><Icon name={r.helpful ? 'check' : 'handshake'} size={16}/> {r.helpful ? CREWS_COMMUNITY.n97.helpfulDone : CREWS_COMMUNITY.n97.helpfulLabel}</button>
+                  {#if r.canMark}<button type="button" class="chip" data-action="n8.helpful" aria-pressed={r.helpful} disabled={busy === r.id} onclick={() => { const on = !r.helpful; void act(r.id, () => markHelpful(fetch, r.id, on), () => { r.helpful = on; }, "That didn't save."); }}><Icon name={r.helpful ? 'check' : 'handshake'} size={16}/> {r.helpful ? WORDS.n97.helpfulDone : WORDS.n97.helpfulLabel}</button>
                   {:else if r.mine && r.helpful}<p class="meta">He says this helped him.</p>{/if}
                 </li>
               {/each}

@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 305 |
-| partly works | 151 |
+| works (checked) | 306 |
+| partly works | 150 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 37 | 20 | 0 | 1 | 0 | 2 | 0 | 3 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 9 | 21 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 27 | 15 | 0 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 28 | 14 | 0 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -661,7 +661,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-13 | Notification permission prompt | [P] keep | works (checked) | set by hand | /settings/reminders — tests/e2e/my-reminders.spec.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026) — The same page as MS-26: his phone asks only after his own tap, and a phone that says no is told how to change it. Staff alerts have their own (PR-07). F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone |
 | X-14 | Lock-screen notification text | [D] changed | works (checked) | set by hand | /settings/reminders — tests/e2e/my-reminders.spec.ts, tests/tier1/my-reminders.test.ts (28 Dec 2026) — One line for everybody, never a name, a room or a reason; quiet hours. No SMS. F392: off on the server until the lawyer signs (docs/quality/signoff/items/lawyer/MS-26.md); never tried on a real phone |
 | X-15 | Page not found (404) | [P] keep | works (checked) | set by hand | any address that is not there — tests/e2e/not-found.spec.ts (22 Dec 2026) — F39: says so in plain words and leads home or to help, with scripts off too |
-| N84 | Maintenance | [P] keep | partly works | set by hand | /system/update-available, storage-cleared, maintenance — tests/e2e/system-batch-20-part1.spec.ts (chromium pass 19 Dec 2026, production build) — pages work; nothing detects the condition yet |
+| N84 | Maintenance | [P] keep | works (checked) | set by hand | /system/maintenance, /admin/maintenance, /better-man, /settings/waiting, /staff/status — tests/tier1/planned-work.test.ts, tests/e2e/planned-work.spec.ts — F444: an admin types in what may stop and until when; men read planned, on now or done, signed in or not. It tells; it switches nothing off. What he posts, writes or checks in while the server fails waits on his phone, encrypted, and goes once. The line is not on Home (Screens builder's). |
 | N85 | Empty states for every list [B some; D all] | [-] keep | works (checked) | set by hand | 27 lists a man has — tests/e2e/empty-states.spec.ts — F214: each says in words that it is empty and gives him somewhere to go. Staff lists have tests of their own |
 | X-16 | Language switcher and its effects [B/D] | [-] changed | works (checked) | set by hand | the first page and Settings — tests/e2e/languages.spec.ts, tests/e2e/settings-batch-11-part1.spec.ts — five languages, the unfinished ones marked "· EN"; what is missing shows in English. Only five strings exist in another language, none signed by a native speaker |
 | X-17 | Read-aloud control | [D] keep | works (checked) | set by hand | src/lib/look/ReadAloud.svelte — tests/e2e/read-aloud.spec.ts, tests/unit/read-aloud.test.ts — F146, F432: play, pause, carry on, stop and speed, one control on fourteen pages, the journal among them, with the phone's own voice only; the voice itself was stood in for, no real phone heard yet. English only. The numbers page and the spare keys (Crisis builder) keep a read and stop of their own |

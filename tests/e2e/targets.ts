@@ -175,6 +175,7 @@ export const TARGETS: Target[] = [
   { name: '/grootman/comfort', url: '/grootman/comfort', group: 'native' }, // F404: X-37
   { name: '/grootman/pay', url: '/grootman/pay', group: 'native' }, // F365: GM-29
   { name: '/grootman/step-back', url: '/grootman/step-back', group: 'native' }, // F151: GM-35
+  { name: '/grootman/second-look', url: '/grootman/second-look', group: 'native' }, // F434: GM-33, shut to him here
   { name: '/grootman/huddle', url: '/grootman/huddle', group: 'native' }, // F203: GM-48, shut to him here
   { name: '/grootman/awards', url: '/grootman/awards', group: 'native' }, // F252: GM-28
   { name: '/grootman/crews', url: '/grootman/crews', group: 'native' }, // F201: GM-15

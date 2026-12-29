@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 300 |
-| partly works | 154 |
+| works (checked) | 301 |
+| partly works | 153 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -33,7 +33,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
 | §5 Messages and safety tools | 28 | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 38 | 14 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
-| §7 Grootman (mentor) journey | 16 | 17 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
+| §7 Grootman (mentor) journey | 17 | 16 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 37 | 20 | 0 | 1 | 0 | 2 | 0 | 3 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 8 | 22 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
@@ -429,7 +429,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-48 | Grootman huddle | [D] NEW | partly works | set by hand | /grootman/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts — F203: the thread, the purpose line, the monthly question with a skip nobody sees; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes) |
 | GM-31 | What's recorded about me | [P] changed | partly works | set by hand | /grootman/record — tests/e2e/grootman-rules.spec.ts, tests/tier1/grootman-rules.test.ts — F158: what is kept, who can see it, his own log; no team board (Flexes) part; whether MD-21 is the same page is OPEN; needs signal |
 | GM-32 | Pairing ended or he asked for another | [P] changed | works (checked) | set by hand | /grootman/ended/[id] — tests/e2e/grootman-ended.spec.ts, tests/tier1/grootman-match.test.ts — F149, F365: the notice opens it: no reason, what changes, how many he walks with, the team. Their messages stay open as between any two men (F149); the list wanted them closed |
-| GM-33 | Paused while a report is reviewed | [P] changed | partly works | set by hand | /grootman — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts — F160: paused while a report about him is open, told both times, a way to write to the team; no "second look" (nothing is decided about him yet) |
+| GM-33 | Paused while a report is reviewed | [P] changed | works (checked) | set by hand | /grootman, /grootman/second-look — tests/e2e/grootman-look.spec.ts, tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-look.test.ts, tests/tier1/grootman-pause.test.ts — F160, F434: paused while a report about him is open, told both times; if his role ends he reads why and can ask once for a second look, which an admin who did not end it answers |
 | GM-34 | Take a break | [P] keep | works (checked) | set by hand | /grootman/break — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148: until he comes back, or a day; his men are told; the team sees who has nobody |
 | GM-35 | Step back | [P] changed | works (checked) | set by hand | /grootman/step-back — tests/e2e/grootman-step-back.spec.ts, tests/tier1/grootman-step-back.test.ts — F151: one tap, 24 hours to undo (a stand-in); the team sees his men first; each man is told and can ask for another |
 | N106 | Goodbye (grootman) | [P] changed | works (checked) | set by hand | /grootman/step-back — tests/e2e/grootman-goodbye.spec.ts, tests/tier1/grootman-rules.test.ts — F161: his own numbers, seen by him only, once he has stepped back; an optional word to the team; the door stays open. No huddles held yet, so none are counted |
@@ -441,7 +441,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | GM-41 | Caseloads and waitlist | [D] changed | works (checked) | set by hand | /admin/grootmen/places, /admin/grootmen — tests/tier1/grootman-places.test.ts, tests/e2e/grootman-places.spec.ts, tests/tier1/grootman-match.test.ts, tests/e2e/grootman-match.spec.ts (28 Dec 2026) — F149, F382: every grootman against his places, the men who wait and since when, and a link to match the next man. An admin can give one grootman 1, 2 or 3 places; 3 stays the most until the operator says otherwise. Needs signal |
 | GM-42 | "Ask for another" requests | [D] keep | works (checked) | set by hand | /grootman/ask, /admin/grootmen — tests/e2e/grootman-match.spec.ts, tests/tier1/grootman-match.test.ts — F149: asking for another ends the pairing at once; no reason is asked of anyone |
 | GM-43 | Grootman support log | [P] keep | partly works | set by hand | /admin/grootmen/support — tests/e2e/grootman-support.spec.ts, tests/tier1/grootman-support.test.ts — F175: talks, notes about him, the next day, late ones first. A grootman who asked to talk comes first (GM-26, F241); breaks are on the Grootmen page; how many grootmen per coordinator is OPEN |
-| GM-44 | Reports about grootmen | [P] changed | partly works | set by hand | /moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts — F160, F162: the pause, reports about grootmen first, and ending the role with a note (or giving it back). No "warn", and nobody reads their messages: who may read them is OPEN |
+| GM-44 | Reports about grootmen | [P] changed | partly works | set by hand | /moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts — F160, F162, F434: the pause, reports about grootmen first, and ending the role with a note (or giving it back). A second look is answered by a different admin. No "warn", and nobody reads their messages: who may read them is OPEN |
 | GM-45 | Breaks and step-back handovers | [P] keep | partly works | set by hand | /admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts — F148, F149, F151: who is on a break or stepping back, and the men that leaves; each man asks for another himself |
 | GM-46 | Grootman settings (open values) | [P] changed | partly works | set by hand | /admin/grootmen/settings — tests/e2e/grootman-break.spec.ts, tests/unit/grootman-settings.test.ts — F204: every number, as decided, a stand-in or OPEN, read from where the app reads it; setting one on the page is not built, as each needs the operator's word |
 

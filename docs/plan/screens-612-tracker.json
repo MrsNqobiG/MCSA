@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 300,
-    "partly": 154,
+    "works": 301,
+    "partly": 153,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -3927,10 +3927,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/grootman — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
-      "note": "F160: paused while a report about him is open, told both times, a way to write to the team; no \"second look\" (nothing is decided about him yet)"
+      "evidence": "/grootman, /grootman/second-look — tests/e2e/grootman-look.spec.ts, tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-look.test.ts, tests/tier1/grootman-pause.test.ts",
+      "note": "F160, F434: paused while a report about him is open, told both times; if his role ends he reads why and can ask once for a second look, which an admin who did not end it answers"
     },
     {
       "code": "GM-34",
@@ -4062,7 +4062,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
-      "note": "F160, F162: the pause, reports about grootmen first, and ending the role with a note (or giving it back). No \"warn\", and nobody reads their messages: who may read them is OPEN"
+      "note": "F160, F162, F434: the pause, reports about grootmen first, and ending the role with a note (or giving it back). A second look is answered by a different admin. No \"warn\", and nobody reads their messages: who may read them is OPEN"
     },
     {
       "code": "GM-45",

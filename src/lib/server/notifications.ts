@@ -58,6 +58,8 @@ export const lines = {
   grootAway: (handle: string) => `${handle} is on a break. Your goals carry on.`,
   grootPaused: () => 'Your grootman role is paused while a person looks at something. Open it to see what that means.',
   grootOpenAgain: () => 'Your grootman role is open again.',
+  grootLookAsked: () => 'A man asks for a second look at his grootman role ending.',
+  grootLookAnswered: () => 'Your second look has an answer. Open it to read it.',
   grootRoleEnded: () => 'Your grootman role has ended. Open it to see what that means.',
   banAsked: () => 'A moderator asks for a ban. One admin must decide.',
   banLook: () => 'A man asks for a second look at his ban.',
@@ -253,6 +255,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'checkInAsked': case 'checkInYes': case 'checkInOff': case 'checkInSoon': return ref ? `/grootman/check-in/${encodeURIComponent(ref)}` : null;
     case 'grootOfferHis': return '/grootman/match';
     case 'grootPaused': case 'grootRoleEnded': case 'grootOpenAgain': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';
+    case 'grootLookAsked': return '/admin/grootmen';
+    case 'grootLookAnswered': return '/grootman/second-look';
     case 'grootEnded': return ref ? `/grootman/ended/${encodeURIComponent(ref)}` : '/grootman';
     case 'grootAsked': return '/grootman/requests';
     case 'talk_ask': return ref ? `/messages/requests/${ref}` : '/messages';

@@ -23,7 +23,7 @@
         <li>For now you can't see your men's goals here, plan a time, set a task or be asked to walk with a man.</li>
         <li>Your men are told only that you can't walk with them right now.</li>
         <li>The rest of the app is yours as always.</li>
-        <li>When it is done, you are told here. We can't say how long it takes.</li>
+        <li>When it is done, you are told here, with the reason if your role ends. Then you can ask for a second look by somebody else. We can't say how long it takes.</li>
       </ul>
       <p>Please don't ask your men about it.</p>
       <a class="lk-btn wide" href="/settings/contact?about=grootman">Write to the team</a>
@@ -51,9 +51,9 @@
       <ul class="plain">
         <li>You no longer walk with men as their grootman. They are told only that it ended.</li>
         <li>The rest of the app is yours as always.</li>
-        <li>If you think this is wrong, write to us and say so. What was written about it is in the copy of your data.</li>
+        <li>You can read what was written about it. If you think it is wrong, you can ask once for a second look by somebody else.</li>
       </ul>
-      <a class="lk-btn wide" href="/settings/contact?about=grootman">Write to the team</a>
+      <a class="lk-btn wide" href="/grootman/second-look">Read why, or ask for a second look</a>
       <p>This can sit heavy. You don't have to carry it alone.</p>
     </section>
   {:else if data.paused}<!-- said above -->

@@ -32,7 +32,7 @@
             <input type="hidden" name="grootman" value={g.grootman} />
             <p>Do this before the report is decided. It happens at once: he no longer walks with these men, and he can't undo it. He is told that it ended; his men are told it is not about them. An admin can give it back.</p>
             <label class="why">Why <textarea name="note" rows="3" maxlength="300" required></textarea></label>
-            <p>Admins read this, and he can ask for a copy. Don't name who reported him.</p>
+            <p>He reads this, and so do admins. Don't name who reported him, or say what could give them away.</p>
             <label class="pick"><input type="checkbox" name="sure" required /> <span>I am sure</span></label>
             <button class="lk-btn wide" aria-label="End his role: {g.grootman}">End his role</button>
           </form>
@@ -42,10 +42,27 @@
   {/if}
   {#if data.ended.length}
     <h2>Roles that were ended</h2>
-    <ul>{#each data.ended as e (e.grootman)}
+    <ul>{#each data.ended as e (e.grootman)}{@const l = data.looks[e.grootman]}
       <li class="lk-card lk-pad" data-ended={e.grootman}>
         <h3>{e.grootman}</h3>
         <p>Ended on {FMT_DAY.format(new Date(e.on))}{e.by ? ` by ${e.by}` : ''}. {e.note}</p>
+        {#if l}
+          <h4>He asked for a second look on {FMT_DAY.format(new Date(l.on))}</h4>
+          <p class="said">{l.said ?? "His words can't be read just now. Open the page again in a moment."}</p>
+          {#if l.answer}<p><b>{l.answer.outcome === 'stays' ? 'The decision stays.' : 'The decision changes.'}</b> {l.answer.reason ?? ''}</p>
+          {:else if l.canAnswer}
+            <form method="POST" action="?/look" use:enhance={send}>
+              <input type="hidden" name="look" value={l.id} />
+              <fieldset>
+                <legend>Your answer</legend>
+                <label class="pick"><input type="radio" name="outcome" value="stays" required /> <span>The decision stays</span></label>
+                <label class="pick"><input type="radio" name="outcome" value="changes" required /> <span>The decision changes<small>He gets the role back at once, and starts with nobody.</small></span></label>
+              </fieldset>
+              <label class="why">Why. He reads this. Don't name who reported him. <textarea name="reason" rows="3" maxlength="300" required></textarea></label>
+              <button class="lk-btn wide" aria-label="Send the answer: {e.grootman}">Send the answer</button>
+            </form>
+          {:else}<p>You ended this role, or it is about you, so another admin answers.</p>{/if}
+        {/if}
         <form method="POST" action="?/back" use:enhance={send}><input type="hidden" name="grootman" value={e.grootman} /><button class="lk-btn wide ghost" aria-label="Give it back: {e.grootman}">Give it back</button></form>
       </li>
     {/each}</ul>
@@ -113,6 +130,8 @@
   .err { font-weight: 700; }
   section, li.lk-card { margin: 0; display: flex; flex-direction: column; gap: 10px; }
   h2 { margin: 0; overflow-wrap: anywhere; }
+  h4 { margin: 0; font-size: calc(16px * var(--lk-a)); }
+  .said { white-space: pre-wrap; }
   h3 { margin: 0; font-size: calc(18px * var(--lk-a)); overflow-wrap: anywhere; }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   fieldset { border: 0; margin: 0; padding: 0; }

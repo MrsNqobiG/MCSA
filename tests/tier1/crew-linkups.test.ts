@@ -150,4 +150,18 @@ describe.skipIf(!HAVE_DB)('crew link-ups (Tier 1)', () => {
     expect(await sees(c, p)).toBeUndefined();
     await owner.query(`UPDATE operational.crew_linkups SET starts_at = now() - interval '25 hours' WHERE post_id = $1`, [p]); await L.forgetComing(); expect(await left()).toBe(0);
   });
+
+  it('F457: one a moderator removed and a second look put back is on the crew\'s board again, unless its day is over or the man left', async () => {
+    const reports = await import('../../src/lib/server/reports'), { getPool } = await import('../../src/lib/server/db');
+    const back = async (p: string) => { const c = await getPool('operational').connect(); try { await reports.restoreAfterSecondLook(c, 'post', p); } finally { c.release(); } };
+    const gone = async (p: string) => { await owner.query(`UPDATE operational.posts SET hidden = true WHERE id = $1`, [p]); expect(await L.tellOff(p)).toBe(1); };
+    const [a, b] = [await man(), await man()], crew = await crewOf([a, b]), p = await ok(a, crew), q = await ok(a, crew, { at: inHours(72) });
+    await decide(p); await decide(q); await L.setComingTo(b.accountId, p, true);
+    await gone(p); expect(await sees(b, p)).toBeUndefined();
+    await back(p); expect(await sees(b, p)).toMatchObject({ coming: false, waiting: false }); // he was told it is off, so he says again whether he comes
+    expect(await L.setComingTo(b.accountId, p, true)).toBe(true); expect(await L.tellOff(p)).toBe(0);
+    await gone(p); expect(await offLines(b)).toHaveLength(2); // off again is news again
+    await owner.query(`UPDATE operational.crew_linkups SET starts_at = now() - interval '1 hour' WHERE post_id = $1`, [p]); await back(p); expect(await sees(b, p)).toBeUndefined();
+    await gone(q); await crews.leaveCrew(a.accountId, crew); await back(q); expect(await sees(b, q)).toBeUndefined();
+  });
 });

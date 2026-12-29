@@ -164,6 +164,8 @@ export async function decideReport(
 /** F5: a second moderator changed the decision, so the post or shoutout is back. Here, beside the only writer that hides one. */
 export async function restoreAfterSecondLook(client: PoolClient, kind: string, ref: string): Promise<void> {
   await client.query(kind === 'post' ? 'UPDATE operational.posts SET hidden = false WHERE id = $1' : 'UPDATE operational.shoutouts SET removed = false WHERE id = $1', [ref]);
+  // F457: a link-up still to come is on again too. The men who were told it is off are asked afresh.
+  if (kind === 'post') await client.query('UPDATE operational.crew_linkups SET off_at = NULL WHERE post_id = $1 AND off_at IS NOT NULL AND starts_at > now()', [ref]);
 }
 
 export type DecidedReport = {

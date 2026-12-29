@@ -50,8 +50,8 @@ export async function suggestLinkUp(me: string, crew: string, i: { at: string; w
 export async function linkUps(me: string, crew: string | null = null): Promise<LinkUp[]> {
   const { rows } = await getPool('operational').query(
     `SELECT p.id, l.crew_id, c.name AS crew, l.starts_at, p.body, a.handle, p.account_id = $1 AS mine, ${WAITING} AS waiting,
-            EXISTS (SELECT 1 FROM operational.crew_linkup_coming x WHERE x.post_id = p.id AND x.account_id = $1) AS coming,
-            CASE WHEN p.account_id = $1 THEN (SELECT count(*)::int FROM operational.crew_linkup_coming x JOIN operational.crew_members y ON y.crew_id = l.crew_id AND y.account_id = x.account_id WHERE x.post_id = p.id) END AS total
+            EXISTS (SELECT 1 FROM operational.crew_linkup_coming x WHERE x.post_id = p.id AND x.account_id = $1 AND x.told_off_at IS NULL) AS coming,
+            CASE WHEN p.account_id = $1 THEN (SELECT count(*)::int FROM operational.crew_linkup_coming x JOIN operational.crew_members y ON y.crew_id = l.crew_id AND y.account_id = x.account_id WHERE x.post_id = p.id AND x.told_off_at IS NULL) END AS total
        ${POST_FROM} JOIN operational.crew_linkups l ON l.post_id = p.id JOIN operational.crews c ON c.id = l.crew_id
        JOIN operational.crew_members me ON me.crew_id = l.crew_id AND me.account_id = $1
       WHERE l.starts_at > now() AND ${ON} AND ($2::text IS NULL OR l.crew_id = $2) AND ${notBlocked('$1', 'p.account_id')}
@@ -68,7 +68,7 @@ export async function setComingTo(me: string, id: string, on: boolean): Promise<
   const l = UUID.test(id) ? (await linkUps(me)).find((x) => x.id === id) : undefined;
   if (!l || l.mine || l.waiting) return false;
   await getPool('operational').query(on
-    ? `INSERT INTO operational.crew_linkup_coming (post_id, account_id) SELECT post_id, $2 FROM operational.crew_linkups WHERE post_id = $1 AND off_at IS NULL ON CONFLICT DO NOTHING`
+    ? `INSERT INTO operational.crew_linkup_coming (post_id, account_id) SELECT post_id, $2 FROM operational.crew_linkups WHERE post_id = $1 AND off_at IS NULL ON CONFLICT (post_id, account_id) DO UPDATE SET told_off_at = NULL, captured_at = now() WHERE crew_linkup_coming.told_off_at IS NOT NULL`
     : `DELETE FROM operational.crew_linkup_coming WHERE post_id = $1 AND account_id = $2`, [id, me]);
   return true;
 }
@@ -87,12 +87,25 @@ export async function tellOff(one: string | null = null): Promise<number> {
   const gone = (await op.query(
     `UPDATE operational.crew_linkups l SET off_at = now() FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id
       WHERE p.id = l.post_id AND ($1::uuid IS NULL OR p.id = $1) AND l.off_at IS NULL AND l.starts_at > now()
-        AND (p.deleted_at IS NOT NULL OR a.deletion_requested_at IS NOT NULL OR (p.hidden AND NOT ${WAITING}) OR NOT (${ON})) RETURNING l.post_id, l.starts_at`, [one])).rows as { post_id: string; starts_at: Date }[];
+        AND (p.deleted_at IS NOT NULL OR a.deletion_requested_at IS NOT NULL OR (p.hidden AND NOT ${WAITING}) OR NOT (${ON})) RETURNING l.post_id, l.starts_at, p.deleted_at IS NULL AS may_return`, [one])).rows as { post_id: string; starts_at: Date; may_return: boolean }[];
   for (const g of gone) {
-    for (const m of (await op.query(`DELETE FROM operational.crew_linkup_coming WHERE post_id = $1 RETURNING account_id`, [g.post_id])).rows) await notify(m.account_id, 'System', lines.linkupOff(WEEKDAY_WHEN.format(g.starts_at)), null, 'linkup_off');
+    for (const m of (await op.query(g.may_return ? `UPDATE operational.crew_linkup_coming SET told_off_at = now() WHERE post_id = $1 AND told_off_at IS NULL RETURNING account_id`
+      : `DELETE FROM operational.crew_linkup_coming WHERE post_id = $1 RETURNING account_id`, [g.post_id])).rows) await notify(m.account_id, 'System', lines.linkupOff(WEEKDAY_WHEN.format(g.starts_at)), null, 'linkup_off');
     await auditEvent('system', 'crew.linkup_off', { postId: g.post_id });
   }
   return gone.length;
+}
+/** F463: a second look put it back (F457). The men who were told it is off hear once that it is on, if they can see it, and are asked afresh. */
+export async function tellOn(): Promise<number> {
+  const op = getPool('operational'); let n = 0;
+  const back = (await op.query(`SELECT x.post_id, x.account_id, l.starts_at FROM operational.crew_linkup_coming x JOIN operational.crew_linkups l ON l.post_id = x.post_id
+    JOIN operational.accounts a ON a.id = x.account_id AND a.deletion_requested_at IS NULL WHERE x.told_off_at IS NOT NULL AND l.off_at IS NULL AND l.starts_at > now() LIMIT 200`)).rows as { post_id: string; account_id: string; starts_at: Date }[];
+  for (const b of back) {
+    if (!(await linkUps(b.account_id)).some((l) => l.id === b.post_id && !l.waiting)) continue; // he left the crew, or one of the two blocked the other
+    if (!(await op.query('DELETE FROM operational.crew_linkup_coming WHERE post_id = $1 AND account_id = $2 AND told_off_at IS NOT NULL', [b.post_id, b.account_id])).rowCount) continue; // he said it himself just now, or another server told him
+    await notify(b.account_id, 'System', lines.linkupOn(WEEKDAY_WHEN.format(b.starts_at)), null, 'linkup_on'); n++;
+  }
+  return n;
 }
 /** Who said they were coming is of no use the day after. */
 export async function forgetComing(): Promise<number> {

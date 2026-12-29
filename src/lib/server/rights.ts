@@ -136,7 +136,7 @@ export async function exportData(accountId: string) {
     awards: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_awards WHERE account_id = $1 ORDER BY month`),
     awardsSuggested: await rowsOf(`SELECT crew_id AS "crewId", month::text, name FROM operational.crew_award_picks WHERE from_id = $1 ORDER BY month`),
     linkUpsSuggested: await rowsOf(`SELECT l.crew_id AS "crewId", l.starts_at AS "startsAt", l.off_at AS "offAt", l.post_id AS "postId" FROM operational.crew_linkups l JOIN operational.posts p ON p.id = l.post_id WHERE p.account_id = $1 ORDER BY l.starts_at`),
-    linkUpsComing: await rowsOf(`SELECT l.crew_id AS "crewId", l.starts_at AS "startsAt", x.captured_at AS "saidOn" FROM operational.crew_linkup_coming x JOIN operational.crew_linkups l ON l.post_id = x.post_id WHERE x.account_id = $1 ORDER BY l.starts_at`),
+    linkUpsComing: await rowsOf(`SELECT l.crew_id AS "crewId", l.starts_at AS "startsAt", x.captured_at AS "saidOn", x.told_off_at AS "toldItWasOff" FROM operational.crew_linkup_coming x JOIN operational.crew_linkups l ON l.post_id = x.post_id WHERE x.account_id = $1 ORDER BY l.starts_at`),
     missedYouSent: await rowsOf(`SELECT crew_id AS "crewId", week::text FROM operational.crew_nudges WHERE from_id = $1 ORDER BY week`)
   };
   const manPower = {

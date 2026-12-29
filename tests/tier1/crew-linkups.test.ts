@@ -164,4 +164,18 @@ describe.skipIf(!HAVE_DB)('crew link-ups (Tier 1)', () => {
     await owner.query(`UPDATE operational.crew_linkups SET starts_at = now() - interval '1 hour' WHERE post_id = $1`, [p]); await back(p); expect(await sees(b, p)).toBeUndefined();
     await gone(q); await crews.leaveCrew(a.accountId, crew); await back(q); expect(await sees(b, q)).toBeUndefined();
   });
+
+  it('F463: the men who were told it is off hear once that it is on again; not one who left the crew, and not one who said again that he comes', async () => {
+    const reports = await import('../../src/lib/server/reports'), { getPool } = await import('../../src/lib/server/db');
+    const onLines = async (m: Man) => (await owner.query(`SELECT text FROM operational.notifications WHERE account_id = $1 AND why = 'linkup_on'`, [m.accountId])).rows.map((r) => r.text as string);
+    const [a, b, c, d, e] = [await man(), await man(), await man(), await man(), await man()], crew = await crewOf([a, b, c, d, e]), p = await ok(a, crew); await decide(p);
+    for (const m of [b, c, d]) expect(await L.setComingTo(m.accountId, p, true)).toBe(true);
+    await owner.query(`UPDATE operational.posts SET hidden = true WHERE id = $1`, [p]); expect(await L.tellOff(p)).toBe(1); await L.tellOn(); expect(await onLines(b)).toEqual([]);
+    const pg_ = await getPool('operational').connect(); try { await reports.restoreAfterSecondLook(pg_, 'post', p); } finally { pg_.release(); }
+    expect(await sees(a, p)).toMatchObject({ total: 0 }); // nobody is counted until he says it again
+    await crews.leaveCrew(c.accountId, crew); expect(await L.setComingTo(d.accountId, p, true)).toBe(true); expect(await sees(a, p)).toMatchObject({ total: 1 });
+    await Promise.all([L.tellOn(), L.tellOn()]); await L.tellOn();
+    expect((await onLines(b)).map((t) => /^The link-up on .+ is on after all\. Say again if you are coming\.$/.test(t))).toEqual([true]);
+    for (const m of [a, c, d, e]) expect(await onLines(m)).toEqual([]);
+  });
 });

@@ -67,6 +67,7 @@ const samples: Record<keyof typeof lines, () => string[]> = {
   crewFound: () => [lines.crewFound()],
   missedYou: () => [lines.missedYou()],
   linkupOff: () => [lines.linkupOff('Sat, 09 Jan, 10:00')],
+  linkupOn: () => [lines.linkupOn('Sat, 09 Jan, 10:00')],
   crewOffer: () => [lines.crewOffer()],
   staffNotice: () => [lines.staffNotice()],
   secondLook: () => [lines.secondLook()],

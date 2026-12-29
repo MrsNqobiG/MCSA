@@ -422,9 +422,9 @@
       "note": "offered once, read again from \"What is Better Man?\""
     },
     "N115": {
-      "status": "partly",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "the Plan, its encrypted keeping and its next steps are real (tests/e2e/better-man.spec.ts). The suggested goals are DEMO copy: no professional has signed one"
+      "status": "works",
+      "evidence": "/better-man/lessons/[id], /better-man/plans/new — tests/e2e/lesson-to-plan.spec.ts, tests/e2e/pro-lessons.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts (chromium, webkit, firefox, 29 Dec 2026)",
+      "note": "F427: a lesson by a professional offers up to 3 goals that a second professional read and an admin published; the lesson's name, his edit or his own words, encrypted on his phone, with no signal, nothing sent. The professional does not write the \"When, I will\" line: he does. The goals in the demo courses (/better-man/plans/from-lesson) are still demo copy, and those courses are paused"
     },
     "BM-10": {
       "status": "works",

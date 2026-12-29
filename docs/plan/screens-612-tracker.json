@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 293,
-    "partly": 159,
+    "works": 294,
+    "partly": 158,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -1320,10 +1320,10 @@
       "tag": "D",
       "disposition": "renamed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/better-man/* — tests/e2e/better-man.spec.ts (chromium pass 19 Dec 2026, production build)",
-      "note": "the Plan, its encrypted keeping and its next steps are real (tests/e2e/better-man.spec.ts). The suggested goals are DEMO copy: no professional has signed one"
+      "evidence": "/better-man/lessons/[id], /better-man/plans/new — tests/e2e/lesson-to-plan.spec.ts, tests/e2e/pro-lessons.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts (chromium, webkit, firefox, 29 Dec 2026)",
+      "note": "F427: a lesson by a professional offers up to 3 goals that a second professional read and an admin published; the lesson's name, his edit or his own words, encrypted on his phone, with no signal, nothing sent. The professional does not write the \"When, I will\" line: he does. The goals in the demo courses (/better-man/plans/from-lesson) are still demo copy, and those courses are paused"
     },
     {
       "code": "N116",

@@ -10,7 +10,7 @@
   const l = $derived(data.l);
   let ready = $state(false);
   onMount(() => { ready = true; });
-  const plan = (planTitle: string) => goto('/better-man/plans/new', { state: { planTitle } }); // kept out of the address
+  const plan = (planTitle: string) => goto('/better-man/plans/new', { state: { planTitle, planFrom: l?.title } }); // kept out of the address
 </script>
 
 <svelte:head><title>{l?.title ?? 'A lesson'} · Men's Conference SA</title></svelte:head>
@@ -24,11 +24,10 @@
     <p class="meta">{l.minutes} min. {l.partner ? `From ${l.by}, a community partner. Not a health professional. A professional a person checked has read it.` : `Written by ${l.by}, a professional a person checked. A second professional read it.`} Up since {FMT_DATE_TIME.format(new Date(l.at))}.</p>
     <ReadAloud lines={[l.title, ...l.body]} label="Listen (uses your phone's voice, no data)" />
     <article>{#each l.body as p, i (i)}<p class="body">{p}</p>{/each}</article>
-    {#if l.goals.length}
-      <section aria-labelledby="put-h"><h2 id="put-h">Put it to work this week?</h2>
-        <p class="meta">Pick one to start a Plan. You can change the words. It stays on this phone.</p>
-        {#each l.goals as g (g)}<button type="button" class="lk-btn ghost wide" disabled={!ready} onclick={() => plan(g)}>{g}</button>{/each}</section>
-    {/if}
+    <section aria-labelledby="put-h"><h2 id="put-h">Put it to work this week?</h2>
+      <p class="meta">{l.goals.length ? 'Pick one to start a Plan. You can change the words. It stays on this phone.' : 'Start a Plan in your own words. It stays on this phone.'}</p>
+      {#each l.goals as g (g)}<button type="button" class="lk-btn ghost wide" disabled={!ready} onclick={() => plan(g)}>{g}</button>{/each}
+      <button type="button" class="lk-btn ghost wide" disabled={!ready} onclick={() => plan('')}>Write my own</button></section>
     <section aria-labelledby="src-h"><h2 id="src-h">Sources</h2><ul>{#each l.sources as s, i (i)}<li>{s}</li>{/each}</ul></section>
     <p class="meta">For learning. It is not medical or legal advice, and it is not help in a crisis: use the help button for that.</p>
   {/if}

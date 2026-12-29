@@ -12,7 +12,7 @@
   <h2>Sources</h2>
   <p class="say">{l.sources || 'None yet.'}</p>
   <h2>Goals he can start a Plan from</h2>
-  {#if l.goals.length}<ul>{#each l.goals as g (g)}<li>{g}</li>{/each}</ul>{:else}<p>None. The lesson then offers no Plan.</p>{/if}
+  {#if l.goals.length}<ul>{#each l.goals as g (g)}<li>{g}</li>{/each}</ul>{:else}<p>None. He can still start a Plan in his own words.</p>{/if}
   {#if l.sensitive}<p class="box"><b>Sensitive.</b> A clinician must look at it before men can read it.</p>{/if}
 {/if}
 {#if l.looks.length}

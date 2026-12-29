@@ -248,3 +248,7 @@ The list wants "My safety plan" on that card, and N24 has been built since (F152
 ## One line on the professional's front page (F445, 29 Dec 2026)
 
 On `/expert`'s front page the line "… shared his name and area: open it" can be wrong now: a man may share only one of the two. Suggested words: "… shared something with you: open it", as on `/expert/bookings`. Then change the same words in `tests/e2e/share-details.spec.ts`.
+
+## The "nobody is on call" check counts people who are leaving (F461, 29 Dec 2026)
+
+`roster_empty` in `src/lib/server/monitor-core.js` counts every row of `operational.on_call` that is switched on. It doesn't ask whether that person is still a checked professional, or whether his account is being deleted. The alerts themselves do ask (`alert-outbox.ts`). So the check could say somebody is there when no alert would reach anybody. Since F461 and F183 the row is switched off when his role ends or he asks for deletion, so a new case should not happen. What I recommend: use the same rule in the check as in `alert-outbox.ts`, so the two can never disagree. That check is yours, so I changed nothing.

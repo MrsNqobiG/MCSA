@@ -3,7 +3,7 @@ import { talksExport } from './pro-talks';
 import { thanksExport } from './staff-thanks';
 import { rolesAskedFor } from './approvals';
 import { staffStepBacks } from './staff-step-back';
-import { myRoleEnded } from './role-removal';
+import { myRoleEnded, stopStaffWork, tellMen } from './role-removal';
 import { myHuddleWords } from './staff-huddle';
 import { myBans } from './bans';
 import { noticeRead } from './staff-notice';
@@ -57,7 +57,7 @@ import { putToHimExport, forgetAnswers, myAnswers } from './study-questions';
 import { forgetFlags, supervisionExport } from './supervision';
 import { looksExport } from './grootman-look';
 import { warningsExport } from './grootman-warn';
-import { roleEndedExport, steppingBack } from './grootman-step-back';
+import { roleEndedExport, stayAfterAll, stepBack, steppingBack } from './grootman-step-back';
 import { matchExport } from './grootman-match';
 import { checkInsExport } from './grootman-check-in';
 import { rulesRead } from './grootman-rules';
@@ -269,16 +269,19 @@ export async function exportData(accountId: string) {
 
 /** s24 step 1 — the request: recorded, every session revoked at once. Asking again keeps his first date (F34). */
 export async function requestDeletion(accountId: string, ref?: string): Promise<void> {
-  const client = await getPool('operational').connect();
+  const client = await getPool('operational').connect(); let handle = '', men: Awaited<ReturnType<typeof stopStaffWork>> = [];
   try {
     await client.query('BEGIN'); // F36: the deletion, his phone's code and the end of his sessions are one change
-    await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1`, [accountId, ref ? refHash(ref) : null]);
+    const him = (await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1 RETURNING role, handle`, [accountId, ref ? refHash(ref) : null])).rows[0];
+    if (him && him.role !== 'member') { handle = him.handle; men = await stopStaffWork(client, accountId); } // F461: nobody waits for him, and the men with a session are told
     await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     throw e;
   } finally { client.release(); }
+  tellMen(men, handle);
+  await stepBack(accountId, 'deletion').catch(() => { log.error('step_back_on_delete_failed', {}); }); // F462: his men are not left without a word. It never holds up his deletion; finishStepBacks tries again
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
 }
 
@@ -299,6 +302,7 @@ export async function deletesOn(accountId: string): Promise<string | null> {
 export async function cancelDeletion(accountId: string): Promise<boolean> {
   const r = await getPool('operational').query(`UPDATE operational.accounts SET deletion_requested_at = NULL, deletion_ref_hash = NULL WHERE id = $1`, [accountId]);
   if (!r.rowCount) return false;
+  await stayAfterAll(accountId).catch(() => { log.error('step_back_undo_failed', {}); });
   await auditEvent(accountId, 'subject.deletion_cancelled', {});
   return true;
 }

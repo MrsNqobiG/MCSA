@@ -24,6 +24,10 @@ type Man = { member: string; day: string; time: string; confirmed: boolean };
 export async function endStaffRole(c: PoolClient, id: string): Promise<Man[]> {
   await c.query(`UPDATE operational.accounts SET role = 'member', expert_status = 'none' WHERE id = $1`, [id]);
   await c.query('DELETE FROM operational.sessions WHERE account_id = $1', [id]);
+  return stopStaffWork(c, id);
+}
+/** What he was counted on for, without the role itself: also when he asks for his account to be deleted (F461), where a change of mind gives him back his role. */
+export async function stopStaffWork(c: PoolClient, id: string): Promise<Man[]> {
   await c.query('UPDATE operational.on_call SET active = false, is_backup = false WHERE account_id = $1', [id]);
   await c.query('UPDATE operational.staff_shifts SET ended_at = now() WHERE account_id = $1 AND ended_at IS NULL', [id]);
   // F459: hours he was planned for are covered by nobody now, and the plan must say so. The hours he worked stay his.

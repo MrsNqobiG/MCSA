@@ -25,14 +25,14 @@ export async function steppingBack(grootmanId: string): Promise<StepBack | null>
 export const wasGrootman = async (id: string): Promise<boolean> => !!(await getPool('operational').query('SELECT 1 FROM operational.mentorship WHERE grootman_id = $1 LIMIT 1', [id])).rowCount;
 
 /** One tap. The men he was only asked about go back in the line at once. False: he is no grootman, or has stepped back already. */
-export async function stepBack(grootmanId: string): Promise<boolean> {
+export async function stepBack(grootmanId: string, source: 'app' | 'deletion' = 'app'): Promise<boolean> {
   const c = await getPool('operational').connect();
   try {
     await c.query('BEGIN');
     await c.query(`SELECT pg_advisory_xact_lock(hashtext('grootman-match'))`); // the same turn as matching: nobody is given to him while he goes
     const r = await c.query(
-      `INSERT INTO operational.grootman_step_backs (grootman_id, takes_effect_at) SELECT $1, now() + make_interval(hours => $2)
-        WHERE EXISTS (SELECT 1 FROM operational.mentorship WHERE grootman_id = $1) ON CONFLICT DO NOTHING`, [grootmanId, UNDO_HOURS]);
+      `INSERT INTO operational.grootman_step_backs (grootman_id, takes_effect_at, source) SELECT $1, now() + make_interval(hours => $2), $3
+        WHERE EXISTS (SELECT 1 FROM operational.mentorship WHERE grootman_id = $1) ON CONFLICT DO NOTHING`, [grootmanId, UNDO_HOURS, source]);
     const men = r.rowCount ? (await c.query(
       `UPDATE operational.grootman_matches x SET closed_at = now() FROM operational.grootman_asks k WHERE k.id = x.ask_id AND x.grootman_id = $1 AND x.closed_at IS NULL RETURNING k.member_id`, [grootmanId])).rows : [];
     await c.query('COMMIT');
@@ -50,9 +50,18 @@ export async function stepIn(grootmanId: string): Promise<boolean> {
   return !!r.rowCount;
 }
 
+/** F462: he kept his account, and stepping back came only from asking to delete it. In time, it is undone; after the window it is not. */
+export async function stayAfterAll(grootmanId: string): Promise<void> {
+  const r = await getPool('operational').query(`DELETE FROM operational.grootman_step_backs WHERE grootman_id = $1 AND source = 'deletion' AND done_at IS NULL AND ended_at IS NULL`, [grootmanId]);
+  if (r.rowCount) await auditEvent(grootmanId, 'grootman.step_back_undone', {});
+}
+
 /** Every few minutes (hooks.server.ts): the ones whose window has ended. Each once, however many servers run it. */
 export async function finishStepBacks(): Promise<number> {
   const op = getPool('operational');
+  // F462: he asked for his account to be deleted and the second step never came through
+  for (const { id } of (await op.query(`SELECT a.id FROM operational.accounts a WHERE a.deletion_requested_at IS NOT NULL AND NOT ${stepsBack('a.id')}
+    AND EXISTS (SELECT 1 FROM operational.mentorship m WHERE m.grootman_id = a.id AND m.status = 'active') LIMIT 100`)).rows) await stepBack(id, 'deletion');
   const due = (await op.query('SELECT grootman_id FROM operational.grootman_step_backs WHERE done_at IS NULL AND takes_effect_at <= now() LIMIT 100')).rows as { grootman_id: string }[];
   let done = 0;
   for (const { grootman_id: g } of due) {

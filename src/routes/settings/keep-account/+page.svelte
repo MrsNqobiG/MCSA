@@ -7,8 +7,10 @@
   import { read, send } from '$lib/recovered-client';
 
   let view = $state<'loading' | 'ok' | 'safe' | 'kept' | 'late' | 'signed_out' | 'error'>('loading');
-  let on = $state(''), due = $state(false), busy = $state(false), err = $state('');
+  let on = $state(''), due = $state(false), staff = $state(false), busy = $state(false), err = $state('');
   let head = $state<HTMLElement>();
+  // F461: what stopped the moment he asked
+  const TEAM = 'You came off call and off the duty plan when you asked to delete, and your coming sessions were called off.';
   const day = (iso: string) => new Date(iso.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' });
 
   async function load() {
@@ -16,7 +18,7 @@
     const r = await read(fetch, '/api/me/delete');
     if (r.state !== 'ok') { view = r.state === 'signed_out' ? 'signed_out' : 'error'; return; }
     on = r.body.deletesOn ? day(String(r.body.deletesOn)) : '';
-    due = Boolean(r.body.overdue);
+    due = Boolean(r.body.overdue); staff = r.body.staff === true;
     view = on ? 'ok' : 'safe';
   }
   onMount(load);
@@ -41,10 +43,12 @@
     {#if view === 'loading' || view === 'signed_out' || view === 'error'}<PageState state={view} what="what is planned for your account" retry={load} />
     {:else if view === 'safe'}<p>Your account is not set to be deleted. There is nothing to do.</p>
     {:else if view === 'kept'}<p role="status">Your account, posts and check-ins stay. What was only on your phone, like your journal and goals, went when you asked to delete.</p>
+      {#if staff}<p>{TEAM} Keeping your account does not bring them back. If you are a professional, go on call again when you are ready.</p>{/if}
     {:else if view === 'late'}<p role="status">It was deleted just before you pressed. We can't bring it back. Help never needs an account.</p>
     {:else}
       <p>You asked us to delete your account. {#if due}It was due on <b>{on}</b> and can go at any time now.{:else}It will be deleted after <b>{on}</b>.{/if} Once it is gone, nobody can bring it back.</p>
       <p class="lk-note">Until then other men don't see your posts or your profile.</p>
+      {#if staff}<p>{TEAM}</p>{/if}
       <button class="lk-btn wide" aria-disabled={busy} onclick={keep}>{busy ? 'One moment…' : 'Keep my account'}</button>
       {#if err}<p role="alert">{err}</p>{/if}
       <p class="lk-note">Still want to go? Do nothing.</p>

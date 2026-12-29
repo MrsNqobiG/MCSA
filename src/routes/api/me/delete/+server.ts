@@ -14,7 +14,7 @@ const Body = z.union([z.object({ confirm: z.literal('DELETE'), ref: z.string().r
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 });
   const at = await deletesOn(locals.session.accountId);
-  return json({ ok: true, deletesOn: at, overdue: at !== null && Date.parse(at.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')) < Date.now() }, { headers: { 'cache-control': 'no-store' } });
+  return json({ ok: true, staff: locals.session.role !== 'member', deletesOn: at, overdue: at !== null && Date.parse(at.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')) < Date.now() }, { headers: { 'cache-control': 'no-store' } });
 };
 
 export const POST: RequestHandler = async ({ request, locals, cookies }) => {

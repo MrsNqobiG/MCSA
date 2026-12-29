@@ -39,8 +39,9 @@
       </section>
       {#if r.post.before.length}
         <details><summary>Earlier versions ({r.post.before.length})</summary>
-          {#each r.post.before as b, i (i)}<div class="line"><p class="words">{b.body}</p><p class="by">Until he changed it, <time datetime={b.at}>{when(b.at)}</time></p></div>{/each}</details>
-      {/if}
+          {#each r.post.before as b, i (i)}<div class="line"><p class="words">{b.body}</p><p class="by">Until he changed it, <time datetime={b.at}>{when(b.at)}</time></p></div>{/each}
+          <a class="back" href="/moderate/edits?why={encodeURIComponent(data.why)}">Professionals who ask to read earlier versions</a></details>
+      {:else}<p class="by">It was never changed after it was written.</p>{/if}
 
       <h2>The thread it is in</h2>
       {#if r.answers === 'trusted'}<p>It answers a post its author shared only with men he trusts, so that one is not shown here.</p>

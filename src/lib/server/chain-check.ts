@@ -71,6 +71,12 @@ export async function lastCheck(): Promise<LastCheck> {
   return { at: String(r.meta?.checkedAt ?? (r.at as Date).toISOString()), intact: r.meta?.intact === true, rows: Number(r.meta?.rows ?? 0) };
 }
 
+/** AD-07 (F425): what is known about the log right now. Broken: the last check said so, or the monitor found it by itself and nobody has closed that yet. */
+export async function chainNow(): Promise<{ last: LastCheck; broken: boolean }> {
+  const [last, open] = await Promise.all([lastCheck(), getPool('monitor').query(`SELECT 1 FROM monitor.incidents WHERE detector = 'audit_chain_broken' AND status = 'open' LIMIT 1`)]);
+  return { last, broken: !!open.rowCount || (!!last && !last.intact) };
+}
+
 /** Tests only: the walk with no log entry (a test that moves chain_seq must not write while it is moved). */
 export const _walkForTests = (): Promise<ChainResult> => walk();
 

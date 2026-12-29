@@ -13,6 +13,10 @@
 <main class="plain-page" data-screen-code="AD-07" data-state={data.state}>
   <h1>The log</h1>
   <p>What staff and the system did. Lines are never changed or taken out. What men do themselves is recorded too, but not shown here: it could show who asked for help.</p>
+  {#if data.chain?.broken}<p class="box" role="alert"><b>The log was changed, or a line is missing.</b> Don't rely on what you read below. Change nothing, and tell the other admins. <a href="/admin/chain">Open the chain check</a></p>
+  {:else if data.chain?.last}<p>Last checked {FMT_DATE_TIME.format(new Date(data.chain.last.at))}: nothing in it was changed.</p>
+  {:else if data.chain}<p>Nobody has checked yet that nothing in it was changed.</p>
+  {:else}<p class="box" role="alert">We can't tell now if the log was changed. Open this page again in a moment.</p>{/if}
   <form method="GET" class="fields">
     <label>Why you are opening it (written down)<input name="why" required maxlength="200" value={data.why} /></label>
     <label>What happened<select name="type"><option value="">Anything</option>{#each data.types as [v, w] (v)}<option value={v} selected={f.type === v}>{w}</option>{/each}</select></label>

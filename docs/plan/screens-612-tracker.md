@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 289 |
-| partly works | 163 |
+| works (checked) | 291 |
+| partly works | 161 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -35,8 +35,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 37 | 15 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 6 | 24 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 22 | 25 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
+| §9 Moderators | 7 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 23 | 18 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -552,7 +552,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-28 | Live talk moderation | [P] NEW | partly works | set by hand | /moderate/questions — tests/tier1/talk-questions.test.ts, tests/e2e/talk-questions.spec.ts (28 Dec 2026) — F387: every question is read before the talk, without a name: pass on, hold with a reason, or he may need help. Not built: the distress queue takes posts only (needs-crisis.md), and nothing during the talk, which is on another website |
 | MD-13 | Next-shift review of auto-opened words | [D] keep | not found in code | text search |  |
 | MD-14 | Worried-flag marker (staff view) | [D] keep | not started (set by hand) | set by hand | server part built and tested on branch gemini/crisis-worried, not merged; no page |
-| MD-15 | Edit history (staff only) | [D] keep | partly works | set by hand | /moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts — F169: earlier versions with their times. Sending them is MD-16 (F227). How long they are kept is not decided |
+| MD-15 | Edit history (staff only) | [D] keep | works (checked) | set by hand | /moderate/report/[id] — tests/e2e/staff-logs.spec.ts, tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts, tests/e2e/edit-asks.spec.ts — F169, F227, F425: earlier versions with their times, or that it was never changed; the read is logged and its writer sees it. How long versions are kept is not decided; a deleted post shows none |
 | MD-16 | Send edit history to a professional | [D] changed | works (checked) | set by hand | /moderate/edits, /moderate/edits/[id] — tests/tier1/edit-asks.test.ts, tests/e2e/edit-asks.spec.ts — F227: he reads exactly what would be sent, gives a reason, and sends or says no |
 | N56 | Appeals queue ("Ask for a second look") | [D] changed | works (checked) | set by hand | /moderate (Second looks) — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (22 Dec 2026) — never the moderator who decided; support line for a changed call waits for MD-03 |
 | N57 | QA second review | [D] changed | works (checked) | set by hand | /staff/look-again — tests/tier1/look-again.test.ts, tests/e2e/look-again.spec.ts — F228: blind, newest first, 3 a week each (a stand-in: the sample size is open). Posts and replies only. Private to the first moderator; no score |
@@ -585,7 +585,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-05 | Credential re-check queue | [P] keep | works (checked) | set by hand | /admin/access — tests/e2e/admin-access.spec.ts, tests/tier1/staff-access.test.ts, tests/tier1/role-stops.test.ts, tests/e2e/role-stops.spec.ts — F171, F359: due every six months, the number shown with a logged reason, the result kept, and an admin can stop his work by hand until a person has checked a newer paper. Nothing stops by itself |
 | N112 | Professional ratings oversight | [D] changed | partly works | set by hand | /admin/sessions — tests/tier1/booking-followups.test.ts, tests/tier1/quality-checkin.test.ts — F21, F358: ratings and thanks per professional, in full groups of ten, admins only, and a list of who to check in with. The line for that list (4 of 10) is our recommendation. The line below which he cannot go on is not decided |
 | AD-06 | Grootman coordination | [-] MERGED into GM-36 | removed or merged | list disposition | MERGED into GM-36 |
-| AD-07 | Audit log viewer | [P] keep | partly works | set by hand | /admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts — F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. The name behind a mark needs two admins (AD-02, F188) |
+| AD-07 | Audit log viewer | [P] keep | works (checked) | set by hand | /admin/log — tests/e2e/admin-log.spec.ts, tests/e2e/staff-logs.spec.ts, tests/tier1/log-viewer.test.ts, tests/tier1/chain-now.test.ts — F177, F425: staff and system lines by kind, role and day, with a reason to open it; when it was last checked, and an alert when it was changed. Men's own lines are left out on purpose. The name behind a mark needs two admins (AD-02) |
 | N73 | Audit chain verify [B tool; P screen] | [-] keep | works (checked) | set by hand | /admin/chain — tests/e2e/admin-chain.spec.ts, tests/tier1/chain-check.test.ts — an admin presses Check the chain: intact or broken, how many entries, when; anyone else is refused by the server |
 | AD-18 | Decryption monitor | [P] NEW | works (checked) | set by hand | /admin/decrypt — tests/e2e/admin-decrypt.spec.ts — F259: read against its description; the rate is a stand-in until an auditor sets it |
 | N63 | Incident doc | [D] keep | works (checked) | set by hand | /admin/incidents — tests/tier1/incidents.test.ts, tests/e2e/incidents.spec.ts — F237: open, steps with times, who leads and who mends, men's data touched or not, closed only with what stops it now. Opened by a person; the monitor does not open one by itself. If men's data may be touched it can not close before the breach steps are done (F240) |

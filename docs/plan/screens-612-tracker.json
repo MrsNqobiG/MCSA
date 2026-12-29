@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 289,
-    "partly": 163,
+    "works": 291,
+    "partly": 161,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -5170,10 +5170,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§9 Moderators",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/moderate/report/[id] — tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts",
-      "note": "F169: earlier versions with their times. Sending them is MD-16 (F227). How long they are kept is not decided"
+      "evidence": "/moderate/report/[id] — tests/e2e/staff-logs.spec.ts, tests/e2e/report-detail.spec.ts, tests/tier1/report-detail.test.ts, tests/e2e/edit-asks.spec.ts",
+      "note": "F169, F227, F425: earlier versions with their times, or that it was never changed; the read is logged and its writer sees it. How long versions are kept is not decided; a deleted post shows none"
     },
     {
       "code": "MD-16",
@@ -5478,10 +5478,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§10 Admin, partners, sponsors and research",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/admin/log — tests/e2e/admin-log.spec.ts, tests/tier1/log-viewer.test.ts",
-      "note": "F177: staff and system entries, by kind, role and day, with a reason to open it. Men's own entries are left out. The name behind a mark needs two admins (AD-02, F188)"
+      "evidence": "/admin/log — tests/e2e/admin-log.spec.ts, tests/e2e/staff-logs.spec.ts, tests/tier1/log-viewer.test.ts, tests/tier1/chain-now.test.ts",
+      "note": "F177, F425: staff and system lines by kind, role and day, with a reason to open it; when it was last checked, and an alert when it was changed. Men's own lines are left out on purpose. The name behind a mark needs two admins (AD-02)"
     },
     {
       "code": "N73",

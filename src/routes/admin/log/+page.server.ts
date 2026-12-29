@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
+import { chainNow } from '$lib/server/chain-check';
 import { LOG_ROLES, LOG_TYPES, readLog } from '$lib/server/log-viewer';
 
 // plain page: the app's own code is not loaded here
@@ -11,7 +12,7 @@ const Find = z.object({ type: z.string().max(60).refine((t) => LOG_TYPES.some(([
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = requireStaff(locals, ['admin'], 'admin role'), q = url.searchParams, why = (q.get('why') ?? '').trim().slice(0, 200);
-  const find = Find.parse({ type: q.get('type'), role: q.get('role'), day: q.get('day'), before: q.get('before') }), base = { types: LOG_TYPES, roles: Object.entries(LOG_ROLES), find, why, older: null as string | null };
+  const find = Find.parse({ type: q.get('type'), role: q.get('role'), day: q.get('day'), before: q.get('before') }), base = { types: LOG_TYPES, roles: Object.entries(LOG_ROLES), find, why, older: null as string | null, chain: await chainNow().catch(() => null) };
   if (!why) return { ...base, state: 'ask' as const, rows: [] };
   try { const r = await readLog(me, find, why); return { ...base, state: 'ok' as const, rows: r.rows, older: r.older }; } catch { return { ...base, state: 'down' as const, rows: [] }; }
 };

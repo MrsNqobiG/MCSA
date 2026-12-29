@@ -1,7 +1,8 @@
 // F54: the co-sign news for his Plans pages, asked for after the page opens (GET /api/cosign/news). His Plans are on his
 // phone and must open with no signal, so no Plans page waits for the server before it shows.
 type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null; brother: boolean; by: string | null; seen: boolean; declined: boolean; ref?: string; /** F402 */ did?: 'told' | 'confirmed' | null };
-export type PlanNews = { waiting: boolean; signedIn: boolean; sharesFailed: boolean; grootman: string | null; /** F148: he is on a break */ grootmanAway?: boolean; brothers: string[]; shares: Share[] };
+export type PlanNews = { waiting: boolean; signedIn: boolean; sharesFailed: boolean; grootman: string | null; /** F148: he is on a break */ grootmanAway?: boolean; brothers: string[]; shares: Share[]; /** F435: Plans his grootman was asked to check in on every week */ weekly?: Weekly[] };
+type Weekly = { id: string; ref: string; days: number };
 
 // checked by hand: a validation library here would be saved on every phone (23 kB)
 const text = (v: unknown): v is string => typeof v === 'string';
@@ -16,9 +17,9 @@ function share(v: unknown): Share | null {
 function read(v: unknown): PlanNews | null {
   const a = v as Record<string, unknown> | null;
   if (!a || typeof a !== 'object' || !yesNo(a.signedIn) || !yesNo(a.sharesFailed) || !orNull(a.grootman) || !Array.isArray(a.brothers) || !a.brothers.every(text) || !Array.isArray(a.shares)) return null;
-  const shares = a.shares.map(share);
+  const shares = a.shares.map(share), weekly = (Array.isArray(a.weekly) ? a.weekly : []).filter((w): w is Weekly => text(w?.id) && text(w.ref) && typeof w.days === 'number');
   if (shares.some((s) => !s)) return null;
-  return { waiting: false, signedIn: a.signedIn, sharesFailed: a.sharesFailed, grootman: a.grootman, ...(a.grootmanAway === true ? { grootmanAway: true } : {}), brothers: a.brothers, shares: shares as Share[] };
+  return { waiting: false, signedIn: a.signedIn, sharesFailed: a.sharesFailed, grootman: a.grootman, ...(a.grootmanAway === true ? { grootmanAway: true } : {}), brothers: a.brothers, shares: shares as Share[], ...(weekly.length ? { weekly } : {}) };
 }
 
 const NONE = { grootman: null, brothers: [], shares: [] };

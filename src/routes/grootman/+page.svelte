@@ -79,6 +79,7 @@
           <span>Together since {FMT_DAY.format(new Date(m.since))}</span>
           <span>{m.sharedGoals === 0 ? 'No goals shared yet' : `${m.sharedGoals} goal${m.sharedGoals === 1 ? '' : 's'} shared`}{m.toCosign ? ` · ${m.toCosign} to co-sign` : ''}</span>
           {#if m.wroteAt}<span>You last wrote to each other {FMT_DAY.format(new Date(m.wroteAt))}</span>{/if}
+          {#if m.weekly}<span>Asked for a weekly check-in</span>{/if}
           {#if m.tasks}<span>{m.tasks === 1 ? '1 task he is busy with' : `${m.tasks} tasks he is busy with`}</span>{/if}
           {#if m.plan}<span>{m.plan.accepted ? `You talk ${WHEN.format(new Date(m.plan.at))}` : m.plan.mine ? `You suggested ${WHEN.format(new Date(m.plan.at))}` : `He suggested ${WHEN.format(new Date(m.plan.at))}. Say yes, or pick another.`}</span>{/if}
         </a></li>

@@ -23,6 +23,7 @@ import { forgetToolShares, toolSharesExport } from './tool-share';
 import { forgetProTasks, proTasksExport } from './pro-task';
 import { waitExport } from './session-pools';
 import { askedExport, bookingsExport, forgetBookingNotices } from './booking-followups';
+import { myWeekly } from './weekly-ask';
 import { backersExport } from './plan-backers';
 import { talkExport } from './talk';
 import { listBlocked, receiptsOn } from './dm';
@@ -244,7 +245,7 @@ export async function exportData(accountId: string) {
       ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
 
   const staffNotice = await noticeRead(accountId), proNotice = await noticeRead(accountId, 'pro'); // MD-01, PR-01: when he read what is written down about him
-  const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), places: await placesExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), roleEnded: await roleEndedExport(accountId), secondLooks: await looksExport(accountId), checkIns: await checkInsExport(accountId), tasks: await tasksExport(accountId), rulesRead: await rulesRead(accountId), supportTalks: await supportExport(accountId), awards: await grootAwardsExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)
+  const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), places: await placesExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), roleEnded: await roleEndedExport(accountId), secondLooks: await looksExport(accountId), checkIns: await checkInsExport(accountId), tasks: await tasksExport(accountId), weeklyCheckInsYouAskedFor: (await myWeekly(accountId)).map(({ startedOn, days, by }) => ({ planStartedOn: startedOn, daysTicked: days, grootman: by })), rulesRead: await rulesRead(accountId), supportTalks: await supportExport(accountId), awards: await grootAwardsExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)
 
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
   return {

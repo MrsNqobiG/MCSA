@@ -4,7 +4,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { page } from '$app/state';
-  import { FMT_DAY, WHEN } from '$lib/sa-time';
+  import { FMT_DAY, WHEN, dayOf } from '$lib/sa-time';
   let { data } = $props();
   const about = $derived([data.him.languages.length ? `Speaks ${data.him.languages.join(', ')}` : '', data.him.province ?? ''].filter(Boolean).join(' · '));
 </script>
@@ -18,6 +18,11 @@
   <p class="meta">Together since {FMT_DAY.format(new Date(data.him.since))}{about ? ` · ${about}` : ''}</p>
   {#if data.plan}<p class="stand">{data.plan.accepted ? 'You talk' : data.plan.mine ? 'You suggested' : 'He suggested'} {WHEN.format(new Date(data.plan.at))}</p>{/if}
   {#if data.tasks}<p class="stand">{data.tasks === 1 ? 'He is busy with 1 task from you' : `He is busy with ${data.tasks} tasks from you`}</p>{/if}
+  {#if data.weekly.length}
+    <h2 class="part">He asked for a weekly check-in</h2>
+    <ul class="asked">{#each data.weekly as w}<li>He started a Plan on {dayOf(w.startedOn)}. {w.days === 1 ? '1 day' : `${w.days} days`} ticked so far.</li>{/each}</ul>
+    <p>That is all he chose to show you. Ask him how it goes, once a week, in your own words. A week without a tick is no failure.</p>
+  {/if}
   <h2 class="part">His goals</h2>
   <p>The goals he chose to share with you. You can co-sign one, suggest a line, or step aside. You can't change or stop his goal: it's his.</p>
   {#if data.shares.length === 0}
@@ -54,6 +59,8 @@
   h1, h2, p { overflow-wrap: anywhere; }
   p { margin: 0; font-size: calc(16px * var(--lk-a)); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .asked { list-style: disc; padding-left: 1.2em; }
+  .asked li { display: list-item; font-size: calc(16px * var(--lk-a)); }
   li { margin: 0; display: flex; flex-direction: column; gap: 6px; }
   h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; }
   h2 a { display: flex; align-items: center; min-height: 48px; color: var(--t-ink); }

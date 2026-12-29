@@ -558,8 +558,8 @@
     },
     "BM-09": {
       "status": "works",
-      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026)",
-      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win; Ask a grootman comes with the grootman pages"
+      "evidence": "/better-man/plans, new, [id] — tests/e2e/plan-reminder.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/e2e/plans-offline.spec.ts, tests/unit/plan-reminder.test.ts (chromium, 23 Dec 2026), tests/e2e/weekly-ask.spec.ts",
+      "note": "F48: his own reminder shows on Home (no push), Stuck?, and sharing a win. F435: he can ask his grootman to check in weekly, who sees the start and the ticks"
     },
     "N116": {
       "status": "partly",
@@ -1058,8 +1058,8 @@
     },
     "GM-11": {
       "status": "partly",
-      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts",
-      "note": "F148, F153, F159: handle, together since, when they last wrote, tasks he is busy with, the next time to talk (first in the list), goals; no weekly check-in ask from a course yet"
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts, tests/e2e/weekly-ask.spec.ts, tests/tier1/weekly-ask.test.ts",
+      "note": "F148, F153, F159, F435: handle, together since, when they last wrote, tasks he is busy with, the next time to talk (first in the list), goals, and \"asked for a weekly check-in\" with the start and the ticks of a Plan (courses are paused). Not built: the list with no signal (keeping his men's names on the phone needs the operator's yes)"
     },
     "GM-15": {
       "status": "works",

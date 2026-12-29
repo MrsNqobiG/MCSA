@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { pausedNow } from '$lib/server/grootman-pause';
 import { menteeShares } from '$lib/server/grootman';
 import { plansOf } from '$lib/server/grootman-check-in';
+import { weeklyFor } from '$lib/server/weekly-ask';
 import { manView, menNow } from '$lib/server/grootman-man';
 
 /**
@@ -14,7 +15,7 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   if (await pausedNow(locals.session.accountId)) throw redirect(303, '/grootman'); // GM-33 (F160): that page says why nothing here opens
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.id)) throw error(404, 'Not one of your men');
-  const me = locals.session.accountId, [m, him, plans, now] = await Promise.all([menteeShares(me, params.id), manView(me, params.id), plansOf(me), menNow(me)]);
+  const me = locals.session.accountId, [m, him, plans, now, weekly] = await Promise.all([menteeShares(me, params.id), manView(me, params.id), plansOf(me), menNow(me), weeklyFor(me)]);
   if (!m || !him) throw error(404, 'Not one of your men');
-  return { handle: m.handle, him, plan: plans[params.id] ?? null, tasks: now[params.id]?.tasks ?? 0, shares: m.shares.filter((s) => !s.declinedAt).map(({ shareId, title, step, daysShowedUp, cosignedAt, tweak }) => ({ shareId, title, step, daysShowedUp, signed: !!cosignedAt, suggested: !!tweak })) };
+  return { handle: m.handle, him, plan: plans[params.id] ?? null, tasks: now[params.id]?.tasks ?? 0, weekly: weekly[params.id] ?? [], shares: m.shares.filter((s) => !s.declinedAt).map(({ shareId, title, step, daysShowedUp, cosignedAt, tweak }) => ({ shareId, title, step, daysShowedUp, signed: !!cosignedAt, suggested: !!tweak })) };
 };

@@ -10,12 +10,13 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import WeeklyAsk from '$lib/WeeklyAsk.svelte';
   import PlanReminder from '$lib/PlanReminder.svelte';
   import { THEMES, ifThen, tick, changeStep, setPaused, reach, setReminder, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
-  import { WAITING, watchNews } from '$lib/plan-news';
+  import { planNews, WAITING, watchNews } from '$lib/plan-news';
   import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
 
@@ -77,6 +78,13 @@
   async function remind(r: { days: number[]; at: string } | null): Promise<string> {
     try { setReminder(row!.goal, r); } catch (e) { return (e as Error).message; }
     return (await change((g) => setReminder(g, r), r ? 'Reminder saved.' : 'Reminder off.', true)) ? '' : 'That did not save. Try again.';
+  }
+  /** F435: the number that ties this Plan to what is sent; kept with the Plan first */
+  async function keepRef(): Promise<string | null> {
+    if (row?.goal.ref) return row.goal.ref;
+    const ref = crypto.randomUUID();
+    try { await changeGoal(id!, (g) => ({ ...g, ref: g.ref ?? ref })); await load(); } catch { return null; }
+    return row?.goal.ref ?? null;
   }
   async function reached() { if (await change((g) => reach(g), 'Goal reached.')) await goto(`/better-man/plans/done?plan=${id}`); }
   /** his own words, for him to change or leave: nothing is posted until he taps Post there */
@@ -204,6 +212,8 @@
       {/if}
       <p class="meta">{PLANS_COPY.cosign.whatTheySee}</p>
     </section>
+
+    <WeeklyAsk news={data} plan={g} days={daysShowedUp([g])} {keepRef} again={async () => { data = await planNews(); }} />
 
     <section class="lk-card lk-pad" aria-labelledby="bm09-journal">
       <h2 id="bm09-journal">Guided journal</h2>

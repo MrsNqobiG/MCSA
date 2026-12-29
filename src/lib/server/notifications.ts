@@ -60,6 +60,9 @@ export const lines = {
   grootOpenAgain: () => 'Your grootman role is open again.',
   grootLookAsked: () => 'A man asks for a second look at his grootman role ending.',
   grootLookAnswered: () => 'Your second look has an answer. Open it to read it.',
+  grootWarned: () => 'You have a warning about your work as a grootman. Open it to read it.',
+  grootWarnLookAsked: () => 'A man asks for a second look at a grootman warning.',
+  grootWarnLookAnswered: () => 'Your second look at a warning has an answer. Open it to read it.',
   grootRoleEnded: () => 'Your grootman role has ended. Open it to see what that means.',
   banAsked: () => 'A moderator asks for a ban. One admin must decide.',
   banLook: () => 'A man asks for a second look at his ban.',
@@ -256,7 +259,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'checkInAsked': case 'checkInYes': case 'checkInOff': case 'checkInSoon': return ref ? `/grootman/check-in/${encodeURIComponent(ref)}` : null;
     case 'grootOfferHis': return '/grootman/match';
     case 'grootPaused': case 'grootRoleEnded': case 'grootOpenAgain': case 'grootPairedHis': case 'grootNoMatch': return '/grootman';
-    case 'grootLookAsked': return '/admin/grootmen';
+    case 'grootLookAsked': case 'grootWarnLookAsked': return '/admin/grootmen';
+    case 'grootWarned': case 'grootWarnLookAnswered': return '/grootman/warning';
     case 'grootLookAnswered': return '/grootman/second-look';
     case 'grootEnded': return ref ? `/grootman/ended/${encodeURIComponent(ref)}` : '/grootman';
     case 'weeklyAsked': return '/grootman';

@@ -9,6 +9,7 @@ import { goodbyes } from './goodbye';
 import { menWithoutGrootman } from './grootman-break';
 import { menWaiting } from './grootman-match';
 import { grootLooksWaiting } from './grootman-look';
+import { warningLooksWaiting } from './grootman-warn';
 import { incidentsOpen } from './incidents';
 import { rightsLate, rightsOpen } from './rights-requests';
 import { deletionsLate } from './deletion-progress';
@@ -50,7 +51,7 @@ const COUNTS = {
   fund: fundWaiting,
   men: menWaiting,
   resting: menWithoutGrootman,
-  grootLooks: grootLooksWaiting,
+  grootLooks: async () => (await grootLooksWaiting()) + (await warningLooksWaiting()),
   goodbyes: async () => (await goodbyes()).length
 } satisfies Record<string, () => Promise<number>>;
 export type Waits = Record<keyof typeof COUNTS | 'holds', number | null>;

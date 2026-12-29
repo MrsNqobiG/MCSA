@@ -4061,8 +4061,8 @@
       "section": "§7 Grootman (mentor) journey",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts",
-      "note": "F160, F162, F434: the pause, reports about grootmen first, and ending the role with a note (or giving it back). A second look is answered by a different admin. No \"warn\", and nobody reads their messages: who may read them is OPEN"
+      "evidence": "/moderate, /admin/grootmen — tests/e2e/grootman-pause.spec.ts, tests/tier1/grootman-pause.test.ts, tests/tier1/grootman-warn.test.ts, tests/e2e/grootman-warn.spec.ts",
+      "note": "F160, F162, F434, F438: the pause, reports about grootmen first, a warning or ending the role with a note (or giving it back). A second look is answered by a different admin. Not built: \"Read the conversation\", because who may read it is OPEN"
     },
     {
       "code": "GM-45",

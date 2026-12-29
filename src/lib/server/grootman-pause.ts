@@ -16,6 +16,9 @@ const ABOUT = (id: string) => `SELECT r.created_at FROM operational.reports r JO
 /** SQL: this account's grootman role is paused @param id an SQL expression, never a value */
 export const paused = (id: string) => `EXISTS (${ABOUT(id)})`;
 
+/** SQL: since when, null when he is not */
+export const PAUSED_SINCE = (id: string) => `(SELECT min(x.created_at) FROM (${ABOUT(id)}) x)`;
+
 export const pausedNow = async (me: string): Promise<boolean> => (await getPool('operational').query(`SELECT ${paused('$1::uuid')} AS yes`, [me])).rows[0].yes;
 
 /**
@@ -42,7 +45,7 @@ async function lookAndTell(handle: string): Promise<void> {
 /** GM-44 and GM-45, for an admin: who is paused, since when, and which men that leaves. Everyone named has the read in his own log, in words that don't say why. */
 export async function pausedGrootmen(admin: { accountId: string; role: string }): Promise<{ grootman: string; since: string; men: string[] }[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT g.id, g.handle, (SELECT min(x.created_at) FROM (${ABOUT('g.id')}) x) AS since, array_agg(a.handle ORDER BY a.handle) AS men, array_agg(a.id) AS ids
+    `SELECT g.id, g.handle, ${PAUSED_SINCE('g.id')} AS since, array_agg(a.handle ORDER BY a.handle) AS men, array_agg(a.id) AS ids
        FROM operational.accounts g JOIN operational.mentorship m ON m.grootman_id = g.id AND m.status = 'active' JOIN operational.accounts a ON a.id = m.member_id AND a.deletion_requested_at IS NULL
       WHERE ${paused('g.id')} GROUP BY g.id, g.handle ORDER BY since LIMIT 100`);
   await recordStaffRead(admin, rows.flatMap((r) => [r.id, ...r.ids]), 'grootman_away');

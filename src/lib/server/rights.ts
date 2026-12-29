@@ -54,6 +54,7 @@ import { studiesExport } from './studies';
 import { putToHimExport, forgetAnswers, myAnswers } from './study-questions';
 import { forgetFlags, supervisionExport } from './supervision';
 import { looksExport } from './grootman-look';
+import { warningsExport } from './grootman-warn';
 import { roleEndedExport, steppingBack } from './grootman-step-back';
 import { matchExport } from './grootman-match';
 import { checkInsExport } from './grootman-check-in';
@@ -245,7 +246,7 @@ export async function exportData(accountId: string) {
       ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
 
   const staffNotice = await noticeRead(accountId), proNotice = await noticeRead(accountId, 'pro'); // MD-01, PR-01: when he read what is written down about him
-  const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), places: await placesExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), roleEnded: await roleEndedExport(accountId), secondLooks: await looksExport(accountId), checkIns: await checkInsExport(accountId), tasks: await tasksExport(accountId), weeklyCheckInsYouAskedFor: (await myWeekly(accountId)).map(({ startedOn, days, by }) => ({ planStartedOn: startedOn, daysTicked: days, grootman: by })), rulesRead: await rulesRead(accountId), supportTalks: await supportExport(accountId), awards: await grootAwardsExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)
+  const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), places: await placesExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), roleEnded: await roleEndedExport(accountId), secondLooks: await looksExport(accountId), warnings: await warningsExport(accountId), checkIns: await checkInsExport(accountId), tasks: await tasksExport(accountId), weeklyCheckInsYouAskedFor: (await myWeekly(accountId)).map(({ startedOn, days, by }) => ({ planStartedOn: startedOn, daysTicked: days, grootman: by })), rulesRead: await rulesRead(accountId), supportTalks: await supportExport(accountId), awards: await grootAwardsExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)
 
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
   return {

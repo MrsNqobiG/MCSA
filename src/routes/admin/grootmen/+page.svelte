@@ -4,10 +4,12 @@
   import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import GrootWarnings from './GrootWarnings.svelte';
   import { FMT_DAY, dayOf } from '$lib/sa-time';
   let { data, form } = $props();
   let note = $state<HTMLElement>();
   const send = () => async ({ update }: { update: () => Promise<void> }) => { await update(); note?.focus(); };
+  const warned = (g: { grootman: string; since: string }) => data.warnings.list.find((w) => w.grootman === g.grootman && w.on >= g.since);
   const about = (x: { province: string | null; languages: string[] }) => [x.province, x.languages.join(', ')].filter(Boolean).join(' · ');
 </script>
 
@@ -26,6 +28,17 @@
         <h3>{g.grootman}</h3>
         <p>Since {FMT_DAY.format(new Date(g.since))}. It opens again when the last open report about him is decided.</p>
         <p>Walks with: {g.men.join(', ')}</p>
+        {#if warned(g)}<p>He was warned on {FMT_DAY.format(new Date(warned(g)!.on))}. It is under Warnings below.</p>
+        {:else}<details>
+          <summary>Warn him</summary>
+          <form method="POST" action="?/warn" use:enhance={send}>
+            <input type="hidden" name="grootman" value={g.grootman} />
+            <p>Do this before the report is decided. He keeps his role and his men, and they are not told. It opens again when the report is decided. He can ask once for a second look by another admin.</p>
+            <label class="why">What he should know <textarea name="note" rows="3" maxlength="300" required></textarea></label>
+            <p>He reads this, and so do admins. Don't name who reported him, or say what could give them away.</p>
+            <button class="lk-btn wide" aria-label="Send the warning: {g.grootman}">Send the warning</button>
+          </form>
+        </details>{/if}
         <details>
           <summary>End his grootman role</summary>
           <form method="POST" action="?/end" use:enhance={send}>
@@ -67,6 +80,7 @@
       </li>
     {/each}</ul>
   {/if}
+  <GrootWarnings warnings={data.warnings} {send} />
   <h2>Men who asked for a grootman</h2>
   <p>The longest wait first. You suggest; both men must say yes. A grootman walks with at most {data.most}, or fewer where you set it.</p>
   <p><a href="/admin/grootmen/places">Grootmen and their places</a></p>

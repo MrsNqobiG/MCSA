@@ -15,6 +15,7 @@
 <LookPage>
 <main class="home" data-screen-code="N52" data-break={data.away ? 'on' : 'off'}>
   <h1>Your men</h1>
+  {#if data.warned}<p><a class="back" href="/grootman/warning">Read what was written to you about your work as a grootman</a></p>{/if}
   {#if data.paused}
     <section class="lk-card lk-pad" aria-labelledby="gm-p" data-screen-part="GM-33">
       <h2 id="gm-p">Your grootman role is paused</h2>
@@ -23,7 +24,7 @@
         <li>For now you can't see your men's goals here, plan a time, set a task or be asked to walk with a man.</li>
         <li>Your men are told only that you can't walk with them right now.</li>
         <li>The rest of the app is yours as always.</li>
-        <li>When it is done, you are told here, with the reason if your role ends. Then you can ask for a second look by somebody else. We can't say how long it takes.</li>
+        <li>When it is done, you are told here, with the reason if you are warned or your role ends. Then you can ask for a second look by somebody else. We can't say how long it takes.</li>
       </ul>
       <p>Please don't ask your men about it.</p>
       <a class="lk-btn wide" href="/settings/contact?about=grootman">Write to the team</a>

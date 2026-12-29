@@ -41,6 +41,7 @@ const PURPOSE: Record<Kind, string> = {
   grootman_match: 'saw that you asked for a grootman, or could be one, to match two men', // F149 ⟦COPY-UNREVIEWED⟧
   grootman_support: 'read the notes of the team\'s support talks with you', // F175 ⟦COPY-UNREVIEWED⟧
   grootman_away: 'saw that a grootman is away for now, and who walks with him', // F160, neutral on purpose ⟦COPY-UNREVIEWED⟧
+  grootman_warning: 'read a warning about your work as a grootman, and what you wrote about it', // F438 ⟦COPY-UNREVIEWED⟧
   grootman_break: 'saw that a grootman is on a break, and who walks with him', // F148 ⟦COPY-UNREVIEWED⟧
   second_look: 'read what you wrote and the decision about it, for your second look', // F5 ⟦COPY-UNREVIEWED⟧
   fireside_request: 'read your Fireside request, to decide on it', // L622 (session C) ⟦COPY-UNREVIEWED⟧

@@ -1,7 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
-import { openDetails, openableBookings } from '$lib/server/share-details';
+import { detailsDoor, openDetails } from '$lib/server/share-details';
+import { sharedWith } from '$lib/server/tool-share';
 
 // plain forms: the app's own code is not loaded here
 export const csr = false;
@@ -23,7 +24,12 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = expert(locals);
-  try { return { state: (await openableBookings(me.accountId)).has(params.id) ? 'ready' : 'none' }; } catch { return { state: 'down' }; }
+  try {
+    const man = await detailsDoor(me.accountId, params.id); if (!man) return { state: 'none', tools: null };
+    // F430 (PR-24): his tool count, only if he sent this professional one and has not stopped it. That is a yes of its own.
+    const tools = await sharedWith(me.accountId).then((all) => all.find((s) => s.man === man)?.id ?? null, () => null);
+    return { state: 'ready', tools };
+  } catch { return { state: 'down', tools: null }; }
 };
 
 export const actions: Actions = {
@@ -31,7 +37,7 @@ export const actions: Actions = {
     const me = expert(locals);
     try {
       const r = await openDetails(me.accountId, params.id);
-      return r.ok ? { name: r.name, area: r.area } : fail(r.reason === 'none' ? 404 : 423, { message: WHY[r.reason] });
+      return r.ok ? { name: r.name, area: r.area, since: r.since } : fail(r.reason === 'none' ? 404 : 423, { message: WHY[r.reason] });
     } catch { return fail(503, { message: WHY.try_later }); }
   }
 };

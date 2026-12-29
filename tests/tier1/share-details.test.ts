@@ -69,7 +69,7 @@ describe.skipIf(!HAVE_DB)('sharing his name and area with one professional', () 
     expect(await share.mySharedDetails(m.id)).toMatchObject([{ expertHandle: p.handle, canOpen: true }]);
     expect(await reads(p)).toEqual([]);
     expect([...(await share.openableBookings(p.id))]).toEqual([b]);
-    expect(await share.openDetails(p.id, b)).toEqual({ ok: true, name: NAME, area: AREA });
+    expect(await share.openDetails(p.id, b)).toEqual({ ok: true, name: NAME, area: AREA, since: expect.any(Date) });
     expect(await reads(p)).toMatchObject([{ accountId: m.id }]);
     expect((await access.accessLogFor(m.id)).map((l) => l.what)).toContain('shared_details');
     const raw = (await rows(m))[0].details_enc as Buffer;

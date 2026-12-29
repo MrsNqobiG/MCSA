@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 296,
-    "partly": 156,
+    "works": 297,
+    "partly": 155,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -4532,10 +4532,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/expert/bookings/[id] — see N28",
-      "note": "F155: the name and area a man chose to share, for a confirmed booking, each opening logged; gone when he takes it back. No emergency contact and no tool-use link (his own consent, not built)"
+      "evidence": "/expert/bookings/[id] — tests/e2e/details-and-tools.spec.ts, tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts",
+      "note": "F155, F430: the name and area a man chose to share, for a confirmed booking, with the date he shared them; each opening logged; gone when he takes it back. A link to his tool count shows only if he sent this professional one. No emergency contact, by the operator's decision (name and area only)"
     },
     {
       "code": "PR-48",

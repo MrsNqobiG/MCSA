@@ -84,11 +84,13 @@ export async function openableBookings(expertId: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.id as string));
 }
 
-export type OpenResult = { ok: true; name: string; area: string } | { ok: false; reason: 'none' | 'held' | 'lockdown' | 'paused' | 'try_later' };
+export type OpenResult = { ok: true; name: string; area: string; since: Date } | { ok: false; reason: 'none' | 'held' | 'lockdown' | 'paused' | 'try_later' };
 const copyFor = async (expertId: string, bookingId: string) => (await getPool('operational').query(
-  `SELECT d.id, d.member_account_id AS member, d.details_enc AS sealed FROM operational.shared_details d ${PAIR}
+  `SELECT d.id, d.member_account_id::text AS member, d.shared_at AS since, d.details_enc AS sealed FROM operational.shared_details d ${PAIR}
      JOIN operational.bookings b ON b.member_account_id = d.member_account_id AND b.expert_account_id = d.expert_account_id AND b.status = 'confirmed'
-    WHERE b.id = $1 AND d.expert_account_id = $2`, [bookingId, expertId])).rows[0] as { id: string; member: string; sealed: Buffer } | undefined;
+    WHERE b.id = $1 AND d.expert_account_id = $2`, [bookingId, expertId])).rows[0] as { id: string; member: string; since: Date; sealed: Buffer } | undefined;
+/** F430 (PR-24): whose copy he may open for this booking. Opens nothing. */
+export const detailsDoor = async (expertId: string, bookingId: string): Promise<string | null> => (UUID.test(bookingId) ? (await copyFor(expertId, bookingId))?.member ?? null : null);
 /** The professional opens it: counted and logged before a word is shown. One answer for every "no". */
 export async function openDetails(expertId: string, bookingId: string): Promise<OpenResult> {
   if (!UUID.test(bookingId)) return { ok: false, reason: 'none' };
@@ -99,7 +101,7 @@ export async function openDetails(expertId: string, bookingId: string): Promise<
   const now = await copyFor(expertId, bookingId); // he may have stopped while the opening was being logged
   if (!now) return { ok: false, reason: 'none' };
   const { name, area } = JSON.parse(open(WHAT, now.id, now.sealed)) as { name: string; area: string };
-  return { ok: true, name, area };
+  return { ok: true, name, area, since: now.since };
 }
 
 /** s23: what he shared, with whom and since when. His own only. */

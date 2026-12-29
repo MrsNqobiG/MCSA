@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 296 |
-| partly works | 156 |
+| works (checked) | 297 |
+| partly works | 155 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -34,7 +34,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 28 | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 38 | 14 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
+| §8 Professional (pro) journey | 37 | 19 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 7 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 25 | 16 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
@@ -489,7 +489,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N46 | Bookings list | [P] changed | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: requests, coming up, past; by how they talk; a calendar file per session. The Funded tag is left out on purpose: with no general pool it would tell a professional which men have a sponsor, and with one every booking would carry it. A man on the waiting list has no booking to tag; calendar sync is roadmap |
 | PR-22 | Booking request detail | [P] keep | partly works | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/tier1/booking-expert.test.ts — F163: confirm, or say he can't make it and the man is asked to pick another; L841: or offer another of his open times, booked only when the man says yes. No SMS reminders |
 | PR-23 | Reschedule, cancel or no-show | [P] keep | works (checked) | set by hand | /expert/bookings — tests/e2e/expert-bookings.spec.ts, tests/e2e/booking-not-met.spec.ts, tests/tier1/booking-expert.test.ts, tests/tier1/booking-not-met.test.ts — F163: a confirmed session can be called off until it starts, and the man is told it is not about him. L841: another time offered. F350: a session that did not happen, said without blame and taken back as easily; nobody counts it. Pay for such a session is OPEN (operator) |
-| PR-24 | Details he shared with you | [D] changed | partly works | set by hand | /expert/bookings/[id] — see N28 — F155: the name and area a man chose to share, for a confirmed booking, each opening logged; gone when he takes it back. No emergency contact and no tool-use link (his own consent, not built) |
+| PR-24 | Details he shared with you | [D] changed | works (checked) | set by hand | /expert/bookings/[id] — tests/e2e/details-and-tools.spec.ts, tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts — F155, F430: the name and area a man chose to share, for a confirmed booking, with the date he shared them; each opening logged; gone when he takes it back. A link to his tool count shows only if he sent this professional one. No emergency contact, by the operator's decision (name and area only) |
 | PR-48 | Request journal entries | [D] NEW | works (checked) | set by hand | /expert/journal — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: only a man in his care, one open ask, once in 30 days. Waits for the clinician's and the lawyer's signature. A grootman has no way to ask |
 | PR-49 | Shared journal entries | [D] NEW | works (checked) | set by hand | /expert/journal/[id] — tests/tier1/journal-share.test.ts, tests/e2e/journal-share.spec.ts — F361: only the one he sent it to, while the man is in his care and has not stopped it; every opening is logged first and the man sees it. Waits for the clinician's and the lawyer's signature. How long a copy is kept is open |
 | PR-50 | Set a task (pro) | [D] NEW | works (checked) | set by hand | /expert/tasks, /expert/tasks/[id], /better-man/tasks/offer — tests/tier1/pro-task.test.ts, tests/e2e/pro-task.spec.ts — F360: only for a man in his care; the man takes it or not, and tells him it is done only if he wants. Waits for the clinician's signature. Not built: a structured plan (regulatory adviser first), somebody else who confirms after a wait (not decided), and sending with no signal |

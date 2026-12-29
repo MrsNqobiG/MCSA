@@ -1837,9 +1837,9 @@
       "note": "F238: planned on-call hours, his own yes or no. F340: the hours men can ask for. F342: a colleague takes his shift, an admin agrees. F343: how many men he has in hand at most (10, a stand-in): waits for the clinician's signature. Calendar sync is roadmap; claiming a ticket at the number is the crisis desk's"
     },
     "PR-24": {
-      "status": "partly",
-      "evidence": "/expert/bookings/[id] — see N28",
-      "note": "F155: the name and area a man chose to share, for a confirmed booking, each opening logged; gone when he takes it back. No emergency contact and no tool-use link (his own consent, not built)"
+      "status": "works",
+      "evidence": "/expert/bookings/[id] — tests/e2e/details-and-tools.spec.ts, tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts",
+      "note": "F155, F430: the name and area a man chose to share, for a confirmed booking, with the date he shared them; each opening logged; gone when he takes it back. A link to his tool count shows only if he sent this professional one. No emergency contact, by the operator's decision (name and area only)"
     },
     "PR-40": {
       "status": "works",

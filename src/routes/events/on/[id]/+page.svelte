@@ -21,7 +21,7 @@
     {#if data.saved && !form}<p class="box" role="status">{e.coming ? "Saved. You're coming." : 'Saved. You are not on the list.'}</p>{/if}
     {#if e.off}<p class="box"><b>Called off.</b> {e.off}</p>{:else if data.over}<p class="box">This event is over.</p>{/if}
     <p class="about">{e.about}</p>
-    <dl><dt>When</dt><dd>{WHEN.format(new Date(e.from))} to {WHEN.format(new Date(e.to))}</dd><dt>Where</dt><dd>{e.place ? `${e.place}, ${e.province}` : 'Online'}</dd><dt>Who runs it</dt><dd>{e.host}</dd></dl>
+    <dl><dt>When</dt><dd>{WHEN.format(new Date(e.from))} to {WHEN.format(new Date(e.to))}</dd><dt>Where</dt><dd>{e.place ? `${e.place}, ${e.province}` : 'Online'}</dd><dt>Who runs it</dt><dd>{#if e.partner?.id}<a href="/partners/{e.partner.id}">{e.host}</a>{:else}{e.host}{/if}{#if e.partner}. Not a health professional.{/if}</dd></dl>
     {#if !e.off && !data.over}
       {#if data.signedIn && e.checkIn === 'open'}
         {#if e.came}<p>✓ You're checked in.</p>{:else}

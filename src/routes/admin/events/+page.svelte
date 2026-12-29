@@ -20,6 +20,7 @@
     <ul class="rows">{#each data.events as e (e.id)}<li data-event={e.title}>
       <a href="/events/on/{e.id}">{e.title}</a>
       <span>{WHEN.format(new Date(e.from))} · {e.province ?? 'Online'}</span>
+      {#if e.partner}<span>{e.partner.id ? `Run by ${e.host}, a community partner.` : 'The community partner who runs it is not on the list now. Call it off if it should not go on.'}</span>{/if}
       {#if e.off}<span><b>Called off.</b> {e.off}</span>
       {:else}<span>{e.count === 1 ? '1 man is' : `${e.count} men are`} coming.{e.here ? ` ${e.here} checked in.` : ''}</span>
         {#if e.code && e.checkIn !== 'over'}<span>Code to show from 15 minutes after the start: <b data-code>{e.code}</b></span>{/if}
@@ -31,7 +32,8 @@
     <label>Type<select name="kind">{#each data.kinds as [v, w] (v)}<option value={v} selected={typed.kind === v}>{w}</option>{/each}</select></label>
     <label>Name<input name="title" required maxlength="80" value={typed.title ?? ''} /></label>
     <label>What it is<textarea name="about" required maxlength="800" rows="5" value={typed.about ?? ''}></textarea></label>
-    <label>Who runs it<input name="host" required maxlength="80" value={typed.host ?? ''} /></label>
+    {#if data.partners.length}<label>A community partner runs it<select name="partner"><option value="">No</option>{#each data.partners as p (p.id)}<option value={p.id} selected={typed.partner === p.id}>{p.name}</option>{/each}</select></label>{/if}
+    <label>Who runs it{data.partners.length ? ' (leave it empty if you picked a partner)' : ''}<input name="host" maxlength="80" value={typed.host ?? ''} /></label>
     <label>Province<select name="province"><option value="">Online</option>{#each data.provinces as p (p)}<option selected={typed.province === p}>{p}</option>{/each}</select></label>
     <label>Where (not for online)<input name="place" maxlength="160" value={typed.place ?? ''} /></label>
     <label>Starts (South African time)<input type="datetime-local" name="from" required value={typed.from ?? ''} /></label>

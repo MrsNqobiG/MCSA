@@ -1730,7 +1730,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/events, /events/on/[id], /admin/events — tests/e2e/events.spec.ts, tests/tier1/events.test.ts",
-      "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal"
+      "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. Crew link-ups are still samples; not kept for no signal. F423: a community partner can be named as the one who runs it"
     },
     {
       "code": "BM-45",
@@ -2455,8 +2455,8 @@
       "section": "§4 Help: the human safety net",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
-      "note": "F268: offer, cost, languages, province, lessons, a report a person reads, \"No longer listed\". Not kept on the phone; talks by a partner are not built"
+      "evidence": "/partners/[id] — tests/tier1/partners.test.ts, tests/tier1/partner-events.test.ts, tests/e2e/partners.spec.ts, tests/e2e/partner-events.spec.ts",
+      "note": "F268: offer, cost, languages, province, lessons, a report a person reads, \"No longer listed\". F423: the events and talks he runs that are still to come. Not kept on the phone"
     },
     {
       "code": "A19",

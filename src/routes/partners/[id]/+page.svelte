@@ -3,6 +3,7 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import { WHEN } from '$lib/sa-time';
   import { PARTNERS_CONFIG, categoryLabel } from '$lib/partners.js';
 
   let { data } = $props();
@@ -36,6 +37,7 @@
       </dl>
     </section>
 
+    {#if data.talks.length}<section aria-labelledby="talk-h"><h2 id="talk-h">Coming up with them</h2>{#each data.talks as t (t.id)}<p class="help-out"><a href="/events/on/{t.id}">{t.title}</a><br />{WHEN.format(new Date(t.from))} · {t.where ?? 'Online'}</p>{/each}</section>{/if}
     {#if data.lessons.length}<section aria-labelledby="less-h"><h2 id="less-h">Their lessons</h2>{#each data.lessons as l (l.id)}<p class="help-out"><a href="/better-man/lessons/{l.id}">{l.title}</a></p>{/each}</section>{/if}
     <section class="panel" aria-labelledby="pro-h">
       <h2 id="pro-h">{copy.needProHeading}</h2>

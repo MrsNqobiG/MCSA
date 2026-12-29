@@ -33,8 +33,10 @@ const hashOf = (code: string) => createHmac('sha256', env().SESSION_SECRET).upda
 const isAdmin = async (me: Me) => me.role === 'admin' && !!(await op().query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'admin' AND deletion_requested_at IS NULL`, [me.accountId])).rowCount;
 /** a listing nobody stands behind any more is not shown: he asked for his account to be deleted, or he is banned */
 const STANDS = `(p.account_id IS NULL OR EXISTS (SELECT 1 FROM operational.accounts a WHERE a.id = p.account_id AND a.role = 'member' AND a.deletion_requested_at IS NULL AND NOT EXISTS (SELECT 1 FROM operational.bans b WHERE b.account_id = a.id AND b.outcome = 'agreed' AND b.lifted_at IS NULL AND (b.until_at IS NULL OR b.until_at > now()))))`;
+/** partner `p` is on the list men read now */
+export const LIVE = `p.status = 'live' AND ${STANDS}`;
 /** the same, for a lesson `l` a partner wrote himself (pro-lessons.ts) */
-export const LISTED = `(l.partner_id IS NULL OR EXISTS (SELECT 1 FROM operational.partners p WHERE p.id = l.partner_id AND p.status = 'live' AND ${STANDS}))`;
+export const LISTED = `(l.partner_id IS NULL OR EXISTS (SELECT 1 FROM operational.partners p WHERE p.id = l.partner_id AND ${LIVE}))`;
 type Row = Listing & { id: string; account_id: string | null; version: number; status: Status; agreed_wording: string | null; agreed_at: Date | null; trained_wording: string | null; checked_who: string; checked_body: string; note: string; sent_at: Date | null; decided_at: Date | null };
 const shape = (r: Row): Partner => ({ id: r.id, hasSignIn: !!r.account_id, name: r.name, kind: r.kind, offer: r.offer, cost: r.cost, province: r.province, languages: r.languages, body: r.body, version: r.version, status: r.status, agreed: r.agreed_wording === AGREED_WORDS, trained: r.trained_wording === TRAINED_WORDS,
   agreedAt: r.agreed_at?.toISOString() ?? null, checkedWho: r.checked_who, checkedBody: r.checked_body, note: r.note, sentAt: r.sent_at?.toISOString() ?? null, decidedAt: r.decided_at?.toISOString() ?? null });
@@ -179,12 +181,12 @@ export interface Shown { id: string; name: string; category: string; offer: stri
 /** A to Z, never by payment or by how often it was opened. Never the body, how he was checked, or the account. */
 export async function listed(id?: string): Promise<Shown[]> {
   if (id !== undefined && !UUID.test(id)) return [];
-  return (await op().query(`SELECT p.id, p.name, p.kind AS category, p.offer, p.cost, p.languages, p.province FROM operational.partners p WHERE p.status = 'live' AND ${STANDS} AND ($1::uuid IS NULL OR p.id = $1) ORDER BY lower(p.name), p.id LIMIT 500`, [id ?? null])).rows;
+  return (await op().query(`SELECT p.id, p.name, p.kind AS category, p.offer, p.cost, p.languages, p.province FROM operational.partners p WHERE ${LIVE} AND ($1::uuid IS NULL OR p.id = $1) ORDER BY lower(p.name), p.id LIMIT 500`, [id ?? null])).rows;
 }
 /** it was here once: "no longer listed", and never why */
 export const wasHere = async (id: string): Promise<boolean> => UUID.test(id) && !!(await op().query('SELECT 1 FROM operational.partners WHERE id = $1 AND decided_at IS NOT NULL', [id])).rowCount;
 /** s23 */
 export async function partnerExport(accountId: string) {
   const p = (await op().query(`SELECT id, name, kind, offer, cost, province, languages, body, status, agreed_version AS "agreedVersion", agreed_at AS "agreedAt", trained_at AS "trainedAt", sent_at AS "sentAt", checked_who AS "howWeCheckedYou", checked_body AS "howWeCheckedYourBody", note AS "whatWeWroteToYou", captured_at AS at FROM operational.partners WHERE account_id = $1`, [accountId])).rows[0];
-  return p ?? null;
+  return p ? { ...p, events: (await op().query('SELECT title, starts_at AS "startsAt" FROM operational.events WHERE partner_id = $1 ORDER BY starts_at', [p.id])).rows } : null;
 }

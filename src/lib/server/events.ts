@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type pg from 'pg';
 import { getPool } from './db';
+import { LIVE, listed } from './partners';
 import { auditEvent } from './audit';
 import { earn, type Earned } from './man-power';
 import { lines, notify } from './notifications';
@@ -8,11 +9,13 @@ import { lines, notify } from './notifications';
 /** F173 (N12) — events staff post. OPERATIONAL store. Who is coming is his own business: he sees his own mark, staff see a count. */
 export const EVENT_KINDS = { conference: 'Conference', talk: 'Talk', braai: 'Braai', watch: 'Watch together', play: 'Play together', walk: 'Walk' } as const;
 export type EventKind = keyof typeof EVENT_KINDS;
-export interface EventIn { kind: EventKind; title: string; about: string; host: string; province: string | null; place: string | null; tickets: string | null; from: Date; to: Date }
-export interface EventCard { id: string; kind: string; title: string; about: string; host: string; province: string | null; place: string | null; tickets: string | null; from: string; to: string; off: string | null; coming: boolean; came: boolean; checkIn: 'soon' | 'open' | 'over'; talk: { recorded: boolean; questions: boolean; wordsPlan: string } | null }
-type Row = { id: string; kind: EventKind; title: string; about: string; host: string; province: string | null; place: string | null; tickets_url: string | null; starts_at: Date; ends_at: Date; off_reason: string | null; mine?: boolean; came?: boolean; recorded?: boolean | null; questions?: boolean; words_plan?: string };
-const COLS = 'e.id, e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets_url, e.starts_at, e.ends_at, e.off_reason';
-const card = (r: Row): EventCard => ({ id: r.id, kind: EVENT_KINDS[r.kind], title: r.title, about: r.about, host: r.host, province: r.province, place: r.place, tickets: r.tickets_url, from: r.starts_at.toISOString(), to: r.ends_at.toISOString(), off: r.off_reason, coming: r.mine === true, came: r.came === true, talk: typeof r.recorded === 'boolean' ? { recorded: r.recorded, questions: r.questions === true, wordsPlan: r.words_plan ?? '' } : null,
+export interface EventIn { kind: EventKind; title: string; about: string; host: string; province: string | null; place: string | null; partner?: string | null; tickets: string | null; from: Date; to: Date }
+/** `partner`: a community partner runs it; `id` only while his listing is up */
+export interface EventCard { id: string; kind: string; title: string; about: string; host: string; partner: { id: string | null } | null; province: string | null; place: string | null; tickets: string | null; from: string; to: string; off: string | null; coming: boolean; came: boolean; checkIn: 'soon' | 'open' | 'over'; talk: { recorded: boolean; questions: boolean; wordsPlan: string } | null }
+type Row = { id: string; kind: EventKind; title: string; about: string; host: string; partner_id: string | null; partner_live: string | null; partner_name: string | null; province: string | null; place: string | null; tickets_url: string | null; starts_at: Date; ends_at: Date; off_reason: string | null; mine?: boolean; came?: boolean; recorded?: boolean | null; questions?: boolean; words_plan?: string };
+const OF = (col: string) => `(SELECT p.${col} FROM operational.partners p WHERE p.id = e.partner_id AND ${LIVE})`;
+const COLS = `e.id, e.kind, e.title, e.about, e.host, e.partner_id, ${OF('id')} AS partner_live, ${OF('name')} AS partner_name, e.province, e.place, e.tickets_url, e.starts_at, e.ends_at, e.off_reason`;
+const card = (r: Row): EventCard => ({ id: r.id, kind: EVENT_KINDS[r.kind], title: r.title, about: r.about, host: r.partner_name ?? r.host, partner: r.partner_id ? { id: r.partner_live } : null, province: r.province, place: r.place, tickets: r.tickets_url, from: r.starts_at.toISOString(), to: r.ends_at.toISOString(), off: r.off_reason, coming: r.mine === true, came: r.came === true, talk: typeof r.recorded === 'boolean' ? { recorded: r.recorded, questions: r.questions === true, wordsPlan: r.words_plan ?? '' } : null,
   checkIn: r.off_reason || r.ends_at.getTime() < Date.now() ? 'over' : Date.now() < r.starts_at.getTime() + PRESENT_MIN * 60_000 ? 'soon' : 'open' });
 /** showing up counts after 15 minutes there (operator, 25 Oct), so the host's code works only from then until the end */
 export const PRESENT_MIN = 15;
@@ -26,6 +29,10 @@ export async function nextEvents(me: string | null, province: string | null, kin
   return (await getPool('operational').query(
     `SELECT ${COLS}, ${MINE} FROM operational.events e WHERE e.ends_at > now() AND ($2::text IS NULL OR e.province = $2 OR e.province IS NULL) AND ($3::text IS NULL OR e.kind = $3)
       ORDER BY (e.starts_at AT TIME ZONE 'Africa/Johannesburg')::date, e.kind <> 'conference', e.starts_at, e.id LIMIT 100`, [me, province, kind])).rows.map(card);
+}
+/** what a listed partner still has to come, for his page (N122); one that is called off is left out */
+export async function partnerEvents(partner: string): Promise<{ id: string; title: string; from: string; where: string | null }[]> {
+  return (await getPool('operational').query('SELECT id, title, starts_at, province FROM operational.events WHERE partner_id = $1 AND off_at IS NULL AND ends_at > now() ORDER BY starts_at, id', [partner])).rows.map((r) => ({ id: r.id, title: r.title, from: r.starts_at.toISOString(), where: r.province }));
 }
 export async function anyEvents(): Promise<boolean> { return (await getPool('operational').query('SELECT 1 FROM operational.events WHERE ends_at > now() LIMIT 1')).rowCount === 1; }
 export async function oneEvent(me: string | null, id: string): Promise<EventCard | null> {
@@ -54,8 +61,8 @@ export async function checkInAt(me: string, id: string, typed: string): Promise<
 /* ---- staff: an admin posts and calls off ---- */
 /** `talk`: the professional's proposal it came from (F246) */
 export const insertEvent = async (q: pg.Pool | pg.PoolClient, by: string, e: EventIn, talk: string | null = null): Promise<string> => (await q.query(
-  `INSERT INTO operational.events (kind, title, about, host, province, place, tickets_url, starts_at, ends_at, posted_by, code, talk_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
-  [e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets, e.from, e.to, by, newCode(), talk])).rows[0].id;
+  `INSERT INTO operational.events (kind, title, about, host, province, place, tickets_url, starts_at, ends_at, posted_by, code, talk_id, partner_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+  [e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets, e.from, e.to, by, newCode(), talk, e.partner ?? null])).rows[0].id;
 /** Call off what `where` names (our own SQL, with values from $2), if it is still to come. The men who said they were coming are told. */
 export async function callOff(reason: string, where: string, values: unknown[]): Promise<string[]> {
   const op = getPool('operational'), off = (await op.query(`UPDATE operational.events e SET off_at = now(), off_reason = $1 WHERE ${where} AND e.off_at IS NULL AND e.ends_at > now() RETURNING e.id, e.title`, [reason, ...values])).rows;
@@ -64,7 +71,8 @@ export async function callOff(reason: string, where: string, values: unknown[]):
 }
 export async function postEvent(admin: { accountId: string; role: string }, e: EventIn): Promise<string> {
   staff(admin.role);
-  const id = await insertEvent(getPool('operational'), admin.accountId, e);
+  if (e.partner && !(await listed(e.partner)).length) throw new Error('partner_gone');
+  const id = await insertEvent(getPool('operational'), admin.accountId, e.partner ? { ...e, host: 'A community partner' } : e); // his name is never copied here
   await auditEvent(admin.accountId, 'event.posted', { eventId: id });
   return id;
 }

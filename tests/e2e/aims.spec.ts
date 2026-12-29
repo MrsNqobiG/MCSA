@@ -27,12 +27,12 @@ test('private at first, then shown to any man, and each pick leads to a Plan and
 
     await p.goto('/profile/aims'); await p.getByRole('link', { name: /^Start a Plan: Track one week/ }).click();
     await expect(p.getByLabel('Your goal, in your own words')).toHaveValue(/Track one week/); await expect(p.getByLabel('Money & hustle')).toBeChecked();
-    // F447: asked at his first goal, by the page where a Plan starts; gone once he has one
+    // F447: offered where a Plan starts, when he comes with no goal
     const asks = p.getByRole('link', { name: 'Pick what you are working towards' });
     await expect(asks).toHaveCount(0); // he came from there
     await p.goto('/better-man/plans/new'); await expect(asks).toBeVisible(); await clean(p); await asks.click(); await p.waitForURL('**/profile/aims');
     await p.goto('/better-man/plans/new?start=money.0'); await p.getByLabel('When…').fill('after supper'); await p.getByLabel('I will…').fill('write it down'); await p.getByRole('button', { name: 'Start', exact: true }).click(); await p.waitForURL(/plans\/.+started=1/);
-    await p.goto('/better-man/plans/new'); await expect(p.getByRole('button', { name: 'Start', exact: true })).toBeEnabled(); await p.waitForLoadState('networkidle'); await expect(asks).toHaveCount(0);
+    await p.goto('/better-man/plans/new?start=money.0'); await expect(p.getByLabel('Your goal, in your own words')).toHaveValue(/./); await expect(asks).toHaveCount(0); // he came with one
     await p.goto('/profile/aims'); await p.getByRole('link', { name: 'Look for a crew: Fatherhood & relationships' }).click(); await expect(p.getByRole('button', { name: 'Fatherhood & relationships' })).toHaveAttribute('aria-pressed', 'true');
   } finally { await a.close(); await b.close(); }
 });

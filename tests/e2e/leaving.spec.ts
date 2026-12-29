@@ -28,6 +28,7 @@ test('he deletes his account, says goodbye, comes back in time and keeps it', as
   await expect(page.locator('.app-notice')).toHaveCount(0);
   await page.locator('[data-action="deleteData"]').click();
   await expect(page.locator('[data-host-screen="delete-confirm"]')).toContainText('What is only on this phone, like your journal, goals and safety plan, goes now for good.');
+  await expect(page.locator('[data-host-screen="delete-confirm"]')).toContainText('If men count on you as their professional or grootman, they will be told.'); // F461, F462
   await page.locator('[data-host-screen="delete-confirm"] input[name="passphrase"]').fill('correct horse battery'); // SG3
   await page.locator('[data-host-screen="delete-confirm"] button.primary').click();
   const asked: string[] = [];

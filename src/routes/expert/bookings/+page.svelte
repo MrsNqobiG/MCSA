@@ -69,7 +69,19 @@
       <ul>{#each data.upcoming as b (b.id)}
         <li data-booking={b.id}>
           <h3>{b.memberHandle}</h3><p>{at(b)} · {b.mode}</p>
-          {#if b.shared}<a class="back" href="/expert/bookings/{b.id}">{b.memberHandle} shared his name and area: open it</a>{/if}
+          {#if b.shared}<a class="back" href="/expert/bookings/{b.id}">{b.memberHandle} shared something with you: open it</a>
+          {:else if b.asked}<p data-asked>You asked for his name and area on {WHEN.format(new Date(b.asked))}. He isn't sharing it now. He doesn't have to, and you can't ask again for this session.</p>
+          {:else if b.canAsk}
+            <details>
+              <summary>Ask for his name and area</summary>
+              <form method="POST">
+                <input type="hidden" name="id" value={b.id} />
+                <p>He can say yes, share less, or say no without a reason. You can ask once for a session.</p>
+                <fieldset><legend>Why you ask. He reads this.</legend>{#each Object.entries(data.why) as [v, words] (v)}<label class="pick"><input type="radio" name="why" value={v} required /> <span>{words}</span></label>{/each}</fieldset>
+                <button name="what" value="ask" aria-label="Ask him: {b.memberHandle}">Ask him</button>
+              </form>
+            </details>
+          {/if}
           {#if b.startsAt}
             <a class="back" href="/expert/bookings/{b.id}/calendar" aria-label="Add to my calendar: {b.memberHandle}, {at(b)}">Add to my calendar</a>
             <details>
@@ -107,6 +119,9 @@
 
 <style>
   nav a { padding: 0 12px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .pick { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 48px; }
+  .pick input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; }
   nav a[aria-current] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; }
   nav a:not([aria-current]) { text-decoration: none; }
   summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }

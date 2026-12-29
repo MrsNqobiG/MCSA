@@ -3,6 +3,7 @@ import { getPool } from './db';
 import { open, seal } from './crypto';
 import { recordConsent } from './identity';
 import { beforeDecrypt } from './decrypt-guard';
+import { lines, notify } from './notifications';
 import cfg from '../../../config/share-details.v0.json';
 
 /**
@@ -28,12 +29,13 @@ class Refused extends Error {}
 export type ShareResult = { ok: true } | { ok: false; reason: 'consent' | 'empty' | 'too_long' | 'no_booking' };
 
 /** Sharing again with the same professional replaces the copy. The yes and the copy land together or not at all. */
-export async function shareDetails(memberId: string, input: { bookingId: string; name: string; area: string; consented: boolean }): Promise<ShareResult> {
-  const name = clean(input.name), area = clean(input.area);
-  if (!name || !area) return { ok: false, reason: 'empty' };
+export async function shareDetails(memberId: string, input: { bookingId: string; name: string; area: string; /** F445 "Allow less": only this one, and the other box is never kept */ only?: 'name' | 'area'; consented: boolean }): Promise<ShareResult> {
+  const name = input.only === 'area' ? '' : clean(input.name), area = input.only === 'name' ? '' : clean(input.area);
+  if ((!name && input.only !== 'area') || (!area && input.only !== 'name')) return { ok: false, reason: 'empty' };
   if ([...name].length > MAX_LETTERS || [...area].length > MAX_LETTERS) return { ok: false, reason: 'too_long' };
   if (!input.consented) return { ok: false, reason: 'consent' };
   if (!UUID.test(input.bookingId)) return { ok: false, reason: 'no_booking' };
+  let asker: string | undefined;
   const id = randomUUID(), sealed = seal(WHAT, id, JSON.stringify({ name, area }));
   try {
     await recordConsent(memberId, 'share_details', true, {}, async (client) => {
@@ -45,11 +47,14 @@ export async function shareDetails(memberId: string, input: { bookingId: string;
       if (!b) throw new Refused();
       await client.query(`DELETE FROM operational.shared_details WHERE member_account_id = $1 AND expert_account_id = $2`, [memberId, b.pro]);
       await client.query(`INSERT INTO operational.shared_details (id, member_account_id, expert_account_id, details_enc) VALUES ($1, $2, $3, $4)`, [id, memberId, b.pro, sealed]);
+      // F445: they asked, and this is his answer
+      if ((await client.query(`UPDATE operational.detail_asks SET answered_at = now(), answer = 'shared' WHERE member_account_id = $1 AND expert_account_id = $2 AND answered_at IS NULL`, [memberId, b.pro])).rowCount) asker = b.pro;
     });
   } catch (e) {
     if (e instanceof Refused) return { ok: false, reason: 'no_booking' };
     throw e;
   }
+  if (asker) void notify(asker, 'System', lines.detailsShared(), null, 'detailsShared').catch(() => {});
   return { ok: true };
 }
 

@@ -25,7 +25,7 @@ test('his name and area say when he shared them; his tools show only once he sen
     await m.goto(`/bookings/details?id=${id}`); await m.getByLabel('Your real name').fill('Sipho Synthetic'); await m.getByLabel('Your area').fill('Testville'); await m.getByRole('button', { name: 'Share', exact: true }).click(); await expect(m.getByRole('status')).toHaveText(`Shared with ${by}.`);
 
     const main = pro.locator('main'), tools = pro.getByRole('link', { name: 'See the tools he used' });
-    await pro.goto(`/expert/bookings/${id}`); await submitForm(pro, pro.getByRole('button', { name: 'Open name and area' }));
+    await pro.goto(`/expert/bookings/${id}`); await submitForm(pro, pro.getByRole('button', { name: 'Open what he shared' }));
     await expect(main).toContainText('Sipho Synthetic'); await expect(main).toContainText(/Shared on \d{1,2} \w+ \d{4}/);
     await expect(tools, 'he has sent no tools, and nothing here hints at it').toHaveCount(0); await expect(main).not.toContainText('tool');
 
@@ -33,11 +33,11 @@ test('his name and area say when he shared them; his tools show only once he sen
     await m.goto('/better-man/share-tools'); await m.getByLabel('Send it to').selectOption({ label: String(by) }); await m.getByRole('checkbox').check(); await m.getByRole('button', { name: 'Send', exact: true }).click(); await expect(m.getByRole('status')).toContainText('Sent.');
 
     await pro.goto(`/expert/bookings/${id}`); await expect(tools).toBeVisible(); await clean(pro);
-    await submitForm(pro, pro.getByRole('button', { name: 'Open name and area' })); await expect(main).toContainText('Testville'); await turn(pro, 'dark'); await clean(pro);
+    await submitForm(pro, pro.getByRole('button', { name: 'Open what he shared' })); await expect(main).toContainText('Testville'); await turn(pro, 'dark'); await clean(pro);
     await tools.click(); await pro.waitForURL(/\/expert\/tool-use\/.+/); await submitForm(pro, pro.getByRole('button', { name: 'Open what he sent' })); await expect(pro.locator('[data-tool="grounding"]')).toContainText('1 of 12');
 
     // he stops the tools: the name and area stay, the link goes
     await m.goto('/better-man/share-tools'); await m.getByRole('button', { name: 'Stop sharing my tools' }).click(); await expect(m.getByRole('status')).toContainText('Stopped.');
-    await pro.goto(`/expert/bookings/${id}`); await expect(pro.getByRole('button', { name: 'Open name and area' })).toBeVisible(); await expect(tools).toHaveCount(0);
+    await pro.goto(`/expert/bookings/${id}`); await expect(pro.getByRole('button', { name: 'Open what he shared' })).toBeVisible(); await expect(tools).toHaveCount(0);
   } finally { await db.query('DELETE FROM operational.bookings WHERE member_account_id = (SELECT id FROM operational.accounts WHERE handle = $1)', [handle]); await db.end(); await pc.close(); await mc.close(); }
 });

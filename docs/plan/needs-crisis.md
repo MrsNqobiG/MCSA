@@ -244,3 +244,7 @@ The list wants "My safety plan" on that card, and N24 has been built since (F152
 ## Reading the numbers page aloud (F432, 29 Dec 2026)
 
 `/help/numbers` reads aloud with whatever voice the browser picks. On some phones that voice lives on a company's servers, so the words are sent away to be spoken, it costs data, and it fails with no signal. Nothing of the man's is in it: only our own words and the published numbers. What I recommend: ask the phone for a voice of its own first, as `src/lib/read-aloud.js` does, and say so when there is none. The spare keys (`SpareKeysTools.svelte`) already use only a voice on the phone, but have no Pause; `src/lib/look/ReadAloud.svelte` can take their place. I changed neither: both pages are yours.
+
+## One line on the professional's front page (F445, 29 Dec 2026)
+
+On `/expert`'s front page the line "… shared his name and area: open it" can be wrong now: a man may share only one of the two. Suggested words: "… shared something with you: open it", as on `/expert/bookings`. Then change the same words in `tests/e2e/share-details.spec.ts`.

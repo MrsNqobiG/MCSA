@@ -96,7 +96,7 @@ test('he can skip; he shares; the one professional opens it once it is confirmed
     await ex.getByRole('link', { name: `${me} shared his name and area: open it` }).click();
     await expect(ex.locator('body')).not.toContainText(NAME);
     await clean(ex);
-    await ex.getByRole('button', { name: 'Open name and area' }).click();
+    await ex.getByRole('button', { name: 'Open what he shared' }).click();
     await expect(ex.locator('[data-name]')).toHaveText(NAME);
     await expect(ex.locator('[data-area]')).toHaveText(AREA);
     await clean(ex);
@@ -109,7 +109,7 @@ test('he can skip; he shares; the one professional opens it once it is confirmed
     await page.getByRole('link', { name: /Who can see your details/ }).click();
     const st = page.locator('main[data-screen-code="ST-18"]');
     await expect(st).toContainText(pro as string);
-    await expect(st).toContainText('Can open your name and area now.');
+    await expect(st).toContainText('Can open what you shared now.');
     await expect(st).not.toContainText(NAME);
     await clean(page);
     await page.goto('/privacy/access');

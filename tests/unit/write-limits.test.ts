@@ -19,6 +19,7 @@ const NO_LIMIT: Record<string, string> = {
   'DELETE /api/crews/[id]/member': 'he can always leave; joining is limited',
   'POST /api/notifications': 'marks his own unread lines as read: the second call changes nothing and stores nothing',
   'DELETE /api/share-details': 'he can always stop sharing; sharing is limited',
+  'POST /api/share-details/ask': 'nothing may stand between him and a no; each ask is answered once, and a professional may ask once for a booking',
   'DELETE /api/awards/vote': 'he can always take his vote back; voting is limited',
   'POST /journal/shared': 'reads nothing and stores nothing: it only sends him back to his journal',
   'POST /expert/notes/copy': 'every note goes through the decryption guard, which counts them and holds a bulk reader',

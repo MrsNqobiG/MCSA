@@ -90,6 +90,8 @@
       "taskSet": "You see this because you have a grootman, and he set you a task.",
       "taskAnswer": "You see this because you set him a task.",
       "taskConfirmed": "You see this because you told your grootman you finished his task.",
+      "detailsAsked": "You see this because you booked them.",
+      "detailsShared": "You see this because you asked him.",
       "journalAsked": "You see this because you had something booked with them.",
       "journalAnswer": "You see this because you asked him.",
       "toolsSent": "You see this because you have a session with him.",

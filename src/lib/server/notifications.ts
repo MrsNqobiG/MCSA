@@ -73,6 +73,7 @@ export const lines = {
   roleEnded: () => 'Your staff role has ended. Open this to see why.',
   roleStopped: () => 'Your staff role has stopped for now. Open this to see why.',
   stopLifted: () => 'Your staff role is no longer stopped. Open this to see what happens next.',
+  detailsAsked: () => 'A professional you booked asks you something. Your booking stays the same whatever you say.', detailsShared: () => 'A man you asked has answered you. Open this to see.',
   journalAsked: () => 'A professional who works with you asks something. Open this to answer, or to say no.',
   journalAnswer: () => 'A man in your care answered you. Open this to see.',
   toolsSent: () => 'A man in your care sent you something. Open this to see.',
@@ -253,6 +254,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'grootChoice': return '/grootman/choose';
     case 'grootOffer': case 'grootStillLooking': case 'grootStepped': case 'grootOver': return '/grootman/ask';
     case 'taskSet': case 'taskConfirmed': return '/better-man/tasks/offer';
+    case 'detailsAsked': return '/privacy/details';
+    case 'detailsShared': return '/expert/bookings';
     case 'journalAsked': return '/journal/send';
     case 'journalAnswer': return '/expert/journal';
     case 'toolsSent': return '/expert/tool-use';

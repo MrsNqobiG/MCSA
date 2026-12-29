@@ -4,7 +4,16 @@
   "note": "N28 and ST-18 (operator, 25 Dec: \"Build it that way\"). A man may share his real name and his area, nothing else, with one professional he has booked. The wording and how long the copy is kept are for the lawyer, before any real man uses it.",
   "maxLetters": 80,
   "consent": {
-    "wording": "Share the real name and the area I typed with the one professional on this booking, so they know who they are helping. No other man and no moderator can see them. The professional can open them once they confirm the booking, and each time is written down where I can see it. I can stop at any time, and MCSA then deletes its copy. What the professional has already read can't be undone.",
+    "wording": "Share what I typed, my real name, my area or both, with the one professional on this booking, so they know who they are helping. No other man and no moderator can see them. The professional can open them once they confirm the booking, and each time is written down where I can see it. I can stop at any time, and MCSA then deletes its copy. What the professional has already read can't be undone.",
     "yes": "Share"
+  },
+  "ask": {
+    "note": "ST-18 (F445): a professional asks. The reasons, the days and the letters are stand-ins.",
+    "days": 7,
+    "maxWords": 120,
+    "why": {
+      "first": "So they know who they are talking to in the first session.",
+      "near": "So they know which area you are in, if something goes wrong during a session."
+    }
   }
 }

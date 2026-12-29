@@ -4,7 +4,9 @@ import type { Actions, PageServerLoad } from './$types';
 import { sessionsNow } from '$lib/server/before-session';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { MODES, availability, callOffBooking, decideBooking, expertCalendar, offerTime, sayNotMet, type DeskBooking, type Mode } from '$lib/server/bookings';
+import { ASK, askDetails, askedOn } from '$lib/server/detail-asks';
 import { openableBookings } from '$lib/server/share-details';
+import { limited } from '$lib/server/ratelimit';
 import { recordStaffRead } from '$lib/server/staff-read';
 
 // plain page: the app's own code is not loaded here
@@ -20,12 +22,13 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const c = await expertCalendar(me.accountId, mode);
     await recordStaffRead(me, [...c.requests, ...c.upcoming, ...c.past].map((b) => b.memberId), 'booking');
     const open = await openableBookings(me.accountId).catch(() => new Set<string>());
+    const k = await askedOn(me.accountId).catch(() => null); // F445: null: we can't tell, so asking is not offered
     const free = c.requests.some((b) => !b.offered) ? await availability(me.handle).catch(() => null) : null; // his own open times, to put one forward
     const days = free?.ok ? free.days.map((d) => ({ label: `${d.dow} ${d.d}`, times: d.times.filter((t) => !t.off).map(({ time, at }) => ({ time, at })) })).filter((d) => d.times.length) : [];
-    const row = ({ memberId: _m, createdAt: _c, startsAt, ...b }: DeskBooking) => ({ ...b, startsAt: startsAt?.toISOString() ?? null, shared: open.has(b.id) });
+    const row = ({ memberId, createdAt: _c, startsAt, ...b }: DeskBooking) => ({ ...b, startsAt: startsAt?.toISOString() ?? null, shared: open.has(b.id), asked: k?.asked.get(b.id)?.toISOString() ?? null, canAsk: !!k && b.status === 'confirmed' && !open.has(b.id) && !k.asked.has(b.id) && !k.open.has(memberId) });
     const now = (await sessionsNow(me.accountId)).map(({ man: _n, ...n }) => n); // F363
-    return { down: false, now, mode, modes: MODES, days, requests: c.requests.map(row), upcoming: c.upcoming.map(row), past: c.past.map(row) };
-  } catch { return { down: true, now: [], mode, modes: MODES, days: [], requests: [], upcoming: [], past: [] }; }
+    return { down: false, why: ASK.why as Record<string, string>, now, mode, modes: MODES, days, requests: c.requests.map(row), upcoming: c.upcoming.map(row), past: c.past.map(row) };
+  } catch { return { down: true, why: {} as Record<string, string>, now: [], mode, modes: MODES, days: [], requests: [], upcoming: [], past: [] }; }
 };
 
 const OFFER: Record<string, string> = {
@@ -43,6 +46,15 @@ export const actions: Actions = {
       try {
         const r = await offerTime(me.accountId, o.data.id, o.data.at || null, o.data.offer);
         return r.ok ? { ok: true, message: 'Offered. He is told. It is not booked until he says yes.' } : fail(409, { ok: false, message: OFFER[r.reason] });
+      } catch { return fail(503, { ok: false, message: 'MCSA could not save that. Look at the list below before you try again.' }); }
+    }
+    if (f.get('what') === 'ask') {
+      const id = z.uuid().safeParse(f.get('id'));
+      if (!id.success) return fail(400, { message: 'That did not work. Nobody was asked. Try again.', ok: false });
+      if (await limited(`details-ask:${me.accountId}`, 20, 60 * 60 * 1000)) return fail(429, { ok: false, message: 'That was a lot at once. Nobody was asked. Try again in an hour.' });
+      try {
+        const r = await askDetails(me.accountId, id.data, String(f.get('why') ?? ''));
+        return r.ok ? { ok: true, message: 'Asked. He can say yes, share less, or say no. His booking stays the same.' } : fail(r.reason === 'why' ? 400 : 409, { ok: false, message: { why: 'Pick a reason. Nobody was asked.', none: 'That booking is not confirmed any more. Nobody was asked.', not_now: 'You can\'t ask him now: you asked already, or he shares it. The list below is up to date.' }[r.reason] });
       } catch { return fail(503, { ok: false, message: 'MCSA could not save that. Look at the list below before you try again.' }); }
     }
     const p = Act.safeParse({ id: f.get('id'), at: f.get('at'), what: f.get('what') });

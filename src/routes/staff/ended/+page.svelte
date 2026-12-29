@@ -48,7 +48,7 @@
       {/if}
     {/each}
     <h2>What this changes</h2>
-    <p>You can't open staff pages, and you get no staff alerts. Men who had a session with you were told it can't happen.{data.ended[0].was === 'professional' ? ' A help request you held goes back to the team when its time runs out.' : ' A Fireside or crew you held waits for another moderator, and nobody sees your name on it as its moderator. Reports stay with the team.'}</p>
+    <p>You can't open staff pages, and you get no staff alerts. Shifts planned for you came off the plan. Men who had a session with you were told it can't happen.{data.ended[0].was === 'professional' ? ' A help request you held goes back to the team when its time runs out.' : ' A Fireside or crew you held waits for another moderator, and nobody sees your name on it as its moderator. Reports stay with the team.'}</p>
     <p>Your account is still yours, and help is open to you as always.</p>
     <h2>Something else?</h2>
     <p>Write to the team. A person reads it and answers.</p>

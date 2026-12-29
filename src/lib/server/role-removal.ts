@@ -26,6 +26,10 @@ export async function endStaffRole(c: PoolClient, id: string): Promise<Man[]> {
   await c.query('DELETE FROM operational.sessions WHERE account_id = $1', [id]);
   await c.query('UPDATE operational.on_call SET active = false, is_backup = false WHERE account_id = $1', [id]);
   await c.query('UPDATE operational.staff_shifts SET ended_at = now() WHERE account_id = $1 AND ended_at IS NULL', [id]);
+  // F459: hours he was planned for are covered by nobody now, and the plan must say so. The hours he worked stay his.
+  await c.query('UPDATE operational.rota_shifts SET taken_off_at = now() WHERE account_id = $1 AND taken_off_at IS NULL AND starts_at >= now()', [id]);
+  await c.query('UPDATE operational.rota_shifts SET ends_at = now() WHERE account_id = $1 AND taken_off_at IS NULL AND starts_at < now() AND ends_at > now()', [id]);
+  await c.query('UPDATE operational.rota_swaps SET taken_by = NULL, taken_at = NULL WHERE taken_by = $1 AND ended_at IS NULL', [id]);
   await c.query('DELETE FROM operational.staff_alert_devices WHERE account_id = $1', [id]);
   await c.query('DELETE FROM operational.staff_alert_phones WHERE account_id = $1', [id]);
   const men = (await c.query(

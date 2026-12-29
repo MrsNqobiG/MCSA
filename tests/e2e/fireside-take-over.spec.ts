@@ -16,7 +16,7 @@ test('a Fireside whose moderator has gone says so until another one takes it ove
     await db.query(`INSERT INTO operational.rooms (id, name, description, tier, community, held_by) SELECT $1, $2, 'synthetic', 'open', true, id FROM operational.accounts WHERE handle = $3`, [room, name, was]);
     await db.query(`INSERT INTO operational.role_removals (account_id, was, reason, removed_by, kind) SELECT id, 'moderator', 'synthetic: left', NULL, 'ended' FROM operational.accounts WHERE handle = $1`, [was]);
     const his = await c.newPage(); await his.goto(`/firesides/rules?room=${room}`); await expect(his.getByText('No moderator holds this Fireside now.')).toBeVisible(); await expect(his.locator('main')).not.toContainText(was); await clean(his);
-    await his.goto('/staff/ended'); await expect(his.locator('main')).toContainText('A Fireside or crew you held waits for another moderator'); await clean(his);
+    await his.goto('/staff/ended'); await expect(his.locator('main')).toContainText('A Fireside or crew you held waits for another moderator'); await expect(his.locator('main')).toContainText('Shifts planned for you came off the plan.'); await clean(his);
 
     const me = (await (await page.request.get('/api/me')).json()).handle as string;
     await page.goto('/moderate?why=e2e'); const card = page.locator('article.item', { hasText: `${name} has no moderator.` }); await expect(card).toBeVisible(); await clean(page);

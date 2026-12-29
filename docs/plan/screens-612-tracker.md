@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 295 |
-| partly works | 157 |
+| works (checked) | 296 |
+| partly works | 156 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -32,7 +32,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §3 Better Man: growth, learning and Man Power | 31 | 12 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
 | §5 Messages and safety tools | 28 | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
-| §6 Profile and Settings | 37 | 15 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
+| §6 Profile and Settings | 38 | 14 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
 | §8 Professional (pro) journey | 36 | 20 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 7 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
@@ -355,7 +355,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N32 | Notifications and quiet hours | [D] changed | partly works | set by hand | /settings/notifications, /settings/reminders — tests/e2e/recovered-batch-2.spec.ts, tests/e2e/my-reminders.spec.ts (28 Dec 2026) — F392: per-room switches, his phone, its time and his quiet hours are real. Supportive messages and SMS are named on the page as not built |
 | ST-09 | SMS reminders | [D] keep | not found in code | text search |  |
 | S2 | Privacy centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
-| ST-10 | Research: your say | [D] changed | partly works | set by hand | /privacy/research — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; "Your data helped" is ST-14 |
+| ST-10 | Research: your say | [D] changed | works (checked) | set by hand | /privacy/research — tests/e2e/research-switch.spec.ts, tests/e2e/studies.spec.ts, tests/tier1/studies.test.ts (chromium, webkit, firefox, 29 Dec 2026) — F270, F429: the research switch with its exact words, the studies he can join and is in, none open says why. The same switch as in the privacy centre; a press needs signal here (the privacy centre's waits on the phone). The words of the switch wait for the lawyer's signature |
 | ST-11 | Join a study (Tier B) | [R] changed | works (checked) | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: plain words, what is collected, who sees it, how to leave, ethics reference, read aloud; yes with a receipt, no is never asked again. Wording waits for a lawyer and an ethics committee |
 | ST-12 | Interview or group consent (Tier C) | [R] keep | works (checked) | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: a yes for one session at a time; a passed session is closed. Nothing is recorded by the app |
 | ST-13 | Leave a study | [D] changed | partly works | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: leaving destroys the link at once. Not built: leaving with no signal, sent later |

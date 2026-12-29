@@ -1867,9 +1867,9 @@
       "note": "F270, F400: register, two admins, the ethics letter as a file that the second admin must open before men see the study (the database refuses it otherwise), the research questions it answers (R1 to R7), and the short questions with their limits (F395). R8 is about staff and R9 waits (RS-07), so neither can be picked"
     },
     "ST-10": {
-      "status": "partly",
-      "evidence": "/privacy/research — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
-      "note": "F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; \"Your data helped\" is ST-14"
+      "status": "works",
+      "evidence": "/privacy/research — tests/e2e/research-switch.spec.ts, tests/e2e/studies.spec.ts, tests/tier1/studies.test.ts (chromium, webkit, firefox, 29 Dec 2026)",
+      "note": "F270, F429: the research switch with its exact words, the studies he can join and is in, none open says why. The same switch as in the privacy centre; a press needs signal here (the privacy centre's waits on the phone). The words of the switch wait for the lawyer's signature"
     },
     "ST-13": {
       "status": "partly",

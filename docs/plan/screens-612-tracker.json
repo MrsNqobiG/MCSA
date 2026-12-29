@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 295,
-    "partly": 157,
+    "works": 296,
+    "partly": 156,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -3168,10 +3168,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§6 Profile and Settings",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/privacy/research — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
-      "note": "F270: studies he can join and is in, none open says why. The Tier A switch stays in the privacy centre; \"Your data helped\" is ST-14"
+      "evidence": "/privacy/research — tests/e2e/research-switch.spec.ts, tests/e2e/studies.spec.ts, tests/tier1/studies.test.ts (chromium, webkit, firefox, 29 Dec 2026)",
+      "note": "F270, F429: the research switch with its exact words, the studies he can join and is in, none open says why. The same switch as in the privacy centre; a press needs signal here (the privacy centre's waits on the phone). The words of the switch wait for the lawyer's signature"
     },
     {
       "code": "ST-11",

@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { grootmanAway } from '$lib/server/grootman-break';
 import { myGrootman } from '$lib/server/grootman';
 import { answerMatch, askForGrootman, myAsk, takeBackAsk } from '$lib/server/grootman-match';
 import { LANGUAGES } from '$lib/server/profile-details';
@@ -10,8 +11,8 @@ import { limited } from '$lib/server/ratelimit';
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   if (!locals.session) throw redirect(303, '/signin?next=/grootman/ask');
   setHeaders({ 'cache-control': 'no-store' });
-  const me = locals.session.accountId, [groot, ask] = await Promise.all([myGrootman(me), myAsk(me)]);
-  return { groot: groot?.handle ?? null, ask, languages: LANGUAGES, member: locals.session.role === 'member' };
+  const me = locals.session.accountId, [groot, ask, away] = await Promise.all([myGrootman(me), myAsk(me), grootmanAway(me)]);
+  return { away: !!away, groot: groot?.handle ?? null, ask, languages: LANGUAGES, member: locals.session.role === 'member' };
 };
 
 const Ask = z.object({ language: z.enum(['', ...LANGUAGES] as [string, ...string[]]) });

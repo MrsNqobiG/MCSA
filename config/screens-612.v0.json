@@ -1082,9 +1082,9 @@
       "note": "F148: until he comes back, or a day; his men are told; the team sees who has nobody"
     },
     "GM-45": {
-      "status": "partly",
-      "evidence": "/admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148, F149, F151: who is on a break or stepping back, and the men that leaves; each man asks for another himself"
+      "status": "works",
+      "evidence": "/admin/grootmen, /grootman/choose — tests/tier1/grootman-handover.test.ts, tests/e2e/grootman-choose.spec.ts, tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148, F149, F151, F441: who is on a break, paused or stepping back, and the men that leaves; each man is asked if he waits or wants somebody else, and the admin sees who answered. The men of a grootman who steps back can ask once his undo window is over"
     },
     "GM-10": {
       "status": "works",

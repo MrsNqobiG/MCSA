@@ -58,6 +58,7 @@
     {#if data.groot}
       <p>You don't have to say why. If you ask, you and {data.groot} stop walking together now. He is told that it ended, not why.</p>
       <p>What you shared with him goes from his pages at once.</p>
+      {#if data.away}<p>He can't walk with you right now. <a class="line" href="/grootman/choose">You can also wait for him</a></p>{/if}
     {:else}
       <p>A grootman is a man who has walked this road and walks beside you. He is not a counsellor.</p>
     {/if}

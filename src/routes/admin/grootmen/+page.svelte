@@ -13,6 +13,13 @@
   const about = (x: { province: string | null; languages: string[] }) => [x.province, x.languages.join(', ')].filter(Boolean).join(' · ');
 </script>
 
+{#snippet each(grootman: string, men: string[])}
+  <ul class="men">{#each men as man (man)}{@const h = data.handovers[`${grootman}/${man}`]}
+    <li data-man={man}><span>{man}: {h?.waits ? 'he waits for him' : h?.asked ? `asked on ${FMT_DAY.format(new Date(h.asked))}, no answer yet` : 'not asked yet'}</span>
+      {#if !h}<form method="POST" action="?/choose" use:enhance={send}><input type="hidden" name="grootman" value={grootman} /><input type="hidden" name="man" value={man} /><button class="lk-btn wide ghost" aria-label="Let him choose: {man}">Let him choose</button></form>{/if}</li>
+  {/each}</ul>
+{/snippet}
+
 <svelte:head><title>Grootmen · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
@@ -22,12 +29,13 @@
   {#if form?.message}<p class="err" role="status" tabindex="-1" bind:this={note}>{form.message}</p>{/if}
   {#if data.paused.length}
     <h2>Paused while a report is looked at</h2>
-    <p>These men have nobody walking with them for now. Speak to them first. They can ask for another grootman themselves. Don't tell them why.</p>
+    <p>These men have nobody walking with them for now. Speak to them first. They can ask for another grootman themselves. "Let him choose" asks a man if he waits or wants somebody else. Don't tell them why.</p>
     <ul>{#each data.paused as g (g.grootman)}
       <li class="lk-card lk-pad" data-paused={g.grootman}>
         <h3>{g.grootman}</h3>
         <p>Since {FMT_DAY.format(new Date(g.since))}. It opens again when the last open report about him is decided.</p>
         <p>Walks with: {g.men.join(', ')}</p>
+        {@render each(g.grootman, g.men)}
         {#if warned(g)}<p>He was warned on {FMT_DAY.format(new Date(warned(g)!.on))}. It is under Warnings below.</p>
         {:else}<details>
           <summary>Warn him</summary>
@@ -122,12 +130,13 @@
 
   <h2>On a break</h2>
   {#if data.resting.length}
-    <p>These men have nobody walking with them for now. They can ask for another grootman themselves.</p>
+    <p>These men have nobody walking with them for now. They can ask for another grootman themselves. "Let him choose" asks a man if he waits or wants somebody else; if he does, he is under the men who asked.</p>
     <ul>{#each data.resting as g (g.grootman)}
       <li class="lk-card lk-pad" data-resting={g.grootman}>
         <h3>{g.grootman}</h3>
         <p>Since {FMT_DAY.format(new Date(g.since))}. {g.backOn ? `Back on ${dayOf(g.backOn)}.` : 'He has not said when he is back.'}</p>
         <p>Walks with: {g.men.join(', ')}</p>
+        {@render each(g.grootman, g.men)}
       </li>
     {/each}</ul>
   {:else}<p role="status">Nobody is on a break.</p>{/if}
@@ -147,6 +156,7 @@
   h4 { margin: 0; font-size: calc(16px * var(--lk-a)); }
   .said { white-space: pre-wrap; }
   h3 { margin: 0; font-size: calc(18px * var(--lk-a)); overflow-wrap: anywhere; }
+  .men li { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--t-line); }
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   fieldset { border: 0; margin: 0; padding: 0; }
   legend { font-weight: 700; padding: 0; font-size: calc(16px * var(--lk-a)); }

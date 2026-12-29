@@ -128,6 +128,7 @@ export const lines = {
   stepDone: (handle: string) => `${handle} says he did the step you co-signed. You can confirm it.`,
   taskConfirmed: (handle: string) => `${handle} saw that you did it. Sharp.`,
   checkInSoon: () => 'You planned to talk with somebody soon. Open it for the time.',
+  grootChoice: (handle: string) => `${handle} can't walk with you right now. Wait for him, or ask for somebody else: you choose.`,
   grootOffer: () => 'We may have a grootman for you. Say yes or no.',
   grootOfferHis: () => 'A man asked for a grootman. Could you walk with him?',
   grootPaired: (handle: string) => `${handle} is your grootman now. You both said yes.`,
@@ -249,6 +250,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'backAsked': return '/cosign';
     case 'stepDone': return ref ? `/cosign/${encodeURIComponent(ref)}` : '/cosign';
     case 'grootAway': case 'grootBack': case 'grootPaired': return '/?screen=bigbro';
+    case 'grootChoice': return '/grootman/choose';
     case 'grootOffer': case 'grootStillLooking': case 'grootStepped': case 'grootOver': return '/grootman/ask';
     case 'taskSet': case 'taskConfirmed': return '/better-man/tasks/offer';
     case 'journalAsked': return '/journal/send';

@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 304,
-    "partly": 152,
+    "works": 305,
+    "partly": 151,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -4070,10 +4070,10 @@
       "tag": "P",
       "disposition": "keep",
       "section": "§7 Grootman (mentor) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/admin/grootmen — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
-      "note": "F148, F149, F151: who is on a break or stepping back, and the men that leaves; each man asks for another himself"
+      "evidence": "/admin/grootmen, /grootman/choose — tests/tier1/grootman-handover.test.ts, tests/e2e/grootman-choose.spec.ts, tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts",
+      "note": "F148, F149, F151, F441: who is on a break, paused or stepping back, and the men that leaves; each man is asked if he waits or wants somebody else, and the admin sees who answered. The men of a grootman who steps back can ask once his undo window is over"
     },
     {
       "code": "GM-46",

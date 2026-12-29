@@ -9,13 +9,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 297 |
-| partly works | 155 |
+| partly works | 157 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
 | named in code, no test (unchecked) | 6 |
 | named in a test only | 8 |
-| not found in code | 54 |
+| not found in code | 52 |
 | skeleton only: hidden, not built (still to do) | 3 |
 | not started (set by hand) | 31 |
 | blocked on a decision | 12 |
@@ -27,14 +27,14 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 19 | 12 | 1 | 0 | 2 | 0 | 6 | 3 | 1 | 0 | 0 | 0 | 5 |
+| §1 A man's first visit: install, welcome and onboarding | 19 | 13 | 1 | 0 | 2 | 0 | 6 | 2 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 51 | 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 31 | 12 | 4 | 0 | 0 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 6 |
 | §4 Help: the human safety net | 23 | 11 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
 | §5 Messages and safety tools | 28 | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 38 | 14 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 15 | 18 | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 3 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 37 | 19 | 0 | 1 | 0 | 2 | 0 | 4 | 0 | 7 | 2 | 2 | 2 |
+| §8 Professional (pro) journey | 37 | 20 | 0 | 1 | 0 | 2 | 0 | 3 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 7 | 23 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 25 | 16 | 0 | 2 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 1 |
@@ -47,7 +47,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ON-01 | Install prompt | [D] changed | works (checked) | set by hand | /welcome/install — tests/e2e/first-visit.spec.ts, tests/e2e/onboarding-batch-03-part1..3.spec.ts (22 Dec 2026) — F29: offered on Home from the second visit, once a visit; "Not now" is kept on the phone and it is not offered again for 30 days (a stand-in: the list leaves how long open). Not tried on a real iPhone |
 | ON-02 | Add to home screen on iPhone | [P] changed | works (checked) | set by hand | tests/e2e/iphone-steps.spec.ts; tests/e2e/onboarding-batch-03-part2.spec.ts — F422: knows from the phone if MCSA is on the home screen. Not tried on a real iPhone; the pictures are icons |
 | ON-03 | Getting your phone ready | [P] keep | works (checked) | set by hand | /welcome/ready — tests/e2e/first-visit.spec.ts, tests/e2e/recovered-batch-2.spec.ts (22 Dec 2026) — F29: a first visit says on the landing that the phone is saving, then what really was saved; the page behind Settings lists each part |
-| N1 | Splash / app start | [P] changed | not found in code | text search |  |
+| N1 | Splash / app start | [P] changed | partly works | set by hand | / — tests/e2e/app-start.spec.ts — F431: the icon opens Home for a man this phone knows, with no signal too, and the front page for anybody else. The opening picture is the phone's own, from our icon, name and colour. Left: an offline-ready mark on it, and a PIN first (N4 waits for the operator) |
 | A0 | Landing | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ON-27 | 18+ confirmation | [D] NEW | works (checked) | set by hand | / (on the first screen) and /welcome/age — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — one tap on the landing; the server still refuses an account without the 18+ tick |
 | ON-28 | Welcome story (skippable) | [D] NEW | works (checked) | set by hand | /welcome/story — tests/e2e/onboarding-batch-04-part1.spec.ts (chromium, 22 Dec 2026) — between the role choice and the notice; opens with no signal |
@@ -462,7 +462,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N107 | Professional walk-out (verified welcome) | [P] changed | works (checked) | set by hand | /expert/welcome — tests/e2e/expert-welcome.spec.ts, tests/tier1/expert-welcome.test.ts — F176: his choice to be shown as new for 30 days (stand-in), then his profile. It is the first link on his page, not opened by itself. The "Working with men" row stays hidden, as the list says, until the clinical lead has written it (the course screens are paused) |
 | N49 | Professional profile editor | [P] changed | works (checked) | set by hand | /expert/profile, /expert/profile/name, /verify/names — tests/e2e/expert-bookings.spec.ts, tests/e2e/expert-topics.spec.ts, tests/e2e/pro-name.spec.ts, tests/tier1/experts.test.ts, tests/tier1/pro-name.test.ts — F167: about, how he works, languages, session types and a preview. F344: up to five things he can help with: waits for the clinician's signature. F346: real name, council and number after his yes and a person's check, and "I am a man" if he says so: waits for the lawyer's signature. No in-person area, because no session is in person |
 | N45 | Availability and on-call rota | [P] changed | works (checked) | set by hand | /staff/rota, /admin/rota, /expert/hours, /expert/supervision/lead — tests/e2e/rota.spec.ts, tests/e2e/rota-swaps.spec.ts, tests/e2e/expert-hours.spec.ts, tests/e2e/case-cap.spec.ts, tests/tier1/rota-swaps.test.ts, tests/tier1/case-cap.test.ts — F238: planned on-call hours, his own yes or no. F340: the hours men can ask for. F342: a colleague takes his shift, an admin agrees. F343: how many men he has in hand at most (10, a stand-in): waits for the clinician's signature. Calendar sync is roadmap; claiming a ticket at the number is the crisis desk's |
-| N44 | Alert settings | [D] changed | not found in code | text search |  |
+| N44 | Alert settings | [D] changed | partly works | set by hand | /expert/alerts — tests/e2e/staff-alerts.spec.ts — the Crisis builder's page: alerts on, a test, the phone says it showed, remove a phone. SMS is built and switched off (needs a provider and the operator). Not built: quiet hours, and the line that says who is told next |
 | N51 | My pay | [D] changed | works (checked) | set by hand | /expert/pay — tests/tier1/pro-pay.test.ts, tests/e2e/pro-pay.spec.ts — F351: hours on call by the plan, questions answered and sessions held, by month, for him alone. It says that nothing is paid yet. No rate, no sponsor beside a session and no payout: the operator sets those once there is money |
 | E4 | Today (expert dashboard) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | PR-05 | Registration re-check | [D] keep | works (checked) | set by hand | /expert/registration, /admin/access — tests/tier1/staff-access.test.ts, tests/tier1/newer-paper.test.ts, tests/e2e/expert-registration.spec.ts, tests/e2e/newer-paper.spec.ts, tests/e2e/admin-access.spec.ts — F171, F253: an admin looks it up every six months, he sees when, what was found and when the next is due. F347: he sends a newer paper and an admin looks again. A lapsed registration: F359 (PR-47) |

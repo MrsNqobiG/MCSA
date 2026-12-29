@@ -1,3 +1,4 @@
+import { BASE } from './base';
 import { test, expect, type Page, type Browser } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -74,7 +75,7 @@ test('the help path: the numbers in one tap, no account, the card small and scri
 
 test('member, expert, moderator: one story across the roles', async ({ browser }) => {
   const ctx = (b: Browser) => b.newContext({ serviceWorkers: 'block' });
-  const health = await (await (await browser.newContext()).request.get('https://localhost:4173/api/health')).json().catch(() => ({}));
+  const health = await (await (await browser.newContext()).request.get(`${BASE}/api/health`)).json().catch(() => ({}));
   test.skip(!health.accounts || !MOD_PASS, 'NO DATABASE / no SEED_MOD_PASSPHRASE — the rehearsal DID NOT RUN');
   const tag = Math.random().toString(36).slice(2, 8);
 

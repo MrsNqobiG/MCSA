@@ -2289,6 +2289,16 @@
       "status": "partly",
       "evidence": "/?screen=home — tests/e2e/welcome-back.spec.ts, tests/tier1/today.test.ts",
       "note": "F408: one line on the Today card when the app opens, from his second day, with how many notifications he has not read. Left: with no signal it does not show; a PIN first (N4 waits for the operator)"
+    },
+    "N1": {
+      "status": "partly",
+      "evidence": "/ — tests/e2e/app-start.spec.ts",
+      "note": "F431: the icon opens Home for a man this phone knows, with no signal too, and the front page for anybody else. The opening picture is the phone's own, from our icon, name and colour. Left: an offline-ready mark on it, and a PIN first (N4 waits for the operator)"
+    },
+    "N44": {
+      "status": "partly",
+      "evidence": "/expert/alerts — tests/e2e/staff-alerts.spec.ts",
+      "note": "the Crisis builder's page: alerts on, a test, the phone says it showed, remove a phone. SMS is built and switched off (needs a provider and the operator). Not built: quiet hours, and the line that says who is told next"
     }
   }
 }

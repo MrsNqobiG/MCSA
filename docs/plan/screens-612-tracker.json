@@ -2,13 +2,13 @@
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
     "works": 297,
-    "partly": 155,
+    "partly": 157,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
     "code-only": 6,
     "test-only": 8,
-    "not-found": 54,
+    "not-found": 52,
     "stub": 3,
     "not-started": 31,
     "blocked": 12,
@@ -55,10 +55,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§1 A man's first visit: install, welcome and onboarding",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/ — tests/e2e/app-start.spec.ts",
+      "note": "F431: the icon opens Home for a man this phone knows, with no signal too, and the front page for anybody else. The opening picture is the phone's own, from our icon, name and colour. Left: an offline-ready mark on it, and a PIN first (N4 waits for the operator)"
     },
     {
       "code": "A0",
@@ -4235,10 +4235,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§8 Professional (pro) journey",
-      "status": "not-found",
-      "how": "text search",
-      "evidence": "",
-      "note": ""
+      "status": "partly",
+      "how": "set by hand",
+      "evidence": "/expert/alerts — tests/e2e/staff-alerts.spec.ts",
+      "note": "the Crisis builder's page: alerts on, a test, the phone says it showed, remove a phone. SMS is built and switched off (needs a provider and the operator). Not built: quiet hours, and the line that says who is told next"
     },
     {
       "code": "N51",

@@ -1024,6 +1024,9 @@ import { createRequestWatch } from './request-watch.js';
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
     // F67: a phone whose storage is slower than that still gets its answer used when it comes, unless something newer is
     // known by then (a real answer, a later check, a sign-up, a deletion).
+    // L117 (L88 note): a signed-in man opening the app plainly lands on Home, not Landing. Done here, not on the server, so the cached
+    // app page stays the same for everyone (L88). A deep link (?screen=) is always honoured. F431: with no signal too, if this phone knows him.
+    const toHome = () => { if (!wanted && logic.state.screen === 'landing') logic.go('home', { hist: [] }); };
     let failedChecks = 0;
     const afterFailedCheck = async () => {
       const check = ++failedChecks;
@@ -1033,7 +1036,7 @@ import { createRequestWatch } from './request-watch.js';
       const useHint = (/** @type {boolean} */ yes) => {
         if (check !== failedChecks || !sessionFailed || signedIn) return;
         hinted = yes;
-        if (hinted) { sayStopped(); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
+        if (hinted) { toHome(); sayStopped(); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
         askAboutEarlyTap();
       };
       if (inTime === null) hint.then(useHint).catch(() => {});
@@ -1087,10 +1090,7 @@ import { createRequestWatch } from './request-watch.js';
       applyMe(me);
       markSessionKnown(); // after his real switches are in place (L66 + L67)
       sayStopped();
-      // L117 (L88 note): a signed-in man opening the app plainly lands on Home, not Landing. Done here, not on the
-      // server, so the cached app page stays the same for everyone (L88: it holds nothing about who is signed in).
-      // A deep link (?screen=) is always honoured.
-      if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
+      toHome();
       askAboutEarlyTap();
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn && myHandle === again.handle) applyMe(again); } }); // F295: another man may have signed in meanwhile
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling

@@ -4,7 +4,8 @@
   "disclosureRule": {
     "minCell": 10,
     "roundTo": 5,
-    "note": "⟦OPEN-OPERATOR⟧ ⟦NEEDS-SOURCE: disclosure-control thresholds for published and sponsor totals — no document in docs/ sets a minimum cell size or rounding step; these are placeholders until the operator decides⟧"
+    "maxShare": 0.9,
+    "note": "⟦OPEN-OPERATOR⟧ ⟦NEEDS-SOURCE: disclosure-control thresholds for published and sponsor totals — no document in docs/ sets a minimum cell size, a rounding step or the largest share one group may have (F449); these are placeholders until the operator decides⟧"
   },
   "demoTierARows": [
     { "id": "ta-wc", "dimension": "Western Cape · booked sessions (synthetic)", "rawCount": 64 },

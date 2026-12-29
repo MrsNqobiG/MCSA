@@ -5910,7 +5910,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/admin/studies/request/[id] — tests/tier1/research-requests.test.ts, tests/e2e/research-requests.spec.ts",
-      "note": "F271: hidden under 10, zeros, rounding, a second hidden group, overlap with an earlier release. Not built: running code by itself, dominance, a researcher console"
+      "note": "F271: hidden under 10, zeros, rounding, a second hidden group, overlap with an earlier release. F449: refused when one group holds nearly everybody (over 90%, a stand-in the operator can change). Not built: running code by itself and a researcher console"
     },
     {
       "code": "N68",

@@ -27,6 +27,8 @@ describe.skipIf(!HAVE_DB)('research requests', () => {
     const c = (t: string) => { const r = R.checkTable(t); return r.ok ? r.rows.map((x) => x.n) : r.reason; };
     expect(c('A, 9\nB, 4\nC, 31')).toEqual([null, null, 30]); expect(c('A, 9\nB, 12\nC, 31'), 'the next smallest goes too').toEqual([null, null, 30]); expect(c('A, 0\nB, 12\nC, 31'), 'a zero is a small group').toEqual([null, null, 30]); expect(c('A, 13\nB, 31')).toEqual([15, 30]);
     for (const t of ['A', 'A, x', 'A, -4', 'A, 1.5', 'A, 12%', ', 12', '']) expect(c(t), t).toBe('bad_table'); expect(c('A, 12\na , 14'), 'the same group twice').toBe('bad_table'); expect(c('Total, 40\nA, 40'), 'a total gives hidden groups away').toBe('no_totals');
+    // F449: one group with nearly everybody gives every man in the table away; exactly nine in ten is let through, and one group alone is only a count
+    for (const t of ['Yes, 91\nNo, 9', 'Yes, 400\nNo, 20\nMaybe, 20', 'Yes, 40\nNo, 0']) expect(c(t), t).toBe('dominant'); expect(c('Yes, 90\nNo, 10')).toEqual([90, 10]); expect(c('Men, 40')).toEqual([40]); expect(c('A, 0\nB, 0')).toEqual([null, null]);
     expect(R.checkTable(Array.from({ length: 41 }, (_, i) => `G${i}, 20`).join('\n')).ok).toBe(false);
   });
 

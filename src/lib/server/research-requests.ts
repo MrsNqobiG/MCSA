@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { applyDisclosureRule } from '$lib/research-workspace.js';
+import { applyDisclosureRule, MAX_SHARE } from '$lib/research-workspace.js';
 import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
@@ -13,7 +13,7 @@ export const MOST = { team: 80, question: 400, code: 20_000, method: 400, note: 
 type Me = { accountId: string; role: string };
 export type State = 'waiting' | 'submitted' | 'running' | 'checking' | 'released' | 'refused';
 export interface Row { label: string; n: number | null }
-export type No = 'forbidden' | 'gone' | 'moved' | 'not_ready' | 'too_long' | 'bad_table' | 'no_totals' | 'overlaps' | 'yours' | 'no_reason';
+export type No = 'forbidden' | 'gone' | 'moved' | 'not_ready' | 'too_long' | 'bad_table' | 'no_totals' | 'dominant' | 'overlaps' | 'yours' | 'no_reason';
 type Said = { ok: true } | { ok: false; reason: No };
 const no = (reason: No) => ({ ok: false as const, reason }), op = () => getPool('operational');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,11 +24,13 @@ const same = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 /**
  * One line per group: "name, count". Under 10 is hidden (a zero too), the rest is rounded to 5. If only one group is hidden, the next smallest is
  * hidden with it, or the total from elsewhere would give it away. No totals and no percentages.
+ * F449: refused when nearly all the men are in one group, because whoever knows that a man is in the table then knows his answer. One group alone is only a count.
  */
 export function checkTable(text: string): { ok: true; rows: Row[] } | { ok: false; reason: No } {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean); if (!lines.length || lines.length > MOST.rows) return no('bad_table');
   const raw: { label: string; n: number }[] = [];
   for (const l of lines) { const m = /^(.+?)\s*,\s*(\d{1,7})$/.exec(l); if (!m || m[1].length > MOST.label || raw.some((r) => same(r.label) === same(m[1]))) return no('bad_table'); if (/\b(totals?|all|sum|everyone)\b/i.test(m[1])) return no('no_totals'); raw.push({ label: m[1], n: Number(m[2]) }); }
+  if (raw.length > 1 && Math.max(...raw.map((r) => r.n)) > MAX_SHARE * raw.reduce((s, r) => s + r.n, 0)) return no('dominant');
   const rows = raw.map((r): Row => ({ label: r.label, n: applyDisclosureRule(r.n).rounded })), shown = raw.map((r, i) => ({ i, n: r.n })).filter((x) => rows[x.i].n !== null).sort((x, y) => x.n - y.n);
   if (rows.length - shown.length === 1 && shown.length) rows[shown[0].i].n = null;
   return { ok: true, rows };

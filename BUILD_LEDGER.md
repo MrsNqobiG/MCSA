@@ -8320,6 +8320,8 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` ("F317": red 6 of 6 without the fix, 
 
 **Now:** his request is sent so that it outlives the tap and the page (`keepalive`), also when it goes from what the phone kept. 3 of 3 arrived. The call is never held back for it. Safari then never tells the page what came of it, so after a tap on a number the page asks again five seconds later, beside the first; MCSA keeps one request however often it comes, and he reads "Sent" only on MCSA's word.
 
+**Weight:** with F300 to F321 also in, this went 96 bytes over Home's 140 kB. The error page comes with Home and needs two check notes; with them came every word of `/help/write` and `/help/someone-else`. Those words now stand, unchanged and still unsigned, in `config/help-pages.v0.json`, and load with their own pages. Home is 139.38 kB with all of it in.
+
 GUARD: `tests/e2e/signed-out-help.spec.ts` ("F318": a slow line outside the browser; red in WebKit without the change)
 
 ### F310 — Just signed in, no signal: the phone did not know him, or took him for the last man (27 Dec 2026)

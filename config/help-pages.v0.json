@@ -1,0 +1,36 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ Plain copy for /help/write (N23) and /help/someone-else (N22), word for word as it stood in config/help-safety.v0.json (moved, F318: every phone downloaded it with Home). No helpline number lives here.",
+  "n23": {
+    "title": "Write instead of calling",
+    "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ N23 (F82).",
+    "numbers": "Call instead: all the numbers",
+    "lead": "Your own phone sends the message. MCSA does not send it and cannot see it. You can change the words first.",
+    "lineHeading": "WhatsApp a help line",
+    "lineMessage": "Hi. I need help and I can't talk on the phone. Can we write here?",
+    "lineNote": "WhatsApp needs data or Wi-Fi, and the line will see your phone number. We don't know how fast they answer.",
+    "smsHeading": "SMS someone you trust",
+    "smsNote": "We have no line that is known to take SMS. You can SMS someone you trust: you pick who. It works without data.",
+    "smsLabel": "Write the SMS",
+    "smsMessage": "I'm not okay right now and I can't talk on the phone. Can you come, or stay with me on SMS?",
+    "callHeading": "If you can call",
+    "back": "Back to MCSA"
+  },
+  "n22": {
+    "title": "Someone else is in danger",
+    "lead": "Tap police or ambulance below to open your dialler right away. Nothing here is recorded or sent by MCSA.",
+    "status": "⟦CLINICIAN-UNSIGNED⟧ whatToSay and cantStay: the page calls both draft guidance until a clinician signs them.",
+    "whatToSayHeading": "What to say (draft guidance)",
+    "whatToSay": [
+      "Where you are: street name, nearest landmark, or area.",
+      "What happened and whether anyone is hurt right now.",
+      "Whether there is immediate danger so responders can stay safe."
+    ],
+    "cantStayHeading": "Can't stay on the line? (draft guidance)",
+    "cantStay": [
+      "Say your exact location first before anything else.",
+      "If it is unsafe to speak, keep the call open if you can, or move to safety first and call back."
+    ],
+    "gbvHeading": "Violence or abuse at home"
+  }
+}

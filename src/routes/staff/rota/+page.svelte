@@ -5,7 +5,7 @@
   import { FMT_DATE_TIME } from '$lib/sa-time';
   let { data, form } = $props();
   const DUTY = { first: 'On call', backup: 'Backup', moderator: 'Moderator' } as const, at = (d: string) => FMT_DATE_TIME.format(new Date(d)), home = $derived(data.role === 'expert' ? '/expert' : data.role === 'admin' ? '/admin' : '/moderate');
-  const DID: Record<string, string> = { asked: 'Your colleagues can see it now. It is yours until an admin agrees to the swap.', kept: 'You keep the shift.', taking: 'Thank you. An admin is asked to agree, and you will be told.', let_go: 'It is open to the others again.' };
+  const DID: Record<string, string> = { asked: 'Your colleagues can see it now. It is yours until an admin agrees to the swap.', kept: 'You keep the shift.', taking: 'Thank you. An admin is asked to agree, and you will be told.', let_go: 'It is open to the others again, and your colleague is told.' };
 </script>
 {#snippet press(act: string, id: string, words: string, when: string)}<form method="POST" action="?/{act}"><input type="hidden" name="id" value={id} /><button class="ghost" aria-label="{words}: {when}">{words}</button></form>{/snippet}
 

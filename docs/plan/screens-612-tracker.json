@@ -2224,8 +2224,8 @@
       "section": "§4 Help: the human safety net",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/ask-expert/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026)",
-      "note": "F95: one question, one answer; he can take back one with no answer yet; an answer withdrawn by staff is not built (the store has none)"
+      "evidence": "/ask-expert/[id] — tests/e2e/ask-expert.spec.ts, tests/tier1/ask-expert.test.ts (chromium, firefox, mobile Safari, 24 Dec 2026), tests/tier1/question-left-hanging.test.ts, tests/e2e/ask-expert-left.spec.ts",
+      "note": "F95: one question, one answer; he can take back one with no answer yet; an answer withdrawn by staff is not built (the store has none) F475: he is told when the professional he asked has left."
     },
     {
       "code": "HP-23",
@@ -4226,8 +4226,8 @@
       "section": "§8 Professional (pro) journey",
       "status": "works",
       "how": "set by hand",
-      "evidence": "/staff/rota, /admin/rota, /expert/hours, /expert/supervision/lead — tests/e2e/rota.spec.ts, tests/e2e/rota-swaps.spec.ts, tests/e2e/expert-hours.spec.ts, tests/e2e/case-cap.spec.ts, tests/tier1/rota-swaps.test.ts, tests/tier1/case-cap.test.ts",
-      "note": "F238: planned on-call hours, his own yes or no. F340: the hours men can ask for. F342: a colleague takes his shift, an admin agrees. F343: how many men he has in hand at most (10, a stand-in): waits for the clinician's signature. Calendar sync is roadmap; claiming a ticket at the number is the crisis desk's"
+      "evidence": "/staff/rota, /admin/rota, /expert/hours, /expert/supervision/lead — tests/e2e/rota.spec.ts, tests/e2e/rota-swaps.spec.ts, tests/e2e/expert-hours.spec.ts, tests/e2e/case-cap.spec.ts, tests/tier1/rota-swaps.test.ts, tests/tier1/case-cap.test.ts, tests/tier1/swap-left-hanging.test.ts",
+      "note": "F238: planned on-call hours, his own yes or no. F340: the hours men can ask for. F342: a colleague takes his shift, an admin agrees. F343: how many men he has in hand at most (10, a stand-in): waits for the clinician's signature. Calendar sync is roadmap; claiming a ticket at the number is the crisis desk's F473: if one of the two drops out of a swap, the other is told."
     },
     {
       "code": "N44",

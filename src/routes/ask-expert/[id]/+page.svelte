@@ -32,10 +32,9 @@
         <a class="lk-btn ghost wide" href="/better-man/pros">Book a session</a>
         {#if data.q.expert}<a class="quiet" href="/ask-expert/report?who={encodeURIComponent(data.q.expert)}">Report {data.q.expert}</a>{/if}
       {:else}
-        <p class="box" role="status">Waiting for an answer. We can't say how soon it comes.</p>
+        <p class="box" role="status">{data.q.expert === null ? 'This professional can’t answer any more, so no answer is coming. Take the question back, then ask someone else.' : "Waiting for an answer. We can't say how soon it comes."}</p>
         <p><b>If you need someone now, don't wait for this.</b></p>
         <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help numbers</a>
-        {#if data.q.expert === null}<p>This professional has left MCSA, so this question will not be answered. Take it back, then ask someone else.</p>{/if}
         <form method="POST" action="?/takeBack">
           <p class="small">Taking it back removes your words. The professional can no longer open it.</p>
           <button type="submit" class="lk-btn ghost wide">Take my question back</button>

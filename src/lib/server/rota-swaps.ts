@@ -41,7 +41,7 @@ export async function keepShift(me: Me, id: string): Promise<boolean> {
   if (!r) return false;
   await auditEvent(me.accountId, 'rota.swap_taken_back', { shift: r.shift_id }); if (r.taken_by) tell(r.taken_by, 'rotaSwapOver'); return true;
 }
-const tell = (who: string, line: 'rotaSwapOver' | 'rotaSwapDone' | 'rotaSwapNo') => void notify(who, 'System', lines[line](), null, line).catch(() => {});
+const tell = (who: string, line: 'rotaSwapOver' | 'rotaSwapDone' | 'rotaSwapNo' | 'rotaSwapOpen') => void notify(who, 'System', lines[line](), null, line).catch(() => {});
 export type Took = 'ok' | 'gone' | 'busy';
 /** He says he will take it. Asked again at the admin's yes, as his own plan may change. */
 export async function takeSwap(me: Me, id: string): Promise<Took> {
@@ -53,11 +53,12 @@ export async function takeSwap(me: Me, id: string): Promise<Took> {
   const now = (await op().query(`SELECT w.taken_by, ${FREE('$2')} AS free, w.asked_by = $2 AS own FROM operational.rota_swaps w JOIN operational.rota_shifts s ON s.id = w.shift_id WHERE w.id = $1 AND ${LIVE}`, [id, me.accountId])).rows[0];
   return now?.taken_by === me.accountId ? 'ok' : now && !now.taken_by && !now.free && !now.own ? 'busy' : 'gone';
 }
-/** He can't after all: it is open to the others again. */
+/** He can't after all: it is open to the others again, and the one who asked is told (F473): he may think it is covered. */
 export async function letSwapGo(me: Me, id: string): Promise<boolean> {
   if (!UUID.test(id)) return false;
-  const r = (await op().query('UPDATE operational.rota_swaps SET taken_by = NULL, taken_at = NULL WHERE id = $1 AND taken_by = $2 AND ended_at IS NULL RETURNING shift_id', [id, me.accountId])).rows[0];
-  if (r) await auditEvent(me.accountId, 'rota.swap_let_go', { shift: r.shift_id }); return !!r;
+  const r = (await op().query('UPDATE operational.rota_swaps SET taken_by = NULL, taken_at = NULL WHERE id = $1 AND taken_by = $2 AND ended_at IS NULL RETURNING shift_id, asked_by', [id, me.accountId])).rows[0];
+  if (!r) return false;
+  await auditEvent(me.accountId, 'rota.swap_let_go', { shift: r.shift_id }); tell(r.asked_by, 'rotaSwapOpen'); return true;
 }
 
 const admin = (me: Me) => { if (me.role !== 'admin') throw new Error('forbidden'); };

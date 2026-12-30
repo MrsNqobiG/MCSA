@@ -51,7 +51,7 @@ describe.skipIf(!HAVE_DB)('stepping back from a staff role', () => {
       await owner.query(`SELECT pg_advisory_xact_lock(hashtext('staff-roles'))`); await owner.query(`UPDATE operational.accounts SET role = 'moderator' WHERE role = 'admin' AND id <> ALL($1)`, [[x.id, y.id]]);
       expect(await b.leave(c, x.id)).toBe('ok'); expect(await b.leave(c, y.id)).toBe('last_admin'); // the other one is leaving
       await later(x.id); await owner.query('UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1', [y.id]); expect(await b.finish(c, x.id)).toBeNull(); expect(await role(x.id)).toBe('admin');
-      await owner.query('UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1', [y.id]); expect(await b.finish(c, x.id)).toEqual({ handle: x.handle, left: { men: [], booked: [], lead: [] } }); expect(await role(x.id)).toBe('member'); expect(await b.leave(c, y.id)).toBe('last_admin');
+      await owner.query('UPDATE operational.accounts SET deletion_requested_at = NULL WHERE id = $1', [y.id]); expect(await b.finish(c, x.id)).toEqual({ handle: x.handle, left: { men: [], booked: [], lead: [], asked: [], taking: [] } }); expect(await role(x.id)).toBe('member'); expect(await b.leave(c, y.id)).toBe('last_admin');
     } finally { await owner.query('ROLLBACK'); }
   });
 

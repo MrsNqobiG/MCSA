@@ -2,6 +2,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { letters } from '../e2e/made-up';
 
 const HAVE_DB = Boolean(process.env.PG_URL_OWNER && process.env.PG_URL_OPERATIONAL);
 if (!HAVE_DB) console.error('TIER-1 talk-questions SKIPPED: database not configured.');
@@ -25,7 +26,7 @@ describe.skipIf(!HAVE_DB)('F387: a question ahead of a talk', async () => {
   const mine = async (man: { accountId: string }, e: string) => (await q.askPage(man.accountId, e))!.mine;
 
   it('goes from the man to a moderator to the professional, without his name, and his words are not readable in the table', async () => {
-    const [pro, man, mod] = [await person('expert'), await person(), await person('moderator')], e = await talk(pro.accountId), words = 'How do I start again with my son? ' + randomBytes(4).toString('hex');
+    const [pro, man, mod] = [await person('expert'), await person(), await person('moderator')], e = await talk(pro.accountId), words = 'How do I start again with my son? ' + letters();
     expect(await say(man, e, words)).toEqual({ ok: true });
     expect((await db.query('SELECT words_enc FROM operational.talk_questions WHERE event_id = $1', [e])).rows[0].words_enc.toString('utf8')).not.toContain('my son');
     expect(await q.forSpeaker(pro, e)).toMatchObject({ words: [], waiting: 1 });
@@ -48,7 +49,7 @@ describe.skipIf(!HAVE_DB)('F387: a question ahead of a talk', async () => {
     const told = (await db.query(`SELECT account_id, text FROM operational.notifications WHERE account_id = ANY($1::uuid[])`, [[a.accountId, b.accountId]])).rows; expect(new Set(told.map((t) => t.text)).size).toBeLessThanOrEqual(1);
   });
   it('only moderators read, a moderator never his own, and only his own talk opens for a professional', async () => {
-    const [pro, other, mod, mod2] = [await person('expert'), await person('expert'), await person('moderator'), await person('moderator')], e = await talk(pro.accountId), words = 'Mine ' + randomBytes(4).toString('hex');
+    const [pro, other, mod, mod2] = [await person('expert'), await person('expert'), await person('moderator'), await person('moderator')], e = await talk(pro.accountId), words = 'Mine ' + letters();
     await say(mod, e, words); const id = (await mine(mod, e))[0].id;
     const own = await q.toRead(mod); expect(own.items.some((x) => x.words === words)).toBe(false); expect(own.own).toBeGreaterThan(0);
     expect(await q.decide(mod, id, 'through')).toBe('gone'); expect(await q.decide(pro, id, 'through')).toBe('forbidden'); await expect(q.toRead(pro)).rejects.toThrow('forbidden');

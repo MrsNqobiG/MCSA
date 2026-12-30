@@ -60,8 +60,9 @@ export async function putOn(me: Me, handle: string, duty: Duty, from: Date, hour
   return 'ok';
 }
 export async function takeOff(me: Me, id: string): Promise<boolean> {
-  admin(me); const r = (await getPool('operational').query('UPDATE operational.rota_shifts SET taken_off_at = now() WHERE id = $1 AND taken_off_at IS NULL AND ends_at > now() RETURNING account_id, answer', [id])).rows[0]; if (!r) return false;
+  admin(me); const r = (await getPool('operational').query('UPDATE operational.rota_shifts SET taken_off_at = now() WHERE id = $1 AND taken_off_at IS NULL AND ends_at > now() RETURNING account_id, answer, (SELECT w.taken_by FROM operational.rota_swaps w WHERE w.shift_id = rota_shifts.id AND w.ended_at IS NULL) AS taker', [id])).rows[0]; if (!r) return false;
   await auditEvent(me.accountId, 'rota.taken_off', { shift: id }); if (r.account_id !== me.accountId && r.answer !== 'no') void notify(r.account_id, 'System', lines.rotaOff(), null, 'rotaOff').catch(() => {}); // he said no himself: nothing new to him
+  if (r.taker && r.taker !== me.accountId) void notify(r.taker, 'System', lines.rotaSwapGone(), null, 'rotaSwapGone').catch(() => {}); // F473: the colleague who would take it
   return true;
 }
 /** his own shifts that are not over */

@@ -6,7 +6,7 @@
   import { TALK } from '$lib/talk-says';
   let { data, form } = $props();
   const typed = $derived((form && 'typed' in form ? form.typed : {}) as Record<string, string>);
-  const DID: Record<string, string> = { sent: 'Sent. An admin gives it a time.', back: 'Taken back. The talk is gone.', off: 'Called off. The men who said they were coming are told.' };
+  const DID: Record<string, string> = { sent: 'Sent. An admin gives it a time.', back: 'Taken back. The talk is gone.', off: 'Called off. The men who said they were coming, or sent a question, are told.' };
 </script>
 
 {#snippet pick(name: string, ask: string, ways: [string, string][])}

@@ -63,10 +63,10 @@ export async function checkInAt(me: string, id: string, typed: string): Promise<
 export const insertEvent = async (q: pg.Pool | pg.PoolClient, by: string, e: EventIn, talk: string | null = null): Promise<string> => (await q.query(
   `INSERT INTO operational.events (kind, title, about, host, province, place, tickets_url, starts_at, ends_at, posted_by, code, talk_id, partner_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
   [e.kind, e.title, e.about, e.host, e.province, e.place, e.tickets, e.from, e.to, by, newCode(), talk, e.partner ?? null])).rows[0].id;
-/** Call off what `where` names (our own SQL, with values from $2), if it is still to come. The men who said they were coming are told. */
+/** Call off what `where` names (our own SQL, with values from $2), if it is still to come. The men who said they were coming, or sent a question ahead (F474), are told. */
 export async function callOff(reason: string, where: string, values: unknown[]): Promise<string[]> {
   const op = getPool('operational'), off = (await op.query(`UPDATE operational.events e SET off_at = now(), off_reason = $1 WHERE ${where} AND e.off_at IS NULL AND e.ends_at > now() RETURNING e.id, e.title`, [reason, ...values])).rows;
-  for (const e of off) for (const m of (await op.query('SELECT account_id FROM operational.event_coming WHERE event_id = $1', [e.id])).rows) void notify(m.account_id, 'System', lines.eventOff(e.title), e.id, 'eventOff').catch(() => {});
+  for (const e of off) for (const m of (await op.query('SELECT account_id FROM operational.event_coming WHERE event_id = $1 UNION SELECT account_id FROM operational.talk_questions WHERE event_id = $1', [e.id])).rows) void notify(m.account_id, 'System', lines.eventOff(e.title), e.id, 'eventOff').catch(() => {});
   return off.map((e) => e.id);
 }
 export async function postEvent(admin: { accountId: string; role: string }, e: EventIn): Promise<string> {

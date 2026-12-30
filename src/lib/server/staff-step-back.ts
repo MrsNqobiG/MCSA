@@ -61,7 +61,7 @@ export async function finishStaffStepBacks(): Promise<number> {
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
     if (!gone) continue; // the other admins went first: he stays until there is another, and his page says so
-    done++; tellLeft(gone.left, gone.handle);
+    done++; tellLeft(gone.left, gone.handle, id);
     await auditEvent('system', 'staff.stepped_back', { accountId: id });
     void notify(id, 'System', lines.staffThanks(), null, 'staffThanks').catch(() => {});
   }

@@ -283,7 +283,7 @@ export async function requestDeletion(accountId: string, ref?: string): Promise<
     await client.query('ROLLBACK').catch(() => {});
     throw e;
   } finally { client.release(); }
-  tellLeft(left, handle); tellGrootman();
+  if (handle) tellLeft(left, handle, accountId); tellGrootman();
   await stepBack(accountId, 'deletion').catch(() => { log.error('step_back_on_delete_failed', {}); }); // F462: his men are not left without a word. It never holds up his deletion; finishStepBacks tries again
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
 }

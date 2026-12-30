@@ -45,7 +45,7 @@ const STAFF_WORK = 'work done as staff, about the service or another man; the au
 const EMPTIED_NOT_IN_FILE: Record<string, string> = Object.fromEntries([
   'rooms.held_by', 'posts.rally_decided_by', 'posts.reviewed_by', 'reports.decided_by', 'verification_decisions.decided_by', 'ai_suggestions.requested_by', 'fireside_requests.decided_by',
   'room_rules.updated_by', 'room_pins.pinned_by', 'fireside_rituals.updated_by', 'fireside_ritual_opens.opened_by', 'staff_notices.decided_by', 'second_looks.decided_by', 'crews.held_by',
-  'crew_award_names.decided_by', 'fund_requests.decided_by', 'fund_money.entered_by', 'contact_notes.answered_by', 'invites.made_by', 'shift_notes.written_by'
+  'crew_award_names.decided_by', 'fund_requests.decided_by', 'fund_money.entered_by', 'contact_notes.answered_by', 'invites.made_by'
 ].map((c) => [c, STAFF_WORK]));
 
 describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {

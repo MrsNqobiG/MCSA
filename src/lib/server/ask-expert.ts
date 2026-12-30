@@ -96,7 +96,7 @@ export async function askExpert(input: { accountId: string; expertHandle: string
     return (await sent()) ?? { ok: false, reason: 'one_open' };
   }
   await auditEvent(input.accountId, 'question.asked', { questionId: id });
-  void notify(pro.id, 'System', lines.questionAsked(), null);
+  void notify(pro.id, 'System', lines.questionAsked(), null, 'questionAsked');
   return { ok: true, id };
 }
 
@@ -177,6 +177,6 @@ export async function answerQuestion(input: { id: string; expertId: string; text
     return open(A, input.id, now.answer_enc) === w.text ? { ok: true } : { ok: false, reason: 'answered' };
   }
   await auditEvent(input.expertId, 'question.answered', { questionId: input.id });
-  void notify(q.asked_by, 'System', lines.questionAnswered(), null);
+  void notify(q.asked_by, 'System', lines.questionAnswered(), null, 'questionAnswered');
   return { ok: true };
 }

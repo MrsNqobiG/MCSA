@@ -30,7 +30,8 @@ const op = () => getPool('operational'), cl = () => getPool('clinical');
 const parts = (r: Row): Part[] => JSON.parse(open(BODY, r.id, r.body_enc)) as Part[];
 const tidy = (t: unknown) => String(t ?? '').replace(/\r\n/g, '\n').trim();
 
-const verified = async (pro: string) => Boolean((await op().query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [pro])).rowCount);
+const STAYS = `(role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL)`;
+const verified = async (pro: string) => Boolean((await op().query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND ${STAYS}`, [pro])).rowCount);
 /** Per man: may a professional open what was written at that time? His yes stands, he is still here, and he has not said no since. */
 export async function agreed(men: string[]): Promise<(man: string, writtenAt: Date | null) => boolean> {
   const { rows } = await op().query(
@@ -139,7 +140,7 @@ export async function giveNotes(pro: string, id: string): Promise<{ ok: true } |
     if (!(await q.query(`UPDATE clinical.note_asks SET closed_at = now(), outcome = 'released' WHERE id = $1 AND closed_at IS NULL`, [id])).rowCount) return false;
     await q.query(`UPDATE clinical.session_notes SET released_at = now() WHERE pro_ref = $1 AND man_ref = $2 AND signed_at IS NOT NULL AND released_at IS NULL`, [pro, a.man_ref]); return true; });
   if (!done) return { ok: false, reason: 'none' };
-  await auditEvent(pro, 'note.released', { askId: id }); void notify(a.man_ref, 'System', lines.notesAnswered(), null); return { ok: true };
+  await auditEvent(pro, 'note.released', { askId: id }); void notify(a.man_ref, 'System', lines.notesAnswered(), null, 'notesAnswered'); return { ok: true };
 }
 export async function openFix(pro: string, id: string): Promise<{ ok: true; said: string; note: OpenNote } | Closed> {
   const a = await askRow(pro, id); if (a?.kind !== 'fix') return { ok: false, reason: 'none' };
@@ -155,7 +156,7 @@ export async function answerFix(pro: string, id: string, how: 'amended' | 'kept'
     if (!(await q.query(`UPDATE clinical.note_asks SET closed_at = now(), outcome = $2, answer_enc = $3 WHERE id = $1 AND closed_at IS NULL`, [id, how, how === 'kept' ? seal(ASK, `${id}:answer`, t) : null])).rowCount) return false;
     if (how === 'amended') await follow(q, { id: a.note_ref! } as Row, t); return true; });
   if (!done) return { ok: false, reason: 'none' };
-  await auditEvent(pro, 'note.fix_answered', { askId: id, how }); void notify(a.man_ref, 'System', lines.notesAnswered(), null); return { ok: true };
+  await auditEvent(pro, 'note.fix_answered', { askId: id, how }); void notify(a.man_ref, 'System', lines.notesAnswered(), null, 'notesAnswered'); return { ok: true };
 }
 async function inOne<T>(work: (q: pg.PoolClient) => Promise<T>): Promise<T> {
   const q = await cl().connect();
@@ -176,31 +177,31 @@ export async function takeOut(pro: string, bookings: string[]): Promise<{ ok: tr
 // ---- the man's side ----
 export const notesYes = (man: string) => hasConsent(man, 'session_notes');
 export const setNotesYes = (man: string, yes: boolean) => recordConsent(man, 'session_notes', yes);
-export interface MyNotes { ref: string; pro: string | null; signed: number; draft: boolean; asked: Date | null; notes: { id: string; at: Date; note: OpenNote; fixAsked: boolean }[] }
+export interface MyNotes { ref: string; pro: string | null; /** F486: a checked professional who is staying: only then can anybody answer him */ here: boolean; signed: number; draft: boolean; asked: Date | null; notes: { id: string; at: Date; note: OpenNote; fixAsked: boolean }[] }
 /** What is kept about him, by professional: that notes exist, and the words of those he was given. */
 export async function myNotes(man: string): Promise<MyNotes[]> {
   const rows = (await cl().query(`SELECT * FROM clinical.session_notes WHERE man_ref = $1 ORDER BY started_at, id`, [man])).rows as Row[], asks = (await cl().query(`SELECT * FROM clinical.note_asks WHERE man_ref = $1 AND closed_at IS NULL`, [man])).rows as AskRow[];
-  const names = new Map((await op().query(`SELECT id::text, handle FROM operational.accounts WHERE id = ANY($1::uuid[])`, [rows.map((r) => r.pro_ref)])).rows.map((r) => [r.id as string, r.handle as string])), out: MyNotes[] = [];
+  const names = new Map((await op().query(`SELECT id::text, handle, ${STAYS} AS here FROM operational.accounts WHERE id = ANY($1::uuid[])`, [rows.map((r) => r.pro_ref)])).rows.map((r) => [r.id as string, r as { handle: string; here: boolean }])), out: MyNotes[] = [];
   for (const pro of new Set(rows.map((r) => r.pro_ref))) {
     const his = rows.filter((r) => r.pro_ref === pro), roots = his.filter((r) => !r.follows), given = roots.filter((r) => r.released_at);
-    out.push({ ref: roots[0].id, pro: names.get(pro) ?? null, signed: roots.filter((r) => r.signed_at).length, draft: roots.some((r) => !r.signed_at), asked: asks.find((a) => a.pro_ref === pro && a.kind === 'copy')?.asked_at ?? null,
+    out.push({ ref: roots[0].id, pro: names.get(pro)?.handle ?? null, here: names.get(pro)?.here ?? false, signed: roots.filter((r) => r.signed_at).length, draft: roots.some((r) => !r.signed_at), asked: asks.find((a) => a.pro_ref === pro && a.kind === 'copy')?.asked_at ?? null,
       notes: await Promise.all(given.map(async (r) => ({ id: r.id, at: r.started_at, note: await whole([r, ...his.filter((x) => x.follows === r.id && x.released_at)]), fixAsked: asks.some((a) => a.note_ref === r.id) }))) });
   }
   return out;
 }
-/** `ref` is one of his notes by that professional; no account id ever reaches his page. */
-export async function askForNotes(man: string, ref: string): Promise<{ ok: true } | { ok: false; reason: 'none' | 'asked' }> {
+/** `ref` is one of his notes by that professional; no account id ever reaches his page. 'left': there is nobody to answer (F486). */
+export async function askForNotes(man: string, ref: string): Promise<{ ok: true } | { ok: false; reason: 'none' | 'asked' | 'left' }> {
   const n = UUID.test(ref) ? (await cl().query(`SELECT pro_ref FROM clinical.session_notes n WHERE id = $1 AND man_ref = $2 AND EXISTS (SELECT 1 FROM clinical.session_notes s WHERE s.man_ref = n.man_ref AND s.pro_ref = n.pro_ref AND s.signed_at IS NOT NULL AND s.released_at IS NULL)`, [ref, man])).rows[0] : null;
-  if (!n) return { ok: false, reason: 'none' };
+  if (!n) return { ok: false, reason: 'none' }; if (!(await verified(n.pro_ref))) return { ok: false, reason: 'left' };
   const id = randomUUID(); if (!(await cl().query(`INSERT INTO clinical.note_asks (id, man_ref, pro_ref, kind) VALUES ($1, $2, $3, 'copy') ON CONFLICT DO NOTHING`, [id, man, n.pro_ref])).rowCount) return { ok: false, reason: 'asked' };
-  await auditEvent(man, 'note.asked', { askId: id }); void notify(n.pro_ref, 'System', lines.notesAsked(), null); return { ok: true };
+  await auditEvent(man, 'note.asked', { askId: id }); void notify(n.pro_ref, 'System', lines.notesAsked(), null, 'notesAsked'); return { ok: true };
 }
-export async function sayWrong(man: string, noteId: string, words: string): Promise<{ ok: true } | { ok: false; reason: 'none' | 'asked' | 'empty' | 'too_long' }> {
+export async function sayWrong(man: string, noteId: string, words: string): Promise<{ ok: true } | { ok: false; reason: 'none' | 'asked' | 'left' | 'empty' | 'too_long' }> {
   const t = tidy(words); if (!t) return { ok: false, reason: 'empty' }; if (t.length > MOST.ask) return { ok: false, reason: 'too_long' };
   const n = UUID.test(noteId) ? (await cl().query(`SELECT pro_ref FROM clinical.session_notes WHERE id = $1 AND man_ref = $2 AND follows IS NULL AND released_at IS NOT NULL`, [noteId, man])).rows[0] : null;
-  if (!n || !(await op().query(`SELECT 1 FROM operational.accounts WHERE id = $1`, [n.pro_ref])).rowCount) return { ok: false, reason: 'none' };
+  if (!n) return { ok: false, reason: 'none' }; if (!(await verified(n.pro_ref))) return { ok: false, reason: 'left' };
   const id = randomUUID(); if (!(await cl().query(`INSERT INTO clinical.note_asks (id, man_ref, pro_ref, kind, note_ref, words_enc) VALUES ($1, $2, $3, 'fix', $4, $5) ON CONFLICT DO NOTHING`, [id, man, n.pro_ref, noteId, seal(ASK, id, t)])).rowCount) return { ok: false, reason: 'asked' };
-  await auditEvent(man, 'note.asked', { askId: id }); void notify(n.pro_ref, 'System', lines.notesAsked(), null); return { ok: true };
+  await auditEvent(man, 'note.asked', { askId: id }); void notify(n.pro_ref, 'System', lines.notesAsked(), null, 'notesAsked'); return { ok: true };
 }
 /** s23: that notes exist and when; the words of those he was given; and what he asked. */
 export async function notesAboutHim(man: string) {

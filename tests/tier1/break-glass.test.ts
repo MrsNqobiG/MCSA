@@ -33,6 +33,23 @@ describe.skipIf(!HAVE_DB)('the break-glass record', () => {
     await expect(owner.query('UPDATE operational.break_glass_reviews SET reviewed_by = actor_id WHERE actor_id = $1', [a.id])).rejects.toThrow(/check/);
   });
 
+  it('F484: his visits stay in the review when his role ends, by an admin or by himself; what he does after is not counted', async () => {
+    const [a, c, other] = [await one('admin'), await one('admin'), await one('admin')], rr = await import('../../src/lib/server/role-removal'), at = async (id: string) => (await b.toLookAt(other)).find((u) => u.mark === log.markOf(id));
+    for (const x of [a, c]) await audit.auditEvent(x.id, 'review.queue_viewed', { reason: 'before he left' });
+    expect(await rr.takeRoleAway(other, a.id, 'admin', 'synthetic')).toEqual({ ok: true });
+    await owner.query(`UPDATE operational.accounts SET role = 'moderator' WHERE id = $1`, [c.id]); await owner.query(`INSERT INTO operational.staff_step_backs (account_id, was, takes_effect_at, done_at) VALUES ($1, 'admin', now(), now())`, [c.id]);
+    await audit.auditEvent(c.id, 'review.queue_viewed', { reason: 'a moderator now' });
+    for (const x of [a, c]) expect(await at(x.id)).toMatchObject({ kind: 'distress_queue', role: 'Admin', count: 1, reasons: ['before he left'] });
+    await b.tellBreakGlass(); expect((await owner.query('SELECT 1 FROM operational.break_glass_told WHERE actor_id = $1', [a.id])).rowCount).toBe(1);
+    const u = (await at(a.id))!; expect(await b.lookedAt(other, u.key, u.upto, 'Asked him')).toEqual({ ok: true }); expect(await at(a.id)).toBeUndefined();
+  });
+
+  it('F484: a professional who opened something in a lockdown and left is still looked at', async () => {
+    const [pro, other] = [await one('expert', 'verified'), await one('admin')]; await audit.auditEvent(pro.id, 'lockdown.break_glass', { lockdownId: 'x', role: 'expert' });
+    await owner.query(`UPDATE operational.accounts SET role = 'member', expert_status = 'none' WHERE id = $1`, [pro.id]);
+    expect((await b.toLookAt(other)).find((x) => x.mark === log.markOf(pro.id))).toMatchObject({ kind: 'lockdown', role: 'Professional', count: 1 });
+  });
+
   it('newest first by number: as text, entry 1000 would come before entry 999', async () => {
     const src = (await import('node:fs')).readFileSync('src/lib/server/break-glass.ts', 'utf8'); expect(src).toContain('ORDER BY log.id DESC'); expect(src).not.toMatch(/ORDER BY id\b/);
   });

@@ -30,6 +30,9 @@ test('a partner\'s event: posted by an admin, found on the partner\'s page, and 
     await man.getByRole('link', { name: title }).click(); await man.waitForURL('**/events/on/**'); await expect(man.locator('dl')).toContainText(`${name}. Not a health professional.`); await clean(man);
     await man.getByRole('link', { name }).click(); await man.waitForURL(`**/partners/${id}`);
     await page.goto(at); await page.getByLabel(/^Why/).fill('A man said he was told to stop his medicine.'); await page.getByRole('button', { name: 'Take it off the list' }).click(); await expect(page.getByRole('status')).toBeVisible();
+    // F483: who takes him off sees at once that men still plan to go
+    await expect(page.locator('[data-events="1"]')).toContainText('An event this partner was to run is still to come. Men are not told.'); await clean(page);
+    await page.goto('/admin'); await expect(page.locator('[data-waiting] a[href="/admin/events"]')).toContainText('with no partner on the list to run'); await page.goto(at); await page.getByRole('link', { name: 'Look, and call off what should not go on' }).click(); await page.waitForURL('**/admin/events');
     await man.goBack(); await man.reload(); await expect(man.locator('dl')).toContainText('A community partner. Not a health professional.'); await expect(man.locator('main')).not.toContainText(name);
     await page.goto('/admin/events'); await expect(row).toContainText('is not on the list now. Call it off if it should not go on.');
     await row.getByText('Call it off', { exact: true }).click(); await row.getByLabel('Why (the men read this)').fill('The partner left.'); await row.getByRole('button', { name: `Call off ${title}` }).click(); await expect(page.getByRole('status')).toContainText('Called off.');

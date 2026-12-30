@@ -14,7 +14,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   if (!locals.session) return { ...base, state: 'signed_out' as const };
   try { const [yes, list] = await Promise.all([notesYes(locals.session.accountId), myNotes(locals.session.accountId)]); return { ...base, state: 'ok' as const, yes, list }; } catch { return { ...base, state: 'down' as const }; }
 };
-const OUT = 'You are signed out. Sign in, then try again. Nothing was sent.', UNSURE = 'MCSA didn\'t answer, so we can\'t say if that went through. Open this page again to see.', WHY: Record<string, string> = { none: 'That can\'t be done now. Nothing was sent.', asked: 'You already asked. There is no answer yet.', empty: 'Write what is wrong first.', too_long: 'That is too long. Nothing was sent.' };
+const OUT = 'You are signed out. Sign in, then try again. Nothing was sent.', UNSURE = 'MCSA didn\'t answer, so we can\'t say if that went through. Open this page again to see.', WHY: Record<string, string> = { none: 'That can\'t be done now. Nothing was sent.', asked: 'You already asked. There is no answer yet.', left: 'This professional is not with MCSA now, so nobody can answer you here. Nothing was sent. Write to the team instead.', empty: 'Write what is wrong first.', too_long: 'That is too long. Nothing was sent.' };
 const Ref = z.uuid();
 export const actions: Actions = {
   agree: async ({ locals, request }) => {

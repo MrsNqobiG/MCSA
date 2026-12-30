@@ -23,7 +23,8 @@ const read = (b: Buffer | null): string | null => { if (!b) return null; try { r
 export const today = (now = new Date()): string => new Date(now.getTime() + 2 * 3_600_000).toISOString().slice(0, 10);
 /** the day it is due, and the days left: 0 is today, below 0 is late */
 export function clock(came: string, day = today(), within = DAYS): { due: string; left: number } { const due = Date.parse(came) + within * DAY; return { due: new Date(due).toISOString().slice(0, 10), left: Math.round((due - Date.parse(day)) / DAY) }; }
-const COLS = `r.*, to_char(r.came_on, 'YYYY-MM-DD') AS came, t.handle AS taken FROM operational.rights_requests r LEFT JOIN operational.accounts t ON t.id = r.taken_by`;
+// F480: while it is open, only somebody who is an admin now has it; a closed one keeps who did it
+const COLS = `r.*, to_char(r.came_on, 'YYYY-MM-DD') AS came, t.handle AS taken FROM operational.rights_requests r LEFT JOIN operational.accounts t ON t.id = r.taken_by AND (r.closed_at IS NOT NULL OR (t.role = 'admin' AND t.deletion_requested_at IS NULL))`;
 const row = (r: Record<string, any>): Req => ({ id: r.id, ref: r.ref, kind: r.kind, way: r.came_by, came: r.came, ...clock(r.came), taken: r.taken, outcome: r.outcome, closed: r.closed_at?.toISOString() ?? null });
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', newRef = () => Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
 

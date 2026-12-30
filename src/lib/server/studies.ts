@@ -2,6 +2,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { bannedNow } from './bans';
 import { leadsOut } from './experts';
+import { lines, notify } from './notifications';
 import { letterOf } from './study-letter';
 import { forgetAnswers, type Question } from './study-questions';
 
@@ -47,13 +48,15 @@ export async function saveStudy(me: Me, id: string, version: number, w: Words): 
   if (!(await isAdmin(me))) return no('forbidden'); const c = check(w); if (!c.ok) return c; if (!UUID.test(id)) return no('gone'); const x = c.w;
   return (await op().query(`UPDATE operational.studies SET title = $3, about = $4, collects = $5, ethics_by = $6, ethics_ref = $7, version = version + 1, made_by = $8, answers = $9 WHERE id = $1 AND version = $2 AND status = 'draft'`, [id, version, x.title, x.about, x.collects, x.ethicsBy, x.ethicsRef, me.accountId, x.answers])).rowCount ? { ok: true } : no('moved');
 }
+/** F482: drafts that have everything, the letter too, and wait for a second admin */
+export const studiesReady = async (): Promise<number> => (await op().query(`SELECT count(*)::int AS n FROM operational.studies s WHERE s.status = 'draft' AND s.about <> '' AND s.collects <> '' AND s.ethics_by <> '' AND s.ethics_ref <> '' AND EXISTS (SELECT 1 FROM operational.study_letters l WHERE l.study_id = s.id)`)).rows[0].n;
 export async function openStudy(me: Me, id: string, version: number, how: string): Promise<Said> {
   const h = how.trim(); if (!(await isAdmin(me))) return no('forbidden'); if (!h) return no('no_check'); if (h.length > MOST.how) return no('too_long'); if (!UUID.test(id)) return no('gone');
   const s = (await op().query('SELECT * FROM operational.studies WHERE id = $1', [id])).rows[0] as Row | undefined; if (!s) return no('gone'); if (s.status !== 'draft' || s.version !== version) return no('moved'); if (s.made_by === me.accountId) return no('yours');
   if (!(s.about && s.collects && s.ethics_by && s.ethics_ref)) return no('not_ready');
   const l = await letterOf(me, id); if (!l) return no('no_letter'); if (!l.read) return no('not_read');
   if (!(await op().query(`UPDATE operational.studies SET status = 'open', checked_how = $3, opened_by = $4, opened_at = now() WHERE id = $1 AND version = $2 AND status = 'draft' AND made_by IS DISTINCT FROM $4`, [id, version, h, me.accountId])).rowCount) return no('moved');
-  await auditEvent(me.accountId, 'study.opened', { study: id }); return { ok: true };
+  await auditEvent(me.accountId, 'study.opened', { study: id }); if (s.made_by) void notify(s.made_by, 'System', lines.studyOpened(), id, 'studyOpened').catch(() => {}); return { ok: true }; // F482
 }
 /** one admin is enough to stop a study: nobody can join any more */
 export async function closeStudy(me: Me, id: string): Promise<boolean> {

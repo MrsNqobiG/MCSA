@@ -20,7 +20,7 @@
     <ul class="rows">{#each data.events as e (e.id)}<li data-event={e.title}>
       <a href="/events/on/{e.id}">{e.title}</a>
       <span>{WHEN.format(new Date(e.from))} · {e.province ?? 'Online'}</span>
-      {#if e.partner}<span>{e.partner.id ? `Run by ${e.host}, a community partner.` : 'The community partner who runs it is not on the list now. Call it off if it should not go on.'}</span>{/if}
+      {#if e.alone}<span data-alone>The community partner who was to run it is not on the list now. Call it off if it should not go on.</span>{:else if e.partner}<span>Run by {e.host}, a community partner.</span>{/if}
       {#if e.off}<span><b>Called off.</b> {e.off}</span>
       {:else}<span>{e.count === 1 ? '1 man is' : `${e.count} men are`} coming.{e.here ? ` ${e.here} checked in.` : ''}</span>
         {#if e.code && e.checkIn !== 'over'}<span>Code to show from 15 minutes after the start: <b data-code>{e.code}</b></span>{/if}

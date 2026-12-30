@@ -57,5 +57,12 @@ test('session notes, from his yes to the answer he gets', async ({ browser, base
     // his yes taken back: closed to the professional, still there for him
     await press(m, 'Stop: no more notes'); await expect(main(m)).toContainText('May they keep notes?'); await m.locator('summary').first().click(); await expect(m.getByText(secret)).toBeVisible();
     await e.goto(note); await expect(main(e)).toContainText('He took his yes back'); await expect(e.getByRole('button', { name: 'Open the note' })).toHaveCount(0); await clean(e);
+
+    // F486: the professional leaves. The page doesn't let him ask somebody who can't answer, not even from a page he still had open
+    await m.goto('/bookings/notes'); await m.locator('summary').first().click(); await m.getByLabel('Is something wrong? Say what.').first().fill('synthetic: too late');
+    await db!.query(`UPDATE operational.accounts SET role = 'member', expert_status = 'none' WHERE handle = $1`, [pro]);
+    await press(m, 'Send it to them'); await expect(m.getByRole('alert')).toContainText('nobody can answer you here. Nothing was sent.');
+    await expect(m.locator('[data-left]')).toContainText(`${pro} is not with MCSA now, so nobody can answer you here. If one is wrong, write to the team.`); await expect(m.getByRole('button', { name: 'Send it to them' })).toHaveCount(0); await clean(m);
+    await m.locator('[data-left] a').click(); await expect(m).toHaveURL(/settings\/contact/);
   } finally { await db?.end(); await ec.close(); await mc.close(); await xc.close(); }
 });

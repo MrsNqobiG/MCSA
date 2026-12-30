@@ -76,6 +76,17 @@ describe.skipIf(!HAVE_DB)('session notes (Tier 1)', () => {
     await n.sayWrong(m.id, note.id, 'I said it differently'); ask = (await n.notesDesk(p.id)).asks[0]; expect(await n.answerFix(p.id, ask.id, 'kept', 'this is what I heard')).toEqual({ ok: true }); expect(await n.answerFix(p.id, ask.id, 'kept', 'twice')).toEqual(none);
     const o = await n.openNote(p.id, b); expect(o.ok && o.note.statements).toMatchObject([{ said: 'I said it differently', answer: 'this is what I heard' }]); expect((await n.myNotes(m.id))[0].notes[0].note.statements).toHaveLength(1);
   });
+  it('F485, F486: the notices lead to the page; when the professional leaves, the men who asked are told, and nobody is asked who can\'t answer', async () => {
+    const { m, p } = await signed(), ref = (await n.myNotes(m.id))[0].ref, admin = await man(), rr = await import('../../src/lib/server/role-removal'), { listNotifications } = await import('../../src/lib/server/notifications');
+    const led = async (who: Who) => (await listNotifications(who.id)).map((x) => [x.why, x.href]);
+    await owner.query(`UPDATE operational.accounts SET role = 'admin' WHERE id = $1`, [admin.id]);
+    expect((await n.myNotes(m.id))[0].here).toBe(true); expect(await n.askForNotes(m.id, ref)).toEqual({ ok: true }); await expect.poll(() => led(p)).toContainEqual(['notesAsked', '/expert/notes']);
+    const x = await given(); await expect.poll(() => led(x.m)).toContainEqual(['notesAnswered', '/bookings/notes']);
+    for (const who of [p, x.p]) expect(await rr.takeRoleAway({ accountId: admin.id, role: 'admin' }, who.id, 'expert', 'synthetic')).toEqual({ ok: true });
+    await expect.poll(() => led(m)).toContainEqual(['notesLeft', '/bookings/notes']); expect((await n.myNotes(m.id))[0]).toMatchObject({ here: false, pro: p.handle });
+    expect(await n.sayWrong(x.m.id, x.note.id, 'wrong day')).toEqual({ ok: false, reason: 'left' }); expect((await led(x.m)).map(([w]) => w), 'he had asked nothing that waits').not.toContain('notesLeft');
+    const y = await signed(); expect(await rr.takeRoleAway({ accountId: admin.id, role: 'admin' }, y.p.id, 'expert', 'synthetic')).toEqual({ ok: true }); expect(await n.askForNotes(y.m.id, (await n.myNotes(y.m.id))[0].ref)).toEqual({ ok: false, reason: 'left' });
+  });
   it('a copy for his own records: signed notes only, logged by number, all or nothing', async () => {
     const { m, p, b } = await signed(), draft = await book(m, p); await save(p, draft); expect(await n.takeOut(p.id, [b, draft])).toEqual(none); expect(await n.takeOut(p.id, [])).toEqual(none);
     const t = await n.takeOut(p.id, [b]); expect(t.ok && t.notes).toMatchObject([{ man: m.handle, addedLater: [], hisStatements: [] }]); expect((await owner.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'note.exported'`, [p.id])).rows).toMatchObject([{ meta: { notes: 1 } }]);

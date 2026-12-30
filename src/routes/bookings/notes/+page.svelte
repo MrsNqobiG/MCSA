@@ -32,13 +32,14 @@
       <section>
         <h3>{p.pro ?? 'A professional who has left MCSA'}</h3>
         <p>{p.signed === 1 ? '1 signed note' : `${p.signed} signed notes`}{p.draft ? ', and one still being written' : ''}.</p>
-        {#if p.asked}<p>You asked for them on {WHEN.format(p.asked)}. No answer yet. If it takes long, <a href="/settings/contact">write to the team</a>.</p>
+        {#if !p.here}<p data-left>{p.pro ? `${p.pro} is not with MCSA now, so` : 'So'} nobody can answer you here{p.asked ? `, though you asked on ${WHEN.format(p.asked)}` : ''}. {p.signed > p.notes.length ? 'If you want your notes, or one is wrong,' : 'If one is wrong,'} <a href="/settings/contact">write to the team</a>.</p>
+        {:else if p.asked}<p>You asked for them on {WHEN.format(p.asked)}. No answer yet. If it takes long, <a href="/settings/contact">write to the team</a>.</p>
         {:else if p.signed > p.notes.length}<form method="POST" action="?/ask"><input type="hidden" name="ref" value={p.ref} /><button class="ghost" aria-label="Ask {p.pro ?? 'the professional'} for my notes">Ask for my notes</button></form>{/if}
         {#each p.notes as n (n.id)}
           <details><summary>Read the note of {WHEN.format(n.at)}</summary>
             <NoteView note={n.note} />
-            {#if n.fixAsked}<p>You said something here is wrong. No answer yet.</p>
-            {:else if p.pro}<form method="POST" action="?/wrong" class="fields"><input type="hidden" name="ref" value={n.id} /><label for="w-{n.id}">Is something wrong? Say what.</label><textarea id="w-{n.id}" name="words" rows="3" maxlength={data.most} required>{kept(n.id)}</textarea><button class="ghost">Send it to them</button></form>{/if}
+            {#if n.fixAsked}<p>You said something here is wrong. {p.here ? 'No answer yet.' : 'There was no answer.'}</p>
+            {:else if p.here}<form method="POST" action="?/wrong" class="fields"><input type="hidden" name="ref" value={n.id} /><label for="w-{n.id}">Is something wrong? Say what.</label><textarea id="w-{n.id}" name="words" rows="3" maxlength={data.most} required>{kept(n.id)}</textarea><button class="ghost">Send it to them</button></form>{/if}
           </details>
         {/each}
       </section>

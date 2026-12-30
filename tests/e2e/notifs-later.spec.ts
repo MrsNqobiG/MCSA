@@ -11,16 +11,16 @@ const join = async (page: import('@playwright/test').Page) => {
 };
 const bell = (page: import('@playwright/test').Page) => page.locator('[data-action="goNotifs"]').first();
 
-for (const [name, answer] of [['comes 2 s late', 'late'], ['does not come', 'never']] as const)
+for (const [name, answer] of [['comes late', 'late'], ['does not come', 'never']] as const)
   test(`the notifications page ${name}: Back and Help are there${answer === 'late' ? ', then his notifications' : ', and he can try again'}`, async ({ page }) => {
     await join(page);
-    let held = 0, open = false;
+    let held = 0, open = false, come = () => {}; const comes = new Promise<void>((ok) => { come = ok; }); // held until the waiting page was seen, however slow the machine is
     await page.route('**/_app/immutable/**', async (r) => {
       const body = await (await r.fetch()).text();
       if (open || !body.includes('A26 Notifications')) return r.continue();
       held++;
       if (answer === 'never') return r.abort();
-      await new Promise((ok) => setTimeout(ok, 2000));
+      await comes;
       return r.continue();
     });
     await page.goto('/?screen=home');
@@ -30,6 +30,7 @@ for (const [name, answer] of [['comes 2 s late', 'late'], ['does not come', 'nev
     await expect(wait.getByRole('button', { name: 'Back' })).toBeVisible();
     await expect.poll(() => held).toBeGreaterThan(0); // L895: the waiting page can show before the route above has read the file
     if (answer === 'never') { await expect(wait).toContainText('We could not get this page'); open = true; await wait.getByRole('button', { name: 'Try again' }).click(); }
+    come();
     await expect(page.locator(NOTIFS)).toBeVisible();
   });
 

@@ -10,6 +10,7 @@ import { menWithoutGrootman } from './grootman-break';
 import { menWaiting } from './grootman-match';
 import { grootLooksWaiting } from './grootman-look';
 import { warningLooksWaiting } from './grootman-warn';
+import { eventsAlone } from './events';
 import { incidentsOpen } from './incidents';
 import { rightsLate, rightsOpen } from './rights-requests';
 import { deletionsLate } from './deletion-progress';
@@ -21,6 +22,7 @@ import { swapsWaiting } from './rota-swaps';
 import { cutsShort } from './power-cuts';
 import { lessonsWaiting } from './pro-lessons';
 import { partnersWaiting } from './partners';
+import { studiesReady } from './studies';
 import { talksWaiting } from './pro-talks';
 import { reportsWaiting } from './transparency';
 import { releasesWaiting } from './releases';
@@ -45,6 +47,8 @@ const COUNTS = {
   cuts: cutsShort,
   lessons: lessonsWaiting,
   partners: partnersWaiting,
+  studies: studiesReady,
+  events: eventsAlone,
   talks: talksWaiting,
   sessions: sessionsWaiting,
   contact: contactWaiting,

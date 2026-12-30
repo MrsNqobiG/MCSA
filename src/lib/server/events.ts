@@ -69,10 +69,14 @@ export async function callOff(reason: string, where: string, values: unknown[]):
   for (const e of off) for (const m of (await op.query('SELECT account_id FROM operational.event_coming WHERE event_id = $1 UNION SELECT account_id FROM operational.talk_questions WHERE event_id = $1', [e.id])).rows) void notify(m.account_id, 'System', lines.eventOff(e.title), e.id, 'eventOff').catch(() => {});
   return off.map((e) => e.id);
 }
+const BY_PARTNER = 'A community partner';
+/** F483: an event `e` a partner was to run, and he is not on the list now: taken off, banned, or gone with his account */
+const ALONE = `(e.host = '${BY_PARTNER}' AND NOT EXISTS (SELECT 1 FROM operational.partners p WHERE p.id = e.partner_id AND ${LIVE}))`;
+export const eventsAlone = async (): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n FROM operational.events e WHERE e.off_at IS NULL AND e.ends_at > now() AND ${ALONE}`)).rows[0].n;
 export async function postEvent(admin: { accountId: string; role: string }, e: EventIn): Promise<string> {
   staff(admin.role);
   if (e.partner && !(await listed(e.partner)).length) throw new Error('partner_gone');
-  const id = await insertEvent(getPool('operational'), admin.accountId, e.partner ? { ...e, host: 'A community partner' } : e); // his name is never copied here
+  const id = await insertEvent(getPool('operational'), admin.accountId, e.partner ? { ...e, host: BY_PARTNER } : e); // his name is never copied here
   await auditEvent(admin.accountId, 'event.posted', { eventId: id });
   return id;
 }
@@ -82,10 +86,10 @@ export async function callOffEvent(admin: { accountId: string; role: string }, i
   await auditEvent(admin.accountId, 'event.called_off', { eventId: id }); // never the reason
   return true;
 }
-export async function staffEvents(role: string): Promise<(EventCard & { count: number; here: number; code: string | null })[]> {
+export async function staffEvents(role: string): Promise<(EventCard & { count: number; here: number; code: string | null; alone: boolean })[]> {
   staff(role);
   return (await getPool('operational').query(
-    `SELECT ${COLS}, e.code, (SELECT count(x.came_at)::int FROM operational.event_coming x WHERE x.event_id = e.id) AS here, (SELECT count(*)::int FROM operational.event_coming x WHERE x.event_id = e.id) AS n FROM operational.events e WHERE e.ends_at > now() - interval '7 days' ORDER BY e.starts_at, e.id LIMIT 200`)).rows.map((r) => ({ ...card(r), count: r.n, here: r.here, code: r.code }));
+    `SELECT ${COLS}, e.code, ${ALONE} AS alone, (SELECT count(x.came_at)::int FROM operational.event_coming x WHERE x.event_id = e.id) AS here, (SELECT count(*)::int FROM operational.event_coming x WHERE x.event_id = e.id) AS n FROM operational.events e WHERE e.ends_at > now() - interval '7 days' ORDER BY e.starts_at, e.id LIMIT 200`)).rows.map((r) => ({ ...card(r), count: r.n, here: r.here, code: r.code, alone: r.alone }));
 }
 /** Who came to what is not kept: a week after an event ends, the names go. */
 export async function forgetWhoCame(): Promise<number> {

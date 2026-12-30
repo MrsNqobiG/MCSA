@@ -89,6 +89,8 @@ describe.skipIf(!HAVE_DB)('ask an expert', () => {
     expect(sealed).not.toContain(WORDS);
     expect(records).not.toMatch(/synthetic|knee|gp/i);
     expect(sealed + records).not.toContain(m.handle);
+    const { listNotifications } = await import('../../src/lib/server/notifications'), led = async (id: string) => (await listNotifications(id)).map((x) => x.href); // F485
+    await expect.poll(() => led(m.id)).toContain('/ask-expert/mine'); await expect.poll(() => led(p.id)).toContain('/expert/questions');
   });
 
   it('no yes, no question: nothing is stored; with his yes it is recorded once, with the words he saw', async () => {

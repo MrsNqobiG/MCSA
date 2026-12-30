@@ -32,13 +32,14 @@ export async function incident(me: Me, id: string): Promise<{ it: Incident; step
 }
 export async function admins(): Promise<string[]> { return (await getPool('operational').query(`SELECT handle FROM operational.accounts WHERE role = 'admin' AND deletion_requested_at IS NULL ORDER BY lower(handle)`)).rows.map((r) => r.handle); }
 
+const tellOthers = async (but: string): Promise<void> => { for (const a of (await getPool('operational').query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [but])).rows) void notify(a.id, 'System', lines.incidentOpened(), null, 'incidentOpened').catch(() => {}); };
 /** `started`: when it went wrong, as far as we know. It can't be later than now. The other admins are told, without the words. */
 export async function openIncident(me: Me, title: string, started: Date): Promise<{ ok: true; id: string } | { ok: false; reason: 'bad_words' | 'bad_time' }> {
   admin(me); const t = text(title, TITLE); if (!t) return { ok: false, reason: 'bad_words' };
   if (Number.isNaN(started.getTime()) || started.getTime() > Date.now() || started.getTime() < Date.now() - 366 * 86_400_000) return { ok: false, reason: 'bad_time' };
   const id = (await getPool('operational').query(`WITH i AS (INSERT INTO operational.incidents (title_enc, started_at, opened_by, lead_id) VALUES ($1, $2, $3, $3) RETURNING id), s AS (INSERT INTO operational.incident_steps (incident_id, by_id, kind) SELECT id, $3, 'opened' FROM i) SELECT id FROM i`, [encryptField(t), started, me.accountId])).rows[0].id as string;
   await auditEvent(me.accountId, 'incident.opened', { incident: id });
-  for (const a of (await getPool('operational').query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [me.accountId])).rows) void notify(a.id, 'System', lines.incidentOpened(), null, 'incidentOpened').catch(() => {});
+  await tellOthers(me.accountId);
   return { ok: true, id };
 }
 
@@ -62,11 +63,14 @@ export async function addNote(me: Me, id: string, words: string): Promise<Out> {
 /** who speaks for it (`lead`), and who mends it (`ops`) */
 export async function giveRole(me: Me, id: string, role: 'lead' | 'ops', handle: string): Promise<Out> {
   admin(me); const who = (await getPool('operational').query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'admin' AND deletion_requested_at IS NULL`, [handle])).rows[0];
-  return who ? change(me, id, role, who.handle, role === 'lead' ? 'lead_id = $2' : 'ops_id = $2', [who.id]) : 'no_such';
+  if (!who) return 'no_such';
+  const r = await change(me, id, role, who.handle, role === 'lead' ? 'lead_id = $2' : 'ops_id = $2', [who.id]);
+  if (r === 'ok' && who.id !== me.accountId) void notify(who.id, 'System', lines.incidentYours(), id, 'incidentYours').catch(() => {}); // F481
+  return r;
 }
 /** A person decides; the app never does. */
 export const sayData = (me: Me, id: string, maybe: boolean): Promise<Out> => change(me, id, maybe ? 'data_maybe' : 'data_no', null, 'personal_data = $2', [maybe ? 'maybe' : 'no']);
 export async function closeIncident(me: Me, id: string, guard: string): Promise<Out> { const t = text(guard, WORDS); return t ? change(me, id, 'closed', t, 'closed_at = now(), guard_enc = $2', [encryptField(t)]) : 'bad_words'; }
-export async function reopenIncident(me: Me, id: string, why: string): Promise<Out> { const t = text(why, WORDS); return t ? change(me, id, 'reopened', t, 'closed_at = NULL') : 'bad_words'; }
+export async function reopenIncident(me: Me, id: string, why: string): Promise<Out> { const t = text(why, WORDS); if (!t) return 'bad_words'; const r = await change(me, id, 'reopened', t, 'closed_at = NULL'); if (r === 'ok') await tellOthers(me.accountId); return r; }
 /** his data copy: what he wrote himself, and when he led or mended */
 export const incidentExport = async (me: string) => (await getPool('operational').query('SELECT s.at, s.kind, s.words_enc FROM operational.incident_steps s WHERE s.by_id = $1 ORDER BY s.id', [me])).rows.map((r) => ({ at: r.at, kind: r.kind, words: read(r.words_enc) }));

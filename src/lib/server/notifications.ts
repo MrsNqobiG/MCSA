@@ -115,6 +115,9 @@ export const lines = {
   supervisionEnded: () => 'Supervision has changed: nobody supervises the professionals at the moment.',
   supervisionFlag: () => 'A professional asks you to look at something with him.',
   supervisionTime: () => 'Something changed on your supervision page.',
+  notesLeft: () => 'A professional you asked about your notes is not with MCSA now.', // F486
+  incidentYours: () => 'Another admin gave you a part in putting something right. The record says which.', // F481
+  studyOpened: () => 'Another admin checked a study you wrote down, and opened it to men.', // F482
   releaseAsked: () => 'A number or a finding waits for a second admin before it can go out.', // F479
   releaseDone: () => 'Another admin has decided about something you put forward.',
   approvalDone: () => 'Another admin has decided what you asked for.',
@@ -294,7 +297,10 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'handover_passed': return '/expert/handover';
     case 'passed_to_you': return '/expert/referrals';
     case 'looked_again': return '/staff/look-again';
-    case 'questionLeft': return '/ask-expert/mine';
+    case 'questionLeft': case 'questionAnswered': return '/ask-expert/mine';
+    case 'questionAsked': return '/expert/questions';
+    case 'notesAsked': return '/expert/notes';
+    case 'notesAnswered': case 'notesLeft': return '/bookings/notes';
     case 'edits_answered': return '/expert/edits';
     case 'side_asked': return '/expert/reports';
     case 'side_given': case 'side_given_team': return '/moderate'; // he gives his reason there first: every reading is logged with one
@@ -314,6 +320,8 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'powerCut': case 'rotaAsked': case 'rotaOff': case 'rotaSwapDone': case 'rotaSwapNo': case 'rotaSwapOver': case 'rotaSwapOpen': case 'rotaSwapGone': return '/staff/rota';
     case 'rotaNo': return '/admin/rota';
     case 'incidentOpened': return '/admin/incidents';
+    case 'incidentYours': return ref ? `/admin/incidents?id=${ref}` : '/admin/incidents';
+    case 'studyOpened': return ref ? `/admin/studies/${ref}` : '/admin/studies';
     case 'releaseAsked': case 'releaseDone': return '/admin/releases';
     case 'approvalAsked': case 'approvalDone': return '/admin/approvals';
     case 'talk_question': return ref ? `/events/on/${ref}/ask` : '/events';

@@ -13,20 +13,21 @@ type Kind = 'distress_queue' | 'lockdown';
 interface Group { actor: string; role: LogRole; kind: Kind; uses: { id: string; at: Date; reason: string | null }[] }
 export interface Use { key: string; kind: Kind; role: string; mark: string; mine: boolean; count: number; first: string; last: string; upto: string; reasons: string[]; late: boolean }
 
-/** what nobody has looked at yet, by person and kind. An admin's visits are counted for whoever is an admin now. */
+/** what nobody has looked at yet, by person and kind. An admin's visits are counted for whoever is an admin now, and (F484) for whoever was one, up to the day that role ended: leaving never takes them out of the review. */
 async function open(): Promise<Group[]> {
   const op = getPool('operational');
   const staff = new Map((await op.query(`SELECT id::text, role FROM operational.accounts WHERE role IN ('admin', 'moderator', 'expert')`)).rows.map((r) => [r.id as string, r.role as LogRole]));
   const seen = new Map((await op.query('SELECT actor_id::text AS a, kind, max(upto)::text AS upto FROM operational.break_glass_reviews GROUP BY 1, 2')).rows.map((r) => [`${r.kind}:${r.a}`, BigInt(r.upto)]));
   const admins = [...staff].filter(([, r]) => r === 'admin').map(([id]) => id);
+  const was = (await op.query(`SELECT account_id::text AS id, max(at) AS until FROM (SELECT account_id, removed_at AS at FROM operational.role_removals WHERE was = 'admin' UNION ALL SELECT account_id, done_at FROM operational.staff_step_backs WHERE was = 'admin' AND done_at IS NOT NULL) x GROUP BY 1`)).rows as { id: string; until: Date }[];
   const { rows } = await getPool('audit').query(
-    `SELECT id::text, at, actor, event_type AS type, meta->>'reason' AS reason FROM audit.log
-      WHERE (event_type = 'review.queue_viewed' AND actor = ANY($1)) OR (event_type = 'lockdown.break_glass' AND actor = ANY($2)) ORDER BY log.id DESC LIMIT 5000`, [admins, [...staff.keys()]]);
+    `SELECT id::text, at, actor, event_type AS type, meta->>'reason' AS reason, meta->>'role' AS role FROM audit.log
+      WHERE (event_type = 'review.queue_viewed' AND (actor = ANY($1) OR EXISTS (SELECT 1 FROM unnest($2::text[], $3::timestamptz[]) w(id, until) WHERE w.id = actor AND at <= w.until))) OR event_type = 'lockdown.break_glass' ORDER BY log.id DESC LIMIT 5000`, [admins, was.map((w) => w.id), was.map((w) => w.until)]);
   const groups = new Map<string, Group>();
   for (const r of rows) {
     const kind: Kind = r.type === 'lockdown.break_glass' ? 'lockdown' : 'distress_queue', key = `${kind}:${r.actor}`;
     if (BigInt(r.id) <= (seen.get(key) ?? 0n)) continue;
-    const g = groups.get(key) ?? { actor: r.actor, role: staff.get(r.actor)!, kind, uses: [] }; g.uses.push({ id: r.id, at: r.at, reason: r.reason }); groups.set(key, g);
+    const g = groups.get(key) ?? { actor: r.actor, role: kind === 'distress_queue' ? 'admin' : staff.get(r.actor) ?? (Object.hasOwn(LOG_ROLES, r.role ?? '') ? r.role as LogRole : 'expert'), kind, uses: [] }; g.uses.push({ id: r.id, at: r.at, reason: r.reason }); groups.set(key, g);
   }
   return [...groups.values()];
 }

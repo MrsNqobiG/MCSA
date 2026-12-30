@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { approve, LANGUAGES, letBack, MOST, one, PROVINCES, reopenTyped, saveTyped, stop, type Partner } from '$lib/server/partners';
+import { partnerEvents } from '$lib/server/events';
 import { listingFrom } from '$lib/server/partner-form';
 import { DOWN, NO } from '$lib/partner-says';
 
@@ -12,7 +13,8 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 /** CP-01, CP-02 (F268): one partner. Admins only. Which account it is, is not told here either. */
 export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'private, no-store' }); const me = admin(locals), base = { most: MOST, languages: LANGUAGES, provinces: PROVINCES, did: url.searchParams.get('did') }; let p: Partner | null;
-  try { p = await one(me, params.id); } catch { return { ...base, p: null }; } if (!p) throw error(404, 'This partner is not here any more. The account may be deleted.'); return { ...base, p };
+  try { p = await one(me, params.id); } catch { return { ...base, p: null, events: 0 }; } if (!p) throw error(404, 'This partner is not here any more. The account may be deleted.');
+  return { ...base, p, events: await partnerEvents(p.id).then((e) => e.length, () => 0) };
 };
 const text = z.string().max(5000).catch(''), Yes = z.object({ version: z.coerce.number().int().catch(-1), who: text, checked: text, agreed: z.literal('yes').optional().catch(undefined) }), Note = z.object({ note: text });
 const to = (id: string, did: string) => redirect(303, `/admin/partners/${id}?did=${did}`);

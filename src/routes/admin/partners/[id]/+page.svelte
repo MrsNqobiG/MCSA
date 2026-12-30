@@ -20,6 +20,7 @@
   {#if !p}<p class="box" role="alert">This partner could not be loaded. Open it again in a moment.</p>
   {:else}
     <p data-state={p.status}>{STATE[p.status]}.{typed ? ' Typed in by the team.' : ''}</p>
+    {#if data.events && p.status !== 'live'}<p class="box" data-events={data.events}>{data.events === 1 ? 'An event' : `${data.events} events`} this partner was to run {data.events === 1 ? 'is' : 'are'} still to come. Men are not told. <a href="/admin/events">Look, and call off what should not go on</a>.</p>{/if}
     {#if typed && p.status === 'draft'}
       <h2>The listing</h2>
       <form method="POST" action="?/save" class="fields"><PartnerForm k={form && 'kept' in form && form.kept ? form.kept : p} version={p.version} most={data.most} languages={data.languages} provinces={data.provinces} /><button class="ghost">Save the draft</button></form>

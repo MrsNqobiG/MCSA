@@ -19,8 +19,8 @@ const build = (notSaved: string[]) => {
 describe('staff screens inside Home', () => {
   it('are left out, with what only they need; what his own screens share stays', () => { expect(build(['staff.svelte'])).toEqual(['app.js', 'both.js', 'his.js', 'n0.js', 'n1.js', 'n2.js']); expect(build([])).toContain('staff.js'); });
   it('a name that is not in the build stops it', () => { expect(() => build(['gone.svelte'])).toThrow('gone.svelte is on the notSaved list'); });
-  it('only staff screens, and two that open from a list MCSA just answered (F502), are on the list, and each is one the app fetches later', () => {
-    const phone = fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8'); expect(cfg.notSaved.map((f) => path.basename(f, 'Screen.svelte')).sort()).toEqual(['Book', 'Escalation', 'ExpertDash', 'ExpertProfile', 'Health', 'ModQueue', 'ProOnboard', 'ProStatus', 'ProVerify', 'Session']);
+  it('only staff screens are on the list, and each is one the app fetches later', () => {
+    const phone = fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8'); expect(cfg.notSaved.map((f) => path.basename(f, 'Screen.svelte')).sort()).toEqual(['Escalation', 'ExpertDash', 'Health', 'ModQueue', 'ProOnboard', 'ProStatus', 'ProVerify', 'Session']);
     for (const f of cfg.notSaved) expect(phone).toContain(`import('../screens/${path.basename(f)}')`);
   });
 });

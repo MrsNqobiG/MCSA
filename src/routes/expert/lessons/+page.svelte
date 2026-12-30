@@ -25,7 +25,7 @@
     <label>Name of a new lesson<input name="title" maxlength={data.most} required value={form?.title ?? ''} /></label>
     <button>Start a lesson</button>
   </form>
-  <a class="back" href="/expert/lessons/from-paper">Start from a paper you wrote</a>
+  <a class="back" href="/expert/lessons/from-paper" data-sveltekit-reload>Start from a paper you wrote</a>
 
   <h2>Waiting for a second look</h2>
   {#if data.down}<p>This part could not be loaded.</p>

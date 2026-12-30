@@ -1,6 +1,6 @@
 {
   "_note": "Operator, 23 Dec 2026 (\"Save only those pages\"): the scripts and styles the phone saves at install are those of Home and of every page that does something with no signal. Every other page is fetched when he opens it. tests/unit/saved-pages.test.ts fails if a page that keeps something on the phone is missing here, if a page that never asks the server is on neither list, or if a page that cannot open without the server is listed.",
-  "_notSaved": "F345 (27 Dec 2026): staff screens inside Home. They are fetched when a staff member opens one; a man's phone never saves them. F498 (30 Dec 2026): so are the three screens where a professional signs up and is checked, which can do nothing with no signal. F502 (30 Dec 2026): so are one professional's page and the booking page, which open only from a list MCSA has just answered.",
+  "_notSaved": "F345 (27 Dec 2026): staff screens inside Home. They are fetched when a staff member opens one; a man's phone never saves them. F498 (30 Dec 2026): so are the three screens where a professional signs up and is checked, which can do nothing with no signal.",
   "notSaved": [
     "src/lib/screens/ExpertDashScreen.svelte",
     "src/lib/screens/ModQueueScreen.svelte",
@@ -9,9 +9,7 @@
     "src/lib/screens/EscalationScreen.svelte",
     "src/lib/screens/ProOnboardScreen.svelte",
     "src/lib/screens/ProVerifyScreen.svelte",
-    "src/lib/screens/ProStatusScreen.svelte",
-    "src/lib/screens/BookScreen.svelte",
-    "src/lib/screens/ExpertProfileScreen.svelte"
+    "src/lib/screens/ProStatusScreen.svelte"
   ],
   "routes": [
     "/",
@@ -77,7 +75,6 @@
     "/wins/new", "/wins",
     "/shoutouts/new", "/shoutouts",
     "/pass-it-down",
-    "/bookings/share",
     "/welcome/story",
     "/welcome/about",
     "/welcome/someone-else",

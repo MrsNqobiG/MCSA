@@ -55,7 +55,7 @@
   .crew-join { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

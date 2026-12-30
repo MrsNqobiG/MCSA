@@ -120,10 +120,12 @@
   .report-page { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  /* L1538: the "worried about him" block above stays exactly as it was, and is now the one card on the page */
+  section.panel, form.panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); border-radius: 0; background: none; box-shadow: none; }
   .panel a.lk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-  .cats { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .cats { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
   .cats legend { font-weight: 700; font-size: calc(15px * var(--lk-a)); padding: 0 0 8px; }
-  .cat { min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); text-align: left; cursor: pointer; }
-  .cat[aria-pressed='true'] { background: var(--t-text); color: var(--t-surface); font-weight: 700; }
+  .cat { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--t-muted); font: 600 calc(16px * var(--lk-a)) / 1.3 var(--lk-body); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+  .cat[aria-pressed='true'] { color: var(--t-text); font-weight: 700; text-decoration: underline; text-decoration-color: var(--w-ember-text); text-decoration-thickness: 2px; text-underline-offset: 7px; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
 </style>

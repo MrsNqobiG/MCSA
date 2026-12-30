@@ -163,3 +163,6 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 - **27 Dec 2026, typed to the Crisis builder and passed on by it: "yep"**, to "Does your yes also cover the corrected repair?" F315 as corrected (50b938da) only; not F316 or F317.
 
 - **Offline key copy and night backup (30 Dec 2026, typed in the older Crisis session)**, asked "Will you hold the offline key copy and be the night backup until launch?", answer, word for word: "I will do both". Until launch the operator holds the offline copy of the keys and is the backup person for alerts at night. Still open: who takes over at launch, a second person who can reach the key copy, and the main person for night alerts.
+
+- **The `reports` test limit (30 Dec 2026, typed to the supervisor session)**, asked "May the "reports" test limit go from 98.4 to 97.7, so batch 3 can merge once green?", answer, word for word: "Yes, use 97.7". That one limit in batch 3 only: the 98.4 was not valid (84.0 measured properly, 97.7 with the new tests).
+- **Who merges batches 3 and 4 (30 Dec 2026, typed to the CI builder and passed on by it):** "You read and merge". The CI builder merges, each only when every check is green; the supervisor reads them too and does not merge them.

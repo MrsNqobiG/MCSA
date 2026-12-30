@@ -1,3 +1,10 @@
+# Crisis and security: 30 Dec 2026, 22:29 UTC: sign-in branch fully measured; its eleventh gate is reading it now
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. Not run in Firefox or on a real phone.
+- **Sign-in branch** (`claude/session-lookup-honest` 9dc08ba7): 4,195 tests, 27 of 27 audits, 98.4 % of changed lines run, planted faults caught 92.9 to 100 %. Three browsers, 5,275 runs pass, 6 failed: each repeated and explained in the last ledger entry; two were weak tests (repaired), none is caused by the branch.
+- **Two faults in the code already on main, not mine, for whoever owns them:** (1) the first "Try again" on a page that did not come (`src/lib/look/LaterScreen.svelte`) failed 5 of 5 times in WebKit on the code before this branch; by the code the second press opens the page afresh. iPhones use WebKit; not tried on a real one. (2) `tests/e2e/dm.spec.ts:140` taps the man's name before the inbox is open, so on a busy machine it lands on the conversation's own link: wait for the inbox address first.
+- **Key branch** (L942): 3,859 tests, 27 of 27 audits, every changed line run. Three browsers running, then planted faults, then gate 11.
+- **Stuck alerts** (L951): full checks queued behind it, then its first gate.
+
 # Crisis and security: 30 Dec 2026, 20:05 UTC: all lost work is back, from this session's own record; checks run anew
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. Results from before the machine was replaced are not counted: every check is being run again on the rebuilt code. Firefox can't be driven on this machine; no real phone.
 - **Back on GitHub, backup only:** `claude/session-lookup-honest` b15a402b, `wip/field-key-rotation-main` 2d7b9c11, `wip/stuck-phone-alerts` b685281a. Replayed command by command, not written again. Each commit is pushed at once from now on.

@@ -16,7 +16,7 @@
   import { owe, owes, settleOut, someoneNew } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { reportStuck, watchKept, sendWith } from './help-stuck.js';
-  import { bodyToSend, enqueue, flush, loggedOutHere, markKept, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, secondsSince, takeEarlyTap } from './offline-queue.js';
+  import { bodyToSend, enqueue, flush, loggedOutHere, markKept, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, keptHelpAges, secondsSince, takeEarlyTap } from './offline-queue.js';
   import { createKeptAsk } from './kept-ask.js';
   import { createKeptSender, inTime } from './kept-send.js';
   import { createSyncManager } from './sync-manager.js';
@@ -146,6 +146,8 @@ import { createRequestWatch } from './request-watch.js';
   const NO_ONE_LINE = "Not saved: you're not signed in, and nothing was kept on this phone.";
   /** F300: his help request, kept, and nobody is signed in. If another man signs in here first it is dropped (L94), so no promise. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const HELP_REFUSED_LINE = 'Not sent: a request for a person that was saved on this phone was not taken, and it is gone from here. Please use a number now.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  /** an older request that this page was sending has gone from the phone with no answer here: another tab may have sent it ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
+  const HELP_GONE_LINE = "We can't tell if a request for a person that was saved on this phone was sent, and it is gone from here. Please use a number now.";
   const HELP_KEPT_LINE = "You're signed out. Your request is saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.";
   // F43: at start-up, signed out, with something still kept. Anyone may be holding the phone, so it never says what it is.
   const WAITING_LINE = "Something saved on this phone hasn't been sent. Sign in to send it."; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
@@ -174,7 +176,7 @@ import { createRequestWatch } from './request-watch.js';
     // his answer is written into the kept copy first. One made on this page then goes with its own tries, an older one by the queue
     send: async (k, marks, own) => {
       const all = async () => { const wordingVersion = marks.askedNow ? await onceWords() : undefined; return wordingVersion ? { ...marks, wordingVersion } : marks; };
-      if (!own) return older.go([k], await all());
+      if (!own) return older.go([k], marks, all());
       await helpRequester.again({ ...k, ...marks }, async () => { const m = await all(); return { kept: await inTime(markKept(k.clientRef, m)), wordingVersion: /** @type {string | undefined} */ (m.wordingVersion) }; });
     },
     drop: (ref) => { removeWhere((p, b) => p === '/api/crisis/tickets' && b?.clientRef === ref).catch(() => {}); }
@@ -184,9 +186,14 @@ import { createRequestWatch } from './request-watch.js';
     mark: markKept,
     keep: (body) => (outElsewhere || loggedOut || !signedIn ? Promise.reject(new Error('logged out')) : enqueue('/api/crisis/tickets', body, myHandle)),
     flush: async () => { if (flushRun) await flushRun; await flushQueue(); }, // the round that runs now may have passed it already
-    post: (body) => sendQueued('/api/crisis/tickets', bodyToSend({ path: '/api/crisis/tickets', queuedAt: Date.now(), owner: myHandle, body })),
-    say: (on) => { helpTrying = olderGoing = on; logic.setState({ x_trying: on }); }
+    post: (body) => sendQueued('/api/crisis/tickets', bodyToSend({ path: '/api/crisis/tickets', queuedAt: Date.now(), owner: myHandle, body }), true, true),
+    say: (on) => { helpTrying = olderGoing = on; logic.setState({ x_trying: on }); },
+    gone: () => helpEnded(HELP_GONE_LINE)
   });
+  /** a request for a person ended without going, as far as this page knows: it is said on the page he is on @param {string} line */
+  function helpEnded(line) { helpLost = line; if (onHelp()) logic.setState({ x_kept: line }); }
+  /** nothing of the last man is asked, sent or said for the next one */
+  function forgetHim() { older.stop(); keptAsk.clear(); lostCheckin = null; }
   let helpTrying = $state(false), olderGoing = $state(false); // the first is said until he has read it, or it is answered
   /** SG2: the version of the words he says yes to, the question and its button as they are on his screen. Asked for once, never waited for */
   let onceVersion = /** @type {Promise<string | undefined> | null} */ (null);
@@ -197,16 +204,17 @@ import { createRequestWatch } from './request-watch.js';
   function yesTaken(body) {
     if (body.purpose !== 'crisis_features' || (lastMove.crisis_features && lastMove.crisis_features !== body.clientRef)) return;
     yesCame = true;
-    const waited = keptAsk.allowed().length > 0;
+    const them = keptAsk.allowed(), waited = them.length > 0;
     logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? true : c)), ...(waited ? { x_askNow: '' } : {}) });
+    void older.go(them); // this round may have passed them already. Never awaited: go() waits for the round that is calling this
   }
   const OTHER_LINE = 'Not sent: someone else is signed in on this phone now.';
   const REFUSED_LINE = 'Not saved. Check what you said yes to under Privacy, then try again.';
   let queuedNotice = $state('');
-  let helpLost = $state(false); // HELP_REFUSED_LINE: on its own, so that no other notice can take its place before he has read it
+  let helpLost = $state(''); // HELP_REFUSED_LINE or HELP_GONE_LINE: on its own, so that no other notice can take its place before he has read it
   /** it tells him to call now, so it is plain, and the numbers come first */
   const crisisNotice = $derived(helpLost || helpTrying || [HELP_KEPT_LINE, REMOVED_LINE].includes(queuedNotice) || queuedNotice.startsWith('Your request for help'));
-  const readIt = () => { queuedNotice = ''; helpLost = helpTrying = false; };
+  const readIt = () => { queuedNotice = helpLost = ''; helpTrying = false; };
   let signedOutHere = $state(false); // the server's 401, until something is sent again
   // L67: has the start-up /api/me answered (or failed)? Until then signedIn is "not yet known", not "no".
   let sessionKnown = false;
@@ -277,9 +285,10 @@ import { createRequestWatch } from './request-watch.js';
     }
   }
 
-  /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @returns {Promise<'sent' | 'retry' | 'after_consent' | 'ask'>} answered (accepted or definitively refused) vs try later; L315 after_consent; ask: kept, and he is asked */
-  async function sendQueued(path, body, last = true) {
+  /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @param {boolean} [held] a request that only this page has @returns {Promise<'sent' | 'retry' | 'after_consent' | 'ask'>} answered (accepted or definitively refused) vs try later; L315 after_consent; ask: kept, and he is asked */
+  async function sendQueued(path, body, last = true, held = false) {
     if (path === '/api/crisis/tickets' && keptAsk.holds(/** @type {string | undefined} */ (body.clientRef))) return last ? 'ask' : 'after_consent'; // he is being asked about this one: nothing goes until he has answered, or a yes later in this queue has
+    if (path === '/api/crisis/tickets') body = older.withHis(body);
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     const online = navigator.onLine !== false;
@@ -300,8 +309,8 @@ import { createRequestWatch } from './request-watch.js';
       if (outcome === 'retry' && mayHaveArrived({ aborted: ctrl.signal.aborted, online, status: res.status, json })) noAnswerTo(path, body);
       if (outcome === 'sent' && path === '/api/consent' && body.granted === true && json.consents?.[/** @type {string} */ (body.purpose)] === false) yesNotTaken(body);
       else if (outcome === 'sent' && path === '/api/consent' && body.granted === true) yesTaken(body);
-      const answered = outcome !== 'retry', tracked = path === '/api/crisis/tickets' && (answered || res.status === 401) && settleOlder(body, res.status);
-      if (tracked === 'lost') return 'sent';
+      const answered = outcome !== 'retry', over = res.status === 401 && json?.reason === 'signed_out', tracked = path === '/api/crisis/tickets' && (answered || over) && older.answered(/** @type {string | undefined} */ (body.clientRef));
+      if (tracked && over && held) { signedOutHere = true; helpEnded(HELP_GONE_LINE); return 'sent'; } // the phone wouldn't keep it, so it can't go later either
       // F304: he logged out on this phone: no copy with his name stays on it, as for another man's session (F41)
       if (path === '/api/crisis/tickets' && res.status === 401 && json?.reason === 'signed_out' && await loggedOutHere(myHandle)) {
         signedOutHere = true;
@@ -319,7 +328,7 @@ import { createRequestWatch } from './request-watch.js';
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
         else if (!(mine = helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line, body)) || (tracked && !onHelp())) if (outcome === 'sent') reached(json.notice);
       }
-      if (outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 400 && !mine) helpLost = true; // his own on this page has its line under the numbers
+      if (outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 400 && !mine) helpEnded(HELP_REFUSED_LINE); // his own on this page has its line under the numbers
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';
     } catch {
@@ -330,21 +339,12 @@ import { createRequestWatch } from './request-watch.js';
     }
   }
 
-  /** One that kept-send.js looks after has its answer, or nobody is signed in here any more. 'lost': the phone wouldn't keep it, so it can't go later either
-   *  @param {Record<string, unknown>} body @param {number} status */
-  function settleOlder(body, status) {
-    const ref = /** @type {string | undefined} */ (body.clientRef), loose = older.loose(ref);
-    if (!older.answered(ref)) return false;
-    if (status !== 401 || !loose) return true;
-    signedOutHere = helpLost = true;
-    return 'lost';
-  }
   /** F43: a kept request has reached the team: what it was and how old, in the server's words. Every one of them, until he has read it. On HELP it is said there too. @param {string} notice */
   function reached(notice) {
     const no = queuedNotice.match(YES_NOT_TAKEN)?.[0] ?? '', had = queuedNotice.startsWith('Your request') ? queuedNotice.replace(YES_NOT_TAKEN, '').trim() : '';
     const all = had.includes(notice) ? had : `${had} ${notice}`.trim();
     queuedNotice = `${all} ${no}`.trim();
-    if (onHelp()) logic.setState({ x_older: all });
+    if (onHelp()) logic.setState({ x_kept: all });
   }
 
   /** a kept one was tried and nobody can say if it arrived @param {string} path @param {Record<string, unknown>} body */
@@ -378,7 +378,7 @@ import { createRequestWatch } from './request-watch.js';
     pageHandle: () => myHandle, // F41: whose page this is
     whoIsHere: () => { const w = whose(); return cookieMan() ?? w.men[w.now] ?? ''; }, // F307: a short hash, never a name
     version: () => onceWords(),
-    setState: (st) => { logic.setState({ x_ticket: st, x_where: null }); if (st === 'sent') watch.start(helpRequester.ref()); else watch.stop(); holdLogOut(); },
+    setState: (st) => { logic.setState({ x_ticket: st, x_where: null }); if (st === 'sent') watch.start(helpRequester.ref()); else watch.stop(); holdLogOut(); if (logic.state.x_kept === LEAVING && !toGo()) logic.setState({ x_kept: '' }); },
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: (k) => {
       if (!yesCame) return keptAsk.need(k, true);
@@ -388,7 +388,7 @@ import { createRequestWatch } from './request-watch.js';
   });
 
   // F261: another tab's log-out has written down that the queue goes, or, on a full phone, cleared everything at once (no key; private-wipe.js)
-  onMount(() => { const f = (/** @type {StorageEvent} */ e) => { if (e.key === null || (e.key === 'mcsa.left.mcsa-queue' && e.newValue)) helpRequester.keptIsGone(); }; addEventListener('storage', f); return () => removeEventListener('storage', f); });
+  onMount(() => { const f = (/** @type {StorageEvent} */ e) => { if (e.key === null || (e.key === 'mcsa.left.mcsa-queue' && e.newValue)) { helpRequester.keptIsGone(); keptAsk.clear(); endOlder(); } }; addEventListener('storage', f); return () => removeEventListener('storage', f); });
 
   // L150 "Describe your avatar" (operator: 19 Oct, 31 Oct, 8 Nov): his words stay in this variable and go nowhere. F44: the panel
   // itself (DescribePanel.svelte) is fetched when he gets there; this stays, so his words are still here after a look at Help
@@ -439,6 +439,7 @@ import { createRequestWatch } from './request-watch.js';
       await consentCleared; // never the network: only the local removal, so a kept help request is not held back
       try {
         const r = await flush(sendQueued, myHandle); // L94: only his own items
+        r.left += await older.rest(await keptHelpAges().then((all) => all.map((k) => k.ref), () => null));
         if (r.sent && r.left === r.asked && [QUEUED_LINE, SIGNED_OUT_LINE, HELP_KEPT_LINE, LATER_LINE, MAYBE_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';
         if (r.sent && !refusedKinds.has('/api/crisis/tickets')) signedOutHere = false;
         if (r.left && !oneMore) void reportStuck(); // after the flush, never awaited, never in its way
@@ -760,7 +761,7 @@ import { createRequestWatch } from './request-watch.js';
   // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
   async function wipeDevice({ keepCrisisCard, listed: able = true }) {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
-    older.stop();
+    forgetHim();
     sync.cancelAll(); // O4: and every kept write's timers and lines
     refusedKinds.clear();
     // G1, K4, L795: his settings and lists go at once, and his encrypted stores (journal, goals, messages, the queue) are written down by name
@@ -779,9 +780,16 @@ import { createRequestWatch } from './request-watch.js';
   /** @type {(() => void) | undefined} */
   let offHelp;
   const onHelp = () => !!(v.is?.help || v.is?.crisis);
-  $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; untrack(() => { if (logic.state.x_heavy || logic.state.x_older) logic.setState({ x_heavy: false, x_older: '' }); }); } }); // MJ-03: the heavy-day part belongs to that one visit
+  $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; untrack(() => { if (logic.state.x_heavy || logic.state.x_kept) logic.setState({ x_heavy: false, x_kept: '' }); }); } }); // MJ-03: the heavy-day part belongs to that one visit
   const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
-  const asking = () => WAITING.includes(logic.state.x_ticket);
+  const asking = () => WAITING.includes(logic.state.x_ticket), toGo = () => asking() || helpRequester.unanswered();
+  const LEAVING = copyOverrides.additions.helpLeaving.value;
+  /** He is logged out, so an older request of his stops here. The numbers, with that beside them, where only this page had it: nothing else could tell him */
+  function endOlder() {
+    const was = older.stop();
+    if (was.lost && !onHelp()) v.goHelp();
+    if (was.any && onHelp()) logic.setState({ x_kept: copyOverrides.additions.helpStopped.value });
+  }
   /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
   function dropTicket() {
     if (!asking()) return false;
@@ -839,10 +847,10 @@ import { createRequestWatch } from './request-watch.js';
     const left = owes('w') || stopped(); // L795: another tab may have cleared the phone by now, and somebody else be here: then nothing is cleared again
     owe((out || someoneNew() ? '' : 'o') + (left ? 'w' : '')); // somebody has signed in since: his sign-in is not the one to end
     if (leavingNow) { leavingNow = out ? 'w' : 'ow'; holdLogOut(); }
-    if (out) { signedIn = hinted = false; loggedOut = true; keptAsk.signedOut(); dropTicket(); logic.setState(logic.state.x_askNow ? { x_askNow: 'gone' } : {}); } // and the button that asked as him goes
+    if (out) { signedIn = hinted = false; loggedOut = true; keptAsk.clear(); endOlder(); dropTicket(); logic.setState(logic.state.x_askNow ? { x_askNow: 'gone' } : {}); } // and the button that asked as him goes
     await offHelpNow(); // he pressed HELP meanwhile: nothing takes the numbers from him
-    if (out && (asking() || helpRequester.unanswered())) { // asked for there after the log-out: leaving stops it, so he is told that first, once, beside the numbers
-      v.goHelp(); logic.setState({ x_older: copyOverrides.additions.helpLeaving.value });
+    if (out && toGo()) { // asked for there after the log-out: leaving stops it, so he is told that first, once, beside the numbers
+      v.goHelp(); logic.setState({ x_kept: LEAVING });
       await offHelpNow();
     }
     const gone = !!listed && !notCleared(); // another tab has finished the clearing
@@ -1209,7 +1217,7 @@ import { createRequestWatch } from './request-watch.js';
         import('./post-store').then((m) => m.signedOut(logic)).catch(() => {}); // F31, F32: what his phone kept is not for whoever is here now
         askAboutEarlyTap(); // signed out: only clears one whose time is up
         // he is being asked whether to send it: the question stays, and a Yes sends it without a name, like a press from a page whose session has ended (F43)
-        if (older.stop()) helpLost = true; // held by this page only: it can't go as his any more
+        if (older.stop().lost) helpEnded(HELP_GONE_LINE); // held by this page only: it can't go as his any more
         keptAsk.signedOut(); // one from before is his alone: a Yes from whoever is here is a new request
         logic.setState({ ...(logic.state.x_askNow && !logic.state.x_ticket ? { x_askNow: 'gone' } : {}), ...(logic.state.x_ticket === 'notTried' ? { x_ticket: 'signedOut' } : {}) });
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
@@ -1223,7 +1231,7 @@ import { createRequestWatch } from './request-watch.js';
       }
       if (half) { half = false; if (del === 'logout') del = null; } // somebody has signed in since: that log-out is over
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now
-      if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); older.stop(); } // review: never another man's "Sent."
+      if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); forgetHim(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
       hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
@@ -1242,7 +1250,6 @@ import { createRequestWatch } from './request-watch.js';
       askAboutEarlyTap();
       sending = flushQueue();
       sending.then(async (/** @type {any} */ r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn && myHandle === again.handle) applyMe(again); } }); // F295: another man may have signed in meanwhile
-      window.addEventListener('online', () => { void signalBack(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
       loadHis();
       if (me.deletionRequestedAt) import('./app-notice').then((m) => m.tell('leaving')).catch(() => {}); // F34: he asked for deletion, and is back
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }
@@ -1250,6 +1257,7 @@ import { createRequestWatch } from './request-watch.js';
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
+    window.addEventListener('online', () => { if (!signedIn) return; void signalBack(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling. Also for a man who has just joined here
     document.addEventListener('visibilitychange', () => { void watch.look(); }); // N21: he is back in the app
     window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
@@ -1276,7 +1284,7 @@ import { createRequestWatch } from './request-watch.js';
       const res = await api('/api/auth/signup', { handle: handle.trim(), passphrase, ...join.payload });
       if (res?.ok) {
         signedIn = true; sessionFailed = signedOutHere = hinted = half = false; passphrase = ''; saved = false;
-        if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); older.stop(); } // review: never another man's "Sent."
+        if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); forgetHim(); } // review: never another man's "Sent."
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         beginClearing(); // a log-out that was stopped is another man's now
         hintWrite = rememberSignedIn(myHandle).catch(() => {});
@@ -1390,7 +1398,7 @@ import { createRequestWatch } from './request-watch.js';
   {#if (queuedNotice || helpLost || helpTrying) && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{helpLost ? 'Not sent' : helpTrying ? 'Not sent yet' : queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : [MAYBE_LINE, HELP_KEPT_LINE, WAITING_LINE].includes(queuedNotice) ? 'Saved on this phone' : queuedNotice === MAYBE_NOT_KEPT ? 'Not sure' : YES_NOT_TAKEN.test(queuedNotice) ? 'Not taken' : queuedNotice === REMOVED_LINE ? 'Removed from this phone' : 'Not sent')}</h1>{#if helpLost}<p>{HELP_REFUSED_LINE}</p>{/if}{#if helpTrying}<p>{copyOverrides.additions.helpTrying.value}</p>{/if}{#if queuedNotice}<p>{queuedNotice}</p>{/if}</div>
+      <div class="head" role="status"><h1>{helpLost ? (helpLost === HELP_REFUSED_LINE ? 'Not sent' : 'Not sure') : helpTrying ? 'No answer yet' : queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : [MAYBE_LINE, HELP_KEPT_LINE, WAITING_LINE].includes(queuedNotice) ? 'Saved on this phone' : queuedNotice === MAYBE_NOT_KEPT ? 'Not sure' : YES_NOT_TAKEN.test(queuedNotice) ? 'Not taken' : queuedNotice === REMOVED_LINE ? 'Removed from this phone' : 'Not sent')}</h1>{#if helpLost}<p>{helpLost}</p>{/if}{#if helpTrying}<p>{copyOverrides.additions.helpTrying.value}</p>{/if}{#if queuedNotice}<p>{queuedNotice}</p>{/if}</div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
         {#if crisisNotice}<button class="primary" onclick={() => { readIt(); v.goHelp(); }}>See the help numbers</button>{:else}<button class="primary" onclick={readIt}>Sharp</button>{/if}{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}{#if crisisNotice}<button class="ghost" onclick={readIt}>Close</button>{:else}<button class="ghost" onclick={() => { readIt(); v.goHelp(); }}>See the help numbers</button>{/if}</div>

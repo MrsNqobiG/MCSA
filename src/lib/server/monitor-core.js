@@ -226,7 +226,7 @@ export const USUAL_LIMIT = `SET LOCAL statement_timeout = '4s'`;
 export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTransaction = false, onFail = () => {} }) {
   const alerts = [];
   /** @type {Map<string, number>} */
-  const blind = new Map(inTransaction ? (await q(`SELECT detector, n FROM monitor.baselines WHERE series = 'blind' AND n > 0`)).rows.map((r) => [r.detector, r.n]) : []);
+  const blind = new Map(inTransaction ? (await q(`SELECT detector, n FROM monitor.baselines WHERE series = 'blind' AND n > 0`)).rows.filter((r) => cfg.detectors[r.detector] && DETECTORS[r.detector]).map((r) => [r.detector, r.n]) : []);
   const rounds = async (/** @type {string} */ name, /** @type {number} */ n) => {
     await q(`INSERT INTO monitor.baselines (detector, series, n, updated_at) VALUES ($1, 'blind', $2, $3) ON CONFLICT (detector, series) DO UPDATE SET n = $2, updated_at = $3`, [name, n, now]);
     if (n) blind.set(name, n); else blind.delete(name);

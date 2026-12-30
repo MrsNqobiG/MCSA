@@ -41,7 +41,7 @@ describe('a clock that jumped', () => {
     raise.mockResolvedValueOnce(ok);
     const r = await call(T, { source: 'help', hint: 'not_safe', ...extra });
     expect((raise.mock.calls[0][0] as { meta: object }).meta).toMatchObject({ ageUnknown: true });
-    if ('queuedBy' in extra) expect((await r.json()).notice).toBe('Your request for help has reached the on-call team.');
+    if ('queuedBy' in extra) expect((await r.json()).notice).toBe("Your request for help that was saved on this phone earlier has reached the on-call team. We can't tell how old it is.");
   });
   it.each([[0, '1 minute'], [89, '1 minute'], [90, '2 minutes'], [5399, '90 minutes'], [5400, '2 hours'], [129_599, '36 hours'], [129_600, '2 days'], [366 * 24 * 3600, '366 days']])('kept %i s: "%s ago"; without a name it says so', async (s, words) => {
     raise.mockResolvedValue(ok);

@@ -93,7 +93,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     if (!parsed.data.queuedBy) return {};
     const s = waited;
     const name = named ? '' : ', without your name';
-    if (s === undefined) return { notice: `Your request for help has reached the on-call team${name}.` }; // never "1 minute ago" for an age nobody knows
+    if (s === undefined) return { notice: `Your request for help that was saved on this phone earlier has reached the on-call team${name}. We can't tell how old it is.` }; // never "1 minute ago" for an age nobody knows
     const [n, unit] = s < 5400 ? [s / 60, 'minute'] : s < 129600 ? [s / 3600, 'hour'] : [s / 86400, 'day'];
     const age = Math.max(1, Math.round(n));
     return { notice: `Your request for help from ${age} ${unit}${age > 1 ? 's' : ''} ago has reached the on-call team${name}.` };

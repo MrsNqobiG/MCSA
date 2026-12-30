@@ -64,6 +64,10 @@ describe('one detector that cannot run does not silence the rest', () => {
     expect(did.indexOf('write'), 'the count is written after the undoing too').toBeGreaterThan(did.indexOf('ROLLBACK TO SAVEPOINT')); expect(blind.get('alerts_undelivered')).toBe(1);
     expect(did.at(-1), 'written after the failed part was undone, or it would be undone with it').toBe('INSERT INTO monitor.alerts');
   });
+  it('a detector that was blind and has since been taken out is not said to be blind for ever', async () => {
+    const blind = new Map([['gone_from_the_code', 9], ['alerts_undelivered', 9]]), { q } = down('nothing at all', blind), { alerts_undelivered: _a, ...rest } = cfg.detectors;
+    expect((await runDetectors({ q, now: new Date(), cfg: { ...cfg, detectors: rest }, only, inTransaction: true })).filter((x: { detector: string }) => x.detector === 'detector_blind')).toEqual([]);
+  });
   it('a detector that is not in the settings is passed over; without the settings for blindness nothing is said of it', async () => {
     const blind = new Map([['alerts_undelivered', 5]]), { q, did } = down('alert_outbox', blind), { detector_blind: _b, roster_empty: _r, ...rest } = cfg.detectors;
     expect(await runDetectors({ q, now: new Date(), cfg: { ...cfg, detectors: rest }, only, inTransaction: true })).toEqual([]); expect(did.some((d) => d.startsWith('INSERT'))).toBe(false); expect(blind.get('alerts_undelivered')).toBe(6);

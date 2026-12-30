@@ -102,9 +102,18 @@ for (const keeps of [true, false]) test(`the sign-out answers while he is asked 
   await begin(page); await page.locator('.help-badge').click(); await page.locator('[data-host="help-not-safe"] button').click(); const ask = page.locator('[data-host="ask-now"]'); await expect(ask).toContainText('They will see that it came from you'); go();
   await expect(ask).toContainText("You're signed out on this phone now."); await expect(ask).toContainText('without your name'); expect(sent).toEqual([]);
   await page.locator('[data-action="askNowYes"]').click(); await expect(page.locator('[data-host="ticket-status"]')).toBeVisible(); await goHome(page);
-  await expect(page.locator('[data-host="older-request"]')).toHaveText('Your request has not gone yet. If you leave this page again, it stops. Please use a number above now.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await expect(page.locator('[data-host="older-request"]')).toHaveText('If you leave this page again, we stop trying to send your request. Please use a number above now.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   expect(sent.length).toBeGreaterThan(0); expect(sent.every((b) => b.notHim === true && !b.queuedBy)).toBe(true); const n = sent.length; expect(await owed(page), 'closed here, the next open clears the phone').toBe('w');
   await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search); await expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull(); expect(await waiting(page)).toBe(0); await page.waitForTimeout(6000); expect(sent).toHaveLength(n);
+});
+
+test('told that leaving stops his request, he stays, and it goes: the warning is gone, and only "sent" is left', async ({ page }) => {
+  await join(page, name()); expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: false }) })).status)).toBe(200);
+  await open(page, 'settings'); await page.waitForLoadState('networkidle'); let cut = true; await page.route('**/api/crisis/tickets', (r) => (cut ? r.abort() : r.continue()));
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await page.route('**/api/auth/signout', async (r) => { await held; await r.continue().catch(() => {}); });
+  await begin(page); await page.locator('.help-badge').click(); await page.locator('[data-host="help-not-safe"] button').click(); await expect(page.locator('[data-host="ask-now"]')).toBeVisible(); go(); await expect(page.locator('[data-host="ask-now"]')).toContainText('without your name');
+  await page.locator('[data-action="askNowYes"]').click(); await goHome(page); const line = page.locator('[data-host="older-request"]'); await expect(line).toContainText('we stop trying to send your request'); cut = false;
+  await expect(page.locator('[data-host="ticket-status"]')).toContainText('without your name', { timeout: 20_000 }); await expect(line).not.toContainText('stop trying');
 });
 
 test('the sign-out reached MCSA and the app was closed: at the next open he is told it was not sent, never that it will go', async ({ page, context }) => {

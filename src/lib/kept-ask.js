@@ -47,12 +47,14 @@ export function createKeptAsk(page) {
       const k = on; on = null;
       if (!k || (said?.notHim && !k.own)) return false;
       waiting.delete(k.clientRef); asked.delete(k.clientRef); // refused once more after his yes: he is told by being asked again, never left with nothing
-      page.send(it(k), { tappedAt: k.tappedAt, ...(said?.notHim ? { notHim: true, askedNow: false } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) }, k.own);
+      page.send(it(k), { ...(k.tappedAt === undefined ? {} : { tappedAt: k.tappedAt }), ...(said?.notHim ? { notHim: true, askedNow: false } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) }, k.own);
       return true;
     },
     no() { const k = on; on = null; if (k) { waiting.delete(k.clientRef); page.drop(k.clientRef); } },
     /** nobody is signed in any more */
     signedOut: putBack,
+    /** the phone is cleared, or another man is here: nothing of his is asked about or sent any more */
+    clear() { waiting.clear(); asked.clear(); before.clear(); on = null; },
     /** the switch is on now: they go as his, without a question. The one made on this page last. */
     allowed() { const them = [...waiting.values()].sort((a, b) => Number(a.own) - Number(b.own)).map(it); waiting.clear(); asked.clear(); on = null; return them; }
   };

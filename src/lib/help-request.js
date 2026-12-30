@@ -70,7 +70,7 @@ export function createHelpRequester(deps) {
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
       if (json?.reason === 'with_team') run.told = true; // it is there already, under the name he says is not his
       if (answer === 'sent') { outcome = 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
-      else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
+      else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required') outcome = 'ask'; // L133: the phone thought the switch was on; or he said no to Crisis features after this yes
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
     finally { clearTimeout(t); run.busy = false; }

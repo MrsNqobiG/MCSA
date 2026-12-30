@@ -4,8 +4,8 @@ import cfg from '../../config/crisis-retry.v0.json';
 
 /** L946: a request from an earlier visit, once he has said yes, goes by the phone's own queue and never by the live request of the page. */
 const OLD = { clientRef: 'old', tappedAt: 1000 }, TWO = { clientRef: 'two', tappedAt: undefined }, YES = { askedNow: true, yesAt: 5 }, BODY = { source: 'help', hint: 'not_safe', consented: true, ...OLD, ...YES };
-let f: Record<'mark' | 'keep' | 'flush' | 'post' | 'say', ReturnType<typeof vi.fn>>, s: ReturnType<typeof createKeptSender>;
-beforeEach(() => { vi.useFakeTimers(); f = { mark: vi.fn(async () => true), keep: vi.fn(async () => {}), flush: vi.fn(async () => {}), post: vi.fn(async () => {}), say: vi.fn() }; s = createKeptSender(f as never); });
+let f: Record<'mark' | 'keep' | 'flush' | 'post' | 'say' | 'gone', ReturnType<typeof vi.fn>>, s: ReturnType<typeof createKeptSender>, there: string[] | null;
+beforeEach(() => { vi.useFakeTimers(); f = { mark: vi.fn(async () => true), keep: vi.fn(async () => {}), flush: vi.fn(async () => {}), post: vi.fn(async () => {}), say: vi.fn(), gone: vi.fn() }; s = createKeptSender(f as never); there = null; f.flush.mockImplementation(async () => { await s.rest(there); }); });
 afterEach(() => vi.useRealTimers());
 const said = () => f.say.mock.calls.flat(), n = () => [f.mark, f.keep, f.flush, f.post].map((x) => x.mock.calls.length);
 
@@ -30,21 +30,41 @@ it('a round is still running when the next is due: never two at once', async () 
 });
 describe('its copy is gone', () => {
   beforeEach(() => { f.mark.mockResolvedValue(false); });
-  it('it is kept again, the same request with his answer', async () => { await s.go([OLD], YES); expect(f.keep.mock.calls).toEqual([[BODY]]); expect([n(), s.loose('old')]).toEqual([[1, 1, 1, 0], false]); });
+  it('it is kept again, the same request with his answer', async () => { await s.go([OLD], YES); expect(f.keep.mock.calls).toEqual([[BODY]]); expect([n(), await s.rest(['old'])]).toEqual([[1, 1, 1, 0], 0]); });
   it('the phone keeps nothing: this page sends it at every try, until it is answered', async () => {
-    f.keep.mockRejectedValue(new Error('full')); await s.go([OLD], YES); expect(f.post.mock.calls).toEqual([[BODY]]); expect(s.loose('old')).toBe(true);
-    await vi.advanceTimersByTimeAsync((cfg.attemptsAtSeconds[1] - cfg.attemptsAtSeconds[0]) * 1000); expect(n()[3]).toBe(2); s.answered('old'); await vi.advanceTimersByTimeAsync(600_000); expect([n()[3], s.loose('old')]).toEqual([2, false]);
+    f.keep.mockRejectedValue(new Error('full')); await s.go([OLD], YES); expect(f.post.mock.calls).toEqual([[BODY]]);
+    await vi.advanceTimersByTimeAsync((cfg.attemptsAtSeconds[1] - cfg.attemptsAtSeconds[0]) * 1000); expect(n()[3]).toBe(2); 
+    const at = cfg.attemptsAtSeconds, gap = (at.at(-1)! - at.at(-2)!) * 1000; await vi.advanceTimersByTimeAsync((at.at(-1)! - at[1]) * 1000); expect(n()[3]).toBe(at.length);
+    await vi.advanceTimersByTimeAsync(gap * 3); expect(n()[3], 'no queue goes on with it, so this page does').toBe(at.length + 3); expect([await s.rest([]), f.gone.mock.calls.length], 'any round of the queue sends it too, and it is never called gone').toEqual([1, 0]);
+    s.answered('old'); await vi.advanceTimersByTimeAsync(600_000); expect(n()[3]).toBe(at.length + 4);
   });
   it('answered while his answer was being written: not kept again', async () => { f.mark.mockImplementation(async () => { s.answered('old'); return false; }); await s.go([OLD]); expect([n()[1], n()[3]]).toEqual([0, 0]); });
-  it('it had no reference: never a second copy, which could be a second request', async () => { await s.go([{ clientRef: undefined, tappedAt: 1 }]); expect([n()[1], n()[3], said()]).toEqual([0, 0, [true, false]]); });
+  it('it had no reference: never a second copy, which could be a second request', async () => { await s.go([{ clientRef: undefined, tappedAt: 1 }]); expect([n()[1], n()[3], said(), f.gone.mock.calls.length]).toEqual([0, 0, [true, false], 1]); });
+  it('its time is not known: kept again as "not known", never as "just now"', async () => { await s.go([TWO]); expect(f.keep.mock.calls[0][0]).toMatchObject({ clientRef: 'two', tappedAt: -1 }); });
+});
+describe('what he answered goes with it, however old the copy that is sent', () => {
+  it('from his tap on, also while more is being looked up and the copy is not changed yet', async () => {
+    let more!: (m: Record<string, unknown>) => void; vi.setSystemTime(10_000); const going = s.go([OLD], { ...YES, tappedAt: 7 }, new Promise((ok) => { more = ok; }));
+    const copy = { clientRef: 'old', attemptedSeconds: 60, queuedBy: 'him' }; expect(s.withHis(copy)).toEqual({ ...copy, askedNow: true, yesSeconds: 9 });
+    expect(f.mark).not.toHaveBeenCalled(); more({ askedNow: true, yesAt: 5, wordingVersion: 'v1' }); await going;
+    expect(f.mark.mock.calls[0][1]).toMatchObject({ askedNow: true, wordingVersion: 'v1' }); expect(s.withHis(copy)).toEqual({ ...copy, askedNow: true, yesSeconds: 9, wordingVersion: 'v1' });
+    const other = { clientRef: 'other' }; expect(s.withHis(other)).toBe(other); s.answered('old'); expect(s.withHis(copy)).toBe(copy);
+  });
+  it('answered while more was being looked up: nothing is written or kept', async () => { let more!: (m: object) => void; const going = s.go([OLD], YES, new Promise((ok) => { more = ok as never; })); s.answered('old'); more({}); await going; expect(n().slice(0, 2)).toEqual([0, 0]); });
+});
+describe('a copy that is gone with no answer to this page (another tab sent it, or cleared the phone)', () => {
+  it('he is told once, and it is not called on its way any more', async () => { there = ['old']; await s.go([OLD]); expect([f.gone.mock.calls.length, said()]).toEqual([0, [true]]); await s.rest([]); await s.rest([]); expect([f.gone.mock.calls.length, said()]).toEqual([1, [true, false]]); });
+  it('not while his answer is still being written, nor when the queue could not be read', async () => {
+    let written!: (v: boolean) => void; f.mark.mockReturnValue(new Promise((ok) => { written = ok; })); const going = s.go([OLD]); await s.rest([]); expect(f.gone).not.toHaveBeenCalled(); written(true); await going; await s.rest(null); expect([f.gone.mock.calls.length, said()]).toEqual([0, [true]]);
+  });
 });
 describe('log-out, deletion or wipe', () => {
   it('nothing goes any more, and one held by this page alone is lost', async () => {
-    f.mark.mockResolvedValue(false); f.keep.mockRejectedValue(new Error('full')); await s.go([OLD]); expect(s.stop()).toBe(true); expect(said()).toEqual([true, false]);
-    await vi.advanceTimersByTimeAsync(600_000); expect(n()[2]).toBe(1); expect([s.stop(), said()]).toEqual([false, [true, false]]);
+    f.mark.mockResolvedValue(false); f.keep.mockRejectedValue(new Error('full')); await s.go([OLD]); expect(s.stop()).toEqual({ any: true, lost: true }); expect(said()).toEqual([true, false]);
+    await vi.advanceTimersByTimeAsync(600_000); expect(n()[2]).toBe(1); expect([s.stop(), said()]).toEqual([{ any: false, lost: false }, [true, false]]);
   });
-  it('one of two is held by this page alone: that one is lost', async () => { f.mark.mockImplementation(async (ref: string) => ref !== 'old'); f.keep.mockRejectedValue(new Error('full')); await s.go([OLD, TWO]); expect(s.stop()).toBe(true); });
-  it('one on the phone is not lost with the page', async () => { await s.go([OLD]); expect(s.stop()).toBe(false); });
+  it('one of two is held by this page alone: that one is lost', async () => { f.mark.mockImplementation(async (ref: string) => ref !== 'old'); f.keep.mockRejectedValue(new Error('full')); await s.go([OLD, TWO]); expect(s.stop()).toEqual({ any: true, lost: true }); });
+  it('one on the phone is not lost with the page', async () => { await s.go([OLD]); expect(s.stop()).toEqual({ any: true, lost: false }); });
 });
 it('is his answer in the copy? a fault is no, and too slow is not "gone"', async () => {
   expect([await inTime(Promise.resolve(true)), await inTime(Promise.resolve(false)), await inTime(Promise.reject(new Error('x')))]).toEqual([true, false, false]);

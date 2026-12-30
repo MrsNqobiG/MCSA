@@ -64,7 +64,7 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
     const first = await press(null, { askedNow: true });
     const kept = await press(a, { clientRef: first.clientRef, askedNow: true, queuedBy: a.handle });
     expect([kept.status, kept.rows.length, kept.rows[0].raised_by, kept.body.named]).toEqual([200, 1, null, false]);
-    expect(kept.body.notice).toBe('Your request for help has reached the on-call team, without your name.');
+    expect(kept.body.notice).toBe("Your request for help that was saved on this phone earlier has reached the on-call team, without your name. We can't tell how old it is.");
     expect(await onceRecords(a.accountId)).toBe(0);
     expect(await auditOf(first.rows[0].id)).not.toContain(a.accountId);
   });

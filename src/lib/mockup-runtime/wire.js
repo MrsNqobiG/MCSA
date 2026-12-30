@@ -931,8 +931,8 @@ export function wire(logic, host) {
       v.ticketLine = line ? askCopy[line].value : '';
       v.gap = ' '; // written out: the compiler drops a space at the edge of a block, and two sentences ran together
       // one that waited for his yes: on its way, or what it was and how old, in the server's words. On its own: it is not about a press made now
-      v.olderLine = s.screen !== 'help' ? '' : s.x_trying ? askCopy.helpTrying.value : s.x_older ?? '';
-      v.ticketDemo = s.x_demo && key && s.x_ticket !== 'signedOut' ? askCopy.ticketDemo.value : ''; // X-29
+      v.olderLine = s.screen !== 'help' ? '' : s.x_trying ? askCopy.helpTrying.value : s.x_kept ?? '';
+      v.ticketDemo = s.x_demo && (v.olderLine || (key && s.x_ticket !== 'signedOut')) ? askCopy.ticketDemo.value : ''; // X-29
       v.ticketLink = s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
       v.helpMore = s.screen === 'help' ? {
         sentAs: s.x_unasked && me && s.x_ticket !== 'nameStays' && [...WAITING, 'sent'].includes(s.x_ticket) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,

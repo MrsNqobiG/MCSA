@@ -96,6 +96,14 @@ describe.skipIf(!HAVE_DB)('consent records are evidence (Tier 1)', () => {
     expect((await id.currentConsents(a)).research).toBe(true);
   });
 
+  it('a one-time yes for a request, tapped before a no to Crisis features, does not undo that no: he is asked again, and nothing is written', async () => {
+    const { ticketIdentity } = await import('../../src/lib/server/crisis-consent'), a = await join(), at = (s: number) => new Date(Date.now() - s * 1000), ask = (ref: string, askedAt: Date | null, ageUnknown = false) => ticketIdentity({ accountId: a, consented: true, askedNow: true, ref, askedAt, ageUnknown });
+    await id.recordConsent(a, 'crisis_features', true); await id.recordConsent(a, 'crisis_features', false, { queuedSeconds: 60, clientRef: randomUUID() });
+    const late = randomUUID(); expect(await ask(late, at(3600))).toEqual({ ok: false, reason: 'consent_required' });
+    expect((await owner.query("SELECT 1 FROM operational.consent_records WHERE account_id = $1 AND derived_from = $2", [a, late])).rowCount).toBe(0);
+    for (const [when, unknown] of [[at(5), false], [null, false], [null, true]] as const) expect(await ask(randomUUID(), when, unknown), 'after his no, now, or nobody can say when').toEqual({ ok: true, raisedBy: a });
+  });
+
   it('a no always takes effect, however late or odd its time', async () => {
     const a = await join();
     for (const queuedSeconds of [3600, 10 ** 12]) {

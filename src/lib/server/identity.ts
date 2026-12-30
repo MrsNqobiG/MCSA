@@ -149,6 +149,11 @@ export async function recordConsent(accountId: string, purpose: string, granted:
   if (stored) await auditEvent(accountId, 'consent.changed', { purpose, granted });
 }
 
+/** Has he said no to this after that moment? */
+export async function saidNoSince(accountId: string, purpose: Purpose, at: Date): Promise<boolean> {
+  return Boolean((await getPool('operational').query('SELECT 1 FROM operational.consent_records WHERE account_id = $1 AND purpose = $2 AND NOT granted AND captured_at > $3 LIMIT 1', [accountId, purpose, at.toISOString()])).rowCount);
+}
+
 /**
  * L133 (N2): a Yes asked in the moment, for ONE request, identified by the request's own clientRef (required). At most
  * one row per (account, request), enforced by a unique index (migration 0030) so the in-app attempt and the queue flush

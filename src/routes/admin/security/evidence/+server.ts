@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
+import { limited } from '$lib/server/ratelimit';
 import { requireStaff } from '$lib/server/authz';
 import { exportEvidence } from '$lib/server/security/evidence';
 
@@ -14,6 +15,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   const me = requireStaff(locals, ['admin'], 'admin role');
   const parsed = Body.safeParse(Object.fromEntries(await request.formData()));
   if (!parsed.success) throw error(400, 'A range (from, to) and a reason are needed.');
+  if (await limited(`evidence:${me.accountId}`, 20, 60 * 60 * 1000)) throw error(429, 'Too many exports. Try again within the hour.');
   let pack;
   try {
     pack = await exportEvidence(me, { from: new Date(parsed.data.from), to: new Date(parsed.data.to), why: parsed.data.reason });

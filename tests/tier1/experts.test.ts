@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -54,6 +54,17 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     return { handle: h, sid, accountId: s.accountId };
   }
 
+  it('his papers leave the disk when his account is deleted for good, and nobody else\'s; a disk that fails keeps him for the next run', async () => {
+    await owner.query(`INSERT INTO operational.accounts (handle, role, pass_hash, deletion_requested_at) VALUES ($1, 'member', 'x', now())`, [handle()]); // somebody else is due too, and goes first
+    const rights = await import('../../src/lib/server/rights'), [me, other] = [await newExpert(), await newExpert()], dir = (a: string) => path.join(process.env.CREDENTIAL_DIR!, a);
+    for (const e of [me, other]) expect((await ex.addCredential(e.accountId, 'id_document', 'id.png', PNG)).ok).toBe(true); expect(fs.readdirSync(dir(me.accountId))).toHaveLength(1);
+    await rights.requestDeletion(me.accountId); await rights.purgeDueDeletions(); expect(fs.existsSync(dir(me.accountId))).toBe(true); // his days to change his mind
+    const due = new Date(Date.now() + (rights.deletionGraceDays() + 1) * 86_400_000), left = async () => (await owner.query('SELECT 1 FROM operational.accounts WHERE id = $1', [me.accountId])).rowCount;
+    const rm = fs.rmSync, broken = vi.spyOn(fs, 'rmSync').mockImplementation((p, o) => { if (String(p) === dir(me.accountId)) throw new Error('disk'); rm(p, o); }); // his folder only
+    expect((await rights.purgeDueDeletions(due)).purged).not.toContain(me.accountId); broken.mockRestore(); expect(await left()).toBe(1);
+    expect((await rights.purgeDueDeletions(due)).purged).toContain(me.accountId); expect(await left()).toBe(0);
+    expect(fs.existsSync(dir(me.accountId))).toBe(false); expect(fs.readdirSync(dir(other.accountId))).toHaveLength(1);
+  });
   it('the registration number is encrypted at rest and never leaves the identified store to a member', async () => {
     const e = await newExpert();
     expect(await ex.saveProfile(e.accountId, { profession: 'Psychologist', years: '3–5', registration: REG, languages: ['English', 'isiZulu'] })).toEqual({ ok: true });
@@ -69,6 +80,23 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     expect(JSON.stringify(await feed.feedFor(e.accountId))).not.toContain('9876543');
     const st = await ex.myStatus(e.accountId);
     expect(JSON.stringify(st)).not.toContain('9876543'); // even his own wall does not echo it back
+  });
+
+  it('every verified expert is on the list the experts page and search start from, however many there are', async () => {
+    const run = 'zz_many_' + randomBytes(3).toString('hex') + '_';
+    try {
+      // 101 more, so the last by name is always past 100. Each has a made-up passphrase hash: nobody can sign in as them.
+      await owner.query(`WITH a AS (INSERT INTO operational.accounts (handle, pass_hash, role, expert_status) SELECT $1 || lpad(n::text, 3, '0'), 'synthetic', 'expert', 'verified' FROM generate_series(1, 101) n RETURNING id)
+        INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages) SELECT id, 'Counsellor', '3–5', '{English}' FROM a`, [run]);
+      const mine = (await ex.listVerifiedExperts()).filter((x) => x.handle.startsWith(run));
+      expect(mine.length).toBe(101);
+      const names = (await ex.listVerifiedExperts()).map((x) => x.handle), low = names.map((n) => n.toLowerCase()); // L829: small and capital letters together
+      expect(low).toEqual([...low].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+      expect(names.some((n) => /^[A-Z]/.test(n)) && names.some((n) => /^[a-z]/.test(n))).toBe(true);
+    } finally {
+      await owner.query(`DELETE FROM operational.expert_profiles WHERE account_id IN (SELECT id FROM operational.accounts WHERE handle LIKE $1 || '%')`, [run]);
+      await owner.query(`DELETE FROM operational.accounts WHERE handle LIKE $1 || '%'`, [run]);
+    }
   });
 
   it('a credential is validated by its bytes, not its name; too large is refused; the file lands outside static/', async () => {

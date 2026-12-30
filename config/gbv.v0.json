@@ -35,6 +35,12 @@
     "body": "Your post is going up either way. If things are hard at home, you can talk to someone now. It's free and private.",
     "note": ""
   },
+  "helpFirstCard": {
+    "status": "⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧, and needs a GBV-sector reviewer. HP-14 (F82): one line per kind of wording the unsigned word list finds, above routingCard.body. It is an \"if\": the word list can be wrong about him. Never 'flagged', never a tier, never calls him anything.",
+    "gbv_experiencing": "If you are being hurt, it is not your fault.",
+    "gbv_witness": "If someone close to you is being hurt, you don't have to carry that alone.",
+    "gbv_own_behaviour": "If you are afraid you might hurt someone, you can talk to someone before anything happens."
+  },
   "reviewerBanner": {
     "legalOpen": "LEGAL-OPEN — the law on reporting here is not settled. Offer help only. Take no other action. Escalate to the operator."
   },

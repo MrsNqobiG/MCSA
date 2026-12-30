@@ -256,3 +256,7 @@ On `/expert`'s front page the line "… shared his name and area: open it" can b
 ## The "nobody is on call" check counts people who are leaving (F461, 29 Dec 2026)
 
 `roster_empty` in `src/lib/server/monitor-core.js` counts every row of `operational.on_call` that is switched on. It doesn't ask whether that person is still a checked professional, or whether his account is being deleted. The alerts themselves do ask (`alert-outbox.ts`). So the check could say somebody is there when no alert would reach anybody. Since F461 and F183 the row is switched off when his role ends or he asks for deletion, so a new case should not happen. What I recommend: use the same rule in the check as in `alert-outbox.ts`, so the two can never disagree. That check is yours, so I changed nothing.
+
+## The distress review queue stops at 50 without saying so (F487, 30 Dec 2026)
+
+`/review` reads the 50 oldest open items and shows them as if they were all. With more than 50 waiting, the newest ones are on no reviewer's screen, and nothing says so; the staff home counts them all, so the two numbers can differ. What I recommend: read one more than is shown and, when there are more, say at the top how many are waiting in all and that marking one reviewed brings up the next, with a "Show more" link (`?why=…&pages=2`). `pagesOf(url)` in `src/lib/server/http.ts` reads that number safely. A test: 52 open items, the page says 52, the second page holds the newest.

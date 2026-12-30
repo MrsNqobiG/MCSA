@@ -103,16 +103,16 @@ export async function mySharedGoals(memberId: string): Promise<(SharedGoal & { e
 
 /** His own grootman data for a POPIA s23 access export: who mentors him, who he mentors, and the goals he has shared
  *  (his own words, decrypted). rights.ts folds this into the full export. */
-export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: (Omit<SharedGoal, 'memberHandle' | 'shareId'> | { title: string; createdAt: string; noLongerShared: true })[] }> {
+export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { alias: string }[]; sharedGoals: (Omit<SharedGoal, 'memberHandle' | 'shareId'> | { title: string; createdAt: string; noLongerShared: true })[] }> {
   const op = getPool('operational');
   const g = (await op.query(
     `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id WHERE m.member_id = $1 AND m.status = 'active' AND ${HE_STAYS} LIMIT 1`, [accountId])).rows[0];
-  const mentees = (await op.query(
-    `SELECT a.handle, m.status FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id WHERE m.grootman_id = $1 ORDER BY a.handle`, [accountId])).rows;
+  // L1001: every man he has walked with, by an alias and with no status, so the copy never tells that one of them is leaving
+  const mentees = (await op.query(`SELECT 1 FROM operational.mentorship WHERE grootman_id = $1`, [accountId])).rowCount ?? 0;
   const shares = await mySharedGoals(accountId);
   return {
     grootman: g ? g.handle : null,
-    mentees: mentees.map((x: { handle: string; status: string }) => ({ handle: x.handle, status: x.status })),
+    mentees: Array.from({ length: mentees }, (_, i) => ({ alias: `Man ${i + 1}` })),
     sharedGoals: shares.map(({ title, step, daysShowedUp, createdAt, cosignedAt, tweak, ended }) => (ended ? { title, createdAt, noLongerShared: true as const } : { title, step, daysShowedUp, createdAt, cosignedAt, tweak }))
   };
 }

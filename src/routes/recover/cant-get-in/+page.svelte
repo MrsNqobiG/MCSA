@@ -6,9 +6,9 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
-  import cfg from '../../../../config/cant-get-in.v0.json';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
 
-  const copy = cfg.on25;
+  const copy = ONBOARDING_P2.on25;
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>

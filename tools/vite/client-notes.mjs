@@ -26,8 +26,6 @@ export const NOTES = {
   'week-checkins.v0.json': ['status'],
   'avatar-flow.v0.json': ['status'],
   'avatar-pick.v0.json': ['status', 'savedNote'],
-  'rally-ask.v0.json': ['status'],
-  'cant-get-in.v0.json': ['status'],
   'brothers-fund.v0.json': ['status'],
   'welcome-card.v0.json': ['status', 'limits.status'],
   'better-man-core.v0.json': ['status', 'source'],

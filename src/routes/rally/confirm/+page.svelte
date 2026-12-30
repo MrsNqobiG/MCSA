@@ -7,10 +7,10 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
-  import cfg from '../../../../config/rally-ask.v0.json';
+  import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import { answerRally, loadPost, whyNot, type Loaded } from '$lib/post-client';
 
-  const copy = cfg.mj16;
+  const copy = POSTS_RALLY_WINS.mj16;
   let got = $state<Loaded | null>(null);
   let busy = $state(false), error = $state('');
   const id = $derived(page.url.searchParams.get('post') ?? '');

@@ -9,10 +9,10 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { loadWelcome } from '$lib/welcome-client';
-  import cfg from '../../../../config/cant-get-in.v0.json';
+  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
   import { presetSrc, stockAvatar } from '$lib/avatar-describe.js';
 
-  const copy = cfg.n99;
+  const copy = ONBOARDING_P2.n99;
   const fromHelp = $derived(page.url.searchParams.get('from') === 'help');
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading'), handle = $state(''), face = $state(''), aims = $state('');
   let head = $state<HTMLElement>();

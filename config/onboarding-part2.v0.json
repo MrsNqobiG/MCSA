@@ -37,6 +37,14 @@
       300
     ]
   },
+  "n99": {
+    "title": "Welcome to the brotherhood",
+    "cheerLine": "Make some noise for @{handle}!",
+    "subLine": "You showed up. That is already the hardest part.",
+    "skipLabel": "Skip",
+    "firstStepLabel": "Your first tiny step",
+    "fromHelpNotice": "You came here from Help — no fanfare right now. Your entrance waits until you are ready, and the help card stays one tap away."
+  },
   "n101": {
     "title": "Milestone reached",
     "noManPowerNote": "This is yours. It is private unless you share it.",
@@ -95,6 +103,14 @@
         "line": "A man said your answer helped him."
       }
     ]
+  },
+  "on25": {
+    "title": "Can't get back in?",
+    "honestLine": "We don't know who you are, so we can't look you up. That's how we keep you safe.",
+    "detail": "Because MCSA never collects your real name, email address, or phone number for sign-in, nobody here can reset or recover an account without a passphrase or one of your five spare keys.",
+    "startFreshLabel": "Start fresh",
+    "helpStillHereLabel": "Help is still here",
+    "tryRecoveryLabel": "I found one of my spare keys"
   },
   "n6": {
     "title": "You're signed out",

@@ -8,9 +8,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 179 |
+| works (checked) | 180 |
 | partly works | 107 |
-| demo only | 209 |
+| demo only | 208 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 5 | 10 | 42 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 6 | 12 | 17 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 13 | 15 | 16 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 14 | 15 | 15 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -656,7 +656,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-11 | Edited on two phones | [R] keep | demo only | set by hand | /demo/two-phones — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 25 Dec 2026, Postgres 16) — made-up content, open page; nothing is matched up between phones. Back in the build by the operator, 23 Dec 2026 |
 | X-32 | Install to home screen | [-] MERGED into ON-01 | removed or merged | list disposition | MERGED into ON-01 |
 | N6 | Session expired or signed out elsewhere | [P] changed | works (checked) | set by hand | /session-expired — tests/e2e/signed-out.spec.ts, tests/unit/sign-in-again.test.ts (chromium pass 27 Dec 2026, Postgres 16) — L1104: from any page that needs him, and back to it after; what waits is only counted (F43), the list itself is on N79 after signing in |
-| X-12 | Staff idle sign-out | [D] keep | demo only | set by hand | /moderate/demo/still-there — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| X-12 | Staff idle sign-out | [D] keep | works (checked) | set by hand | static/staff-idle.js, src/lib/server/staff-idle.ts — tests/e2e/staff-idle.spec.ts, tests/tier1/staff-idle.test.ts (chromium pass 30 Dec 2026, Postgres 16) — 15 minutes for professionals and admins, an hour for moderators; a professional on call has no limit but the 12 hours (operator, 30 Dec). The warning shows on staff pages, not when staff use the men's side. |
 | +error | Something went wrong | [B] keep | named in code, no test (unchecked) | route exists | src/routes/+error.svelte |
 | X-13 | Notification permission prompt | [P] keep | demo only | set by hand | /demo/message-ask — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | X-14 | Lock-screen notification text | [D] changed | demo only | set by hand | /demo/locked-phone — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |

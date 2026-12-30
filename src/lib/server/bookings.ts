@@ -1,3 +1,4 @@
+import { dropIdle } from './staff-idle';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
@@ -258,6 +259,7 @@ export async function setOnCall(expertId: string, active: boolean): Promise<{ ok
   const op = getPool('operational');
   const acc = (await op.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1`, [expertId])).rows[0];
   if (!acc || acc.role !== 'expert' || acc.expert_status !== 'verified') return { ok: false, reason: 'not_verified' };
+  if (active) await dropIdle(expertId); // X-12: the limit stops while on call, and must not bring back a sign-in it had ended
   const { rows } = await op.query(
     `INSERT INTO operational.on_call (account_id, is_backup, active) VALUES ($1, false, $2)
      ON CONFLICT (account_id) DO UPDATE SET active = EXCLUDED.active RETURNING active, is_backup`, [expertId, active]);

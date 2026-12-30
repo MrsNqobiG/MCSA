@@ -6,5 +6,6 @@ import { validateReturnTarget } from '$lib/onboarding.js';
  *  12 hours; one that is still sent, while the server has no such sign-in, was ended elsewhere. Unsure: he is told the first. */
 export const load: PageServerLoad = ({ locals, cookies, url }) => {
   if (locals.session) throw redirect(303, validateReturnTarget(url.searchParams.get('next'), '/?screen=home')); // signed in again in another tab
+  if (locals.idleEnded) return { reason: 'idle' as const }; // X-12: a staff sign-in nobody used
   return { reason: cookies.get('mcsa_session') && !locals.sessionUnknown ? 'elsewhere' as const : 'expired' as const };
 };

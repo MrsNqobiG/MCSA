@@ -99,6 +99,7 @@
   "n6": {
     "title": "You're signed out",
     "expiredReason": "It was a while ago that you signed in, so MCSA signed you out to keep your account safe.",
+    "idleReason": "Nobody used this page for a while, so MCSA signed you out. That keeps other people from reading it.",
     "elsewhereReason": "You were signed out because your account was signed out on another device or your passphrase was changed.",
     "safeDataNote": "Sign in again and you go back to where you were. Help stays open without signing in.",
     "waitsOne": "One thing you did is kept on this phone and not sent yet. It goes when you sign in here again.",

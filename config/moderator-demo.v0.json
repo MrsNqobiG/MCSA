@@ -579,29 +579,6 @@
         "Only he would see this. He is never compared with anyone."
       ]
     },
-    "still-there": {
-      "code": "X-12",
-      "group": "You and MCSA",
-      "title": "Are you still there?",
-      "lede": "Staff pages would close by themselves when nobody touches them, so nobody reads them over your shoulder. This isn’t built yet.",
-      "blocks": [
-        {
-          "h": "In one minute",
-          "text": [
-            "This page closes and you sign in again. Anything you typed for a man is gone from the screen."
-          ],
-          "choices": [
-            "Stay signed in",
-            "Sign me out"
-          ]
-        }
-      ],
-      "act": "Choose",
-      "after": "This is a demo, so you are still signed in.",
-      "notes": [
-        "Today a sign-in ends by itself after 12 hours."
-      ]
-    },
     "flexes": {
       "code": "X-41",
       "group": "You and MCSA",

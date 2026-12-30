@@ -1537,9 +1537,9 @@
       "note": "made-up content, behind the moderator check and open page; nothing is sent or kept"
     },
     "X-12": {
-      "status": "demo",
-      "evidence": "/moderate/demo/still-there — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "works",
+      "evidence": "static/staff-idle.js, src/lib/server/staff-idle.ts — tests/e2e/staff-idle.spec.ts, tests/tier1/staff-idle.test.ts (chromium pass 30 Dec 2026, Postgres 16)",
+      "note": "15 minutes for professionals and admins, an hour for moderators; a professional on call has no limit but the 12 hours (operator, 30 Dec). The warning shows on staff pages, not when staff use the men's side."
     },
     "X-41": {
       "status": "demo",

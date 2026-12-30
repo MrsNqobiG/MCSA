@@ -11,6 +11,7 @@ const NO_LIMIT: Record<string, string> = {
   'POST /api/checkin': 'a mood the config lists raises a help request, and one refused check-in would stop the queue on his phone with that one behind it',
   'POST /api/consent': 'his no is never refused; and a help request can wait on his phone behind a yes, so one refused yes, for anything, would hold it back',
   'POST /api/expert/oncall': 'the help path: going on call must always work. Verified professionals only, and every change is audited',
+  'POST /api/staff/still-here': 'staff only: puts off their own idle sign-out, and writes one time at most every half minute (X-12)',
   'POST /api/auth/signout': 'he can always log out',
   'POST /api/rooms/leave': 'he can always leave; joining is limited',
   'POST /api/firesides/leave': 'he can always leave; joining is limited',

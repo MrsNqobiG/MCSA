@@ -1,0 +1,6 @@
+{
+  "version": "v0",
+  "status": "X-12 (L1156). The limits are the operator's: 3 Oct 2026, professionals and admins 15 minutes, moderators 1 hour, everyone 12 hours overall (that one is SESSION_TTL_MS in auth.ts). 30 Dec 2026: a professional who is on call stays signed in, up to the 12 hours. warnSeconds is the builder's stand-in. Members have no idle limit.",
+  "limitSeconds": { "expert": 900, "admin": 900, "moderator": 3600 },
+  "warnSeconds": 120
+}

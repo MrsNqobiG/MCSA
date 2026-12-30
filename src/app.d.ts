@@ -8,6 +8,9 @@ declare global {
       verifyRevealed?: boolean;
       /** F43: the session lookup itself failed (a database fault), so `session: null` does not mean he is signed out. */
       sessionUnknown?: boolean;
+      /** X-12: how long this staff sign-in has been quiet; `idleEnded` when that ended it. */
+      idle?: import('$lib/server/staff-idle').Idle | null;
+      idleEnded?: boolean;
       session: { id: string; accountId: string; handle: string; role: 'member' | 'expert' | 'moderator' | 'admin'; expertStatus: 'none' | 'pending' | 'verified' | 'declined'; mfaEnrolled: boolean } | null;
     }
   }

@@ -1,9 +1,9 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 179,
+    "works": 180,
     "partly": 107,
-    "demo": 209,
+    "demo": 208,
     "listed-built": 8,
     "code+test": 12,
     "code-only": 17,
@@ -6204,10 +6204,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§11 Screens and states that cut across every journey",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/moderate/demo/still-there — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "evidence": "static/staff-idle.js, src/lib/server/staff-idle.ts — tests/e2e/staff-idle.spec.ts, tests/tier1/staff-idle.test.ts (chromium pass 30 Dec 2026, Postgres 16)",
+      "note": "15 minutes for professionals and admins, an hour for moderators; a professional on call has no limit but the 12 hours (operator, 30 Dec). The warning shows on staff pages, not when staff use the men's side."
     },
     {
       "code": "+error",

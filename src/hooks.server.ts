@@ -1,7 +1,8 @@
 import { sweepGoodbyes } from '$lib/server/goodbye';
 import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook types here
 import { env } from './lib/server/env';
-import { getSession } from './lib/server/auth';
+import { readSession } from './lib/server/auth';
+import { seen, STAFF_PAGE, withWarning } from './lib/server/staff-idle';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
@@ -138,13 +139,21 @@ export const handle: Handle = async ({ event, resolve }) => {
     }
   }
   try {
-    event.locals.session = await getSession(event.cookies.get('mcsa_session'));
+    const read = await readSession(event.cookies.get('mcsa_session'));
+    event.locals.session = read.session; event.locals.idle = read.idle; event.locals.idleEnded = read.ended;
   } catch {
     event.locals.sessionUnknown = true;
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
 
-  const response = await resolve(event);
+  // X-12: a staff sign-in nobody used. Help is not a staff page, so nothing here can come before it.
+  const staffPage = STAFF_PAGE.test(event.url.pathname), idle = event.locals.idle;
+  if (event.locals.idleEnded && staffPage && event.request.headers.get('accept')?.includes('text/html')) {
+    return secure(new Response(null, { status: 303, headers: { location: '/session-expired?next=' + encodeURIComponent(event.url.pathname), 'cache-control': 'no-store' } }));
+  }
+  if (event.locals.session && idle) await seen(event.locals.session.id, idle, event.request.method, event.url.pathname).catch(() => { log.error('staff_seen_failed', {}); });
+
+  const response = await resolve(event, event.locals.session && idle?.limit && staffPage ? { transformPageChunk: ({ html }) => withWarning(html, idle) } : undefined);
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

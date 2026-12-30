@@ -4,6 +4,7 @@ import { getPool, storeConfigured } from './db';
 import { auditEvent } from './audit';
 import { canonicalHandle } from './handle';
 import { guardedAttempt, peek } from './ratelimit';
+import { isIdle, LIMIT_SQL, type Idle } from './staff-idle';
 
 /** the count already includes this attempt (it reserved first) — so its place is the current count */
 const reservedPlace = (key: string) => peek(key);
@@ -108,18 +109,23 @@ export async function createSession(accountId: string): Promise<string> {
   return id;
 }
 
-export async function getSession(sessionId: string | undefined): Promise<SessionInfo | null> {
-  if (!sessionId || !storeConfigured('operational')) return null;
+/** X-12: a sign-in nobody used for too long is no sign-in, wherever it is read. Reading it is not using it (staff-idle.ts `seen`). */
+export const getSession = async (sessionId: string | undefined): Promise<SessionInfo | null> => (await readSession(sessionId)).session;
+
+export async function readSession(sessionId: string | undefined): Promise<{ session: SessionInfo | null; idle: Idle | null; ended: boolean }> {
+  if (!sessionId || !storeConfigured('operational')) return { session: null, idle: null, ended: false };
   const op = getPool('operational');
   const { rows } = await op.query(
-    `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa
+    `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa,
+            ${LIMIT_SQL} AS idle_limit, extract(epoch FROM now() - s.seen_at)::float8 AS quiet
        FROM operational.sessions s JOIN operational.accounts a ON a.id = s.account_id
       WHERE s.id = $1 AND s.expires_at > now()`,
     [sessionId]
   );
-  if (!rows.length) return null;
-  const r = rows[0];
-  return { id: r.id, accountId: r.account_id, handle: r.handle, role: r.role, expertStatus: r.expert_status ?? 'none', mfaEnrolled: r.mfa === true };
+  if (!rows.length) return { session: null, idle: null, ended: false };
+  const r = rows[0], idle: Idle = { limit: r.idle_limit, quiet: r.quiet, staff: r.role !== 'member' };
+  if (isIdle(idle)) return { session: null, idle, ended: true };
+  return { session: { id: r.id, accountId: r.account_id, handle: r.handle, role: r.role, expertStatus: r.expert_status ?? 'none', mfaEnrolled: r.mfa === true }, idle, ended: false };
 }
 
 export async function signOut(sessionId: string): Promise<void> {

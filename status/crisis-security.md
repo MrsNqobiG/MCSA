@@ -1,3 +1,10 @@
+# Crisis and security: 30 Dec 2026, 23:15 UTC: the sign-in branch's eleventh gate was a BLOCK; its 35 findings are repaired and being measured again
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. Not run in Firefox or on a real phone. The repairs have passed their own tests only; the whole suite, audits, planted faults and three browsers are running again, then gate 12.
+- **What gate 11 found, in short:** a phone whose own store never answers could hold up "I'm not safe" (now at most one second); "No, delete it" could fail without a word (now said, and tried again); a report on database rights had been written from an empty database and still passed (the check now refuses that); the fault-injection report, honesty report and slide outline said more than was true (corrected); the data file said "everything" and left things out (it now names them; on the lawyer's list).
+- **New words for you:** "We couldn't delete that request for a person from this phone...", "That request is deleted from this phone. We won't send it.", "Somebody at that phone asked for it to be sent...", and the data file's first lines.
+- **Key branch** (L942): Chromium 1,677 passed, 1 failed (a page load that took over 30 s on the busy machine; it will be repeated on its own). Phone-sized Chrome and WebKit running, then planted faults, then gate 11.
+- **Stuck alerts** (L951): full checks queued behind it, then its first gate.
+
 # Crisis and security: 30 Dec 2026, 22:29 UTC: sign-in branch fully measured; its eleventh gate is reading it now
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. Not run in Firefox or on a real phone.
 - **Sign-in branch** (`claude/session-lookup-honest` 9dc08ba7): 4,195 tests, 27 of 27 audits, 98.4 % of changed lines run, planted faults caught 92.9 to 100 %. Three browsers, 5,275 runs pass, 6 failed: each repeated and explained in the last ledger entry; two were weak tests (repaired), none is caused by the branch.

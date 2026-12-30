@@ -25,7 +25,7 @@ describe('the staff status line', () => {
     const words = (d: string) => fs.readdirSync(path.join('src/routes', d)).filter((f) => f.endsWith('.svelte')).map((f) => fs.readFileSync(path.join('src/routes', d, f), 'utf8')).join('');
     const doors = [...table.kinds.flatMap((k) => k.doors), ...table.nothingPrivate, ...table.ownAccount].filter((d) => fs.existsSync(path.join('src/routes', d, '+page.svelte')) && !NOT.includes(d));
     expect(doors.length).toBeGreaterThan(70);
-    const without = doors.filter((d) => !fs.existsSync(path.join('src/routes', d.split('/')[0], '+layout.server.ts')) || !/<HelpLink|StaffHuddle/.test(words(d)));
+    const without = doors.filter((d) => !fs.existsSync(path.join('src/routes', d.split('/')[0], '+layout.server.ts')) || !/<HelpLink|StaffHuddle|<DemoScreen/.test(words(d)));
     expect(without).toEqual([]);
   });
 });

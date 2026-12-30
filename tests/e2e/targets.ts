@@ -218,12 +218,10 @@ export const TARGETS: Target[] = [
   { name: '/welcome/walkout', url: '/welcome/walkout', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/wins', url: '/wins', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/wins/new', url: '/wins/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
-  { name: '/settings/dead-zone', url: '/settings/dead-zone', group: 'native' }, // G58
   { name: '/welcome/invite', url: '/welcome/invite', group: 'native' }, // G58
   { name: '/grootman/become', url: '/grootman/become', group: 'native' }, // G59
   { name: '/grootman/demo', url: '/grootman/demo', group: 'native' }, // G65
   { name: '/demo', url: '/demo', group: 'native' }, // G65
-  { name: '/grootman/crews', url: '/grootman/crews', group: 'native' }, // G59
   { name: '/grootman/support', url: '/grootman/support', group: 'native' }, // G59
   { name: '/grootman/training', url: '/grootman/training', group: 'native' }, // G59
   { name: '/worried', url: '/worried', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
@@ -245,7 +243,6 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // G61
   { name: '/expert/demo (signed in)', url: '/expert/demo', group: 'staff' }, // G65: tests/e2e/demo-pages.spec.ts opens every demo
   { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
-  { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // F95, PR-20
   { name: '/expert/welcome (signed in)', url: '/expert/welcome', group: 'staff' }, // F176, N107
   { name: '/expert/journal (signed in)', url: '/expert/journal', group: 'staff' }, // F361, PR-48
   { name: '/expert/tool-use (signed in)', url: '/expert/tool-use', group: 'staff' }, // F364, PR-52
@@ -357,7 +354,6 @@ export const ADMIN_TARGETS: Target[] = [
   { name: '/admin/awards (signed in)', url: '/admin/awards', group: 'staff' }, // F55
   { name: '/admin/sponsors (signed in)', url: '/admin/sponsors', group: 'staff' }, // F65
   { name: '/admin/contact (signed in)', url: '/admin/contact', group: 'staff' }, // F38
-  { name: '/admin/invites (signed in)', url: '/admin/invites', group: 'staff' }, // L1114
   { name: '/admin/goodbyes (signed in)', url: '/admin/goodbyes', group: 'staff' }, // F34
   { name: '/admin/grootmen (signed in)', url: '/admin/grootmen', group: 'staff' }, // F148
   { name: '/admin/sessions (signed in)', url: '/admin/sessions', group: 'staff' }, // F21

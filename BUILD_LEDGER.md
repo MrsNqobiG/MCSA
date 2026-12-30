@@ -8240,7 +8240,7 @@ GUARD: `tests/unit/recovered-batch-7.test.ts`, `tests/e2e/recovered-batch-7.spec
 - **Not recovered:** `bookings/thread` (he can already message a professional) and `welcome/notifications` (MS-26 covers it).
 - **Caught by the audit before the push:** the new page read its form with no schema. It now uses zod, and the Tier 1 test sends it a wrong answer and a wrong id.
 - (G52 to G57 are on `gemini/screens-build`, PR 2.)
-GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/unit/recovered-batch-8.test.ts`, `tests/e2e/recovered-batch-8.spec.ts`
+GUARD: `tests/tier1/booking-expert.test.ts`, `tests/unit/no-orphan-pages.test.ts`, `tests/e2e/expert-bookings.spec.ts`
 
 ### G59 — the grootman (mentor) pages, as demos (24 Dec 2026)
 - **Limits first:** six demos. Nothing typed or picked is sent or kept, and each page says so when he presses the button. No application, match, training, break, crew or task exists on the server. All copy is unreviewed; the rules and training need the clinician and the lawyer.
@@ -8273,7 +8273,7 @@ GUARD: `tests/unit/operator-decisions-24-dec.test.ts`
 - **json-render kept outside the app** (operator, 24 Dec; §12.3): `tools/variations`, with its own exact versions. The app's `package.json` is unchanged.
 - **Reused the scaffolder's rules, not its stub:** its stub hides a page outside demo builds; these need the professional check instead.
 - **First visit:** the three pages took it 19 bytes over 132 kB. A staff note in `config/avatar-presets.v0.json` (`tones`, now `_tonesNote`) no longer ships to phones. The limit is not raised.
-GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/e2e/expert-demo.spec.ts`, `tests/unit/variations-stay-out.test.ts`
+GUARD: `tests/tier1/booking-expert.test.ts`, `tests/e2e/demo-pages.spec.ts`, `tests/unit/variations-stay-out.test.ts`
 
 ### G62 — eleven more professional screens, on one address (24 Dec 2026)
 - **Limits first:** all eleven are demos with made-up people, figures and bookings. Nothing typed is sent or kept. The words are not reviewed, and a clinician has not seen session notes, breaks or questions.
@@ -8282,7 +8282,7 @@ GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/e2e/expert-demo.spec.ts`, `
 - **PR-22 is "partly", not new:** `/expert/sessions` already shows a request and confirms or declines it for real.
 - **Left out on purpose:** the "may need help now" button on PR-21, and claimed help requests on PR-46. Both belong to the Crisis builder.
 - **Not decided, and each page says so:** pay when a man does not come, the undo time, when a break is offered, and how long notes are kept.
-GUARD: `tests/tier1/expert-sessions.test.ts`, `tests/e2e/expert-demo.spec.ts`, `tests/unit/variations-stay-out.test.ts`
+GUARD: `tests/tier1/booking-expert.test.ts`, `tests/e2e/demo-pages.spec.ts`, `tests/unit/variations-stay-out.test.ts`
 
 #### G62 checks, and one open problem
 - **Checks:** 2,423 unit tests and all 27 audits passed. Chromium: 1,031 passed and 1 failed. The failure was `help-csp.spec.ts`, "the service worker must install" within 8 seconds. It then passed 15 times out of 15 alone.
@@ -8309,11 +8309,11 @@ GUARD: `tests/tier1/sw-first-visit.test.ts`; `tests/e2e/stalled-worker.spec.ts` 
 - **The tracker** also gained 22 entries for things the app already did but nobody had recorded, each with the test that covers it and what is missing.
 - **Not built, on purpose:** help-path screens (the Crisis builder); screens the men's session has already built on its own branches; ST-09 and CH-U10 (they keep a man's phone number); RS-06 (it would link accounts to research, and that store is not decided); X-21 (a pattern, not a page).
 - **Undecided things say so on the page:** pay, timeouts, how long things are kept, the legal reports, and background checks.
-GUARD: `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pages-gate.test.ts`, `tests/tier1/expert-sessions.test.ts`, `tests/e2e/demo-pages.spec.ts`
+GUARD: `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pages-gate.test.ts`, `tests/tier1/booking-expert.test.ts`, `tests/e2e/demo-pages.spec.ts`
 
 #### G65 near-miss: contrast measured during a fade
 - **CI, mobile Safari, on `2f211565`:** two professional-demo tests said a button's contrast was too low. The button had just been switched on and was still fading in (0.15 s). Its settled contrast passes in every browser. The two demo tests now wait for fades to finish before they measure; the rule itself is unchanged.
-GUARD: `tests/e2e/expert-demo.spec.ts`, `tests/e2e/demo-pages.spec.ts` (the wait now lives in `tests/e2e/axe.ts`, G66)
+GUARD: `tests/e2e/demo-pages.spec.ts`, `tests/e2e/demo-pages.spec.ts` (the wait now lives in `tests/e2e/axe.ts`, G66)
 
 ### G66 — every contrast check waits for fades to end (24 Dec 2026)
 - **Limits first:** the failure shows only on CI's mobile Safari, which can't run here. Chromium shows only that nothing else broke.
@@ -8718,7 +8718,7 @@ GUARD: `tests/e2e/axe-tool.spec.ts` (no page is opened, faults are still found, 
 - **Measured** on a slowed line (400 kbit/s, 300 ms there and back), one run each at the same time, with all 25 pages: help with no signal after 11.0 s (`main`'s worker 49.3 s), Home 15.7 s (44.5 s), block, mute and report 41 s (48 s), everything 42.5 s (49.3 s). Chromium on a computer, no real phone.
 - **Crisis & security builder's review of the worker:** one bad page stopped every page being kept (fixed above; their case, `/access` answering 502 and five visits to Home, is a test). The "never half a page" test proved nothing, because its stand-in answer was of a type the worker never keeps. It has the real type now, and fails when the check is taken out of the worker.
 - **Grootman applicants (operator, 25 Dec, through the supervisor):** both rules hold. One man vouches to apply; two references are checked before a match. On `/grootman/become` and the coordinator's two application pages, all still demos. `tests/unit/operator-decisions-24-dec.test.ts` checks the words.
-GUARD: `tests/unit/e2e-axe-waits.test.ts` (shared check in every file), `tests/tier1/sw-stall.test.ts` and `tests/e2e/protect-offline.spec.ts` (service worker), `tests/unit/saved-pages.test.ts` (no line for a page that is gone), `tests/e2e/demo-pages.spec.ts` (when a button is faded); `tests/tier1/sw-first-visit.test.ts` (failing file, waits, full phone); `tests/tier1/booking-followups.test.ts` (list order); `tests/e2e/recovered-batch-8.spec.ts` (moved booking); `tests/e2e/first-visit.spec.ts` (never called finished early)
+GUARD: `tests/unit/e2e-axe-waits.test.ts` (shared check in every file), `tests/tier1/sw-stall.test.ts` and `tests/e2e/protect-offline.spec.ts` (service worker), `tests/unit/saved-pages.test.ts` (no line for a page that is gone), `tests/e2e/demo-pages.spec.ts` (when a button is faded); `tests/tier1/sw-first-visit.test.ts` (failing file, waits, full phone); `tests/tier1/booking-followups.test.ts` (list order); `tests/e2e/expert-bookings.spec.ts` (moved booking); `tests/e2e/first-visit.spec.ts` (never called finished early)
 
 ### G83 — the seven screens the operator put back, as demos (25 Dec 2026)
 - **Limits first:** made-up people, groups and figures. Nothing typed or picked is sent or kept, and none of the seven has a backend. No consent is recorded for a study or a talk: that needs a consent purpose (`docs/plan/needs-crisis.md`). The words are not reviewed by the ethics reviewer or the lawyer.

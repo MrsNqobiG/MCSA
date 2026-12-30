@@ -3,7 +3,7 @@ import cfg from '../../../config/grootman.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
-import { WAS, endStaffRole, tellMen } from './role-removal';
+import { WAS, endStaffRole, tellLeft } from './role-removal';
 
 /**
  * F190 (PR-45, N105, N106) — a professional, moderator or admin gives his staff role back himself. OPERATIONAL store. One tap, no reason asked,
@@ -31,7 +31,7 @@ export async function finish(c: PoolClient, id: string) {
   const a = (await c.query(`SELECT a.handle, a.role, ${ANOTHER} AS another FROM operational.accounts a JOIN operational.staff_step_backs s ON s.account_id = a.id AND s.was = a.role WHERE a.id = $1 AND s.done_at IS NULL AND s.takes_effect_at <= now()`, [id])).rows[0];
   if (!a || (a.role === 'admin' && !a.another)) return null;
   await c.query('UPDATE operational.staff_step_backs SET done_at = now() WHERE account_id = $1 AND done_at IS NULL', [id]);
-  return { handle: a.handle as string, men: await endStaffRole(c, id) };
+  return { handle: a.handle as string, left: await endStaffRole(c, id) };
 }
 export async function stepBackAsStaff(me: string): Promise<'ok' | 'last_admin' | 'no'> {
   const c = await getPool('operational').connect(); let out: 'ok' | 'last_admin' | 'no', others: { id: string }[] = [];
@@ -61,7 +61,7 @@ export async function finishStaffStepBacks(): Promise<number> {
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
     if (!gone) continue; // the other admins went first: he stays until there is another, and his page says so
-    done++; tellMen(gone.men, gone.handle);
+    done++; tellLeft(gone.left, gone.handle);
     await auditEvent('system', 'staff.stepped_back', { accountId: id });
     void notify(id, 'System', lines.staffThanks(), null, 'staffThanks').catch(() => {});
   }

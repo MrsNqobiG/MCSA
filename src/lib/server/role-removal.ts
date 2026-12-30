@@ -20,14 +20,18 @@ export type Stop = (typeof STOPS)[number];
 export type Removal = { ok: true } | { ok: false; reason: 'forbidden' | 'bad_reason' | 'own_role' | 'changed' };
 
 type Man = { member: string; day: string; time: string; confirmed: boolean };
+/** the ones who counted on him: men with a session, professionals who booked time with him as the clinical lead, and the lead he booked time with */
+type Left = { men: Man[]; booked: string[]; lead: string[] };
+export const NOBODY: Left = { men: [], booked: [], lead: [] };
 /** Everything that ends with a staff role, in the caller's transaction and under its 'staff-roles' lock. The men whose session it ends come back, to be told. */
-export async function endStaffRole(c: PoolClient, id: string): Promise<Man[]> {
+export async function endStaffRole(c: PoolClient, id: string): Promise<Left> {
+  const left = await stopStaffWork(c, id); // first: the database ends the clinical lead's job, and the times booked with him, as soon as the role goes
   await c.query(`UPDATE operational.accounts SET role = 'member', expert_status = 'none' WHERE id = $1`, [id]);
   await c.query('DELETE FROM operational.sessions WHERE account_id = $1', [id]);
-  return stopStaffWork(c, id);
+  return left;
 }
 /** What he was counted on for, without the role itself: also when he asks for his account to be deleted (F461), where a change of mind gives him back his role. */
-export async function stopStaffWork(c: PoolClient, id: string): Promise<Man[]> {
+export async function stopStaffWork(c: PoolClient, id: string): Promise<Left> {
   await c.query('UPDATE operational.on_call SET active = false, is_backup = false WHERE account_id = $1', [id]);
   await c.query('UPDATE operational.staff_shifts SET ended_at = now() WHERE account_id = $1 AND ended_at IS NULL', [id]);
   // F459: hours he was planned for are covered by nobody now, and the plan must say so. The hours he worked stay his.
@@ -41,9 +45,19 @@ export async function stopStaffWork(c: PoolClient, id: string): Promise<Man[]> {
      UPDATE operational.bookings b SET status = 'declined', decided_at = now() FROM open o WHERE b.id = o.id RETURNING b.member_account_id AS member, b.day, b.time, o.status = 'confirmed' AS confirmed`, [id])).rows;
   // a pause or an undo window means nothing without the role
   await c.query('DELETE FROM operational.staff_step_backs WHERE account_id = $1 AND done_at IS NULL', [id]);
-  return men;
+  // F470 (N48): support times ahead. The clinical lead's go with him; one he booked with the lead is free for somebody else
+  const booked = (await c.query('SELECT DISTINCT booked_by AS id FROM operational.supervision_times WHERE supervisor_id = $1 AND booked_by IS NOT NULL AND starts_at > now()', [id])).rows;
+  await c.query('DELETE FROM operational.supervisors WHERE account_id = $1', [id]);
+  const lead = (await c.query('UPDATE operational.supervision_times SET booked_by = NULL, booked_at = NULL WHERE booked_by = $1 AND starts_at > now() RETURNING supervisor_id AS id', [id])).rows;
+  return { men, booked: booked.map((r) => r.id), lead: lead.map((r) => r.id) };
 }
-export const tellMen = (men: Man[], handle: string) => { for (const m of men) void notify(m.member, 'Mentions', m.confirmed ? lines.bookingCalledOff(handle, m.day, m.time) : lines.bookingDeclined(handle), null, 'booking').catch(() => {}); };
+/** everybody who counted on him, once the change is saved */
+export function tellLeft({ men, booked, lead }: Left, handle: string): void {
+  tellMen(men, handle);
+  for (const id of booked) void notify(id, 'System', lines.supervisionEnded(), null, 'supervisionEnded').catch(() => {});
+  for (const id of lead) void notify(id, 'System', lines.supervisionTime(), null, 'supervisionTime').catch(() => {});
+}
+const tellMen = (men: Man[], handle: string) => { for (const m of men) void notify(m.member, 'Mentions', m.confirmed ? lines.bookingCalledOff(handle, m.day, m.time) : lines.bookingDeclined(handle), null, 'booking').catch(() => {}); };
 
 /** `was`: the role on his screen. If it is not his role any more, nothing happens. */
 export async function takeRoleAway(admin: { accountId: string; role: string }, id: string, was: string, reason: string, kind: Stop = 'ended'): Promise<Removal> {
@@ -53,7 +67,7 @@ export async function takeRoleAway(admin: { accountId: string; role: string }, i
   if (id === admin.accountId) return { ok: false, reason: 'own_role' };
   if (kind === 'lapsed' && was !== 'expert') return { ok: false, reason: 'changed' }; // only a professional has a registration
   const c = await getPool('operational').connect();
-  let men: Man[] = [], others: string[] = [], handle = '';
+  let left: Left = NOBODY, others: string[] = [], handle = '';
   try {
     await c.query('BEGIN');
     // one at a time: of two admins who take each other's role at the same moment, only the first does. So an admin is always left.
@@ -62,7 +76,7 @@ export async function takeRoleAway(admin: { accountId: string; role: string }, i
     const a = still ? (await c.query(`SELECT handle FROM operational.accounts WHERE id = $1 AND role = $2 AND role IN ('admin', 'moderator', 'expert') AND (role <> 'expert' OR expert_status = 'verified') FOR UPDATE`, [id, was])).rows[0] : null;
     if (!a) { await c.query('ROLLBACK'); return { ok: false, reason: still ? 'changed' : 'forbidden' }; }
     handle = a.handle;
-    men = await endStaffRole(c, id);
+    left = await endStaffRole(c, id);
     await c.query('INSERT INTO operational.role_removals (account_id, was, reason, removed_by, kind) VALUES ($1, $2, $3, $4, $5)', [id, was, why, admin.accountId, kind]);
     others = (await c.query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [admin.accountId])).rows.map((r) => r.id);
     await c.query('COMMIT');
@@ -70,7 +84,7 @@ export async function takeRoleAway(admin: { accountId: string; role: string }, i
   await auditEvent(admin.accountId, 'role.taken_away', { accountId: id, was, reason: why.slice(0, 200), ...(kind === 'ended' ? {} : { kind }) });
   void notify(id, 'System', kind === 'ended' ? lines.roleEnded() : lines.roleStopped(), null, 'roleEnded').catch(() => {});
   for (const o of others) void notify(o, 'System', lines.roleTaken(), null, 'roleTaken').catch(() => {});
-  tellMen(men, handle);
+  tellLeft(left, handle);
   return { ok: true };
 }
 /** what he wrote when he asked for a second look; null when it can't be read just now */

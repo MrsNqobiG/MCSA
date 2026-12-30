@@ -3,7 +3,7 @@ import { talksExport } from './pro-talks';
 import { thanksExport } from './staff-thanks';
 import { rolesAskedFor } from './approvals';
 import { staffStepBacks } from './staff-step-back';
-import { myRoleEnded, stopStaffWork, tellMen } from './role-removal';
+import { NOBODY, myRoleEnded, stopStaffWork, tellLeft } from './role-removal';
 import { myHuddleWords } from './staff-huddle';
 import { myBans } from './bans';
 import { noticeRead } from './staff-notice';
@@ -270,11 +270,12 @@ export async function exportData(accountId: string) {
 
 /** s24 step 1 — the request: recorded, every session revoked at once. Asking again keeps his first date (F34). */
 export async function requestDeletion(accountId: string, ref?: string): Promise<void> {
-  const client = await getPool('operational').connect(); let handle = '', men: Awaited<ReturnType<typeof stopStaffWork>> = [], tellGrootman = () => {};
+  const client = await getPool('operational').connect(); let handle = '', left = NOBODY, tellGrootman = () => {};
   try {
     await client.query('BEGIN'); // F36: the deletion, his phone's code and the end of his sessions are one change
-    const him = (await client.query(`UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1 RETURNING role, handle`, [accountId, ref ? refHash(ref) : null])).rows[0];
-    if (him && him.role !== 'member') { handle = him.handle; men = await stopStaffWork(client, accountId); } // F461: nobody waits for him, and the men with a session are told
+    const him = (await client.query('SELECT role, handle FROM operational.accounts WHERE id = $1 FOR UPDATE', [accountId])).rows[0];
+    if (him && him.role !== 'member') { handle = him.handle; left = await stopStaffWork(client, accountId); } // F461: nobody waits for him, and the ones who counted on him are told. F470: before the date is set, which ends the clinical lead's job in the database
+    await client.query('UPDATE operational.accounts SET deletion_requested_at = COALESCE(deletion_requested_at, now()), deletion_ref_hash = COALESCE($2, deletion_ref_hash) WHERE id = $1', [accountId, ref ? refHash(ref) : null]);
     await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);
     tellGrootman = await leaveOffer(client, accountId); // F467: it takes no grootman's place while he leaves
     await client.query('COMMIT');
@@ -282,7 +283,7 @@ export async function requestDeletion(accountId: string, ref?: string): Promise<
     await client.query('ROLLBACK').catch(() => {});
     throw e;
   } finally { client.release(); }
-  tellMen(men, handle); tellGrootman();
+  tellLeft(left, handle); tellGrootman();
   await stepBack(accountId, 'deletion').catch(() => { log.error('step_back_on_delete_failed', {}); }); // F462: his men are not left without a word. It never holds up his deletion; finishStepBacks tries again
   await auditEvent(accountId, 'subject.deletion_requested', { graceDays: retention.deletionGraceDays });
 }

@@ -1512,9 +1512,9 @@
       "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-21": {
-      "status": "works",
-      "evidence": "/staff-watch — tests/e2e/staff-watch.spec.ts, tests/unit/staff-watch.test.ts (chromium pass 30 Dec 2026)",
-      "note": "L1149: one page for professionals, moderators and admins, limits read from the settings; grootmen have no staff account yet; no copy without signal"
+      "status": "demo",
+      "evidence": "/moderate/demo/what-we-watch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-22": {
       "status": "partly",

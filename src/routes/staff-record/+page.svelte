@@ -28,7 +28,6 @@
       <p>No man's name is shown here. What you do as a member, like posting, isn't listed.</p>
       <p>Nobody can change or delete an entry, not even an administrator. If one looks wrong, tell an administrator.</p>
     </section>
-    <p><a class="back" href="/staff-watch" data-sveltekit-reload>What the system watches</a></p>
     <p><a class="back" href={data.back.href} data-sveltekit-reload>{data.back.words}</a></p>
   </main>
 </LookPage>

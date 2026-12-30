@@ -193,3 +193,6 @@ The supervisor's session is archived: nobody reads or merges batches until the o
 - **Batch 4's one red is answered:** alone, 25 of 25 pass; Home to help 72/104 ms beside batch 3's 72/112. It was the busy machine. Lighthouse 15 of 15, 2,109 to 2,187. Batch 4 (6b9fd008) is ready to join with main after batch 3.
 - **L1001** 99a5ffbc: full Tier 1 clean, 1,168 passed, 1 todo. Waits for the operator's yes.
 - **Trial of 3 + 4 + PR 169:** 140 of 140 log-out and help browser tests; Tier 1 1,168 passed, 1 red (`firesides` L417). Cause found, also in main: work that was not counted. Fixed as **L1002**, branch `gemini/told-before-stop`; waits for the operator's yes.
+
+## 30 Dec 2026, 22:00 UTC: RUNNING
+- **L1001 goes into batch 4** (operator, typed to the batch builder: "Add L1001 to batch 4", asked for a merge once every check is green). Batch 4 = `gemini/parked-batch-4c` 99a5ffbc = 6b9fd008 + 7dd82aee (sign-off documents) + L1001. Its full Tier 1 is clean. L1002 is not in it and has no yes yet.

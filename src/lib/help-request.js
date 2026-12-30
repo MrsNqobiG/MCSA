@@ -20,7 +20,7 @@ const TICKET = '/api/crisis/tickets';
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | 'signedOut' | '') => void,
  *   pageHandle?: () => string,
  *   whoIsHere?: () => string,
  *   askNow?: () => void,
@@ -147,12 +147,22 @@ export function createHelpRequester(deps) {
       return true;
     },
     /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without
-     *  a name, is the one that counts: if its attempts were spent, it is tried once more.
+     *  a name, is the one that counts: if its attempts were spent, it is tried once more. True = it was this page's request.
      *  @param {string | undefined} ref */
     notHisSession(ref) {
-      if (!cur || cur.ref !== ref) return;
+      if (!cur || cur.ref !== ref) return false;
+      if (cur.kept && !cur.over) deps.setState('signedOut'); // F304: the copy is gone: never "saved" from here on
       cur.kept = false;
       if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
+      return true;
+    },
+    /** F300: the kept copy was not taken because nobody is signed in now. It stays on the phone. Pressed on this page: the live request,
+     *  which goes without a name, is tried once more if its attempts were spent. True = it was this page's request.
+     *  @param {string | undefined} ref */
+    sessionOver(ref) {
+      if (!cur || cur.ref !== ref) return false;
+      if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
+      return true;
     },
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
      *  One already on its way is left alone, so this never makes a second request. */

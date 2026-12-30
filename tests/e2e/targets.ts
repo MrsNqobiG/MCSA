@@ -206,7 +206,6 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/task (signed in)', url: '/expert/task', group: 'staff' }, // G61
   { name: '/expert/demo (signed in)', url: '/expert/demo', group: 'staff' }, // G65: tests/e2e/demo-pages.spec.ts opens every demo
   { name: '/expert/hours (signed in)', url: '/expert/hours', group: 'staff' }, // N45, L1140
-  { name: '/staff-record (signed in)', url: '/staff-record', group: 'staff' }, // MD-22, L1143
   { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },

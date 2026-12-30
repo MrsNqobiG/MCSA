@@ -1342,9 +1342,9 @@
       "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     "PR-42": {
-      "status": "partly",
-      "evidence": "/staff-record — tests/tier1/staff-record.test.ts, tests/e2e/staff-record.spec.ts (chromium pass 28 Dec 2026, Postgres 16)",
-      "note": "L1143: the same page as MD-22"
+      "status": "demo",
+      "evidence": "/expert/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the professional check; nothing is sent or kept"
     },
     "N50": {
       "status": "demo",
@@ -1517,9 +1517,9 @@
       "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-22": {
-      "status": "partly",
-      "evidence": "/staff-record — tests/tier1/staff-record.test.ts, tests/e2e/staff-record.spec.ts (chromium pass 28 Dec 2026, Postgres 16)",
-      "note": "L1143: their own entries from the audit log for 30 days, with the reasons they typed; never a man. Notice acknowledgements and Flexes are not built"
+      "status": "demo",
+      "evidence": "/moderate/demo/your-record — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-24": {
       "status": "demo",

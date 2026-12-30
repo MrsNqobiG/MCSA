@@ -79,7 +79,7 @@ test('N85: a new man never meets a blank list, and each has a way on that works'
     await page.goto(u);
     const main = page.locator('.phone, main').first();
     // L983: open crews are everyone's list, and other files leave crews there: then it says so by showing them. On an empty database it must say it in words
-    const says = u === '/crews/browse' ? /\b(no|nobody|nothing|not|quiet|coming)\b|Read the charter/i : /\b(no|nobody|nothing|not|quiet|coming)\b/i;
+    const says = u === '/crews/browse' ? /\b(no|nobody|nothing|not|quiet|coming)\b|Read the charter/i : u === '/challenges/leaderboard' ? /\b(no|nobody|nothing|not|quiet|coming)\b|men never are\. Place/i : /\b(no|nobody|nothing|not|quiet|coming)\b/i; // L987: the board too: it is everyone's, and a finished challenge fills it
     // "No …", "Nothing …", "Nobody …", "You are not …", "quiet", "coming", "Not booked": said in words
     await expect(main, u).toContainText(says, { timeout: 12_000 });
     await expect(page.locator('.demo-chip'), `${u} says demo data over his own list`).toHaveCount(0); // once the page knows him: this sign-up skips the app's own form

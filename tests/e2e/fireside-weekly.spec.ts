@@ -44,6 +44,7 @@ test.describe('with the database', () => {
     await db.query(`INSERT INTO operational.rooms (id, name, description, tier, community, held_by) SELECT $1, $2, 'Men up before dawn', 'open', true, id FROM operational.accounts WHERE handle = 'Mod_demo'`, [id, name]);
 
     // before he writes anything: the house rules, and it says so
+    await expect.poll(async () => (await a.request.get(`/api/rooms/${id}/about`)).status(), { timeout: 8000 }).toBe(200); // L987: found within 5 seconds (knownRoom)
     await a.goto('/firesides/rules?room=' + id);
     await expect(a.locator('main')).toContainText('no rules of its own yet');
     await expect(a.getByRole('heading', { level: 1 })).toHaveText(name);
@@ -55,7 +56,7 @@ test.describe('with the database', () => {
     await item().getByLabel('Pin a resource: title').fill('How to sleep after a night shift');
     await item().getByLabel('Link (optional, https://)').fill('https://example.org/sleep');
     await item().getByRole('button', { name: `Pin to ${name}` }).click();
-    await expect(mod.getByText('Pinned.')).toBeVisible();
+    await expect(mod.getByText('Pinned.', { exact: true })).toBeVisible();
     await item().getByLabel('Day').selectOption(String(sa.getUTCDay()));
     const start = Math.max(0, sa.getUTCHours() * 60 + sa.getUTCMinutes() - 3);
     await item().getByLabel('Time (South African time, HH:MM)').fill(`${String(Math.floor(start / 60)).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`);
@@ -142,11 +143,13 @@ test.describe('with the database', () => {
     const item = page.locator('article.item', { has: page.getByRole('heading', { name, exact: true }) });
     await item.getByLabel('Rules, one per line').fill('Typed early.');
     await item.getByLabel('Opening question 1').fill('Asked early?');
+    await item.getByLabel('Day').selectOption('3'); await item.getByLabel('Time (South African time, HH:MM)').fill('06:30');
     const rules = item.getByLabel('Rules, one per line');
     go();
     await expect.poll(() => rules.evaluate((el) => (el as HTMLTextAreaElement).defaultValue), { timeout: 15_000 }).toBe(''); // the script has taken the page over: it moves the starting words out of the markup
     await expect(item.getByLabel('Rules, one per line')).toHaveValue('Typed early.');
     await expect(item.getByLabel('Opening question 1')).toHaveValue('Asked early?');
+    await expect(item.getByLabel('Day')).toHaveValue('3'); await expect(item.getByLabel('Time (South African time, HH:MM)')).toHaveValue('06:30'); // L987: the day fell back to Sunday, so his hour was saved for another day
     await db.query('DELETE FROM operational.rooms WHERE id = $1', [id]);
   });
   test('a busy Fireside shows its newest messages, and joining offers its rules once', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { refuseRealDatabase } from '../tier1/test-database-only';
+import { forTests, refuseRealDatabase } from '../tier1/test-database-only';
 
 describe('the tests refuse a database that is not a test one', () => {
   const at = (name: string, more = {}) => () => refuseRealDatabase({ PG_URL_OWNER: `postgres://u:p@localhost:5432/${name}`, ...more });
@@ -8,6 +8,17 @@ describe('the tests refuse a database that is not a test one', () => {
     expect(at('mcsa_test', { PG_URL_AUDIT: 'postgres://u:p@h/mcsa' })).toThrow('PG_URL_AUDIT'); expect(at('mcsa_test', { PG_URL_AUDIT: 'nonsense' })).toThrow('PG_URL_AUDIT');
     expect(at('mcsa', { CI: '1' })).toThrow();
     const away = (name: string) => () => refuseRealDatabase({ PG_URL_OWNER: `postgres://u:p@db.example:5432/${name}`, CI: 'true' }); expect(away('mcsa'), 'CI, but not the machine\'s own').toThrow(); expect(away('mcsa_test')).not.toThrow(); expect(at('mcsa_demo', { CI: 'true' })).toThrow();
+  });
+  it('an address the shell leaves out is read from .env, as the code under test does: refused there too', async () => {
+    const fs = await import('node:fs'), dir = fs.mkdtempSync((await import('node:path')).join((await import('node:os')).tmpdir(), 'env-')), name = 'PG_URL_MADE_UP';
+    fs.writeFileSync(`${dir}/.env`, `${name}=postgres://u:p@h/mcsa_demo\n`); try { expect(() => refuseRealDatabase(forTests(dir))).toThrow(`REFUSED: ${name}`); process.env[name] = 'postgres://u:p@h/mcsa_test'; expect(() => refuseRealDatabase(forTests(dir)), 'the shell wins').not.toThrow(); }
+    finally { delete process.env[name]; fs.rmSync(dir, { recursive: true }); }
+    expect(fs.readFileSync('tests/tier1/test-database-only.ts', 'utf8')).toMatch(/^refuseRealDatabase\(forTests\(\)\);/m);
+  });
+  it('the tools that copy and drop one for planted faults follow it too', async () => {
+    const { spawnSync } = await import('node:child_process'), env = { PATH: process.env.PATH, DB: 'mcsa_latest', PG_URL_OWNER: 'postgres://u:p@127.0.0.1:1/x' };
+    const run = (args: string[]) => { const r = spawnSync(process.execPath, args, { env, encoding: 'utf8', timeout: 20_000 }); return [r.status, r.stderr]; };
+    expect(run(['tools/mutation-worker.mjs', 'mcsa_latest', '2', 'x'])).toEqual([2, expect.stringContaining('refused')]); expect(run(['tools/mutation-run.mjs', 'lexicon', '--workers', '2'])).toEqual([2, expect.stringContaining('needs DB set to a test database')]);
   });
   it('a test one, none at all, and the one CI makes for the run: accepted', () => { for (const ok of [at('mcsa_test'), at('test'), at('mcsa_demo_evtest'), at('mcsa_mut_test_2'), at('mcsa-test'), () => refuseRealDatabase({ PG_URL_OWNER: 'postgres://u:p@127.0.0.1/mcsa', CI: 'true' }), at('mcsa', { CI: 'true' }), () => refuseRealDatabase({ PG_URL_OWNER: undefined, OTHER: 'x' })]) expect(ok).not.toThrow(); });
   it('the shell helpers that empty a database follow the same rule', async () => {

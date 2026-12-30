@@ -215,7 +215,7 @@ async function loggedOut(life, man) {
  * L309: with no owner known (no signal at start-up), ONLY his help request may be kept, and only under the hint's tag;
  * with no hint it is refused as before.
  * @param {string} path @param {unknown} body @param {string} owner the signed-in man's handle
- * @param {{ hinted?: boolean, told?: boolean }} [opts] told: he has read that its request is on the list (L942)
+ * @param {{ hinted?: boolean }} [opts]
  */
 export async function enqueue(path, body, owner, opts = {}) {
   if (!QUEUEABLE.includes(path)) throw new Error('not queueable: ' + path);
@@ -239,7 +239,7 @@ export async function enqueue(path, body, owner, opts = {}) {
       who = { ownerTag: h.tag };
     }
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const plain = new TextEncoder().encode(JSON.stringify({ path, body, ...who, queuedAt: Date.now(), ...(opts.told ? { told: true } : {}) }));
+    const plain = new TextEncoder().encode(JSON.stringify({ path, body, ...who, queuedAt: Date.now() }));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(db), plain));
     if (await loggedOut(life, man)) throw new Error('logged out meanwhile'); // asked last thing before the write
     const tx = db.transaction([ITEMS, KEYS], 'readwrite');

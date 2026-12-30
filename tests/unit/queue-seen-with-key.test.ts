@@ -87,8 +87,8 @@ it('a check-in our server could not store stays, and goes unchanged when it can 
   expect([r, was, Object.keys(sent)]).toEqual([{ sent: 1, left: 0 }, true, expect.not.arrayContaining(['told'])]);
   expect(await told()).toEqual([{ sent: 0, left: 0 }]);
 });
-it('one he was told of when it was kept is not told again, nor written again', async () => {
-  await q.enqueue(CHECKIN, mood, 'made_up_man', { told: true }); const seal = vi.spyOn(crypto.subtle, 'encrypt'); await q.markTold([mood.clientRef]); expect(seal).not.toHaveBeenCalled(); seal.mockRestore();
+it('one he was told of is not told again, nor written again', async () => {
+  await q.enqueue(CHECKIN, mood, 'made_up_man'); await q.markTold([mood.clientRef]); const seal = vi.spyOn(crypto.subtle, 'encrypt'); await q.markTold([mood.clientRef]); expect(seal).not.toHaveBeenCalled(); seal.mockRestore();
   expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, expect.objectContaining(mood), true]]);
 });
 it('the mark goes on a check-in only: never on a request for a person', async () => {

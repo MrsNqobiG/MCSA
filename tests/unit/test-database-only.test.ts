@@ -16,4 +16,8 @@ describe('the tests refuse a database that is not a test one', () => {
     for (const n of ['mcsa', 'mcsa_demo', 'mcsa_latest', 'contest', 'testing_live', '', 'test', 'mcsa_test', 'mcsa-test', 'mcsa_mut_test_2', 'mcsa_demo_evtest']) { let ok = true; try { at(n)(); } catch { ok = false; } expect([n, says(n)]).toEqual([n, ok]); }
   });
   it('every run of the tests goes through it', async () => { expect((await import('node:fs')).readFileSync('vite.config.ts', 'utf8')).toContain("setupFiles: ['tests/tier1/test-database-only.ts']"); });
+  it('the browser tests too, with what .env names: the server they start reads it', async () => {
+    const config = (await import('node:fs')).readFileSync('playwright.config.ts', 'utf8');
+    expect(config).toMatch(/^import \{ refuseRealDatabase \} from '\.\/tests\/tier1\/test-database-only'/m); expect(config).toMatch(/^refuseRealDatabase\(loadEnv\('production', process\.cwd\(\), ''\)\);/m);
+  });
 });

@@ -50,10 +50,18 @@ test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then on
     await a.getByRole('radio', { name: hb }).check();
     await a.getByRole('checkbox', { name: 'Yes, show him these three things.' }).check();
     await clean(a);
+    // the answer is lost: he keeps the page and his pick, and is told
+    await a.route('**/cosign/choose?/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue())); await a.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(a.getByRole('alert')).toHaveText("We can't tell if that was saved. Check before you press it again."); await expect(a.getByRole('radio', { name: hb })).toBeChecked(); await clean(a);
+    await a.unroute('**/cosign/choose?/**'); await a.getByRole('button', { name: 'Check now' }).click(); await expect(a.getByRole('alert')).toHaveText('Checked. What you see here is up to date.');
     await a.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(a.locator('main[data-screen-code="BM-07"]')).toContainText(`Sent to ${hb}.`);
     await expect(a.getByText('Status: waiting')).toBeVisible();
     await clean(a);
+
+    await a.goto(`${origin}/cosign`); await a.route('**/cosign?/takeBack', (r) => r.abort()); await a.getByRole('button', { name: /Take it back/ }).click();
+    await expect(a.getByRole('alert')).toBeFocused(); await expect(a.getByRole('alert')).toHaveText("We can't tell if that was saved. Check before you press it again."); await clean(a);
+    await a.unroute('**/cosign?/takeBack'); await a.goto(`${origin}/better-man/plans/cosign/sent?plan=${id}`);
 
     await b.goto(`${origin}/cosign`);
     await clean(b);

@@ -154,6 +154,9 @@ let localCap = 100_000; // per class
 /** For tests: a smaller cap. */
 export const _setLocalCap = (n: number) => { localCap = n; };
 let insertsSinceSweep = 0;
+/** Counted in this process alone, never written down: for a phone's report that a request is stuck. A row in the shared store would hold the second it
+ *  came, which the report itself leaves out. So with several servers the limit is per server. */
+export const limitedHere = (key: string, limit: number, windowMs: number): boolean => localCount(key, windowMs, true).fallback > limit;
 export function sweepLocal(now = Date.now()): number {
   insertsSinceSweep = 0;
   let size = 0;

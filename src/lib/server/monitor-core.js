@@ -219,11 +219,18 @@ export const USUAL_LIMIT = `SET LOCAL statement_timeout = '4s'`;
 
 /**
  * One monitoring tick. @returns the alerts raised (also written to monitor.alerts).
- * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean, inTransaction?: boolean, onFail?: (name: string) => void, blind?: Map<string, number> }} ctx
- * `blind`: how many rounds in a row each detector could not run, kept by the caller between rounds. From the second on it is an alert of its own.
+ * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean, inTransaction?: boolean, onFail?: (name: string) => void }} ctx
+ * How many rounds in a row each detector could not run is kept beside the baselines (series 'blind'), because any server may run the next round. From the
+ * second on it is an alert of its own.
  */
-export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTransaction = false, onFail = () => {}, blind = new Map() }) {
+export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTransaction = false, onFail = () => {} }) {
   const alerts = [];
+  /** @type {Map<string, number>} */
+  const blind = new Map(inTransaction ? (await q(`SELECT detector, n FROM monitor.baselines WHERE series = 'blind' AND n > 0`)).rows.map((r) => [r.detector, r.n]) : []);
+  const rounds = async (/** @type {string} */ name, /** @type {number} */ n) => {
+    await q(`INSERT INTO monitor.baselines (detector, series, n, updated_at) VALUES ($1, 'blind', $2, $3) ON CONFLICT (detector, series) DO UPDATE SET n = $2, updated_at = $3`, [name, n, now]);
+    if (n) blind.set(name, n); else blind.delete(name);
+  };
   for (const [name, fn] of Object.entries(DETECTORS)) {
     if (only && !only.includes(name)) continue;
     const c = cfg.detectors[name];
@@ -240,16 +247,16 @@ export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTrans
       }
       if (inTransaction && c.maxSeconds) await q(USUAL_LIMIT);
       if (inTransaction) await q('RELEASE SAVEPOINT detector');
-      blind.delete(name);
+      if (blind.has(name)) await rounds(name, 0);
     } catch (e) {
       if (!inTransaction) throw e;
       await q('ROLLBACK TO SAVEPOINT detector'); // if this fails too the connection is gone: the whole tick fails, and is counted
-      blind.set(name, (blind.get(name) ?? 0) + 1);
+      await rounds(name, (blind.get(name) ?? 0) + 1);
       onFail(name);
     }
   }
   // a detector that cannot run sees nothing, and nothing else would say which. Not at the first round: a store that hiccups once is not blindness
-  const c = cfg.detectors.detector_blind, names = c ? [...blind].filter(([, rounds]) => rounds >= c.threshold).map(([name]) => name) : [];
+  const c = cfg.detectors.detector_blind, names = c ? [...blind].filter(([, n]) => n >= c.threshold).map(([name]) => name) : [];
   const summary = names.length ? { blindDetectors: names } : null; // names of our own checks, never of a person
   if (summary) {
     await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, 'detector_blind', c.class, c.severity, JSON.stringify(summary)]);

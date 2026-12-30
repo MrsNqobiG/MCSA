@@ -54,25 +54,26 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const timeoutAt = isTier1 ? new Date(Date.now() + triageCfg.tier1TimeoutSeconds * 1000) : null;
   const ref = opts.clientRef ?? null;
 
+  // One statement, so there is no moment with a ticket and no record of how it came: that it waited on his phone is written only there
+  // (L948), and a repeat would answer "already here" without it. Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
   const { rows } = await q.query(
-    `INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt, ref]
+    `WITH t AS (
+       INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id
+     ), e AS (
+       INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
+       SELECT t.id, k.kind, k.meta FROM t, (VALUES (1, 'created', $8::jsonb), (2, 'broadcast', '{}'::jsonb)) AS k(n, kind, meta) WHERE k.n = 1 OR $5 = 'broadcast' ORDER BY k.n
+     ) SELECT id FROM t`,
+    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt, ref,
+      JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(opts.meta ?? {}) })] // #44: the hint, so a care thread opens only for his own not_safe
   );
   if (!rows.length) {
     // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists
     const first = await q.query(`SELECT id, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref]);
     return { ticketId: first.rows[0].id, tier: first.rows[0].severity_tier, broadcast: first.rows[0].severity_tier === 1, created: false };
   }
-  const ticketId: string = rows[0].id;
-  await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
-    ticketId,
-    JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(opts.meta ?? {}) }) // #44: the hint, so a care thread opens only for his own not_safe
-  ]);
-  // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
-  if (isTier1) await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);
-  return { ticketId, tier, broadcast: isTier1, created: true };
+  return { ticketId: rows[0].id, tier, broadcast: isTier1, created: true };
 }
 
 /** The audit half, once the clinical write has committed. A repeat writes nothing: one ticket, one audit trail. */

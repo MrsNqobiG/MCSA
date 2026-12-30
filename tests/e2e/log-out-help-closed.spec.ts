@@ -93,6 +93,20 @@ test('the sign-out answers after he has asked: he is told it did not go, nothing
   expect(await journals(page)).toBe(0);
 });
 
+for (const keeps of [true, false]) test(`the sign-out answers while he is asked about his request (the phone ${keeps ? 'keeps' : 'cannot keep'} it): his Yes asks for a person without his name; he leaves before it went and is told once that leaving stops it, beside the numbers; the second time he goes`, async ({ page }) => {
+  if (!keeps) await page.addInitScript(() => { const real = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function (...a) { if (this.name === 'items') throw new Error('full'); return real.apply(this, a as [unknown]); }; });
+  await join(page, name()); expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: false }) })).status)).toBe(200);
+  await open(page, 'settings'); await page.waitForLoadState('networkidle'); const sent: { notHim?: boolean; queuedBy?: string }[] = [];
+  await page.route('**/api/crisis/tickets', (r) => { sent.push(r.request().postDataJSON()); return r.abort(); });
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await page.route('**/api/auth/signout', async (r) => { await held; await r.continue().catch(() => {}); });
+  await begin(page); await page.locator('.help-badge').click(); await page.locator('[data-host="help-not-safe"] button').click(); const ask = page.locator('[data-host="ask-now"]'); await expect(ask).toContainText('They will see that it came from you'); go();
+  await expect(ask).toContainText("You're signed out on this phone now."); await expect(ask).toContainText('without your name'); expect(sent).toEqual([]);
+  await page.locator('[data-action="askNowYes"]').click(); await expect(page.locator('[data-host="ticket-status"]')).toBeVisible(); await goHome(page);
+  await expect(page.locator('[data-host="older-request"]')).toHaveText('Your request has not gone yet. If you leave this page again, it stops. Please use a number above now.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  expect(sent.length).toBeGreaterThan(0); expect(sent.every((b) => b.notHim === true && !b.queuedBy)).toBe(true); const n = sent.length; expect(await owed(page), 'closed here, the next open clears the phone').toBe('w');
+  await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search); await expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull(); expect(await waiting(page)).toBe(0); await page.waitForTimeout(6000); expect(sent).toHaveLength(n);
+});
+
 test('the sign-out reached MCSA and the app was closed: at the next open he is told it was not sent, never that it will go', async ({ page, context }) => {
   await askedDuring(page); await context.clearCookies({ name: /^(?!mcsa_named)/ }); // his sign-in is over, and this phone never heard so
   await page.unrouteAll({ behavior: 'ignoreErrors' });

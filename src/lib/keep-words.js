@@ -20,12 +20,12 @@ export const keepWords = (say, line = NO_ANSWER, sending = () => {}) => (/** @ty
   return async (/** @type {{ result: { type: string }, update: () => Promise<void> }} */ { result, update }) => { end(); if (result.type === 'error') say(line); else await update(); };
 };
 /** "Check now": MCSA is asked first, and only when it answers is the page read again, so a line that is still down never costs him his words.
- *  @param {(line: string) => void} say @param {() => Promise<void>} readAgain */
+ *  @param {(line: string) => void} say @param {() => Promise<unknown>} readAgain false: the page came, but not what he asked about */
 export async function checkNow(say, readAgain) {
   say(CHECKING);
   try {
     const r = await fetch(location.href, { signal: AbortSignal.timeout?.(WAIT_MS) });
     if (!r.ok) throw new Error('not answered');
-    await readAgain(); say(CHECKED);
+    say(await readAgain() === false ? STILL_NONE : CHECKED);
   } catch { say(STILL_NONE); }
 }

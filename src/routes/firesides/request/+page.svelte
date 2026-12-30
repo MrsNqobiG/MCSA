@@ -76,7 +76,7 @@
     {:else if data.signedIn}
       {#if failure}
         <p class="err" role="alert" data-request-status="failed">{failure}</p>
-        {#if noAnswer}<button type="button" class="lk-btn wide" onclick={() => void checkNow((line) => { noAnswer = line; }, invalidateAll)}>Check now</button>{/if}
+        {#if noAnswer}<button type="button" class="lk-btn wide" onclick={() => void checkNow((line) => { noAnswer = line; }, async () => { await invalidateAll(); return data.requests !== null; })}>Check now</button>{/if}
       {/if}
       <form class="lk-form panel" method="POST" use:enhance novalidate>
         <Field bind:value={$form.name} error={errs.name?.[0]} hint={copy.nameHint} label={copy.nameLabel} maxlength={40} name="name" required={true}/>

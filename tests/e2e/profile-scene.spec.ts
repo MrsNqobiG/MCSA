@@ -79,6 +79,7 @@ test('what he sees is what is saved, even when the page did not know him yet; a 
   await a.page.goto('/avatar/scene?from=avatar');
   await expect(a.page.getByRole('radio', { name: /Evening campfire/ })).toBeChecked(); // it could not find out what he has
   await a.page.waitForLoadState('networkidle');
+  await a.page.getByRole('button', { name: 'Use this scene' }).click(); await expect(a.page.getByRole('alert'), 'there is signal: never "check your signal"').toHaveText('Not saved. We could not check it is you just now. Try again in a moment. Your pick is still here.');
   await a.page.unroute('**/api/me');
   await a.page.getByRole('button', { name: 'Use this scene' }).click();
   await expect(a.page.locator('main[data-screen-code="PF-02"] [data-backdrop="campfire"]')).toBeVisible();

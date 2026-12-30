@@ -7,9 +7,11 @@
  * about it the next time he opens the app. "No" deletes only the request he was asked about.
  * Whoever says "I'm not him", or answers after the sign-in has ended, asks for a person now, without a name: that is a new request too.
  *
+ * Once he has said yes, one made on this page goes by its live request (help-request.js), an older one by the phone's queue (kept-send.js).
+ *
  * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined }} Kept
  * @typedef {{ askedNow?: boolean, notHim?: boolean } | undefined} Said
- * @param {{ show: (how: 'asked' | 'kept') => void, free: () => boolean, send: (k: Kept & { fromBefore?: boolean }, marks: Record<string, unknown>) => void, drop: (ref: string | undefined) => void }} page
+ * @param {{ show: (how: 'asked' | 'kept') => void, free: () => boolean, send: (k: Kept, marks: Record<string, unknown>, own: boolean) => void, drop: (ref: string | undefined) => void }} page
  *   show: puts the question up ('asked': the request made on this page; 'kept': one from before). free: nothing else of his is on the screen or on its way.
  */
 export function createKeptAsk(page) {
@@ -26,8 +28,8 @@ export function createKeptAsk(page) {
   };
   /** the older one is not what he is answering now */
   const putBack = () => { if (on && !on.own) on = null; };
-  /** what the page needs of a request to send it; one from before goes as his or not at all @param {Kept & { own: boolean }} k */
-  const it = (k) => ({ clientRef: k.clientRef, tappedAt: k.tappedAt, ...(k.own ? {} : { fromBefore: true }) });
+  /** what the page needs of a request to send it @param {Kept & { own: boolean }} k */
+  const it = (k) => ({ clientRef: k.clientRef, tappedAt: k.tappedAt });
   return {
     /** MCSA wants his yes for this one. @param {Kept} k @param {boolean} here pressed on this page */
     need(k, here) {
@@ -44,8 +46,8 @@ export function createKeptAsk(page) {
     yes(said) {
       const k = on; on = null;
       if (!k || (said?.notHim && !k.own)) return false;
-      waiting.delete(k.clientRef);
-      page.send(it(k), { tappedAt: k.tappedAt, ...(said?.notHim ? { notHim: true, askedNow: false } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) });
+      waiting.delete(k.clientRef); asked.delete(k.clientRef); // refused once more after his yes: he is told by being asked again, never left with nothing
+      page.send(it(k), { tappedAt: k.tappedAt, ...(said?.notHim ? { notHim: true, askedNow: false } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) }, k.own);
       return true;
     },
     no() { const k = on; on = null; if (k) { waiting.delete(k.clientRef); page.drop(k.clientRef); } },

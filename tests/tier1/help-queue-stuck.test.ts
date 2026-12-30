@@ -98,6 +98,13 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (
     expect(ids.every((n) => n < 0)).toBe(true); expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it('the app\'s own counting account can read what a report says, never its number or where it came from, which could give its minute back', async () => {
+    const an = new pg.Client({ connectionString: process.env.PG_URL_ANALYTICS }); await an.connect();
+    try {
+      for (const hidden of ['id', 'source', '*']) await expect(an.query(`SELECT ${hidden} FROM analytics.events LIMIT 1`), hidden).rejects.toMatchObject({ code: '42501' });
+      await expect(an.query('SELECT at, event, props FROM analytics.events LIMIT 1')).resolves.toBeTruthy();
+    } finally { await an.end(); }
+  });
   it('the monitor tick opens one incident for it (the staff surface: monitor.alerts, incidents, /api/health counts)', async () => {
     await call({ event: 'help_queue_stuck', deviceClass: 'desktop', ageBucket: AGE_BUCKETS[0].label });
     await owner.query(`UPDATE monitor.incidents SET status = 'closed', guard = 'tests/tier1/help-queue-stuck.test.ts' WHERE detector = 'help_queue_stuck' AND status = 'open'`); // one from another test proves nothing

@@ -4,6 +4,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { enhance } from '$app/forms';
+  import { invalidateAll } from '$app/navigation';
+  import { checkNow, keepWords, NO_ANSWER_BUTTON } from '$lib/keep-words.js';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -20,7 +22,8 @@
   const already = $derived(row ? cosignState(row.goal, data.shares).state : 'none');
   const live = $derived(!!row && stillAsked(cosignState(row.goal, data.shares)));
   const GROOTMAN = ' grootman'; // a leading space: never a handle
-  let picked = $state<string | null>(null), busy = $state(false);
+  let picked = $state<string | null>(null), busy = $state(false), noAnswer = $state('');
+  const say = (line: string) => { noAnswer = line; };
   const to = $derived(picked ?? (data.grootman ? GROOTMAN : ''));
 
   onMount(async () => {
@@ -44,7 +47,8 @@
 <LookPage>
 <main class="cs" data-screen-code="N116">
   <h1>Who'll back this Plan?</h1>
-  {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
+  {#if noAnswer}<p class="err" role="alert">{noAnswer}</p><button type="button" class="lk-btn wide" onclick={() => void checkNow(say, async () => { await invalidateAll(); return !data.sharesFailed; })}>Check now</button>
+  {:else if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
 
   {#if !data.signedIn}
     <p>Sign in to ask someone to co-sign. Your Plan works without one. <a href="/signin">Sign in</a></p>
@@ -62,7 +66,7 @@
   {:else}
     <p class="lede">Plan: <strong>{row.goal.title}</strong>. It has already started; a co-signer is a bonus, never a gate.</p>
     {#if data.grootman || data.brothers.length}
-      <form method="POST" action="?/{to === GROOTMAN ? 'share' : 'brother'}&plan={row.id}" class="send" use:enhance={() => { busy = true; return async ({ update }) => { await update({ reset: false }); busy = false; }; }}>
+      <form method="POST" action="?/{to === GROOTMAN ? 'share' : 'brother'}&plan={row.id}" class="send" use:enhance={keepWords(say, NO_ANSWER_BUTTON, (on) => { busy = on; })}>
         <fieldset class="who">
           <legend>Co-signer</legend>
           {#if data.grootman}<label class="pick"><input type="radio" name="who" checked={to === GROOTMAN} onchange={() => (picked = GROOTMAN)} /> <span>Your grootman, <strong>{data.grootman}</strong></span></label>{/if}

@@ -75,7 +75,7 @@
         {#each items as i (i.key)}
           <li class:help={i.help}>
             <strong>{i.what}</strong>
-            {#if i.help}<span>We can't tell yet if anybody has seen it. Please use a number now.</span><a class="go" href="/help">See the help numbers</a>{/if}
+            {#if i.help}<span>We can't tell yet if anybody has seen it. Please use a number now. It may be waiting for your answer: open Home and we will ask you.</span><a class="go" href="/help">See the help numbers</a>{/if}
             <span class="lk-meta"><Icon name={i.no ? 'info' : 'cloud'} size={14} /> {i.no ? 'MCSA did not take it' : 'Waiting on this phone'}{i.at ? ` · saved ${FMT_DATE_TIME.format(i.at)}` : ''}</span>
             {#if i.href}<a class="go" href={i.href} data-sveltekit-reload={i.href.startsWith('/?') || undefined}>{i.open}<span class="vh">: {i.what}</span></a>{/if}
           </li>
@@ -83,7 +83,7 @@
       </ul>
       {#if part}<p>Some of what waits can't be read just now, so this list may be short.</p>{/if}
       {#if can}<button class="lk-btn wide" aria-disabled={busy} onclick={() => void send(true)}>{busy ? 'Sending…' : 'Send now'}</button>{/if}
-      <p>What is here needs signal. Logging out, or somebody else signing in here, deletes it.</p>
+      <p>What is here needs signal{#if items.some((i) => i.help)}, and a request for a person may also need your yes{/if}. Logging out, or somebody else signing in here, deletes it.</p>
     {/if}
     <p class="said" role="status" tabindex="-1" bind:this={line}>{said}</p>
     <p><a class="go" href="/?screen=settings" data-sveltekit-reload>Back to Settings</a></p>

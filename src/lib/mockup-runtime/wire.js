@@ -894,7 +894,7 @@ export function wire(logic, host) {
       // F63: pressed before the app was running, or kept from before, or while we couldn't check who is here: he is asked whatever his switch says.
       // 'asked': MCSA wants his yes for the request he made on this page, so the question stands whatever his switch says.
       // 'gone': the server has said nobody is signed in while he was being asked; a Yes goes without a name
-      const why = { early: 'askNowEarly', kept: 'askNowKept', again: 'askNowAgain', gone: '', asked: '' }[/** @type {'early' | 'kept' | 'again' | 'gone' | 'asked'} */ (s.x_askNow)], gone = s.x_askNow === 'gone', always = why !== undefined;
+      const why = { early: 'askNowEarly', kept: 'askNowKept', again: 'askNowAgain', gone: 'askNowGone', asked: '' }[/** @type {'early' | 'kept' | 'again' | 'gone' | 'asked'} */ (s.x_askNow)], gone = s.x_askNow === 'gone', always = why !== undefined;
       v.askNow = (always || s.x_askNow === 'asking') && s.screen === 'help' && (host.signedIn() ? always || !(Array.isArray(s.consents) && s.consents[1]) : gone || Boolean(host.hintedOffline?.()));
       // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
       // switch on, the question goes and the button comes back, so HELP is never left with neither
@@ -930,7 +930,8 @@ export function wire(logic, host) {
       const line = kept || WHERE[/** @type {keyof typeof WHERE} */ (where?.state)] || key;
       v.ticketLine = line ? askCopy[line].value : '';
       v.gap = ' '; // written out: the compiler drops a space at the edge of a block, and two sentences ran together
-      v.ticketAbout = line ? s.x_about ?? '' : ''; // one from an earlier visit: what it was and how old, in the server's words
+      // one that waited for his yes: on its way, or what it was and how old, in the server's words. On its own: it is not about a press made now
+      v.olderLine = s.screen !== 'help' ? '' : s.x_trying ? askCopy.helpTrying.value : s.x_older ?? '';
       v.ticketDemo = s.x_demo && key && s.x_ticket !== 'signedOut' ? askCopy.ticketDemo.value : ''; // X-29
       v.ticketLink = s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
       v.helpMore = s.screen === 'help' ? {

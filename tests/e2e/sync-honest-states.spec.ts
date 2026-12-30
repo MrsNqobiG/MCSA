@@ -74,7 +74,7 @@ test('the line is never on HELP, and log-out clears it', async ({ page, context,
   await cut();
   await page.locator('[data-action="openCheckin"]').click();
   await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
-  await expect(page.locator(STATUS)).toContainText('not sent yet');
+  await expect(page.locator(STATUS)).toContainText(chromium ? 'not sent yet' : "We can't tell if it was sent yet"); // a phone that says it has signal cannot know
   // the designed "no connection" panel (G1) covers the screen until he answers it; one tap clears it
   const panel = page.locator('[data-host-screen="queued"] button').first();
   if (await panel.isVisible()) await panel.click();

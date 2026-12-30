@@ -96,6 +96,18 @@ test('a help request that drains says nothing', async ({ page, context, browserN
   expect(beacons.filter((b) => b.includes('help_queue_stuck'))).toEqual([]);
 });
 
+test('signal comes back and the very first try still fails: it is tried once more before staff are told that it is stuck, and goes', async ({ page }) => {
+  const base = Date.now(); await page.clock.setFixedTime(base); await joinWithCrisisConsent(page);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]);
+  const beacons: string[] = []; page.on('request', (r) => { if (new URL(r.url()).pathname === BEACON) beacons.push(r.postData() ?? ''); });
+  let tries = 0, on = false; await page.route('**' + TICKET, (r) => { if (on) tries++; return on && tries > 2 ? r.continue() : r.abort(); }); // the page's own try and the queue's both fail once
+  await page.locator('[data-action="crisisNotSafe"]').click(); await page.waitForTimeout(500);
+  await page.clock.setFixedTime(base + 6 * 60_000); on = true;
+  const landed = page.waitForResponse((r) => new URL(r.url()).pathname === TICKET && r.request().method() === 'POST' && r.status() === 200, { timeout: 10_000 });
+  await flushNow(page); await landed; await page.waitForTimeout(500);
+  expect(beacons.filter((b) => b.includes('help_queue_stuck'))).toEqual([]);
+});
+
 // The likeliest one to be stuck: his sign-in ended, so the request cannot go until he signs in again.
 test('his sign-in has ended and a request is still kept: staff are told that one waits, and not whose it is', async ({ page }) => {
   const base = Date.now();

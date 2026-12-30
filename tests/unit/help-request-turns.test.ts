@@ -44,6 +44,7 @@ describe('asked about a request from before', () => {
     expect([a.last(), a.r.open(), a.r.unanswered(), a.bodies.length]).toEqual(['sending', true, true, 0]); await a.r.start(); expect(a.bodies).toHaveLength(0);
     ready({ kept: true, wordingVersion: 'v1' }); await vi.advanceTimersByTimeAsync(0); expect(a.bodies).toMatchObject([{ clientRef: 'r1', askedNow: true, wordingVersion: 'v1' }]); expect(a.last()).toBe('sent');
     const off = make(); void off.r.again({ clientRef: 'r2', tappedAt: at }, () => new Promise((ok) => { ready = ok; })); off.r.cancel(); ready({ kept: true }); await off.spend(); expect(off.bodies).toHaveLength(0);
+    const out = make(); void out.r.again({ clientRef: 'r3', tappedAt: at }, () => new Promise((ok) => { ready = ok; })); out.r.keptIsGone(); ready({ kept: true }); await vi.advanceTimersByTimeAsync(0); expect(String(out.last()), 'another tab cleared the phone meanwhile: never "saved"').not.toMatch(/^queued/);
   });
   it('"it is not me", said while a try is on its way: nothing goes beside it, and when it lands the same request goes again without the name; said twice it is once', async () => {
     let land!: (r: Response) => void; const a = make({ answer: () => new Promise((ok) => { land = ok; }) }); void a.r.start(); await vi.advanceTimersByTimeAsync(0); expect(a.bodies).toHaveLength(1);
@@ -84,6 +85,9 @@ describe('nobody, or somebody else, is signed in now', () => {
     let n = a.bodies.length; expect(a.r[how](ref)).toBe(true); await vi.advanceTimersByTimeAsync(0); expect(a.bodies, 'it is still trying by itself').toHaveLength(n);
     await a.spend(); n = a.bodies.length; expect(a.r.open()).toBe(false); a.at.answer = took; expect(a.r[how](ref)).toBe(true); await vi.advanceTimersByTimeAsync(0); expect(a.bodies).toHaveLength(n + 1); expect(a.last()).toBe('sent');
     expect(a.r[how](ref)).toBe(true); await vi.advanceTimersByTimeAsync(0); expect(a.bodies).toHaveLength(n + 1);
+  });
+  it.each(['sessionOver', 'notHisSession'] as const)('%s: this page had its answer, a no: it sends it no more, so it is not "its own" and he is told', async (how) => {
+    const a = make(); await a.r.start(); expect(a.r.noYes(a.r.ref())).toBe('mine'); const n = [a.bodies.length, a.states.length]; expect(a.r[how](a.r.ref())).toBe(false); await vi.advanceTimersByTimeAsync(0); expect([a.bodies.length, a.states.length]).toEqual(n);
   });
   it('the copy that went with somebody else\'s sign-in is no longer called saved', async () => {
     const a = make(); await a.r.start(); expect(a.last()).toBe('queuedOurs'); a.r.notHisSession(a.r.ref()); expect(String(a.last())).not.toMatch(/^queued/);

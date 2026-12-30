@@ -181,13 +181,15 @@ test('F300: left on the phone from before, and his session ends with the page op
   page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith(TICKET)) answers.push(r.status()); });
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => answers.length).toBeGreaterThan(0);
-  await expect(page.locator(NOTICE)).toContainText("You're signed out. Your request is saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.");
+  await expect(page.locator(NOTICE)).toContainText("You're signed out. Something is saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.");
+  await expect(page.locator(NOTICE)).toContainText('This is a demo: nothing here reaches a professional.');
+  expect(await page.locator(NOTICE).innerText(), 'somebody else may be holding the phone').not.toMatch(/on-call|not safe|request|a person/i);
   await expect(page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' })).toBeVisible();
   await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 640 });
   for (const size of ['1', '2']) { // the app's own text size: 100% and 200% (access-prefs.js)
     await page.evaluate((s) => { document.documentElement.style.setProperty('--access-text', s); }, size);
-    expect(await page.locator(`${NOTICE} .head p`).evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), 'the line grows with it').toBe(16 * Number(size));
+    expect(await page.locator(`${NOTICE} .head p`).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), 'the line grows with it').toBe(16 * Number(size));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `320 px, text x${size}: no sideways scroll`).toBe(true);
     for (const name of ['See the help numbers', 'Sign in']) { const b = page.locator(NOTICE).getByRole('button', { name }); await b.scrollIntoViewIfNeeded(); await expect(b, `${name}, text ${size}`).toBeInViewport({ ratio: 0.99 }); }
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kept-${size}.png` });

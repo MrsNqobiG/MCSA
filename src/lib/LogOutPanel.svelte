@@ -2,7 +2,7 @@
 <!-- F42 (N38): before a log-out he reads what goes from this phone. A log-out used to take his journal with one tap. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { goes, type Goes } from './log-out';
-  let { who, half, trying, out, stay }: { who: string; half: boolean; trying: boolean; out: () => Promise<void>; stay: () => void } = $props();
+  let { who, half, trying, ended, numbers, out, stay }: { who: string; half: boolean; trying: boolean; ended: string; numbers: () => void; out: () => Promise<void>; stay: () => void } = $props();
   let g = $state<Goes | undefined>(), busy = $state(false), head = $state<HTMLElement>();
   $effect(() => { if (!half) void goes(who).then((r) => { g = r; }); });
   $effect(() => { void half; head?.focus(); });
@@ -21,8 +21,10 @@
     <div>
       <h1 tabindex="-1" bind:this={head}>This phone is cleared</h1>
       <p>But MCSA didn't answer, so your sign-in here has not ended yet. It ends by itself when MCSA is next opened here with signal. Until then, don't hand this phone on.</p>
+      {#if ended}<p class="only">{ended}</p>{/if}
     </div>
-    <button class="lk-btn wide" aria-disabled={busy} onclick={go}>{busy ? 'One moment…' : 'Try again'}</button>
+    {#if ended}<button class="lk-btn wide" onclick={numbers}>See the help numbers</button>{/if}
+    <button class="lk-btn wide {ended ? 'ghost' : ''}" aria-disabled={busy} onclick={go}>{busy ? 'One moment…' : 'Try again'}</button>
     <a class="lk-btn wide ghost" href="/" data-sveltekit-reload>Close</a>
   {:else}
     <div>

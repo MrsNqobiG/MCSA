@@ -62,3 +62,13 @@ it('the phone is cleared, or another man is here: nothing of his is asked about,
   ask.need(OLD, false); ask.clear(); expect([ask.holds('old'), ask.yes(undefined), ask.allowed(), f.send.mock.calls.length]).toEqual([false, false, [], 0]);
   ask.need(OLD, true); expect(f.show.mock.calls.at(-1), 'it is not remembered as one from before').toEqual(['asked']);
 });
+describe('the phone is looked at again while he is asked', () => {
+  it('it is gone: the question goes, once, and "No" would delete nothing; still there, or made on this page: it stays', () => {
+    ask.need(OLD, false); expect(ask.stillThere(['x', 'old'])).toBe(false); expect(ask.stillThere([])).toBe(true); expect(ask.stillThere([])).toBe(false); ask.no(); expect([f.drop.mock.calls.length, ask.holds('old')]).toEqual([0, false]);
+    ask.need(OWN, true); expect(ask.stillThere([])).toBe(false); expect(ask.yes({ askedNow: true })).toBe(true);
+  });
+  it('one that waits behind the question is gone: he is not asked about it later; one with no reference can not be looked for', () => {
+    ask.need(OLD, false); ask.need({ clientRef: 'two', tappedAt: T }, false); expect(ask.stillThere(['old'])).toBe(false); expect([ask.holds('two'), ask.holds('old')]).toEqual([false, true]);
+    ask.clear(); ask.need({ clientRef: undefined, tappedAt: T }, false); expect(ask.stillThere([])).toBe(false);
+  });
+});

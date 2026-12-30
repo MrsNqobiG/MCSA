@@ -882,7 +882,7 @@ export function wire(logic, host) {
           if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); else if (host.noAnswer?.() && !host.requestOpen?.()) logic.setState({ x_ticket: 'notTried' }); return; } // we could not check who is here, and the phone knows nobody: nothing goes, so he is told
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) { logic.setState({ x_askNow: '' }); raise(undefined, true); } // an older one's question is not about this press
-          else logic.setState({ x_askNow: 'asking' });
+          else logic.setState({ x_askNow: host.outElsewhere?.() ? 'gone' : 'asking' }); // logged out in another tab: it can't go as his
         });
       };
       // L305 (operator, 10 Nov): the same "I'm not safe right now" under the numbers on HELP, so a man who reached help from

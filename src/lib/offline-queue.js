@@ -326,6 +326,17 @@ export function bodyToSend(msg) {
   return { ...mine, ...saidAt(yesAt), ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
 }
 
+const STORE_MS = 5000, STEP_MS = 250;
+/** The phone's store has this long to answer; one that never does would hold every later try. Counted in small steps, so that a phone that slept meanwhile has not
+ *  used the time up at one stroke when it wakes. @template T @param {Promise<T>} asked @returns {Promise<T>} */
+export function inTime(asked) {
+  let t = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
+  return Promise.race([asked, new Promise((/** @type {(v: T) => void} */ _, no) => {
+    const wait = (/** @type {number} */ left) => { t = setTimeout(() => (left > STEP_MS ? wait(left - STEP_MS) : no(new Error('the store did not answer'))), STEP_MS); };
+    wait(STORE_MS);
+  })]).finally(() => clearTimeout(t));
+}
+
 /**
  * Send what is waiting, in orderForFlush order (L92: crisis, consent, check-in; oldest first within each). `send(path, body)` returns 'sent' (the server answered —
  * accepted or definitively refused, e.g. consent withdrawn since) or 'retry' (no signal, timeout,
@@ -336,16 +347,18 @@ export function bodyToSend(msg) {
  * 'ask' (it still lacks one): the item stays, the rest goes on, and he is asked (kept-ask.js).
  * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent' | 'ask'>} send
  * @param {string} owner
- * @returns {Promise<{ sent: number, left: number, asked?: number }>} asked: how many of those left wait only for his answer
+ * @returns {Promise<{ sent: number, left: number, asked?: number, broken?: true }>} asked: how many of those left wait only for his answer. broken: the store did
+ *  not open, or did not say in time what it holds: the page sends what it knows of itself (kept-send.js)
  */
 export async function flush(send, owner) {
   const me = ownerOf(owner);
   if (!me) return { sent: 0, left: await pending() }; // nobody signed in: send nothing, keep everything
-  let db;
-  try { db = await open(); } catch { return { sent: 0, left: 0 }; }
+  let db, late = false;
+  // only here, not in open(): a request that is kept a moment late is still kept
+  try { db = await inTime(open().then((d) => { if (late) d.close(); return d; })); } catch { late = true; return { sent: 0, left: 0, broken: true }; }
   let sent = 0, asked = 0;
   try {
-    const { k, items } = await sealed(db);
+    const { k, items } = await inTime(sealed(db));
     /** @type {string | null} L309: the signed-in man's tag, to match a request kept under the hint */
     let myTag = null;
     // decrypt everything first, so the order is decided on what each item IS (its path), not when it was queued

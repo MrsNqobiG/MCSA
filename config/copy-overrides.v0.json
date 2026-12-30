@@ -163,7 +163,7 @@
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (M21): the link to his message thread, only after the server confirms the request. Never promises an answer."
     },
     "ticketQueued": {
-      "value": "Saved on this phone, not sent yet. It goes to the on-call team when there's signal and you're signed in. Please use a number above now.",
+      "value": "Saved on this phone, not sent yet. It goes to the on-call team when there's signal and you're signed in, while the app is open. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketSignedOut": {
@@ -183,18 +183,19 @@
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 27 Dec, the build's own words, not the operator's): the same place, when no answer came in time. Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketQueuedOurs": {
-      "value": "Saved on this phone, not sent yet. We couldn't take it just now, and this phone tries again. Please use a number above now.",
+      "value": "Saved on this phone, not sent yet. We couldn't take it just now. This phone tries again while the app is open, and when you next open it. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, kept on the phone, when our server answered and did not take it, so his signal is not the reason. Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketQueuedNotSure": {
-      "value": "Saved on this phone. We can't tell yet if it was sent, so this phone tries again. Please use a number above now.",
+      "value": "Saved on this phone. We can't tell yet if it was sent, so this phone tries again while the app is open, and when you next open it. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, kept on the phone, when a try got no answer and so may have arrived. Sent again it is still one request. Plain crisis voice, no kasi. Never promises contact."
     },
-    "ticketQueuedOther": {"value": "Saved on this phone, not sent yet. Something on this connection stopped it, and this phone tries again. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, kept on the phone, when something that is not our server answered (a Wi-Fi page, a filter)."},
+    "ticketQueuedOther": {"value": "Saved on this phone, not sent yet. Something on this connection stopped it. This phone tries again while the app is open, and when you next open it. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, kept on the phone, when something that is not our server answered (a Wi-Fi page, a filter)."},
     "ticketSentNamed": {"value": "The on-call team has your request. The name of the person who was signed in here may still be on it. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): he said it isn't him, the team has the request, and nothing is taking the name off any more."},
     "askNowKept": {"value": "You pressed \"I'm not safe right now\" before. It is still on this phone and has not been sent.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): above the question, for a request kept on the phone whose yes was missing or not taken."},
     "askNowAgain": {"value": "It was not sent, because we couldn't check who is signed in here. Now we can.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): above the question, once the sign-in check that failed has worked."},
-    "askNowGone": {"value": "You're signed out on this phone now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): above the question, when his session ended while he was being asked."},
+    "helpDemo": {"value": "This is a demo: nothing here reaches a professional.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, tenth review, the build's own words): on a demo server, in the notice about an older request on every other screen."},
+    "askNowGone": {"value": "Nobody is signed in on this phone now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): above the question, when his session ended while he was being asked, or when the sign-in check that had failed says that nobody is signed in."},
     "helpTrying": {"value": "We are still trying to send a request for a person from this phone. Don't wait for it: call a number now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): under the numbers and in the notice on other screens, while a request that waited for his yes is on its way."},
     "helpLeaving": {"value": "If you leave this page again, we stop trying to send your request. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): under the numbers, when he has logged out, asked for a person, and leaves the page before it went."},
     "helpStopped": {"value": "You're logged out, so we stopped trying to send your earlier request for a person. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): under the numbers, when he logs out while an older request is still on its way."},

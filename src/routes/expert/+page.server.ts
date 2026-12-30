@@ -37,10 +37,10 @@ function lateLine(late: Late, source: string | undefined, created: Date): string
   if (!late && (source === 'help' || source === 'checkin')) return `${what} may have waited on his phone before it reached us. We can't tell.`; // its first record is missing
   const at = (ago: number) => FMT_DATE_TIME.format(new Date(created.getTime() - ago * 1000));
   // he was asked about it later, and said yes then: he was there at that moment (-1: his clock was changed since)
-  const yes = typeof late?.yes !== 'number' ? '' : late.yes < 0 ? ' He said yes to sending it after that.' : ` He said yes to sending it: ${at(late.yes)}.`;
+  const yes = typeof late?.yes !== 'number' ? '' : late.yes < 0 ? ' He said yes to sending it after that.' : ` He said yes to sending it: ${at(late.yes)}, by the same clock.`;
   if (late?.unknown === true) return `${what} waited on his phone before it reached us. We can't tell for how long.${yes}`;
   const s = late?.seconds ?? 0;
-  return s < retryCfg.sayLateFromSeconds ? '' : `${what} waited on his phone before it reached us. It is from ${at(s)}.${yes}`;
+  return s < retryCfg.sayLateFromSeconds ? '' : `${what} waited on his phone before it reached us. By his phone's clock it is from ${at(s)}.${yes}`;
 }
 
 /** `signal`: nobody waits for it any more, so its connection is closed at once: a request for a person needs one */

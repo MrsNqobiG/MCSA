@@ -118,10 +118,10 @@ async function keptFromBefore(page: Page) {
   await page.clock.setFixedTime(base + 6 * 60_000); return () => beacons.filter((b) => b.includes('help_queue_stuck'));
 }
 test('the line comes back a moment after the phone says so: the queue waits before its second try, so staff are told nothing', async ({ page }) => {
-  const stuck = await keptFromBefore(page); let from = 0; const at: number[] = [];
-  await page.unroute('**' + TICKET); await page.route('**' + TICKET, (r) => { at.push(Date.now() - from); return at.at(-1)! < 1000 ? r.abort() : r.continue(); });
+  const stuck = await keptFromBefore(page); const at: number[] = [];
+  await page.unroute('**' + TICKET); await page.route('**' + TICKET, (r) => { at.push(Date.now()); return at.length === 1 ? r.abort() : r.continue(); });
   const landed = page.waitForResponse((r) => new URL(r.url()).pathname === TICKET && r.status() === 200, { timeout: 10_000 });
-  from = Date.now(); await flushNow(page); await landed; await page.waitForTimeout(500); expect(at).toHaveLength(2); expect(stuck()).toEqual([]);
+  await flushNow(page); await landed; await page.waitForTimeout(500); expect(at).toHaveLength(2); expect(at[1] - at[0]).toBeGreaterThanOrEqual(1900); expect(stuck()).toEqual([]);
 });
 test('nobody could check who he is, and the first check after signal comes back fails too: staff are told only if the timed check that follows fails as well', async ({ page }) => {
   await keptFromBefore(page); const late = await page.evaluate(() => Date.now()); let answers = 0;
@@ -171,7 +171,9 @@ test('the app is left open and the request will not go: it is tried again when i
   for (let i = 0; i < 10; i++) { await page.clock.runFor(60_000); await page.waitForTimeout(100); }
   expect(happened.filter((h) => h !== 'try')).toEqual(['5m']);
   happened.length = 0;
-  for (let i = 0; i < 25; i++) { await page.clock.runFor(60_000); await page.waitForTimeout(60); }
+  // the phone's store answers in real time, and has five seconds of the page's clock: near the mark the clock goes in short steps, so it can answer
+  for (let i = 0; i < 17; i++) { await page.clock.runFor(60_000); await page.waitForTimeout(60); }
+  for (let i = 0; i < 150; i++) { await page.clock.runFor(2_000); await page.waitForTimeout(25); }
   await expect.poll(() => happened, { timeout: 10_000 }).toEqual(['try', '30m']);
 });
 

@@ -222,7 +222,7 @@ export function createHelpRequester(deps) {
      *  a name, is the one that counts: if its attempts were spent, it is tried once more. True = it was this page's request.
      *  @param {string | undefined} ref */
     notHisSession(ref) {
-      if (!cur || cur.ref !== ref) return false;
+      if (!cur || cur.ref !== ref || (cur.over && !cur.told)) return false; // answered, and by a no: this page sends it no more, so the older one's line tells him
       if (cur.kept && !cur.over) deps.setState(endOf(cur)); // F304: the copy is gone: never "saved" from here on
       cur.kept = false;
       if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
@@ -232,7 +232,7 @@ export function createHelpRequester(deps) {
      *  which goes without a name, is tried once more if its attempts were spent. True = it was this page's request.
      *  @param {string | undefined} ref */
     sessionOver(ref) {
-      if (!cur || cur.ref !== ref) return false;
+      if (!cur || cur.ref !== ref || (cur.over && !cur.told)) return false;
       if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
       return true;
     },

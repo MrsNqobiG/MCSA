@@ -168,3 +168,10 @@ Batch 1 c6e3ab72 green 19/19, merge held by the supervisor. Batch 2 0ed02da1: Ch
 Batch 3 cde02ec8: Tier 1 1,103 passed, 1 todo. Chromium was stopped early in half 1: run both halves again (run6.sh without run5), then unit, 27 audits, size, Lighthouse 15x and help speed 25x beside b2k. PR text: tools/pr-batch3.md, waits for batch 2 to be merged; then join new main.
 Batch 4: gemini/parked-batch-4-no-f306 3e66bc91 (this is what goes in); gemini/parked-batch-4b 9d0515bb = with F306 last. No Tier 1 or browsers yet.
 Batch 2 = PR 163 08a83332: push nothing; a red one is read by the supervisor first, no re-run.
+
+## 30 Dec 19:45 UTC: running again.
+Operator to me, to "Do you want the log-out page change merged with batch 4, once every check is green?": "sure" (F306 only). Batch 4 = gemini/parked-batch-4b's form, F306 last.
+Batch 3 = 9126ca25 (cde02ec8 + main cd2a9c83, no file differs). Chromium halves running (run7.sh). Then unit, audits, size, Lighthouse, speed, PR.
+PR 169 (Crisis builder, F300/F304/F315/F316/F317/F321) may land first. Clashes with batch 3 and 4, all small: MockupApp.svelte's import (named crisis-retry imports + loggedOutHere) and notice title (keep both cases: Help is open, Removed from this phone); log-out-help-closed.spec askedDuring (keep both `writes` and `first`).
+Main's red mutation run of 28 Dec (lexicon, triage): too-high baselines and left-out test files, repaired by batch 3 (L789, L799, L804).
+The supervisor's session is archived: nobody reads or merges batches until the operator says who.

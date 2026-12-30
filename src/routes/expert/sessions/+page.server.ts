@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
-import { availability, callOff, decideBooking, offerTime, expertBookingsWithMembers, MODES, openHours } from '$lib/server/bookings';
+import { availability, decideBooking, offerTime, expertBookingsWithMembers, MODES, openHours } from '$lib/server/bookings';
 import { recordStaffRead } from '$lib/server/staff-read';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -60,13 +60,6 @@ export const actions: Actions = {
     const res = await decideBooking(me.accountId, id, decision, startsAt || null); // G78: only the time he can see on this page
     if (!res.ok && res.reason === 'moved') return fail(409, { message: 'He has changed the time since you opened this page. Look at the new time, then decide.' });
     return res.ok ? { done: decision as string } : fail(400, { message: 'That request is not yours, was already decided, or he cancelled it.' });
-  },
-  off: async ({ locals, request }) => {
-    const me = requireStaff(locals, ['expert'], 'verified expert role');
-    const parsed = Decide.omit({ decision: true }).safeParse(Object.fromEntries(await request.formData()));
-    if (!parsed.success) return fail(400, { message: 'Bad request.' });
-    const res = await callOff(me.accountId, parsed.data.id, parsed.data.startsAt || null);
-    return res.ok ? { done: 'off' } : fail(409, { message: 'That session has started, has moved, or he cancelled it. Look at the list again.' });
   },
   offer: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');

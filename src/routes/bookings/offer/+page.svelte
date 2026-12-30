@@ -1,4 +1,4 @@
-<!-- PR-22, the man's side (L1138): "Can you do this time instead?" One yes or no. What he had stands until he says yes. ⟦COPY-UNREVIEWED⟧ -->
+<!-- PR-22, the man's side (L1138): "Can you do this time instead?" One yes or no. His own request stands until he says yes. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -15,17 +15,17 @@
     <h1>Another time?</h1>
     {#if form?.message}<p class="said" role="alert">{form.message}</p>{/if}
     {#if form?.done}
-      <p class="said" role="status">{form.done === 'yes' ? 'Your session is confirmed for the new time.' : 'We told them you can\'t do that time. What you had still stands.'}</p>
+      <p class="said" role="status">{form.done === 'yes' ? 'Your session is confirmed for the new time.' : 'We told them you can\'t do that time. Your own request still waits for their answer.'}</p>
     {:else if data.state !== 'ok'}<PageState state={data.state} what="this" retry={() => location.reload()} />
     {:else if o}
       <p><b>{o.who}</b> asks if you can do a different time.</p>
-      <dl><dt>{o.sure ? 'Your session now' : 'You asked for'}</dt><dd>{o.asked}</dd><dt>They can do</dt><dd class="new">{o.offered}</dd></dl>
+      <dl><dt>You asked for</dt><dd>{o.asked}</dd><dt>They can do</dt><dd class="new">{o.offered}</dd></dl>
       <form method="POST">
         <input type="hidden" name="id" value={o.id} /><input type="hidden" name="at" value={o.at} />
         <button class="lk-btn wide" name="answer" value="yes">Yes, that works</button>
         <button class="lk-btn ghost wide" name="answer" value="no">No, that doesn't work</button>
       </form>
-      <p class="small">If you say no, {o.sure ? 'your session stays as it is' : 'your own request still stands'}. You can also pick another time yourself, or cancel, from My bookings.</p>
+      <p class="small">If you say no, your own request still stands. You can also pick another time yourself, or cancel, from My bookings.</p>
     {:else if !form?.message}<p>There's no other time to answer here now.</p>{/if}
     <p><a class="back" href="/bookings">My bookings</a></p>
   </main>

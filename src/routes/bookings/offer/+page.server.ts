@@ -14,11 +14,11 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   if (!locals.session) return { state: locals.sessionUnknown ? 'error' as const : 'signed_out' as const, offer: null };
   const id = Id.safeParse(url.searchParams.get('id'));
   const o = id.success ? await offerFor(locals.session.accountId, id.data) : null;
-  return { state: 'ok' as const, offer: o && { id: o.id, sure: o.status === 'confirmed', who: o.expertHandle, asked: clock.format(o.startsAt), offered: clock.format(o.offerAt), at: o.offerAt.toISOString() } };
+  return { state: 'ok' as const, offer: o && { id: o.id, who: o.expertHandle, asked: clock.format(o.startsAt), offered: clock.format(o.offerAt), at: o.offerAt.toISOString() } };
 };
 
 const NO: Record<string, string> = {
-  slot_taken: 'That time has just been taken, or you already have a session then. What you had still stands. You can say no to this one.',
+  slot_taken: 'That time has just been taken, or you already have a session then. Your own request still stands. You can say no to this one.',
   gone: 'That offer is no longer open. Your bookings show what stands now.'
 };
 export const actions: Actions = {

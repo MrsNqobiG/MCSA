@@ -10,32 +10,13 @@
 
 <svelte:head><title>Your sessions · Expert</title></svelte:head>
 
-{#snippet offer(b: (typeof data.waiting)[number], else_: string)}
-  {#if b.offer}<p class="small">You asked if he can do {b.offer}. He hasn't answered yet. Nothing holds that time until he does.</p>{/if}
-  {#if !b.past && b.startsAt && open}
-    <details>
-      <summary>{b.offer ? 'Offer a different time' : 'Offer another time'}<span class="vh">: {b.handle}, {b.when}</span></summary>
-      <form method="POST" action="?/offer">
-        <input type="hidden" name="id" value={b.id} /><input type="hidden" name="startsAt" value={b.startsAt} />
-        <label for="to-{b.id}">A time you can do</label>
-        <select id="to-{b.id}" name="to" required>
-          <option value="">Pick a time</option>
-          {#each data.days.filter((d) => d.times.length) as d (d.date)}<optgroup label={d.label}>{#each d.times as t (t.to)}<option value={t.to}>{d.label}, {t.time}</option>{/each}</optgroup>{/each}
-        </select>
-        <button class="ghost">Ask him</button>
-        <p class="small">If he says yes, the session is confirmed for that time. If not, {else_}.</p>
-      </form>
-    </details>
-  {/if}
-{/snippet}
-
 <HelpLink />
 <LookPage>
   <main data-screen-code="N46">
     <h1>Your sessions</h1>
     <p class="lede">You see each man's username, the day, the time and how he wants to talk. Nothing else is kept with a booking.</p>
     {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
-    {#if form?.done}<p role="status">{form.done === 'confirmed' ? 'Session confirmed.' : form.done === 'offered' ? 'Sent. He can say yes or no to the new time.' : form.done === 'off' ? 'Called off. He has been told.' : 'Request declined.'}</p>{/if}
+    {#if form?.done}<p role="status">{form.done === 'confirmed' ? 'Session confirmed.' : form.done === 'offered' ? 'Sent. He can say yes or no to the new time.' : 'Request declined.'}</p>{/if}
 
     {#if data.ways.length > 1 || data.way}
       <nav class="ways" aria-label="Show by how he wants to talk">
@@ -56,7 +37,22 @@
               {#if !b.past}<button class="primary" name="decision" value="confirmed" aria-label="Confirm {b.handle}, {b.when}">Confirm</button>{/if}
               <button class="ghost" name="decision" value="declined" aria-label="Decline {b.handle}, {b.when}">Decline</button>
             </form>
-            {@render offer(b, 'his own request still waits for your answer')}
+            {#if b.offer}<p class="small">You asked if he can do {b.offer}. He hasn't answered yet. Nothing holds that time until he does.</p>{/if}
+            {#if !b.past && b.startsAt && open}
+              <details>
+                <summary>{b.offer ? 'Offer a different time' : 'Offer another time'}<span class="vh">: {b.handle}, {b.when}</span></summary>
+                <form method="POST" action="?/offer">
+                  <input type="hidden" name="id" value={b.id} /><input type="hidden" name="startsAt" value={b.startsAt} />
+                  <label for="to-{b.id}">A time you can do</label>
+                  <select id="to-{b.id}" name="to" required>
+                    <option value="">Pick a time</option>
+                    {#each data.days.filter((d) => d.times.length) as d (d.date)}<optgroup label={d.label}>{#each d.times as t (t.to)}<option value={t.to}>{d.label}, {t.time}</option>{/each}</optgroup>{/each}
+                  </select>
+                  <button class="ghost">Ask him</button>
+                  <p class="small">If he says yes, the session is confirmed for that time. If not, his own request still waits for your answer.</p>
+                </form>
+              </details>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -66,19 +62,7 @@
       <h2 id="n46-next">Confirmed</h2>
       {#if data.coming.length === 0}<p class="empty">No confirmed sessions coming up.</p>{/if}
       <ul>
-        {#each data.coming as b (b.id)}<li class="card"><p><strong>{b.handle}</strong><br />{b.when} · {b.mode}</p>{#if b.startsAt}<a class="ghost" href="/expert/sessions/calendar?id={b.id}" download data-sveltekit-reload>Add to my calendar<span class="vh">: {b.handle}, {b.when}</span></a>{/if}
-          {#if !b.past && b.startsAt}
-            {@render offer(b, 'the session stays as it is')}
-            <details>
-              <summary>I can't make it<span class="vh">: {b.handle}, {b.when}</span></summary>
-              <form method="POST" action="?/off">
-                <input type="hidden" name="id" value={b.id} /><input type="hidden" name="startsAt" value={b.startsAt} />
-                <p>He's told that you can't make it and that he can pick another time. Nothing counts against him.</p>
-                <button class="ghost">Call off this session</button>
-              </form>
-            </details>
-          {/if}
-        </li>{/each}
+        {#each data.coming as b (b.id)}<li class="card"><p><strong>{b.handle}</strong><br />{b.when} · {b.mode}</p>{#if b.startsAt}<a class="ghost" href="/expert/sessions/calendar?id={b.id}" download data-sveltekit-reload>Add to my calendar<span class="vh">: {b.handle}, {b.when}</span></a>{/if}</li>{/each}
       </ul>
       {#if data.coming.length}<p class="small">The calendar file says "MCSA appointment" and the time. It never has a man's name.</p>{/if}
       <p class="small">The app can't carry a call or video yet. If he messages you, agree there how the session will happen. You can't write to him first.</p>

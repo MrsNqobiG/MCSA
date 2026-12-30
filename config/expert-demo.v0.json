@@ -38,6 +38,43 @@
         "If a question sounds like danger, it needs the on-call team. That button isn't on this page yet."
       ]
     },
+    "booking-change": {
+      "code": "PR-23",
+      "group": "Men and sessions",
+      "title": "Move or cancel a session",
+      "lede": "For a session you already confirmed. The booking is made up.",
+      "blocks": [
+        {
+          "h": "The session",
+          "rows": [
+            [
+              "Example man",
+              "Text, Thursday 10:00"
+            ]
+          ]
+        },
+        {
+          "h": "What needs to change?",
+          "choices": [
+            "Move it to another time",
+            "Cancel it",
+            "He didn't come"
+          ],
+          "text": [
+            "Cancelling needs a reason he can read. If he didn't come, nothing counts against him."
+          ]
+        },
+        {
+          "h": "What he will read",
+          "field": "One line to him"
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so nothing changed and he wasn't told.",
+      "notes": [
+        "You can't change a confirmed session in the app yet. Whether you're paid when he doesn't come isn't decided."
+      ]
+    },
     "his-details": {
       "code": "PR-24",
       "group": "Men and sessions",

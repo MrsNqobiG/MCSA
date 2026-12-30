@@ -64,19 +64,7 @@ describe.skipIf(!HAVE_DB)('after a booking (Tier 1, F21)', () => {
     expect(await bk.answerOffer(m.id, b, true, to.at)).toEqual({ ok: true });
     expect(await row(b)).toMatchObject({ status: 'confirmed', starts_at: new Date(to.at), day: to.day, time: to.time, offer_at: null });
     await expect.poll(async () => (await notes(e.id)).some((n) => n.text.startsWith(`${m.handle} said yes.`))).toBe(true);
-
-    // PR-23 (L1142): a confirmed session can be moved with his yes, or called off
-    expect(await bk.offerTime(e.id, b, slot(96), to.at)).toEqual({ ok: true }); expect(await row(b)).toMatchObject({ status: 'confirmed', starts_at: new Date(to.at) });
-    expect(await bk.answerOffer(m.id, b, false, slot(96).at)).toEqual({ ok: true }); const kept = await row(b); expect(kept).toMatchObject({ status: 'confirmed', starts_at: new Date(to.at), offer_at: null }); expect(kept.decided_at).not.toBeNull();
-    await expect.poll(async () => (await notes(e.id)).some((n) => n.text.includes('Your session is still'))).toBe(true);
-    await owner.query(`UPDATE operational.bookings SET reminded_day_at = now() WHERE id = $1`, [b]); await bk.offerTime(e.id, b, slot(96), to.at);
-    expect(await bk.answerOffer(m.id, b, true, slot(96).at)).toEqual({ ok: true }); expect(await row(b)).toMatchObject({ status: 'confirmed', starts_at: new Date(slot(96).at), reminded_day_at: null });
-    await bk.offerTime(e.id, b, slot(100), slot(96).at);
-    expect(await bk.callOff(e2.id, b, slot(96).at)).toEqual(no('not_yours_or_decided')); expect(await bk.callOff(e.id, b, to.at)).toEqual(no('not_yours_or_decided')); // not theirs; a time that is not the one they saw
-    expect(await bk.callOff(e.id, b, slot(96).at)).toEqual({ ok: true }); expect(await row(b)).toMatchObject({ status: 'declined', offer_at: null });
-    await expect.poll(async () => (await notes(m.id)).some((n) => n.why === 'booking' && n.text.includes('that session is off'))).toBe(true);
-    expect(await bk.offerTime(e.id, b, slot(100), slot(96).at)).toEqual(no('not_yours_or_decided'));
-    const waits = await ask(m, e, 120); expect(await bk.callOff(e.id, waits, slot(120).at)).toEqual(no('not_yours_or_decided')); await bk.cancelBooking(m.id, waits); // a request is declined, not called off
+    expect(await bk.offerTime(e.id, b, slot(96), to.at)).toEqual(no('not_yours_or_decided'));
 
     const clears = async (h: number, act: (id: string) => Promise<unknown>) => { const x = await ask(m, e, h); await bk.offerTime(e.id, x, slot(h + 1), slot(h).at); expect((await row(x)).offer_at).not.toBeNull(); await act(x); expect((await row(x)).offer_at).toBeNull(); };
     await clears(50, (x) => bk.decideBooking(e.id, x, 'confirmed')); await clears(53, (x) => bk.decideBooking(e.id, x, 'declined'));

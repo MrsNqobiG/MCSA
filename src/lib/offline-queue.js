@@ -215,7 +215,7 @@ async function loggedOut(life, man) {
  * L309: with no owner known (no signal at start-up), ONLY his help request may be kept, and only under the hint's tag;
  * with no hint it is refused as before.
  * @param {string} path @param {unknown} body @param {string} owner the signed-in man's handle
- * @param {{ hinted?: boolean }} [opts]
+ * @param {{ hinted?: boolean, told?: boolean }} [opts] told: he has read that its request is on the list (L942)
  */
 export async function enqueue(path, body, owner, opts = {}) {
   if (!QUEUEABLE.includes(path)) throw new Error('not queueable: ' + path);
@@ -239,7 +239,7 @@ export async function enqueue(path, body, owner, opts = {}) {
       who = { ownerTag: h.tag };
     }
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const plain = new TextEncoder().encode(JSON.stringify({ path, body, ...who, queuedAt: Date.now() }));
+    const plain = new TextEncoder().encode(JSON.stringify({ path, body, ...who, queuedAt: Date.now(), ...(opts.told ? { told: true } : {}) }));
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(db), plain));
     if (await loggedOut(life, man)) throw new Error('logged out meanwhile'); // asked last thing before the write
     const tx = db.transaction([ITEMS, KEYS], 'readwrite');
@@ -332,9 +332,16 @@ export async function flush(send, owner) {
         const { tappedAt, ...rest } = body;
         body = { ...rest, attemptedSeconds: Math.max(0, Math.round((Date.now() - Number(tappedAt || msg.queuedAt || Date.now())) / 1000)) };
       }
-      const answer = await send(msg.path, body, false);
+      const answer = await send(msg.path, body, false, msg.told === true);
       if (answer === 'retry') { stopped = true; break; }
-      if (answer === 'kept') continue; // L942: our own server said, by name, that it can't store THIS one now. It stays; what is behind it still goes
+      if (answer === 'kept') { // L942: our own server said, by name, that it can't store THIS one now. It stays; what is behind it still goes
+        if (!msg.told) { // he has been told why, and is not told again when the app is opened again. Beside the words, never sent
+          const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ ...msg, told: true }))));
+          const items = db.transaction(ITEMS, 'readwrite').objectStore(ITEMS);
+          if (await done(items.get(id))) await done(items.put({ ...it, iv, ct })); // gone meanwhile (a log-out, another tab): never put back
+        }
+        continue;
+      }
       // L315: his help request went first (the canonical order), but the server does not have the consent he gave on
       // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
       if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body }); continue; }

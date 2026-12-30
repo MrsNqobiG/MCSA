@@ -12,7 +12,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
  * Tier 1: real database, synthetic people and text. The tool runs over the whole database, so every assertion here is
  * about this test's own rows, or about totals that only go one way.
  */
-import { everyStoreIsTest } from '../helpers/test-db';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER && process.env.PG_URL_MONITOR && process.env.CLINICAL_FIELD_KEY);
 if (!HAVE_DB) console.error('TIER-1 field-reseal SKIPPED: database not configured. Not closable on a skip.');
@@ -22,8 +22,7 @@ const keyIdOf = (b: Buffer) => (b.subarray(0, 4).equals(MCS2) ? b[4] : null);
 const SECOND_KEY = '5e'.repeat(32); // synthetic
 
 /** These tests re-seal the WHOLE database, once under a key that is public in this file. Only ever a test database on this machine. */
-const TEST_DB = HAVE_DB && everyStoreIsTest(process.env);
-if (HAVE_DB && !TEST_DB) throw new Error('field-reseal: not a test database (its name must hold "_test"); nothing was run');
+onlyOnTestDb(HAVE_DB, 'field-reseal');
 const why = { reason: 'synthetic test', by: 'test' };
 
 describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 under the active key (key rotation part B)', () => {
@@ -581,9 +580,9 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       // the release, with the real bundles: these stored values, and settings that hold another key
       for (const step of ['migrate', 'provision-db']) fs.writeFileSync(path.join(image, `tools/${step}.mjs`), '');
       const release = (env: NodeJS.ProcessEnv) => sh(image, ['tools/release.mjs'], { ...process.env, RELEASE_WITH_KEY_PROBLEMS: undefined, ...env }), other = { CLINICAL_FIELD_KEY: SECOND_KEY, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined };
-      const stopped = await release(other), through = await release({ ...other, RELEASE_WITH_KEY_PROBLEMS: 'true' }), bad = await release({ CLINICAL_FIELD_KEY: undefined, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined });
+      const stopped = await release(other), through = await release({ ...other, RELEASE_WITH_KEY_PROBLEMS: 'wrong-keys' }), bad = await release({ CLINICAL_FIELD_KEY: undefined, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined });
       expect([stopped.code, stopped.out.includes('1 key(s) do not open the staff values under them'), stopped.out.includes(SECOND_KEY)], stopped.out).toEqual([1, true, false]);
-      expect([through.code, through.out.includes('Take that setting away again')], through.out).toEqual([0, true]);
+      expect([through.code, through.out.includes('Take it away after this release')], through.out).toEqual([0, true]);
       expect([bad.code, bad.out.includes('REFUSING TO START')], bad.out).toEqual([1, true]);
       const { PG_URL_AUDIT: _a, ...noAudit } = process.env;
       expect(await run(named, noAudit)).toEqual({ code: 1, out: 'rekey-fields: PG_URL_AUDIT is not set for this process; nothing was done\n' });

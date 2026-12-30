@@ -35,13 +35,13 @@ describe('he sends one', () => {
   const said = { id: A, ref: B, text: ' SYNTH words ' };
   it('it went', async () => { expect(await act('send', said)).toEqual({ done: 'Sent.' }); expect(m.post).toHaveBeenCalledExactlyOnceWith({ ticketId: A, senderId: 'me', text: ' SYNTH words ', clientRef: B }); });
   it('signed out: his words come back, nothing is sent', async () => {
-    expect(await act('send', said, null)).toMatchObject({ status: 401, data: { text: ' SYNTH words ', message: 'Not sent: you are signed out. Sign in, then send it again.' } }); expect(m.post).not.toHaveBeenCalled();
+    expect(await act('send', said, null)).toMatchObject({ status: 401, data: { text: ' SYNTH words ', id: A, ref: B, message: 'Not sent: you are signed out. Sign in, then send it again.' } }); expect(m.post).not.toHaveBeenCalled();
   });
   it.each([['empty', 'Write something first.'], ['too_long', 'Not sent: that is over 2000 letters. Send it in two parts.'], ['closed', 'Not sent. Please try again.']])('refused (%s): the reason, and his words', async (reason, message) => {
-    m.post.mockResolvedValue({ ok: false, reason }); expect(await act('send', said)).toMatchObject({ status: 400, data: { text: ' SYNTH words ', message } });
+    m.post.mockResolvedValue({ ok: false, reason }); expect(await act('send', said)).toMatchObject({ status: 400, data: { text: ' SYNTH words ', id: A, ref: B, message } });
   });
   it('L942: it failed on our side: we can not tell, his words and the same reference stay, and it is on record without them; with no key the page says it', async () => {
-    m.post.mockRejectedValue(new Error('down')); expect(await act('send', said)).toMatchObject({ status: 503, data: { text: ' SYNTH words ', ref: B, message: "We can't tell if that was sent. The fault is on our side. Please use a number above now. Your words are still here to try again." } });
+    m.post.mockRejectedValue(new Error('down')); expect(await act('send', said)).toMatchObject({ status: 503, data: { text: ' SYNTH words ', id: A, ref: B, message: "We can't tell if that was sent. The fault is on our side. Please use a number above now. Your words are still here to try again." } });
     expect(m.error.mock.calls).toEqual([['care_message_failed', { count: 1 }]]);
     m.seal.mockReturnValue(false); expect(await act('send', said)).toMatchObject({ status: 503, data: { ref: B, message: '' } });
   });

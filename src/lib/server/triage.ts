@@ -41,7 +41,7 @@ export type RaiseOpts = {
   /** L91 DG1: a one-time uuid from the phone; the same ref sent twice is one ticket (absent: never de-duplicated) */
   clientRef?: string;
 };
-export type Raised = { ticketId: string; tier: number | null; broadcast: boolean; created: boolean; wordsNotKept?: boolean };
+export type Raised = { ticketId: string; tier: number | null; broadcast: boolean; created: boolean; wordsNotKept?: boolean; waits?: boolean };
 type Q = Pick<pg.PoolClient, 'query'>;
 /** L942: were words sent with this ticket (t) that we could not keep? Asked inside the caller's own query, so nothing new can fail. */
 const LOST_WORDS = `EXISTS (SELECT 1 FROM clinical.ticket_events e WHERE e.ticket_id = t.id AND e.kind = 'created' AND e.meta ? 'wordsNotKept')`;
@@ -69,8 +69,8 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   );
   if (!rows.length) {
     // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists
-    const t = (await q.query(`SELECT id, severity_tier, ${LOST_WORDS} AS lost FROM clinical.crisis_tickets t WHERE client_ref = $1`, [ref])).rows[0];
-    return { ticketId: t.id, tier: t.severity_tier, broadcast: t.severity_tier === 1, created: false, ...(t.lost ? { wordsNotKept: true } : {}) }; // what the first one kept, not what this try could seal
+    const t = (await q.query(`SELECT id, severity_tier, status, ${LOST_WORDS} AS lost FROM clinical.crisis_tickets t WHERE client_ref = $1`, [ref])).rows[0];
+    return { waits: t.status === 'open', ticketId: t.id, tier: t.severity_tier, broadcast: t.severity_tier === 1, created: false, ...(t.lost ? { wordsNotKept: true } : {}) }; // what the first one kept, not what this try could seal
   }
   const ticketId: string = rows[0].id;
   await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
@@ -79,7 +79,7 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   ]);
   // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
   if (isTier1) await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);
-  return { ticketId, tier, broadcast: isTier1, created: true, ...(wordsNotKept ? { wordsNotKept } : {}) };
+  return { waits: !isTier1, ticketId, tier, broadcast: isTier1, created: true, ...(wordsNotKept ? { wordsNotKept } : {}) };
 }
 
 /** The audit half, once the clinical write has committed. A repeat writes nothing: one ticket, one audit trail. */

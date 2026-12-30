@@ -116,7 +116,7 @@ async function main() {
   const reset = process.argv.includes('--reset');
   if (reset || !existsSync(envFile)) {
     if (!existsSync(envFile)) { writeFileSync(envFile, demoEnvText(db)); console.log(`wrote ${envFile}`); }
-    else { const was = readFileSync(envFile, 'utf8'), now = withWriteFormat(was); if (now !== was) { writeFileSync(envFile, now); console.log(`added FIELD_WRITE_FORMAT=mcs2 to ${envFile}: start the app again`); } }
+    else { const was = readFileSync(envFile, 'utf8'), now = withWriteFormat(was); if (now !== was) { writeFileSync(envFile, now); console.log(`added FIELD_WRITE_FORMAT=mcs2 to ${envFile}: run npm run build, then start the app again`); } }
   }
   const vars = parseEnv(readFileSync(envFile, 'utf8'));
   if (!(vars.PG_URL_OWNER ?? '').endsWith(`/${db}`)) throw new Error(`REFUSED: ${envFile} points at another database; expected ${db}`);

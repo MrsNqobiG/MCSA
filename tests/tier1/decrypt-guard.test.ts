@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import monitorCfg from '../../config/monitor.v0.json';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * L352 (post-demo prompt, workstream 6 item 3; screen AD-18 "Decryption monitor"): one field at a time is care, many
@@ -14,6 +15,7 @@ import monitorCfg from '../../config/monitor.v0.json';
  * expert can still claim a ticket. Written before the implementation; review cases added (10 Nov). Real database.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_AUDIT && process.env.PG_URL_CLINICAL && process.env.PG_URL_OWNER);
+onlyOnTestDb(HAVE_DB, 'decrypt-guard'); // it locks the whole database
 if (!HAVE_DB) console.error('TIER-1 decrypt-guard SKIPPED: database not configured. Not closable on a skip.');
 
 const dv = (monitorCfg as any).detectors.decrypt_volume;

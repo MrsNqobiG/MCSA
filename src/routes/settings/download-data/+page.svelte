@@ -53,7 +53,7 @@
       const not = Number(res.headers.get('x-mcsa-not-opened'));
       const gone = Number(res.headers.get('x-mcsa-lost-for-good'));
       if (gone) statusLine += ` Entries that are lost for good: ${gone}. The fault is on our side. Asking again will not bring them back.`; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
-      if (not) statusLine += ` It is not complete. Entries that could not be opened now: ${not}. The fault is on our side. Download it again later, and before you delete your account.`; // L942 ⟦COPY-UNREVIEWED⟧
+      if (not) statusLine += ` It is not complete. Entries that could not be opened now: ${not}. The fault is on our side. Download it again later, and before you delete your account.`; // L942 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
     } catch {
       errorText = 'Could not reach MCSA. Nothing was downloaded. The help numbers still work without signal.';
     } finally {

@@ -27,7 +27,8 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
   // G1 provenance: a check-in that waited on the phone says so, and for how long (its own clock's
   // difference, so the phone's time-of-day being wrong does not matter)
   const queued = typeof queuedSeconds === 'number';
-  // L91 DG1: the check-in and the ticket it raises are ONE clinical transaction — a failure part-way leaves neither,
+  // L91 DG1: the check-in and the ticket it raises are ONE clinical transaction — a failure part-way leaves neither
+  // (but for a server with no key, below: the request alone),
   // so the phone's retry (same clientRef) raises the escalation once: never zero times, never twice.
   const newId = randomUUID(), escalates = (triageCfg.checkinEscalates as string[]).includes(moodId); // the id is chosen here so the mood is sealed to this row
   const ask = { raisedBy: accountId, source: 'checkin' as const, hint: moodId, clientRef, ...(queued ? { meta: { queuedSeconds } } : {}) };
@@ -44,7 +45,7 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     try { await cl.query('BEGIN'); r = await insertTicket(cl, ask); await cl.query('COMMIT'); } // the request and its first record, or neither
     catch (err) { await cl.query('ROLLBACK').catch(() => {}); throw err; } finally { cl.release(); }
     await auditRaised(accountId, r);
-    return { ok: false, reason: 'request_kept' };
+    return { ok: false, reason: r.waits ? 'request_kept' : 'not_kept' }; // his phone then says "in the list, nobody has been alerted": only while that is so
   }
   const client = await getPool('clinical').connect();
   let fresh = false;

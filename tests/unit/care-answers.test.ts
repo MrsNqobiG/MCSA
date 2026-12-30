@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 /** What the professional's messages page answers, in every case: only what is true at that moment, and why a message did not go. */
-const m = vi.hoisted(() => ({ held: vi.fn(), words: vi.fn(), post: vi.fn(), thread: vi.fn(), guard: vi.fn(), back: vi.fn(), query: vi.fn() }));
+const m = vi.hoisted(() => ({ held: vi.fn(), words: vi.fn(), post: vi.fn(), thread: vi.fn(), seal: vi.fn(), guard: vi.fn(), back: vi.fn(), query: vi.fn() }));
 vi.mock('$lib/server/care', () => ({ careHeldBy: m.held, threadOpens: m.words, postCareMessage: m.post, readCareThread: m.thread }));
+vi.mock('$lib/server/crypto', () => ({ canSeal: m.seal }));
 vi.mock('$lib/server/decrypt-guard', () => ({ beforeDecrypt: m.guard }));
 vi.mock('$lib/server/triage', () => ({ handBackHeld: m.back }));
 vi.mock('$lib/server/db', () => ({ getPool: () => ({ query: m.query }) }));
@@ -12,16 +13,20 @@ const page = () => import('../../src/routes/expert/care/[id]/+page.server');
 type Out = { status?: number; data?: Record<string, unknown> };
 const act = async (name: 'read' | 'reply', body: Record<string, string>) => (await page()).actions[name]({ locals: { session }, params: { id: 't' }, request: new Request('https://mcsa.test/x', { method: 'POST', body: new URLSearchParams(body) }) } as never) as unknown as Out;
 const GONE = 'This request is not yours any more: it went back to the queue, or it was closed.', msgs = [{ role: 'member' }];
-beforeEach(() => { vi.resetAllMocks(); m.held.mockResolvedValue({ since }); m.words.mockResolvedValue({ opens, replies: ours, marked: (closed: boolean) => [closed ? 'closed' : 'marked'] }); m.guard.mockResolvedValue({ ok: true }); m.thread.mockResolvedValue({ ok: true, messages: msgs }); m.back.mockResolvedValue(false); });
+beforeEach(() => { vi.resetAllMocks(); m.seal.mockReturnValue(true); m.held.mockResolvedValue({ since }); m.words.mockResolvedValue({ opens, replies: ours, marked: (closed: boolean) => [closed ? 'closed' : 'marked'] }); m.guard.mockResolvedValue({ ok: true }); m.thread.mockResolvedValue({ ok: true, messages: msgs }); m.back.mockResolvedValue(false); });
 
 describe('the professional opens his messages', () => {
   it('only while he holds the request; the page works without our script', async () => {
     const { load, csr } = await page(), go = () => (async () => load({ locals: { session }, params: { id: 't' } } as never))();
     expect(csr).toBe(false);
-    expect(await go()).toEqual({ ref: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+    expect(await go()).toEqual({ ref: expect.stringMatching(/^[0-9a-f-]{36}$/), canWrite: true }); m.seal.mockReturnValue(false); expect(await go()).toMatchObject({ canWrite: false });
     expect(m.held).toHaveBeenCalledWith('t', id);
     m.held.mockResolvedValue(null);
     await expect(go()).rejects.toMatchObject({ status: 404, body: { message: 'There are no messages you can open here. You may no longer hold this request.' } });
+  });
+  it('L942: a reply on a server with no key: certain that it did not go, so no "we cannot say" and no "try again"; his words come back', async () => {
+    m.post.mockRejectedValue(new Error('no key')); m.seal.mockReturnValue(false);
+    expect(await act('reply', { why: 'x', text: 'SYNTH', ref: id })).toMatchObject({ status: 503, data: { why: 'x', text: 'SYNTH', ref: id, mine: true, message: '' } });
   });
   it('not his, or no reason: nothing is opened', async () => {
     expect(await act('read', { why: '   ' })).toMatchObject({ status: 403, data: { why: '', mine: true, message: 'Give a reason first. It is logged.' } });

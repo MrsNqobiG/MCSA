@@ -88,6 +88,11 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     const mine = (await his()).filter((t) => !before.includes(t)); tickets.push(...mine);
     expect([mine.length, await moods()]).toEqual([1, 0]);
     expect((await born(mine[0]))[0].meta).toMatchObject({ source: 'checkin', hint: 'heavy' });
+    // "in the list, nobody has been alerted" is said only while that is so
+    const again = () => storeCheckin(man, 'heavy', undefined, ref), asIt = (status: string) => cl.query('UPDATE clinical.crisis_tickets SET status = $2 WHERE id = $1', [mine[0], status]);
+    expect(await (await import('../../src/lib/server/triage')).claimTicket(mine[0], expert)).toBe(true); expect(await again(), 'somebody has it').toEqual({ ok: false, reason: 'not_kept' });
+    for (const [status, reason] of [['fallback', 'not_kept'], ['closed', 'not_kept'], ['open', 'request_kept']]) { await asIt(status); expect(await again(), status).toEqual({ ok: false, reason }); }
+    expect((await his()).length, 'never a second one').toBe(before.length + 1);
     await expect(storeCheckin(man, 'heavy'), 'with no number of its own a retry could make a second one').rejects.toThrow();
     const light = await (POST as unknown as (e: unknown) => Promise<Response>)({ request: new Request('http://x/', { method: 'POST', body: JSON.stringify({ moodId: 'good', clientRef: randomUUID() }) }), locals: { session: { accountId: man, handle: 'm' } } });
     expect([light.status, await light.json()], 'a light one: said by name, never "no connection"').toEqual([503, { ok: false, reason: 'not_kept' }]);
@@ -140,6 +145,18 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     const set = vi.fn(), url = new URL('http://x/signin');
     const r = await (actions.default as unknown as (e: unknown) => Promise<{ status: number; data: { message: string } }>)({ request: new Request(url, { method: 'POST', body }), url, cookies: { get: () => undefined, set, delete: () => {} }, getClientAddress: () => '10.0.0.9', locals: {} });
     expect([r.status, r.data.message, set.mock.calls.length]).toEqual([503, expect.stringContaining('Use one of your recovery codes'), 0]);
+  });
+  it('nor with a passkey: the same answer at the passphrase, and the passkey step has nothing to go on', async () => {
+    const handle = (await op.query(`UPDATE operational.accounts SET mfa_totp_enc = NULL, mfa_enrolled_at = NULL WHERE id = $1 RETURNING handle`, [heldOne])).rows[0].handle, key = randomBytes(16).toString('base64url');
+    await op.query(`INSERT INTO operational.webauthn_credentials (id, account_id, public_key, counter) VALUES ($1, $2, $3, 0)`, [key, heldOne, randomBytes(60)]);
+    try {
+      const { actions } = await import('../../src/routes/signin/+page.server'), body = new FormData(); body.set('handle', handle); body.set('passphrase', 'correct horse battery');
+      const url = new URL('http://x/signin'), cookies = { get: () => undefined, set: () => {}, delete: () => {} };
+      const r = await (actions.default as unknown as (e: unknown) => Promise<{ status: number; data: { message: string } }>)({ request: new Request(url, { method: 'POST', body }), url, cookies, getClientAddress: () => '10.0.0.10', locals: {} });
+      expect([r.status, r.data.message]).toEqual([503, expect.stringContaining('Use one of your recovery codes')]);
+      const { POST } = await import('../../src/routes/api/passkeys/signin/options/+server');
+      expect((await (POST as unknown as (e: unknown) => Promise<Response>)({ request: new Request(url, { method: 'POST' }), url, cookies, locals: {}, getClientAddress: () => '10.0.0.10' })).status).toBe(401);
+    } finally { await op.query('DELETE FROM operational.webauthn_credentials WHERE id = $1', [key]); }
   });
   it('no staff phone rings; the same phone rings when the key is back', async () => {
     const { generateVAPIDKeys } = await import('web-push'), k = generateVAPIDKeys(), sent = vi.fn(async (_u: string, _i?: object) => new Response(null, { status: 201 }));

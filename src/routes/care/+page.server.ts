@@ -37,15 +37,15 @@ export const actions: Actions = {
   send: async ({ locals, request }) => {
     const { id, ref, text } = await read(request);
     // his words always come back to him when they were not sent
-    if (!locals.session) return fail(401, { text, message: 'Not sent: you are signed out. Sign in, then send it again.' });
+    if (!locals.session) return fail(401, { text, id, ref, message: 'Not sent: you are signed out. Sign in, then send it again.' });
     try {
       const r = await postCareMessage({ ticketId: id, senderId: locals.session.accountId, text, clientRef: ref });
       if (r.ok) return { done: 'Sent.' };
-      return fail(400, { text, message: r.reason === 'empty' ? 'Write something first.' : r.reason === 'too_long' ? 'Not sent: that is over 2000 letters. Send it in two parts.' : 'Not sent. Please try again.' });
+      return fail(400, { text, id, ref, message: r.reason === 'empty' ? 'Write something first.' : r.reason === 'too_long' ? 'Not sent: that is over 2000 letters. Send it in two parts.' : 'Not sent. Please try again.' });
     } catch {
       log.error('care_message_failed', { count: 1 });
       // L942 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. The page then opens below the numbers, so the line itself sends him back up to them
-      return fail(503, { text, ref, message: canSeal() ? "We can't tell if that was sent. The fault is on our side. Please use a number above now. Your words are still here to try again." : '' });
+      return fail(503, { text, id, ref, message: canSeal() ? "We can't tell if that was sent. The fault is on our side. Please use a number above now. Your words are still here to try again." : '' });
     }
   },
   close: async ({ locals, request }) => {

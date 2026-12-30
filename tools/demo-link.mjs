@@ -162,9 +162,10 @@ async function main() {
   const envFile = arg('--env'), port = Number(arg('--port')), gatePort = Number(arg('--gate')), name = arg('--name'), dir = arg('--dir', '.') ?? '.';
   if (!envFile || !port || !gatePort || !name) throw new Error('usage: --env <file> --port <n> --gate <n> --name <label> [--dir <app folder>]');
   const { cleanEnv, parseEnv, seedLogPath } = await import('./demo-db.mjs');
-  const { ensureMen, waitForServer } = await import('./demo-start.mjs');
+  const { ensureMen, staleBuild, waitForServer } = await import('./demo-start.mjs');
   const envPath = path.join(dir, envFile);
   if (!existsSync(envPath)) throw new Error(`${envPath} is missing`);
+  const stale = staleBuild(dir, parseEnv(readFileSync(envPath, 'utf8'))); if (stale) throw new Error(stale);
   mkdirSync(LOGS, { recursive: true });
   const passFile = path.join(LOGS, 'demo-link-password.log');
   if (!existsSync(passFile)) writeFileSync(passFile, randomBytes(12).toString('base64url') + '\n');

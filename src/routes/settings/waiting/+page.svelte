@@ -83,7 +83,7 @@
       </ul>
       {#if part}<p>Some of what waits can't be read just now, so this list may be short.</p>{/if}
       {#if can}<button class="lk-btn wide" aria-disabled={busy} onclick={() => void send(true)}>{busy ? 'Sending…' : 'Send now'}</button>{/if}
-      <p>What is here needs signal. Logging out deletes it.</p>
+      <p>What is here goes when there is signal and MCSA can take it. Logging out deletes it.</p>
     {/if}
     <p class="said" role="status" tabindex="-1" bind:this={line}>{said}</p>
     <p><a class="go" href="/?screen=settings" data-sveltekit-reload>Back to Settings</a></p>

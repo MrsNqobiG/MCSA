@@ -3,6 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import monitorCfg from '../../config/monitor.v0.json';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * L365 (security review F1, 11 Nov): when the AUDIT store cannot be read, the decryption guard used to skip every
@@ -15,6 +16,7 @@ import monitorCfg from '../../config/monitor.v0.json';
  * Written before the fix. Real database; the audit store's failure is simulated by the guard's test switch.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_AUDIT && process.env.PG_URL_CLINICAL && process.env.PG_URL_OWNER);
+onlyOnTestDb(HAVE_DB, 'guard-blind'); // it locks the whole database
 if (!HAVE_DB) console.error('TIER-1 guard-blind SKIPPED: database not configured. Not closable on a skip.');
 const LIMIT = (monitorCfg as any).detectors.decrypt_volume.hardCeilingPerActor as number;
 

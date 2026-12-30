@@ -3,7 +3,8 @@
 // release with a wrong key ring or a missing setting stops here and the version that works stays up. It prints setting names only.
 // Then the migrations. Then whether these keys open what is stored (L942): a well-formed but wrong key would otherwise go live and close
 // every man's words. Last the store roles: that step sets this release's database passwords, and a release that stops after it would lock out the
-// version that stays up. Stops at the first failure with that step's exit code, and also when the key check could not finish. The key check prints how many keys, never which value. A person who has read the runbook can let it through: RELEASE_WITH_KEY_PROBLEMS=true.
+// version that stays up. Stops at the first failure with that step's exit code, and also when the key check could not finish. The key check prints how many keys, never which value. A person who has read the runbook can let it through, for the one reason he names:
+// RELEASE_WITH_KEY_PROBLEMS=not-checked (nothing wrong was found, but not every column could be asked) or =wrong-keys (a key is missing or wrong).
 import { execFileSync } from 'node:child_process';
 
 try {
@@ -35,9 +36,10 @@ const notAsked = !k || Boolean(k.unchecked);
 for (const f of faults) console.error(`release: ${f}`);
 if (notAsked) console.error('release: NOT CHECKED: whether the keys open what is stored could not be asked for every column (the database was slow or did not answer). This does not say that a key is wrong. Run the release again. If it stays, look at the database first.');
 if (faults.length) console.error('release: see "Values that do not open" in docs/runbooks/field-key-rotation.md.');
-const letThrough = process.env.RELEASE_WITH_KEY_PROBLEMS === 'true';
-const stops = faults.length > 0 || notAsked;
-if (stops && !letThrough) process.exit(1);
-if (stops) console.error('release: RELEASE_WITH_KEY_PROBLEMS=true, so it goes on. Take that setting away again after this release, and look for an open `field_keys` incident on the monitor.');
+const said = process.env.RELEASE_WITH_KEY_PROBLEMS, needs = faults.length ? 'wrong-keys' : notAsked ? 'not-checked' : '';
+if (said && !['not-checked', 'wrong-keys'].includes(said)) console.error('release: RELEASE_WITH_KEY_PROBLEMS knows two words, not-checked and wrong-keys. Any other lets nothing through.');
+if (needs && said !== needs) process.exit(1);
+if (needs) console.error(`release: RELEASE_WITH_KEY_PROBLEMS=${said}, so it goes on. Look for an open \`field_keys\` incident on the monitor.`);
+if (said) console.error('release: RELEASE_WITH_KEY_PROBLEMS is still set. Take it away after this release, or it lets the next one through too.');
 
 run('tools/provision-db.mjs');

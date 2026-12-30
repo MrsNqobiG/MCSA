@@ -57,12 +57,16 @@ export async function ensureMen(origin, logFile, base = origin, extraHeaders = {
   return made;
 }
 
+/** L942: the demo database is written in the new sealed form; a build from before it can't read that. '' = this build can. @param {string} dir @param {Record<string, string | undefined>} vars */
+export const staleBuild = (dir, vars) => (vars.FIELD_WRITE_FORMAT === 'mcs2' && !existsSync(path.join(dir, 'build/tools/field-reseal.mjs')) ? 'This build is older than the demo database, so staff could not sign in. Run: npm run build' : '');
+
 async function main() {
   const i = process.argv.indexOf('--env');
   const envFile = i >= 0 ? process.argv[i + 1] : '.env.demo';
   if (!existsSync(envFile)) throw new Error(`${envFile} is missing. Run: node tools/demo-db.mjs --reset`);
   if (!existsSync('build/index.js')) throw new Error('No build found. Run: npm run build');
   const vars = parseEnv(readFileSync(envFile, 'utf8'));
+  const stale = staleBuild('.', vars); if (stale) throw new Error(stale);
   const env = cleanEnv(vars);
   const pre = spawnSync(process.execPath, [`--env-file=${envFile}`, 'tools/demo-preflight.mjs'], { env, stdio: 'inherit' });
   if (pre.status !== 0) throw new Error('The preflight failed, so the server was not started. Run: node tools/demo-db.mjs --reset');

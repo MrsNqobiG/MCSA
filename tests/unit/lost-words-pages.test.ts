@@ -40,13 +40,28 @@ describe('words that do not open, on the page', () => {
     const again = show(true, { text: 'SYNTH typed', ref: 'first', message: 'x' }); expect(again).toContain('name="ref" value="first"'); expect(again).toMatch(/<textarea[^>]*>SYNTH typed/); expect(show(true)).toContain('name="ref" value="new"');
   });
   it('the professional\'s reply could not be confirmed: the same number goes again, so the man gets it once; the line has the focus', () => {
-    const show = (form: object) => page(ExpertCare, { data: { ref: 'new' }, form: { why: 'x', mine: true, ...form } });
+    const show = (form: object) => page(ExpertCare, { data: { ref: 'new', canWrite: true }, form: { why: 'x', mine: true, ...form } });
     const again = show({ text: 'SYNTH typed', ref: 'first', message: 'x' });
     expect(again).toContain('name="ref" value="first"'); expect(again).toMatch(/<textarea[^>]*>SYNTH typed/); expect(again).toMatch(/role="alert" tabindex="-1" autofocus[^>]*>x/);
     expect(show({ message: 'x' })).toContain('name="ref" value="new"');
   });
+  it('his thread can not be shown at all: what he wrote is still there, and goes again to the same thread under the same number', () => {
+    const show = (canWrite: boolean, form: object | null) => page(Care, { data: { signedIn: true, down: true, canWrite, ref: 'new', thread: null, messages: [], others: [] }, form }), typed = { id: 't9', ref: 'first', text: 'SYNTH typed', message: 'x' };
+    const html = show(true, typed); expect(html).toMatch(/<textarea[^>]*>SYNTH typed/); for (const part of ['?/send&amp;t=t9', 'name="id" value="t9"', 'name="ref" value="first"']) expect(html).toContain(part);
+    expect(show(true, null)).not.toContain('<textarea'); expect(show(false, typed)).not.toContain('<textarea'); expect(show(false, typed)).toContain('<p class="msg">SYNTH typed</p>');
+  });
+  it('the professional on a server that can keep nothing: no box, said once, and what he typed comes back; he can still read', () => {
+    const show = (form: object | null) => page(ExpertCare, { data: { ref: 'r', canWrite: false }, form }), CANT = "You can't write to him now. The fault is on our side. Tell an admin, and do not wait for it.";
+    expect(alertsIn(show(null))).toEqual([CANT]); const back = show({ why: 'x', text: 'SYNTH typed', mine: true, message: '' });
+    expect(alertsIn(back)).toEqual(['Not sent. ' + CANT]); expect(back).toContain('<p class="msg">SYNTH typed</p>'); expect(back).not.toMatch(/<textarea|We cannot say|try again/); expect(back).toContain('?/read');
+  });
+  it('one line has the focus, whatever came together, and "Sent." is the first thing it says', () => {
+    const focus = (form: object, canWrite = true) => [...page(ExpertCare, { data: { ref: 'r', canWrite }, form: { why: 'x', mine: true, ...form } }).matchAll(/<p[^>]* autofocus[^>]*>([\s\S]*?)<\/p>/g)].map((x) => x[1].replace(/<!--.*?-->/g, '').slice(0, 28)), lost = [msg(true)], fine = [msg(false)];
+    for (const [form, says] of [[{ done: 'Sent.', messages: fine }, /^Sent\. ?$/], [{ done: 'Sent.', messages: lost }, /^Sent\. Some words here/], [{ done: 'Sent.', message: 'You cannot read' }, /^Sent\. You cannot read/], [{ messages: lost }, /^Some words here/], [{ message: 'Held', messages: lost }, /^Held/]] as const) { const at = focus(form); expect(at.length, JSON.stringify(form)).toBe(1); expect(at[0]).toMatch(says); }
+    expect(focus({ text: 'x', message: '' }, false)).toEqual([expect.stringMatching(/^Not sent\. You can't write/)]); expect(focus({ text: 'x', message: 'Not sent: over 2000' }, false)).toEqual([expect.stringMatching(/^Not sent: over/)]);
+  });
   it('the professional: told it may be urgent, not to wait, and he can still write', () => {
-    const theirs = (lost: boolean) => page(ExpertCare, { data: { ref: 'r' }, form: { why: 'x', mine: true, messages: [msg(lost)] } });
+    const theirs = (lost: boolean) => page(ExpertCare, { data: { ref: 'r', canWrite: true }, form: { why: 'x', mine: true, messages: [msg(lost)] } });
     expect(alertsIn(theirs(true))).toEqual([expect.stringContaining('They may be urgent: do not wait for them.')]);
     expect(theirs(true)).toContain('Write to him');
     expect(alertsIn(theirs(false))).toEqual([]);

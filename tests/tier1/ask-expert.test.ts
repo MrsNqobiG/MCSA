@@ -3,6 +3,7 @@ import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 import monitorCfg from '../../config/monitor.v0.json';
 import { runDetectors } from '../../src/lib/server/monitor-core.js';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * Ask an expert (operator, 19, 20 and 31 Oct) — Tier 1, real database, synthetic words only. The guarantees:
@@ -14,6 +15,7 @@ import { runDetectors } from '../../src/lib/server/monitor-core.js';
  *  - no words in the audit log, a notification or the raw row; the download has them; account deletion removes them.
  */
 const HAVE_DB = ['OPERATIONAL', 'CLINICAL', 'AUDIT', 'OWNER'].every((n) => process.env[`PG_URL_${n}`]) && Boolean(process.env.CLINICAL_FIELD_KEY);
+onlyOnTestDb(HAVE_DB, 'ask-expert'); // it locks the whole database
 if (!HAVE_DB) console.error('TIER-1 ask-expert SKIPPED: database not configured. Not closable on a skip.');
 
 describe.skipIf(!HAVE_DB)('ask an expert', () => {

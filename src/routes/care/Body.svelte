@@ -53,8 +53,16 @@
       <h2>Earlier</h2>
       <ul class="plain">{#each data.others as o (o.id)}<li><a class="back" href="/care?t={o.id}">Messages from {when(o.at)}</a></li>{/each}</ul>
     {/if}
-  {:else if !data.down}
-    <p>You have no messages here.</p>
+  {:else}
+    {#if !data.down}<p>You have no messages here.</p>{/if}
+    <!-- L942: his thread can't be shown now, and what he wrote is still his: here it is, and it can be sent again -->
+    {#if data.canWrite && form && 'text' in form && form.text && form.id}
+      <form method="POST" action="?/send&t={form.id}#messages" class="fields">
+        <input type="hidden" name="id" value={form.id} /><input type="hidden" name="ref" value={form.ref || data.ref} />
+        <label>What you wrote<textarea name="text" rows="4" maxlength="2000" required>{form.text}</textarea></label>
+        <button>Send</button>
+      </form>
+    {/if}
   {/if}
   <AppLink />
 </main>

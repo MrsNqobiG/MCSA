@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * M3.1–M3.3 (Tier 1, written first) — experts. Real database, real files under a temp
@@ -13,6 +14,7 @@ import { randomBytes } from 'node:crypto';
  * decision that rotates the account's sessions and never deletes a document (SC5).
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWNER && process.env.PG_URL_AUDIT);
+onlyOnTestDb(HAVE_DB, 'experts'); // it locks the whole database
 const HAVE_KEY = /^[0-9a-f]{64}$/i.test(process.env.CLINICAL_FIELD_KEY ?? '');
 if (!HAVE_DB || !HAVE_KEY) console.error('TIER-1 experts SKIPPED: database/key not configured.');
 

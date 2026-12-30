@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import monitorCfg from '../../config/monitor.v0.json';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * S5 (Amendment 01 §4b, approved 10 Nov; Data Self-Defence D6; L358): automatic response by FIXED RULES, not AI.
@@ -14,6 +15,7 @@ import monitorCfg from '../../config/monitor.v0.json';
  * Never: an automatic "destroy everything" (DSD "never build"). Written before the implementation. Real database.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_AUDIT && process.env.PG_URL_CLINICAL && process.env.PG_URL_OWNER);
+onlyOnTestDb(HAVE_DB, 'lockdown'); // it locks the whole database
 if (!HAVE_DB) console.error('TIER-1 lockdown SKIPPED: database not configured. Not closable on a skip.');
 const dv = (monitorCfg as any).detectors.decrypt_volume;
 

@@ -12,7 +12,8 @@
  *
  * It only READS the source (pg_dump). The one database it creates or drops is `<source>_restore_drill`.
  * The clinical columns are restored as the same ciphertext (step 1 proves byte-equality); they are
- * readable only with the field keys (CLINICAL_FIELD_KEY, FIELD_KEYS) — which this dump does NOT contain. Back them up separately
+ * readable only with the field keys (CLINICAL_FIELD_KEY, every key in FIELD_KEYS and any retired key it was made under), which this dump does NOT contain.
+ * Back them up separately
  * (docs/runbooks/backup-restore.md). Needs PG_URL_OWNER and PG_URL_CLINICAL; pg_dump/pg_restore 16
  * on PATH or in PG_BIN.
  */
@@ -120,7 +121,7 @@ try {
 
 **Result: ${fails.length ? 'FAIL' : 'PASS'}.**${fails.length ? '\n\n' + fails.map((f) => '- ' + f).join('\n') : ''}
 
-**What this does not show.** It proves a dump of this database restores whole on the same PostgreSQL major version. It does not test the production host's own backups, point-in-time recovery or how long they are kept — see \`docs/runbooks/backup-restore.md\`. The clinical fields restore as the same ciphertext; they are readable only with \`CLINICAL_FIELD_KEY\`, which is not in the dump and must be backed up separately.
+**What this does not show.** It proves a dump of this database restores whole on the same PostgreSQL major version. It does not test the production host's own backups, point-in-time recovery or how long they are kept — see \`docs/runbooks/backup-restore.md\`. The clinical fields restore as the same ciphertext; they are readable only with the field keys: \`CLINICAL_FIELD_KEY\`, every key in \`FIELD_KEYS\`, and any retired key while a backup made under it is kept. None is in the dump, and each must be backed up separately.
 `;
 } catch (e) {
   fails.push(String(e.message ?? e));

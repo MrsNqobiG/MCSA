@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * L365 (security review F7, 11 Nov): the app's role could INSERT a lockdown that had already ended, or a hold that was
@@ -10,6 +11,7 @@ import { randomUUID } from 'node:crypto';
  * Written before migration 0037. Real database, as the app's operational role.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWNER);
+onlyOnTestDb(HAVE_DB, 'lockdown-rows'); // it locks the whole database
 if (!HAVE_DB) console.error('TIER-1 lockdown-rows SKIPPED: database not configured. Not closable on a skip.');
 
 describe.skipIf(!HAVE_DB)('lockdown and hold rows cannot be forged as already over (Tier 1, L365)', () => {

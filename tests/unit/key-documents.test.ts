@@ -38,7 +38,7 @@ describe('what the documents say about changing the encryption key is true', () 
     expect(report).not.toMatch(/release command = migrate \+ provision\)/); expect(report).toContain(`\`${routed}\` as the check that decides routing`);
     for (const name of read('src/lib/server/metrics.ts').match(/const FAIL_OPEN: FailOpen\[\] = \[([^\]]+)\]/)![1].match(/\w+/g)!) expect(report, name).toContain(name);
     expect(report).toContain(`${Object.keys(JSON.parse(read('config/monitor.v0.json')).detectors).length} detectors today`);
-    for (const p of ['config/plan-tracker.v0.json', 'docs/plan/v2-tracker.md']) expect(read(p), p).not.toMatch(/no call site/);
+    for (const p of ['config/plan-tracker.v0.json', 'docs/plan/v2-tracker.md']) expect(read(p), p).not.toMatch(/no call site|not merged yet/);
     expect(read('docs/legal/staff-lawful-basis.md')).not.toMatch(/none of this leaves the SA region/);
     expect(read('src/lib/server/crypto.ts')).not.toMatch(/WP-4|reads a value from a cookie/);
   });
@@ -88,7 +88,7 @@ describe('what the documents say about changing the encryption key is true', () 
   });
   it('every line a clinician must sign about lost words is on the sheet, word for word', () => {
     const sheet = read('docs/quality/signoff/clinician-crisis-path.md').replace(/\s+/g, ' ');
-    for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(The words with this request could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', />(Some words here could not be opened\.[^<]+)</], ['src/routes/care/Body.svelte', />(One or more messages could not be opened\.[^<]+)</],
+    for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(The words with this request could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', /'(Some words here could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', />\{[^}]+\}(You can't write to him now\.[^<]+)</], ['src/routes/care/Body.svelte', />(One or more messages could not be opened\.[^<]+)</],
       ['src/routes/mfa/+page.server.ts', /'(We could not check your code\.[^']+)'/], ['src/routes/signin/+page.server.ts', /'(We could not finish your sign-in\.[^']+)'/], ['src/lib/server/notifications.ts', /'(Something you wrote to MCSA could not be opened\.[^']+)'/], ['src/lib/server/crypto.ts', /'(\(This could not be opened\.[^']+)'/], ['src/lib/server/care.ts', /'(\(An on-call professional wrote here\.[^']+)'/], ['src/lib/server/rights.ts', /'(You sent words with this request[^']+)'/], ['src/lib/MockupApp.svelte', /ON_LIST_LINE = "([^"]+?) ?"/], ['src/lib/MockupApp.svelte', /OURS_LINE = '([^']+)'/],
       ['src/routes/care/Body.svelte', /(Messages can't be sent now\.[^<]+)</], ['src/routes/care/+page.server.ts', /"(We can't tell if that was sent\.[^"]+)"/], ['src/routes/mfa/enrol/+page.svelte', />(An authenticator app can't be set up now[^<]+)</], ['config/copy-overrides.v0.json', /"heavyRequestOnly": \{\s*"value": "([^"]+)"/]] as const) {
       const src = read(file), m = src.match(line), said = m?.[1]; expect(said, file).toBeTruthy(); expect(sheet, file).toContain(said);
@@ -98,7 +98,7 @@ describe('what the documents say about changing the encryption key is true', () 
   it("L942: the lawyer's questions about lost words are on a page of their own, which a launch waits for", () => {
     const page = read('docs/quality/signoff/lawyer-lost-words.md'), g = JSON.parse(read('config/prelaunch-gates.v0.json')).gates.find((x: { id: string }) => x.id === 'lawyer-lost-words');
     expect([g.owner, g.signedOff, g.blockingForProduction, page.includes(g.source.quote)]).toEqual(['Operator + lawyer', false, true, true]);
-    for (const said of ['Nothing here is signed', 'May they be deleted', 'must be reported', 'in a public file', 'must be done first', 'old backups']) expect(page, said).toContain(said);
+    for (const said of ['Nothing here is signed', 'May they be deleted', 'must be reported', 'in a public file', 'must be done first', 'An old backup stays readable']) expect(page, said).toContain(said);
   });
   it('L942: the report counts the kinds of detector that there are today, and gives the older figures to the run they came from', () => {
     const kinds = Object.values(JSON.parse(read('config/monitor.v0.json')).detectors as Record<string, { class: string }>).map((d) => d.class), n = (c: string) => kinds.filter((k) => k === c).length, report = read('docs/submission/HONESTY_REPORT.md');
@@ -109,6 +109,29 @@ describe('what the documents say about changing the encryption key is true', () 
     const rescue = read(RUNBOOK).split('## If a wrong key was in place for a while')[1];
     for (const said of ['`FIELD_ACTIVE_KEY_ID=1` (the server refuses two keys with no active id)', '`FIELD_KEYS=1:<right>,2:<key in use>,3:<N>`, `FIELD_ACTIVE_KEY_ID=2`', 'Never leave out a key that stored words need', 'If Step 0 was not done yet, do it first', 'If W had another id']) expect(rescue, said).toContain(said);
     expect(read(RUNBOOK)).toMatch(/It stops too when it could not ask about every column/); expect(read('docs/DEPLOY.md')).toMatch(/or if it could not ask/);
+  });
+  it('L942: with no key no second factor signs in, a passkey neither: the runbook and the set-up page say so', () => {
+    expect(read(RUNBOOK)).toContain('no professional can sign in with an authenticator app or with a passkey, only with a recovery code'); expect(read('src/routes/mfa/enrol/+page.svelte')).toContain('Then stay signed in: until this is fixed, you can only sign in again with a recovery code.');
+  });
+  it('L942: the lawyer is told what really opens a breach pack, that a leaked key opens none, and that no retention time is set', () => {
+    const law = read('docs/quality/signoff/lawyer-lost-words.md'), breach = read('docs/runbooks/breach.md');
+    expect(read('src/lib/server/monitor.ts').match(/EVIDENCE_TRIGGERS[^=]*= ([^;]+);/)![1].match(/'\w+'/g)).toEqual(["'audit_chain_broken'", "'decrypt_volume'"]);
+    expect(law).toContain('none opens for a key that may have been seen by someone else'); expect(law).toContain('opens a breach pack that a person must close');
+    expect(breach).toContain('## If an encryption key leaked'); expect(breach).toContain('no pack and no clock will be there'); expect(read(RUNBOOK)).toContain('"If an encryption key leaked"');
+    const times = JSON.parse(read('config/retention.v0.json')).perTypeRetention as Record<string, unknown>; expect(Object.entries(times).every(([k, t]) => /note/i.test(k) || t === null)).toBe(true);
+    for (const page of [law, read(RUNBOOK)]) expect(page).not.toMatch(/normal rules|retention rules allow/); expect(law).toContain('No retention time is set for any kind');
+  });
+  it('L942: every kind of staff value the key check opens is on the list of lawful bases', () => {
+    const kinds = read('src/lib/server/field-reseal.ts').match(/const SAMPLES[^=]*= \[([^\]]+)\]/)![1].match(/[\w.]+(?=')/g)!, row = read('docs/legal/staff-lawful-basis.md').split('\n').find((l) => l.includes('The key check'))!;
+    expect(kinds).toHaveLength(4); for (const k of kinds) expect(row, k).toContain(k);
+  });
+  it('L942: which keys a backup needs, and what going back can do, are said where a person looks', () => {
+    for (const f of ['tools/restore-drill.mjs', 'docs/demo/restore-drill.md']) { const says = read(f).split('\n').find((l) => l.includes('readable only with'))!; expect(says, f).toContain('FIELD_KEYS'); expect(says, f).toContain('retired key'); }
+    expect(read('docs/DEPLOY.md')).toContain('can put a second request on the queue after going back'); expect(read('docs/safety/stpa-crisis-path.md').split('\n').find((l) => l.startsWith('| UCA-21'))).toContain('no-key-help.test.ts');
+  });
+  it('L942: each line about a check-in that could not be saved is marked and on the sheet', () => {
+    const app = read('src/lib/MockupApp.svelte'), sheet = read('docs/quality/signoff/clinician-crisis-path.md');
+    for (const name of ['ON_LIST_LINE', 'KEPT_LINE', 'OURS_LINE', 'NOT_KEPT_HERE_LINE', 'OURS_NOT_KEPT_LINE']) { const [, , said, rest] = app.match(new RegExp(`const ${name} = (['"])(.+?)\\1;(.*)`))!; expect(sheet, name).toContain(said.trim()); expect(rest, name).toContain('⟦CLINICIAN-UNSIGNED⟧'); }
   });
   it('after a restore: words he corrected and places he left are named, by table, and so is the rule for everything else', () => {
     for (const t of ['room_members', 'room_prefs', 'crew_members', 'post_edits', 'dm_edits', 'in every table that names a man']) expect(read(RUNBOOK), t).toContain(t);

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import pg from 'pg';
 import { exportEvidenceFile, signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * S5 + S6 (Amendment 01 §4b, approved 10 Nov; L358/L357), as people meet them. An admin locks down from the security
@@ -17,6 +18,7 @@ import { exportEvidenceFile, signInAsDemoModerator, signInAsSyntheticAdmin, sign
 // test database only (env.sh).
 async function endLockdowns(): Promise<void> {
   if (!process.env.PG_URL_OWNER) return;
+  onlyOnTestDb(true, 'lockdown.spec');
   const c = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
   await c.connect();
   try {

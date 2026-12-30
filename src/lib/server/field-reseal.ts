@@ -194,6 +194,8 @@ export interface KeyProblems {
   oldFormat: boolean; // values from before L942 are stored, and this server's settings can't read them
   noKey: boolean; // this server holds no key at all: nothing can be sealed or read, whatever is stored
   unchecked: number; // columns that could not be read just now: what the others show still counts
+  unread: string[]; // which ones, and below which columns showed each fault: a fault is over only when those were read again (key-watch.ts)
+  seenIn: { missing: string[]; wrong: string[]; oldFormat: string[] };
   badEntries: number; // wrong entries in the list of values lost for good: left out, so the check is not complete
 }
 /** Entries of the shipped list that are mistyped, and so left out: said by the tool and by the release. */
@@ -204,36 +206,41 @@ export const lostValues = (list: unknown) => readLost(list, COLUMNS.map((c) => c
  * What this server could not read, found before a man is waiting. It reads one byte of each value, and opens only a few
  * staff values per key, in memory, shown to nobody. Limit: with no staff value under a key it can't tell a wrong key.
  */
-export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD.values, { budgetMs = 40_000, stop = () => false }: { budgetMs?: number; stop?: () => boolean } = {}): Promise<KeyProblems> {
+export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD.values, { budgetMs = 30_000, stop = () => false }: { budgetMs?: number; stop?: () => boolean } = {}): Promise<KeyProblems> {
   // the release kills this after 60 s and would lose what was found: past the budget no new column is asked, and each one left counts as not checked.
-  // The two queries that may still be running have 8 s each (db.ts)
+  // One column may still need up to 4 s to connect and 8 s for a query, twice (db.ts)
   const until = Date.now() + budgetMs;
-  let unchecked = 0;
+  const unread: string[] = [], seenIn: KeyProblems['seenIn'] = { missing: [], wrong: [], oldFormat: [] }, triedIn = new Map<number, Set<string>>();
   const held = keyIds(), oldRead = readsOldFormat(), ids = new Set<number>(), tried = new Map<number, { opened: number; not: number }>();
   const readable = (i: number) => (i === OLD ? oldRead : held.includes(i));
   for (const c of COLUMNS) {
-    if (Date.now() >= until || stop()) { unchecked++; continue; }
+    if (Date.now() >= until || stop()) { unread.push(c.purpose); continue; }
     const id = `CASE WHEN length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea THEN get_byte(${c.column}, 4) ELSE ${OLD} END`;
     const pool = getPool(c.store), known = accepted.filter((a) => a.purpose === c.purpose).map((a) => a.sha256.toLowerCase());
     const where = `${c.column} IS NOT NULL${known.length ? ` AND encode(sha256(${c.column}), 'hex') <> ALL ($1::text[])` : ''}`, args = known.length ? [known] : [];
     try {
-      for (const r of (await pool.query(`SELECT DISTINCT ${id} AS id FROM ${c.table} WHERE ${where}`, args)).rows) ids.add(r.id);
+      for (const r of (await pool.query(`SELECT DISTINCT ${id} AS id FROM ${c.table} WHERE ${where}`, args)).rows) {
+        ids.add(r.id);
+        if (!readable(r.id)) (r.id === OLD ? seenIn.oldFormat : seenIn.missing).push(c.purpose);
+      }
       if (!SAMPLES.includes(c.purpose)) continue;
       const { rows } = await pool.query(`SELECT id, ref, v FROM (SELECT ${id} AS id, ${c.ref}::text AS ref, ${c.column} AS v, row_number() OVER (PARTITION BY ${id} ORDER BY ${c.key}) AS n FROM ${c.table} WHERE ${where}) x WHERE n <= 5`, args);
       for (const r of rows) {
         if (!readable(r.id)) continue; // told as missing, or as the old form
         const k = r.id === OLD ? 1 : r.id, t = tried.get(k) ?? { opened: 0, not: 0 }; // old values are under key 1: one key, one count
-        if (wouldOpen(c.purpose, r.ref.toLowerCase(), r.v)) t.opened++; else t.not++;
+        if (wouldOpen(c.purpose, r.ref.toLowerCase(), r.v)) t.opened++; else { t.not++; triedIn.set(k, (triedIn.get(k) ?? new Set()).add(c.purpose)); }
         tried.set(k, t);
       }
-    } catch { unchecked++; }
+    } catch { unread.push(c.purpose); }
   }
   const sorted = (l: number[]) => l.sort((a, b) => a - b);
+  // one damaged value among good ones is not a wrong key; as many that fail as open is one to look at
+  const wrong = sorted([...tried].filter(([, t]) => t.not >= t.opened).map(([i]) => i));
+  seenIn.wrong = [...new Set(wrong.flatMap((i) => [...(triedIn.get(i) ?? [])]))];
   return {
     missing: sorted([...ids].filter((i) => i !== OLD && !held.includes(i))),
-    // one damaged value among good ones is not a wrong key; as many that fail as open is one to look at
-    wrong: sorted([...tried].filter(([, t]) => t.not >= t.opened).map(([i]) => i)),
+    wrong,
     oldFormat: ids.has(OLD) && !oldRead,
-    unchecked, badEntries: LOST_FOR_GOOD.bad, noKey: !held.length
+    unchecked: unread.length, unread, seenIn, badEntries: LOST_FOR_GOOD.bad, noKey: !held.length
   };
 }

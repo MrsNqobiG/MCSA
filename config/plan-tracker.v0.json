@@ -25,7 +25,7 @@
         "src/lib/server/crypto.ts",
         "tests/tier1/mcs2-format.test.ts"
       ],
-      "note": "L160: format and API built, Tier-1 tests; shown to the operator 9 Nov, acceptance not yet recorded; every call site moved in L942 (not merged yet), and the server writes the format only once FIELD_WRITE_FORMAT=mcs2"
+      "note": "L160: format and API built, Tier-1 tests; shown to the operator 9 Nov, acceptance not yet recorded; every call site moved in L942, and the server writes the format only once FIELD_WRITE_FORMAT=mcs2"
     },
     {
       "id": "A2-P1-03a",

@@ -3,6 +3,7 @@ import pg from 'pg';
 import fs from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import monitorCfg from '../../config/monitor.v0.json';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * L362 (WS6 open item: "the verify queue's registration decrypts are not guarded"): opening the verification queue
@@ -14,6 +15,7 @@ import monitorCfg from '../../config/monitor.v0.json';
  * "Who has seen my record". Written before the implementation. Real database.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER);
+onlyOnTestDb(HAVE_DB, 'verify-reveal'); // it locks the whole database
 if (!HAVE_DB) console.error('TIER-1 verify-reveal SKIPPED: database not configured. Not closable on a skip.');
 
 const LIMIT = (monitorCfg as any).detectors.decrypt_volume.hardCeilingPerActor as number;

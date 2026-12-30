@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vites
 import monitorCfg from '../../config/monitor.v0.json';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * L368 (security review F2, 11 Nov; operator: "recommend and assume my agreement"). The automatic lockdown counted every
@@ -13,6 +14,7 @@ import { randomUUID } from 'node:crypto';
  * auditor's (OPEN). Written before the fix. Real database.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER);
+onlyOnTestDb(HAVE_DB, 'lockdown-rule'); // it locks the whole database
 if (!HAVE_DB) console.error('TIER-1 lockdown-rule SKIPPED: database not configured. Not closable on a skip.');
 
 describe.skipIf(!HAVE_DB)('the automatic lockdown rule (Tier 1, L368)', () => {

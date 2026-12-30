@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs from 'node:fs';
 import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 
 /** L942: is a key missing, or is another key under its id? The answer opens an incident, so each number of good and bad values is tried. Keys here are synthetic. */
@@ -18,7 +19,8 @@ const load = async (env: Record<string, string>) => {
   } }) }));
   const tool = await import('../../src/lib/server/field-reseal'), crypto = await import('../../src/lib/server/crypto');
   columns = tool.COLUMNS;
-  return { tool, crypto };
+  const keyProblems = async (...a: Parameters<typeof tool.keyProblems>) => { const { unread: _u, seenIn: _s, ...r } = await tool.keyProblems(...a); return r; };
+  return { tool: { ...tool, keyProblems }, where: async () => { const { unread, seenIn } = await tool.keyProblems(); return { unread, seenIn }; }, crypto };
 };
 const RING = { CLINICAL_FIELD_KEY: K1, FIELD_KEYS: `1:${K1},2:${K2}`, FIELD_ACTIVE_KEY_ID: '2' };
 const v1 = (key: string) => { const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', Buffer.from(key, 'hex'), iv), ct = Buffer.concat([c.update('synthetic'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]); };
@@ -76,6 +78,17 @@ describe('is every key right?', () => {
     kept = [bad('staff.alert.device', 10), bad('staff.alert.phone', 2)];
     expect(await tool.keyProblems()).toEqual({ ...NONE, wrong: [2, 10] });
   });
+  it('it says which column showed each fault, and which could not be read', async () => {
+    const { where, crypto } = await load({ ...RING, ALLOW_LEGACY_FIELD_FORMAT: 'false' });
+    kept = [bad('staff.alert.phone'), good(crypto, 'staff.alert.device'), bad('crisis.ticket.content', 9), { purpose: 'contact.note.body', v: v1(K1) }, bad('auth.totp_secret')]; down = ['care.message.content'];
+    const { unread, seenIn } = await where(); expect([unread, seenIn.missing, [...seenIn.wrong].sort(), seenIn.oldFormat]).toEqual([['care.message.content'], ['crisis.ticket.content'], ['auth.totp_secret', 'staff.alert.phone'], ['contact.note.body']]);
+    kept = [bad('staff.alert.phone'), good(crypto, 'staff.alert.device'), good(crypto, 'auth.totp_secret')]; expect((await where()).seenIn.wrong, 'one damaged value is no wrong key').toEqual([]);
+  });
+  it('the release waits longer than the check can take, so what it found is never lost', () => {
+    const num = (file: string, re: RegExp) => Number(fs.readFileSync(file, 'utf8').match(re)![1].replace(/_/g, '')), db = 'src/lib/server/db.ts';
+    const budget = num('src/lib/server/field-reseal.ts', /budgetMs = ([\d_]+)/), connect = num(db, /connectionTimeoutMillis: ([\d_]+)/), query = num(db, /query_timeout: ([\d_]+)/);
+    expect(budget + 2 * (connect + query) + 5_000, 'with five seconds to start').toBeLessThanOrEqual(num('tools/release.mjs', /LIMIT_MS = ([\d_]+)/));
+  });
   it('no key at all is said even when nothing is stored', async () => {
     expect(await (await load({})).tool.keyProblems()).toEqual({ ...NONE, noKey: true });
   });
@@ -90,7 +103,7 @@ describe('is every key right?', () => {
     try {
       expect(await tool.keyProblems(undefined, { budgetMs: 15_000 })).toEqual({ ...NONE, missing: [9], unchecked: columns.length - 1 });
       t = 1000; expect(await tool.keyProblems(undefined, { budgetMs: 20_000 }), 'at the limit itself it stops too').toEqual({ ...NONE, missing: [9], unchecked: columns.length - 1 });
-      t = 1000; expect((await tool.keyProblems()).unchecked, '40 s: well under the 60 s after which the release ends it').toBe(columns.length - 3);
+      t = 1000; expect((await tool.keyProblems()).unchecked, '30 s: well under the 60 s after which the release ends it').toBe(columns.length - 2);
     } finally { clock.mockRestore(); }
     expect((await tool.keyProblems()).unchecked).toBe(0);
   });

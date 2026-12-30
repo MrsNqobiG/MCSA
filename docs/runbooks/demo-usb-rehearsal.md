@@ -14,7 +14,7 @@ Wait for `READY current: https://…`. Open that address on both the laptop and 
 - **`/help` opens with no password** (operator, 9 Nov); everything else asks for it. Anyone with the address can read the numbers, which a person has not yet checked. A refused or locked-out person is pointed to `/help`.
 - **It says `READY` only once the tunnel is connected,** and `LINK DOWN` if the tunnel or app stops later. With no internet it stops with a plain message.
 
-- **The address changes every time this restarts,** so start it once and leave that window open. A clean reset: stop it, then `node tools/demo-db.mjs --reset --db mcsa_demo_cloud --env .env.demo-cloud`, then start it again.
+- **The address changes every time this restarts,** so start it once and leave that window open. A clean reset: stop it, run `npm run build`, then `node tools/demo-db.mjs --reset --db mcsa_demo_cloud --env .env.demo-cloud`, then start it again.
 - **It needs internet on the laptop and the phone.** A quick tunnel has no uptime promise, so the USB route below is the backup: keep it ready if the venue's connection is doubtful.
 - **Do not stop the server during the demo over the link:** it drops the link and changes the address. Where the script says "stop the server" (sections 1, 1b step 3 and 1c), put the **phone in airplane mode** instead: with no USB cable, that really does cut it off. Say "this phone has no signal". Open the app twice with signal first. Turn signal back on for the next section.
 - Everything else below (who is signed in where, the bookmark, the checklist) applies, with this address in place of `localhost:3000`.
@@ -41,8 +41,9 @@ These commands work in PowerShell or Git Bash, run from the project folder.
 5. **Your authenticator, once:** open `scripts/dev/mcsa_demo-seed.log` (git-ignored). Add the line **authenticator key for demo staff** to an authenticator app on a device that is not the demo phone. Every demo staff account uses this one key, and it survives later resets, so you only do this once. Keep the key off any screen a judge can see.
 
 ## On the day, in this order
-1. **A clean database and the server:**
+1. **A fresh build, a clean database and the server:**
    ```
+   npm run build
    node tools/demo-db.mjs --reset
    node tools/demo-start.mjs
    ```

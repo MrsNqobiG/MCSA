@@ -56,21 +56,24 @@ describe('tools/release.mjs: the settings first, then the migrations, then the k
     expect(run('', 3)).toEqual({ code: 3, out: 'MIGRATED\nrelease: tools/migrate.mjs failed\n', ran: 'migrate ' });
     expect(run('', `process.kill(process.pid, 'SIGKILL');`), 'ended from outside: it has no exit code').toEqual({ code: 1, out: 'release: tools/migrate.mjs failed\n', ran: '' });
   });
+  const STILL = 'release: RELEASE_WITH_KEY_PROBLEMS is still set. Take it away after this release, or it lets the next one through too.\n', ON = (v: string) => `release: RELEASE_WITH_KEY_PROBLEMS=${v}, so it goes on. Look for an open \`field_keys\` incident on the monitor.\n`;
   it.each([[{ missing: [77] }, 'need 1 key(s) that are not in FIELD_KEYS'], [{ wrong: [78, 79] }, '2 key(s) do not open the staff values'], [{ oldFormat: true }, 'older values are stored'], [{ noKey: true }, 'this server has no field key']])('keys that do not open what is stored stop it, and no key id is printed: %j', (fault, says) => {
     const r = run('', 0, `return ${JSON.stringify({ ...RIGHT, ...fault })};`);
     const lines = r.out.trimEnd().split('\n');
     expect([r.code, r.ran, lines.length, lines[1].startsWith('release: ') && lines[1].includes(says), /7[789]/.test(r.out)]).toEqual([1, 'migrate ', 3, true, false]);
     expect(lines[2]).toBe('release: see "Values that do not open" in docs/runbooks/field-key-rotation.md.');
-    // a person who has read the runbook lets it through, in one exact word; with nothing wrong the setting says nothing
-    const env = (v: string) => run('', 0, `return ${JSON.stringify({ ...RIGHT, ...fault })};`, { RELEASE_WITH_KEY_PROBLEMS: v });
-    expect(env('yes').code).toBe(1); const through = env('true'); expect([through.code, through.ran, through.out]).toEqual([0, 'migrate provision ', r.out + 'release: RELEASE_WITH_KEY_PROBLEMS=true, so it goes on. Take that setting away again after this release, and look for an open `field_keys` incident on the monitor.\n']);
-    expect(run('', 0, undefined, { RELEASE_WITH_KEY_PROBLEMS: 'true' }).out).toBe('MIGRATED\n');
+    // a person who has read the runbook lets it through, for the reason he names; the setting is said for as long as it is there
+    const env = (v: string, over = {}) => run('', 0, `return ${JSON.stringify({ ...RIGHT, ...fault, ...over })};`, { RELEASE_WITH_KEY_PROBLEMS: v });
+    for (const v of ['yes', 'true', 'not-checked']) { const no = env(v); expect([no.code, no.ran, no.out.includes('knows two words')], v).toEqual([1, 'migrate ', v !== 'not-checked']); }
+    for (const over of [{}, { unchecked: 2 }]) { const through = env('wrong-keys', over); expect([through.code, through.ran, through.out.endsWith(ON('wrong-keys') + STILL)]).toEqual([0, 'migrate provision ', true]); }
+    for (const v of ['wrong-keys', 'not-checked']) expect(run('', 0, undefined, { RELEASE_WITH_KEY_PROBLEMS: v })).toMatchObject({ code: 0, out: 'MIGRATED\n' + STILL });
   });
   it('could not be asked: it stops, in its own words, never as a wrong key; a person can let it through', () => {
     const NOT = 'release: NOT CHECKED: whether the keys open what is stored could not be asked for every column (the database was slow or did not answer). This does not say that a key is wrong. Run the release again. If it stays, look at the database first.\n';
     for (const keys of [`throw new Error('SECRET');`, `return ${JSON.stringify({ ...RIGHT, unchecked: 2 })};`, null]) {
       const r = run('', 0, keys); expect([r.code, r.ran, r.out]).toEqual([1, 'migrate ', 'MIGRATED\n' + NOT]);
-      const through = run('', 0, keys, { RELEASE_WITH_KEY_PROBLEMS: 'true' }); expect([through.code, through.ran, through.out.startsWith(r.out + 'release: RELEASE_WITH_KEY_PROBLEMS=true, so it goes on.')]).toEqual([0, 'migrate provision ', true]);
+      const go = (v: string) => run('', 0, keys, { RELEASE_WITH_KEY_PROBLEMS: v }), through = go('not-checked'); expect([through.code, through.ran, through.out]).toEqual([0, 'migrate provision ', r.out + ON('not-checked') + STILL]);
+      expect(go('wrong-keys').code, 'another reason than the one that is there').toBe(1);
     }
     const both = run('', 0, `return ${JSON.stringify({ ...RIGHT, missing: [77], unchecked: 2 })};`); expect([both.code, both.out.includes('that are not in FIELD_KEYS'), both.out.includes(NOT)]).toEqual([1, true, true]);
   });

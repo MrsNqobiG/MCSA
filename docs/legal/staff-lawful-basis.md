@@ -15,13 +15,15 @@
 | 9 | Contact for pilot feedback | a contact route the professional chooses to give | operational | **Consent** (declinable without losing access) | **Consent** (SC3) | Addendum SC3 |
 | 10 | Anonymised practice-shift figures for training improvement | de-identified aggregates | analytics (de-identified at capture) | **Consent** (declinable) — or none needed if genuinely anonymous; lawyer to decide | **Consent** (SC3) | Addendum SC3; Data-Lifecycle type 3 |
 | 11 | Recovery codes and passphrase resets | hashed codes, reset events | operational + audit | As 1 | **Notice** | Gate 0.4 sign-in design |
+| 12 | Reaching a professional who is on call | an alert subscription of the phone's browser, or an alert phone number (both encrypted) | operational (`staff_alert_devices`, `staff_alert_phones`) | Performance of the role (as 1) | **Notice** | `config/alerting.v0.json` |
+| 13 | The key check (L942): at start, at each release, then hourly, and every 5 to 15 minutes while something is wrong or could not be checked | up to five values under each key of each of four kinds, opened by machine and shown to nobody: second factors (`auth.totp_secret`), alert subscriptions (`staff.alert.device`), alert phone numbers (`staff.alert.phone`), registration numbers (`expert.registration`) | operational; the result is counts only | Security safeguards duty (s19) | **Notice** | `src/lib/server/field-reseal.ts` |
 
 ## Questions for the lawyer
 
 1. The basis for rows 1, 6, 11 when the professional is a volunteer rather than a contractor.
 2. Whether an SA ID or passport scan (row 2) is special personal information in any reading, and what that does to the basis and the retention.
 3. Row 3's duration — the operator will set it once advised; the privacy centre already shows "retention policy pending sign-off".
-4. Whether the notice (rows 1–8) satisfies s18 as one document acknowledged at onboarding and re-acknowledged on change (SC4), or must be delivered per purpose.
+4. Whether the notice (rows 1–8, 12 and 13) satisfies s18 as one document acknowledged at onboarding and re-acknowledged on change (SC4), or must be delivered per purpose.
 5. Cross-border: on 6 December the operator chose Render in Frankfurt, so staff data would leave South Africa. Until you sign off, only synthetic or demo data goes there. What does s72 ask of us for each row above, for staff as well as for the men?
 
 Until the lawyer answers, SC2–SC4 are not built; the notice screens exist only as the proposal in `docs/proposals/staff-notice-consent.md`.

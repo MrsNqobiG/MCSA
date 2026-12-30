@@ -21,6 +21,15 @@ It never: decides that a breach occurred, notifies anyone, hides or deletes anyt
 6. **The ratchet.** Open a ledger entry: what happened, and a `GUARD:` line naming the test, audit or detector that catches it next time. The incident (`monitor.incidents`) stays open until that guard exists.
 7. **Rehearse this before it is needed** — `docs/runbooks/game-day.md`, scenario 5, is the tabletop.
 
+## If an encryption key leaked
+
+Nothing in the app notices this, so **no pack and no clock will be there**. The time you found the leak is the start. ⟦LAWYER: drafted by the build, unread⟧
+
+1. Write down when and how it was found, who may have the key, and which key id it is, in a private record. **Not in the ledger or anywhere in the repository: it is public.**
+2. Follow "If a key leaked" in `docs/runbooks/field-key-rotation.md`. A new key does not close what was already copied, or old backups.
+3. Ask who could have had both the key and a copy of the database or of a backup. Then decide as in step 4 above, and write the decision, who took it and when in the same private record.
+4. The ledger gets the outcome and the `GUARD:` line only.
+
 ## During any incident — three rules (folded 19 Dec 2026, L714, from Gemini batch 28's draft runbook; each sourced or marked)
 
 - **Help stays open.** Do not take `/help`, the crisis card or the crisis endpoints down, and do not throttle them, while you contain anything else: "no limiter, outage or error may ever stand between a man and the numbers" (CLAUDE.md §4, "fail-open on the crisis path").

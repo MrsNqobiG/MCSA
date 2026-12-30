@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
   if (!locals.session) throw redirect(303, '/signin');
   if (!isStaff(locals.session, STAFF) || !mfaRequiredFor(locals.session)) throw error(403, 'privileged role required');
   if (await hasMfa(locals.session.accountId)) return { enrolled: true, noKey: false, uri: '', secret: '' }; // a code or a passkey (L74)
-  if (!canSeal()) return { enrolled: false, noKey: true, uri: '', secret: '' }; // L942: the app's secret can't be kept here; a passkey needs no key
+  if (!canSeal()) return { enrolled: false, noKey: true, uri: '', secret: '' }; // L942: the app's secret can't be kept here; a passkey can be set up without one, but no second factor signs in without one, so the page tells him to stay signed in
   const existing = openPending<Enrol>('enrolment', cookies.get('mcsa_mfa_enrol'));
   const secret = existing && existing.accountId === locals.session.accountId ? existing.secret : beginEnrolment(locals.session.handle).secret;
   if (!existing || existing.accountId !== locals.session.accountId) {

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import pg from 'pg';
 import { randomUUID as id } from 'node:crypto';
 import monitorCfg from '../../config/monitor.v0.json';
+import { onlyOnTestDb } from '../helpers/test-db';
 
 /**
  * M21 review (23 Dec): the professional's messages page, through its own form actions on the real database. A normal
@@ -9,6 +10,7 @@ import monitorCfg from '../../config/monitor.v0.json';
  * says only what is true at that moment and keeps the write box while the request is his. Synthetic words only.
  */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER && process.env.CLINICAL_FIELD_KEY);
+onlyOnTestDb(HAVE_DB, 'care-conversation'); // it locks the whole database
 if (!HAVE_DB) console.error('TIER-1 care-conversation SKIPPED: database not configured. Not closable on a skip.');
 const LIMIT = (monitorCfg as any).detectors.decrypt_volume.hardCeilingPerActor as number;
 

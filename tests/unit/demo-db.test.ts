@@ -1,7 +1,11 @@
 import { randomBytes } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { generate } from 'otplib';
 import { ciphertextAt, withWriteFormat, assertDemoName, cleanEnv, demoEnvText, parseEnv, seedLogPath } from '../../tools/demo-db.mjs';
+import { staleBuild } from '../../tools/demo-start.mjs';
 
 /**
  * L144 — the demo set-up (found by the demo-readiness check, 8 Nov: as written, the runbook could not start). These
@@ -82,5 +86,18 @@ describe('L942: the new field format in the demo', () => {
   it('the on-stage proof shows ciphertext in the new form and the old one, and never takes a plain word for it', () => {
     expect([Buffer.concat([Buffer.from('MCS2'), randomBytes(45)]), randomBytes(44), Buffer.from('MCS2'), Buffer.from('heavy'.padEnd(16, '\0')), 'heavy', null].map(ciphertextAt)).toEqual([33, 28, 0, 0, 0, 0]);
     expect([Buffer.concat([Buffer.from('MCS2'), randomBytes(29)]), Buffer.concat([Buffer.from('MCS2'), randomBytes(30)]), Buffer.alloc(28, 1), Buffer.alloc(29, 1)].map(ciphertextAt), 'a header with nothing after it holds no ciphertext').toEqual([0, 33, 0, 28]);
+  });
+});
+
+describe('L942: a build from before the demo database', () => {
+  it('can not read what was seeded, so the demo and its link do not start; an older database with its own older build does', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-build-')), now = { FIELD_WRITE_FORMAT: 'mcs2' };
+    try {
+      fs.mkdirSync(path.join(dir, 'build/tools'), { recursive: true }); fs.writeFileSync(path.join(dir, 'build/index.js'), '');
+      expect(staleBuild(dir, now)).toContain('Run: npm run build'); expect(staleBuild(dir, {})).toBe('');
+      fs.writeFileSync(path.join(dir, 'build/tools/field-reseal.mjs'), ''); expect(staleBuild(dir, now)).toBe('');
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    for (const f of ['tools/demo-start.mjs', 'tools/demo-link.mjs']) expect(fs.readFileSync(f, 'utf8'), f).toMatch(/const stale = staleBuild\(.+\); if \(stale\) throw new Error\(stale\);/);
+    const day = fs.readFileSync('docs/runbooks/demo-usb-rehearsal.md', 'utf8').split('## On the day')[1]; expect(day.indexOf('npm run build')).toBeLessThan(day.indexOf('demo-db.mjs --reset'));
   });
 });

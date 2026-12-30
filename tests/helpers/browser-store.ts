@@ -7,10 +7,11 @@ export const hold: { before: (names: string[], mode: string) => Promise<unknown>
 export function browserStore() {
   const dbs = new Map<string, Map<string, Box>>(), running: { names: string[]; mode: string; over: Promise<void> }[] = [];
   const request = () => { const heard: [string, () => void][] = []; const r: Req = { addEventListener: (k, f) => void heard.push([k, f]) }; return { r, tell: (k: 'success' | 'error' | 'upgradeneeded') => { r[`on${k}` as 'onsuccess']?.(); for (const [n, f] of heard) if (n === k) f(); } }; };
-  const connection = (boxes: Map<string, Box>) => ({
-    version: 1, close() {}, objectStoreNames: Object.assign([...boxes.keys()], { contains: (n: string) => boxes.has(n) }),
+  const connection = (boxes: Map<string, Box>) => { let shut = false; return {
+    version: 1, close() { shut = true; }, objectStoreNames: Object.assign([...boxes.keys()], { contains: (n: string) => boxes.has(n) }),
     createObjectStore: (n: string, o?: { keyPath?: string }) => { const b: Box = { rows: new Map(), next: 1, keyPath: o?.keyPath }; boxes.set(n, b); },
     transaction(which: string | string[], mode = 'readonly') {
+      if (shut) throw new Error('InvalidStateError'); // as a browser does once the connection is closed
       const names = [which].flat(), asks: (() => void)[] = []; let open = true, end = () => {};
       const ahead = running.filter((t) => t.names.some((n) => names.includes(n)) && (mode !== 'readonly' || t.mode !== 'readonly')).map((t) => t.over);
       const me = { names, mode, over: new Promise<void>((ok) => { end = ok; }) }, held = hold.before(names, mode);
@@ -29,7 +30,7 @@ export function browserStore() {
         };
       } };
     }
-  });
+  }; };
   return {
     databases: async () => [...dbs.keys()].map((name) => ({ name, version: 1 })),
     open(name: string) {

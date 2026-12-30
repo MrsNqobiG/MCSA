@@ -92,14 +92,14 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       const late = (id: string) => [...d.mine, ...d.tickets].find((t) => t.id === id)!.late;
       const { FMT_DATE_TIME } = await import('../../src/lib/sa-time');
       const when = (id: string, s: number) => FMT_DATE_TIME.format(new Date(Date.parse(d.tickets.find((t) => t.id === id)!.created_at) - s * 1000));
-      expect(late(ids[0])).toBe(`This waited on his phone before it reached us. It is from ${when(ids[0], 7200)}.`);
+      expect(late(ids[0])).toBe(`This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[0], 7200)}.`);
       expect(late(ids[1])).toBe("This waited on his phone before it reached us. We can't tell for how long.");
       expect([late(ids[2]), late(held)]).toEqual(['', '']);
       expect(late(ids[3])).toContain(when(ids[3], 60));
-      expect(late(ids[4])).toBe(`This check-in waited on his phone before it reached us. It is from ${when(ids[4], 90_000)}.`);
+      expect(late(ids[4])).toBe(`This check-in waited on his phone before it reached us. By his phone's clock it is from ${when(ids[4], 90_000)}.`);
       // he was asked about it later: the professional reads when he said yes, so nobody takes a man who is there now for yesterday's
-      expect(ids.slice(5).map(late)).toEqual([`This waited on his phone before it reached us. It is from ${when(ids[5], 7200)}. He said yes to sending it: ${when(ids[5], 0)}.`, `This waited on his phone before it reached us. We can't tell for how long. He said yes to sending it: ${when(ids[6], 120)}.`,
-        `This waited on his phone before it reached us. It is from ${when(ids[7], 7200)}. He said yes to sending it after that.`, '']);
+      expect(ids.slice(5).map(late)).toEqual([`This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[5], 7200)}. He said yes to sending it: ${when(ids[5], 0)}, by the same clock.`, `This waited on his phone before it reached us. We can't tell for how long. He said yes to sending it: ${when(ids[6], 120)}, by the same clock.`,
+        `This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[7], 7200)}. He said yes to sending it after that.`, '']);
       const seen = await page(d);
       expect(seen.match(/waited on his phone before/g)!.length).toBe([...d.mine, ...d.tickets].filter((t) => t.late).length);
       expect(JSON.stringify(d), 'the raw facts stay on the server').not.toContain('"seconds"');

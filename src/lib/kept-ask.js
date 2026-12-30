@@ -50,6 +50,13 @@ export function createKeptAsk(page) {
       page.send(it(k), { ...(k.tappedAt === undefined ? {} : { tappedAt: k.tappedAt }), ...(said?.notHim ? { notHim: true, askedNow: false } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) }, k.own);
       return true;
     },
+    /** The phone was looked at. @param {string[]} there the references it still keeps @returns {boolean} the one he is being asked about is gone: another tab sent it, or cleared the phone */
+    stillThere(there) {
+      for (const [ref, k] of waiting) if (ref && !k.own && !there.includes(ref)) waiting.delete(ref);
+      if (!on || on.own || !on.clientRef || waiting.has(on.clientRef)) return false;
+      on = null;
+      return true;
+    },
     no() { const k = on; on = null; if (k) { waiting.delete(k.clientRef); page.drop(k.clientRef); } },
     /** nobody is signed in any more */
     signedOut: putBack,

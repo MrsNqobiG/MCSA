@@ -6,3 +6,10 @@
 export function isDisposable(url) {
   try { return /(^|[_-])(fault|disposable|(ev)?test)([_-]|$)/i.test(new URL(url ?? '').pathname.slice(1)); } catch { return false; }
 }
+
+/** The tools write with every store's own account, so each address that is set has to be one that can be thrown away. The names of those that are not; never the addresses.
+ * @param {Record<string, string | undefined>} env @returns {string[]} */
+export const notDisposable = (env) => Object.entries(env).filter(([k, url]) => k.startsWith('PG_URL_') && url && !isDisposable(url)).map(([k]) => k);
+
+/** 'test' as a word of its own in a database's name: the rule of the tests themselves (tests/tier1/test-database-only.ts), for the tools that copy and drop one. */
+export const TEST_NAME = /(^|[_-])(ev)?test([_-]|$)/;

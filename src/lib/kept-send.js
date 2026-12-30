@@ -2,15 +2,15 @@ import cfg from '../../config/crisis-retry.v0.json';
 import { saidAt } from './offline-queue.js';
 
 const SLOW_MS = 1000, at = cfg.attemptsAtSeconds;
-/** Is his answer in the copy on the phone? No, or a fault: there is no copy. Too slow is not "gone": the copy counts as there. @param {Promise<boolean>} marking @returns {Promise<boolean>} */
-export const inTime = (marking) => Promise.race([marking.catch(() => false), new Promise((/** @type {(yes: boolean) => void} */ ok) => setTimeout(() => ok(true), SLOW_MS))]);
+/** Is his answer in the copy on the phone? No, or a fault: there is no copy. Too slow is not "gone": the copy counts as there. @param {Promise<boolean>} marking @param {boolean} [slow] what too slow counts as @returns {Promise<boolean>} */
+export const inTime = (marking, slow = true) => Promise.race([marking.catch(() => false), new Promise((/** @type {(yes: boolean) => void} */ ok) => setTimeout(() => ok(slow), SLOW_MS))]);
 
 /**
  * Requests for a person that waited on this phone for his yes, now that he has given it. They go by the phone's own queue, never by the live request
  * of this page (help-request.js): the queue knows whose they are, sends them with his name or not at all, and keeps them where nobody is signed in. So a
  * press for now is never in their way, nor they in its.
  *
- * The queue is tried on the same schedule as a live request; after that it goes on by itself (when signal is back, at each age step, at the next open).
+ * The queue is tried on the same schedule as a live request, and then at its last step for as long as the page is open: he is told that we are still trying.
  * What he answered is known here from the moment he taps, and is added to whatever is sent (`withHis`): a copy that was read before his answer was
  * written into it, or that the phone could not change, still goes with it. After every round of the queue (`rest`) this page sends what only it holds, and
  * finds out which copies are gone without an answer: another tab sent it, or cleared the phone.
@@ -26,6 +26,7 @@ export function createKeptSender(page) {
   const going = new Map();
   let timer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined), step = 0, running = false;
   const held = () => [...going.values()].filter((one) => one.loose).length;
+  const none = () => { if (!going.size) { clearTimeout(timer); page.say(false); } };
   async function round() {
     clearTimeout(timer);
     if (running) return; // it looks again when it is done
@@ -33,12 +34,12 @@ export function createKeptSender(page) {
     try { await page.flush(); } catch { /* tried again below */ } finally { running = false; }
     step++;
     const next = Math.min(step, at.length - 1);
-    if (going.size && (step < at.length || held())) timer = setTimeout(round, (at[next] - at[next - 1]) * 1000); // one held here has no queue to go on with: it is tried as long as the page is open
+    if (going.size) timer = setTimeout(round, (at[next] - at[next - 1]) * 1000);
   }
   /** MCSA has answered it, whatever the answer; or it can't go as his now. @param {string | undefined} ref @returns {boolean} it was one of these */
   function answered(ref) {
     if (!going.delete(ref)) return false;
-    if (!going.size) { clearTimeout(timer); page.say(false); }
+    none();
     return true;
   }
   return {
@@ -57,7 +58,7 @@ export function createKeptSender(page) {
         if (going.get(k.clientRef) !== one) continue;
         // with no reference a second copy could be a second request: it was answered, or cleared
         if (!there && !k.clientRef) { answered(undefined); page.gone(); continue; }
-        if (!there) { try { await page.keep(one.body); } catch { one.loose = true; } } // sent twice it is still one request: MCSA knows it by its reference
+        if (!there) one.loose = !(await inTime(page.keep(one.body).then(() => true), false)); // too slow: this page holds it as well. Sent twice it is still one request: MCSA knows it by its reference
         one.set = true;
       }
       step = 0;
@@ -76,12 +77,21 @@ export function createKeptSender(page) {
      *  from it: this page sends what it knows of @returns {Promise<number>} how many the queue can't account for */
     async rest(there, broken = false) {
       for (const [ref, one] of [...going]) {
+        if (going.get(ref) !== one) continue; // a log-out came while the one before it was on its way
         if (one.loose || (broken && one.set)) await page.post(one.body, one.loose);
         else if (one.set && there && ref && !there.includes(ref) && answered(ref)) page.gone();
       }
       return broken ? going.size : held();
     },
     answered,
+    /** Nobody is signed in: none that the phone keeps can go as his now, and he is told that it waits. One held here ends at its own try; one whose answer is still
+     *  being written down is not touched. @returns {boolean} there were some */
+    signedOut() {
+      const waits = [...going].filter(([, one]) => one.set && !one.loose);
+      for (const [ref] of waits) going.delete(ref);
+      if (waits.length) none();
+      return waits.length > 0;
+    },
     /** log-out, deletion, wipe, another man. @returns {{ any: boolean, lost: boolean }} any: one had not been answered. lost: one was held by this page alone */
     stop() {
       const was = { any: going.size > 0, lost: held() > 0 };

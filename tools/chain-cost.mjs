@@ -10,14 +10,14 @@
  * Sizes: 10k and 100k always; 1M only with CHAIN_COST_ROWS=1000000 (slow). Writes
  * docs/demo/chain-cost.md — labelled CI hardware, never production capacity.
  */
-import { isDisposable } from './disposable-database.mjs';
+import { isDisposable, notDisposable } from './disposable-database.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 for (const n of ['OWNER', 'AUDIT', 'MONITOR']) if (!process.env['PG_URL_' + n]) { console.error(`chain-cost: PG_URL_${n} not set`); process.exit(2); }
-if (!isDisposable(process.env.PG_URL_OWNER)) { console.error('chain-cost REFUSES: database name must hold one of these as a word of its own: fault/disposable/test'); process.exit(2); }
+if (!isDisposable(process.env.PG_URL_OWNER) || notDisposable(process.env).length) { console.error('chain-cost REFUSES: database name must hold one of these as a word of its own: fault/disposable/test'); process.exit(2); }
 const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
 const audit = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT, max: 4 });
 const mon = new pg.Client({ connectionString: process.env.PG_URL_MONITOR });

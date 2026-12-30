@@ -75,3 +75,17 @@ it('pressed as he had just come in, before the phone knew him: his by the name i
   await just('somebody_else'); const b = await run(() => 'sent'); expect([b.went.length, b.left]).toEqual([0, 0]);
 });
 it('a minute ahead of the clock is a clock that drifts; more is a clock that was changed', () => { const at = 1_800_000_000_000; vi.useFakeTimers({ now: at }); try { expect([60_000, 60_001].map((x) => q.secondsSince(at + x))).toEqual([0, undefined]); } finally { vi.useRealTimers(); } });
+
+it('the store does not open, or never answers: said to the page, which sends what it holds; one that opens late is closed again', async () => {
+  await press('one'); const real = indexedDB.open.bind(indexedDB), dead = vi.fn(async () => 'sent' as const);
+  vi.stubGlobal('indexedDB', { databases: indexedDB.databases, open: () => { throw new Error('no'); } }); expect(await q.flush(dead, MAN)).toEqual({ sent: 0, left: 0, broken: true });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const close = vi.fn(); let r: { onsuccess?: () => void; result?: unknown } = {};
+    vi.stubGlobal('indexedDB', { databases: async () => [{ name: 'mcsa-queue' }], open: () => (r = {}) }); let end: unknown; const going = q.flush(dead, MAN).then((x) => { end = x; });
+    for (let i = 0; i < 40 && !r.onsuccess; i++) await new Promise((ok) => setImmediate(ok)); await vi.advanceTimersByTimeAsync(4999); expect(end).toBeUndefined(); await vi.advanceTimersByTimeAsync(1100); await going; expect(end).toEqual({ sent: 0, left: 0, broken: true });
+    r.result = { objectStoreNames: { contains: () => true }, close }; r.onsuccess?.(); for (let i = 0; i < 5; i++) await new Promise((ok) => setImmediate(ok)); expect(close).toHaveBeenCalledOnce();
+    await expect(Promise.all([q.inTime(new Promise(() => {})), vi.advanceTimersByTimeAsync(5000)])).rejects.toThrow('did not answer'); expect(await q.inTime(Promise.resolve(3))).toBe(3); expect(vi.getTimerCount()).toBe(0);
+  } finally { vi.useRealTimers(); }
+  vi.stubGlobal('indexedDB', { databases: async () => [{ name: 'mcsa-queue' }], open: real }); expect(dead).not.toHaveBeenCalled(); expect((await q.flush(dead, MAN)).sent).toBe(1);
+});

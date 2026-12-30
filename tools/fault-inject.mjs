@@ -16,7 +16,7 @@
  * ANALYTICS,AUDIT,MONITOR} pointing at a DISPOSABLE database (it tampers with the audit log,
  * which is permanent by design). Writes docs/demo/monitoring-report.md.
  */
-import { isDisposable } from './disposable-database.mjs';
+import { isDisposable, notDisposable } from './disposable-database.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
@@ -26,7 +26,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'monitor.v0.json'), 'utf8'));
 const need = ['OWNER', 'OPERATIONAL', 'CLINICAL', 'ANALYTICS', 'AUDIT', 'MONITOR'];
 for (const n of need) if (!process.env['PG_URL_' + n]) { console.error(`fault-inject: PG_URL_${n} not set`); process.exit(2); }
-if (!isDisposable(process.env.PG_URL_OWNER)) {
+if (!isDisposable(process.env.PG_URL_OWNER) || notDisposable(process.env).length) {
   console.error('fault-inject REFUSES to run: the database name must hold one of these as a word of its own: "fault", "disposable" or "test" — it tampers with the audit log.');
   process.exit(2);
 }

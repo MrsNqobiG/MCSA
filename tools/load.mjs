@@ -12,7 +12,7 @@
  *
  *   node tools/load.mjs            (needs build/ from `npm run build`; ~3 minutes)
  */
-import { isDisposable } from './disposable-database.mjs';
+import { isDisposable, notDisposable } from './disposable-database.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -43,7 +43,7 @@ if (!isMainThread) {
 } else {
   const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
   for (const n of ['OWNER', 'OPERATIONAL', 'CLINICAL', 'AUDIT', 'MONITOR']) if (!process.env['PG_URL_' + n]) { console.error(`load: PG_URL_${n} not set`); process.exit(2); }
-  if (!isDisposable(process.env.PG_URL_OWNER)) { console.error('load REFUSES: database name must hold one of these as a word of its own: fault/disposable/test'); process.exit(2); }
+  if (!isDisposable(process.env.PG_URL_OWNER) || notDisposable(process.env).length) { console.error('load REFUSES: database name must hold one of these as a word of its own: fault/disposable/test'); process.exit(2); }
   if (!fs.existsSync(path.join(ROOT, 'build', 'index.js'))) { console.error('load: no production build (npm run build)'); process.exit(2); }
   const PORT = 4176, base = `http://localhost:${PORT}`;
   const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();

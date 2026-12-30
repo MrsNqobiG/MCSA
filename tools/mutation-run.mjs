@@ -21,6 +21,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { TEST_NAME } from './disposable-database.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const T = (f) => `tests/tier1/${f}.test.ts`;
@@ -100,7 +101,7 @@ async function run(key, workers = 1) {
 
 /** Copies of the seeded test database, one per worker (<db>_mw<i>); only ever a database whose name says "test". */
 async function workerDbs(db, workers, op) {
-  if (!/test/.test(db)) { console.error(`--workers needs DB set to a test database (got "${db}"); see scripts/dev/env.sh`); process.exit(2); }
+  if (!TEST_NAME.test(db)) { console.error(`--workers needs DB set to a test database (got "${db}"); see scripts/dev/env.sh`); process.exit(2); }
   const pg = (await import('pg')).default;
   const owner = new URL(process.env.PG_URL_OWNER); owner.pathname = '/postgres';
   const c = new pg.Client({ connectionString: owner.toString() });

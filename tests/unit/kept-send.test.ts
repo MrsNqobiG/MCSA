@@ -16,10 +16,28 @@ it('his answer is in the copy before anything goes; then the queue is asked, and
   expect([s.answered('another'), said(), s.answered('old'), s.answered('old'), said()]).toEqual([false, [true], true, false, [true, false]]);
   await vi.advanceTimersByTimeAsync(600_000); expect(n()[2], 'answered: no more tries').toBe(1);
 });
-it('no answer: tried on the same steps as a request made now, and then left to the queue', async () => {
+it('no answer: tried on the same steps as a request made now, and then every three minutes: he is told that we are still trying', async () => {
   await s.go([OLD]); const at = cfg.attemptsAtSeconds;
   for (let i = 1; i < at.length; i++) { await vi.advanceTimersByTimeAsync((at[i] - at[i - 1]) * 1000 - 1); expect(n()[2]).toBe(i); await vi.advanceTimersByTimeAsync(1); expect(n()[2]).toBe(i + 1); }
-  await vi.advanceTimersByTimeAsync(3_600_000); expect([n()[2], said()]).toEqual([at.length, [true]]);
+  await vi.advanceTimersByTimeAsync(3_600_000); expect([n()[2], said()]).toEqual([at.length + 3600 / (at.at(-1)! - at.at(-2)!), [true]]);
+  s.answered('old'); const was = n()[2]; await vi.advanceTimersByTimeAsync(3_600_000); expect(n()[2]).toBe(was);
+});
+it('the store never answers, for the mark nor for the copy: this page holds it, and sends it', async () => {
+  f.mark.mockResolvedValue(false); f.keep.mockReturnValue(new Promise(() => {})); const going = s.go([OLD], YES); await vi.advanceTimersByTimeAsync(999); expect(n()).toEqual([1, 1, 0, 0]); await vi.advanceTimersByTimeAsync(1); await going; expect(f.post.mock.calls).toEqual([[BODY, true]]);
+});
+describe('nobody is signed in', () => {
+  it('every one that the phone keeps stops, with one word to him; one held here ends at its own try', async () => {
+    f.mark.mockImplementation(async (ref: string) => ref !== 'held'); f.keep.mockRejectedValue(new Error('full')); await s.go([OLD, TWO, { clientRef: 'held', tappedAt: 1 }]);
+    expect([s.signedOut(), s.has('old'), s.has('two'), s.has('held'), said()]).toEqual([true, false, false, true, [true]]); s.answered('held'); expect([said(), s.signedOut()]).toEqual([[true, false], false]);
+    await s.go([OLD]); expect([s.signedOut(), said().at(-1)]).toEqual([true, false]); const was = n()[2]; await vi.advanceTimersByTimeAsync(600_000); expect(n()[2]).toBe(was);
+  });
+  it('his answer is still being written down: it is written first', async () => {
+    let written!: (v: boolean) => void; f.mark.mockReturnValue(new Promise((ok) => { written = ok; })); const going = s.go([OLD], YES); await vi.advanceTimersByTimeAsync(0); expect([s.signedOut(), s.has('old')]).toEqual([false, true]); written(true); await going; expect(s.signedOut()).toBe(true);
+  });
+});
+it('a log-out while the first of two is on its way: the second does not go', async () => {
+  f.mark.mockResolvedValue(false); f.keep.mockRejectedValue(new Error('full')); let land!: () => void; f.post.mockReturnValueOnce(new Promise<void>((ok) => { land = ok; }));
+  const going = s.go([OLD, TWO]); await vi.advanceTimersByTimeAsync(0); expect(n()[3]).toBe(1); s.stop(); land(); await going; expect(n()[3]).toBe(1);
 });
 it('a round that fails is no end', async () => { f.flush.mockRejectedValueOnce(new Error('no')); await s.go([OLD]); await vi.advanceTimersByTimeAsync((cfg.attemptsAtSeconds[1] - cfg.attemptsAtSeconds[0]) * 1000); expect(n()[2]).toBe(2); });
 it('none waited: nothing is done or said', async () => { await s.go([]); expect([said(), n()]).toEqual([[], [0, 0, 0, 0]]); });

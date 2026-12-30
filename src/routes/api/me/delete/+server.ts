@@ -1,3 +1,4 @@
+import { linkupsOff } from '$lib/server/crew-linkups';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
@@ -23,7 +24,8 @@ export const POST: RequestHandler = async ({ request, locals, cookies }) => {
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   if ('cancel' in parsed.data) {
     if (!(await cancelDeletion(locals.session.accountId))) return json({ ok: false, reason: 'too_late' }, { status: 409 });
-    return json({ ok: true, cancelled: true });
+    const off = await linkupsOff(locals.session.accountId).catch(() => 0); // his account stays whatever this says
+    return json({ ok: true, cancelled: true, linkupsOff: off });
   }
   if (parsed.data.as && parsed.data.as.toLowerCase() !== locals.session.handle.toLowerCase()) return json({ ok: false, reason: 'other_man' }, { status: 409 }); // F37: a page left open by the last man
   const refused = await refuseUnlessHim(locals.session, parsed.data.passphrase); // SG3: his passphrase first; cancelling needs only the session

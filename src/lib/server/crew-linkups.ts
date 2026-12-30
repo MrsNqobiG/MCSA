@@ -107,6 +107,8 @@ export async function tellOn(): Promise<number> {
   }
   return n;
 }
+/** F497: his own coming link-ups that are off though he did not take them down and is still in that crew: they went off when he asked to delete his account. */
+export const linkupsOff = async (me: string): Promise<number> => (await getPool('operational').query('SELECT count(*)::int AS n FROM operational.crew_linkups l JOIN operational.posts p ON p.id = l.post_id WHERE p.account_id = $1 AND p.deleted_at IS NULL AND NOT p.hidden AND l.off_at IS NOT NULL AND l.starts_at > now() AND EXISTS (SELECT 1 FROM operational.crew_members h JOIN operational.crews w ON w.id = h.crew_id AND w.status = \'open\' WHERE h.crew_id = l.crew_id AND h.account_id = $1)', [me])).rows[0].n;
 /** Who said they were coming is of no use the day after. */
 export async function forgetComing(): Promise<number> {
   return (await getPool('operational').query(`DELETE FROM operational.crew_linkup_coming x USING operational.crew_linkups l WHERE l.post_id = x.post_id AND l.starts_at < now() - make_interval(hours => $1)`, [cfg.forgetHours])).rowCount ?? 0;

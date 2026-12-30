@@ -64,6 +64,7 @@
 
 <style>
   .crew-leave { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .lede { overflow-wrap: anywhere; } /* L1542: a crew's name can be one long word */
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
   .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }

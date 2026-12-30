@@ -73,7 +73,7 @@
   input { min-height: 48px; border: 1px solid var(--wash); border-radius: 12px; padding: 0 12px; font-size: 16px; }
   button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
   .empty { color: var(--muted); }
-  .item { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .item { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-wrap: anywhere; } /* L988: a long word breaks; it never pushes the queue off the screen */
   .legal { margin: 0; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 10px; font-weight: 700; font-size: 13.5px; background: var(--paper); }
   .meta, .cats, .only { margin: 0; font-size: 12.5px; color: var(--muted); }
   .body { margin: 0; font-size: 16px; }

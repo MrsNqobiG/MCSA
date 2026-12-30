@@ -70,7 +70,8 @@
       <button>Write it down</button>
     </form>
     <p>You get a short code. Write it on the letter or the email, so both can be found again.</p>
-    {#if closed.length}<h2>Closed</h2><ul class="rows">{#each closed as r (r.id)}<li><a href="/admin/rights?id={r.id}">{r.ref}: {KIND[r.kind].toLowerCase()}</a><span>{END[r.outcome!]}, {at(r.closed!)}</span></li>{/each}</ul>{/if}
+    {#if closed.length}<h2>Closed</h2><ul class="rows">{#each closed as r (r.id)}<li id="r-{r.id}"><a href="/admin/rights?id={r.id}">{r.ref}: {KIND[r.kind].toLowerCase()}</a><span>{END[r.outcome!]}, {at(r.closed!)}</span></li>{/each}</ul>
+      {#if data.next}<a class="back" href="/admin/rights?pages={data.next}#r-{closed.at(-1)?.id}">Show older ones</a>{/if}{/if}
     {#if data.years.length}<h2>Counted by year</h2><ul class="rows">{#each data.years as y (y.year)}<li data-year={y.year}><b>{y.year}: {y.came} came in</b><span>{y.done} done, {y.refused} refused, {y.other} not proved or taken back, {y.open} open</span></li>{/each}</ul>{/if}
     <a class="back" href="/admin/contact">Messages from the contact page</a>
     <a class="back" href="/admin">Admin home</a>

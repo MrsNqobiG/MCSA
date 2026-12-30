@@ -55,7 +55,8 @@
       <button>Open it</button>
     </form>
     <h2>All of them</h2>
-    {#if data.all.length}<ul class="rows">{#each data.all as i (i.id)}<li><a href="/admin/incidents?id={i.id}">{i.title}</a><span>{i.closed ? `Closed, ${at(i.closed)}` : `Open since ${at(i.opened)}. ${i.lead ?? 'Nobody'} leads.`}</span></li>{/each}</ul>
+    {#if data.all.length}<ul class="rows">{#each data.all as i (i.id)}<li id="i-{i.id}"><a href="/admin/incidents?id={i.id}">{i.title}</a><span>{i.closed ? `Closed, ${at(i.closed)}` : `Open since ${at(i.opened)}. ${i.lead ?? 'Nobody'} leads.`}</span></li>{/each}</ul>
+      {#if data.next}<a class="back" href="/admin/incidents?pages={data.next}#i-{data.all.at(-1)?.id}">Show older ones</a>{/if}
     {:else}<p>None yet.</p>{/if}
   {/if}
   <a class="back" href="/admin/health">System health</a>

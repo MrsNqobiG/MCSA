@@ -4,6 +4,7 @@
   import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DAY } from '$lib/sa-time';
   let { data, form } = $props();
+  const act = (what: string) => (data.pages > 1 ? `?pages=${data.pages}&/${what}` : `?/${what}`); // a no keeps the older ones on his page (F494)
   const day = (at: string) => FMT_DAY.format(new Date(at));
   const ROLE = { admin: 'Admins', moderator: 'Moderators', expert: 'Professionals' } as Record<string, string>;
   const FOUND = { same: 'still registered', changed: 'the entry had changed', missing: 'not found on the register' };
@@ -73,17 +74,18 @@
     <a class="back" href="/admin/approvals">Give somebody a staff role</a>
     <a class="back" href="/admin/supervision">Who supervises the professionals</a>
     <h2>Roles stopped or ended</h2>
-    {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.id)}<li><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>{t.kind === 'ended' ? 'Ended.' : t.kind === 'lapsed' ? 'Stopped: his registration lapsed.' : 'Stopped for now.'} Reason: {t.reason}</span>{#if t.back}<span><b>{t.back.how === 'paper' ? 'He sent a newer paper' : 'Lifted'} on {day(t.back.at)}.</b>{t.back.reason ? ` ${t.back.reason}` : ' A person checks him before he comes back.'}</span>{/if}{#if t.look}<div class="look"><b>He asks for a second look. {day(t.look.at)}.</b><span class="said">{t.look.words ?? 'His words could not be read.'}</span>
+    {#if data.taken.length}<ul class="rows">{#each data.taken as t (t.id)}<li id="t-{t.id}"><b>{t.handle}</b><span>Was {t.was}. {day(t.at)}, by {t.by ?? 'an admin whose account is gone'}.</span><span>{t.kind === 'ended' ? 'Ended.' : t.kind === 'lapsed' ? 'Stopped: his registration lapsed.' : 'Stopped for now.'} Reason: {t.reason}</span>{#if t.back}<span><b>{t.back.how === 'paper' ? 'He sent a newer paper' : 'Lifted'} on {day(t.back.at)}.</b>{t.back.reason ? ` ${t.back.reason}` : ' A person checks him before he comes back.'}</span>{/if}{#if t.look}<div class="look"><b>He asks for a second look. {day(t.look.at)}.</b><span class="said">{t.look.words ?? 'His words could not be read.'}</span>
         {#if t.look.outcome}<span><b>{t.look.outcome === 'stays' ? 'The decision stays.' : 'The decision changes.'}</b> {t.look.answer}{t.look.answeredBy ? ` (${t.look.answeredBy})` : ''}</span>
         {:else if t.back}<span>It needs no answer now.</span>
         {:else if t.look.mine}<span>You took this role away, so a different admin answers.</span>
-        {:else}<form method="POST" action="?/look" class="fields"><input type="hidden" name="id" value={t.id} />
+        {:else}<form method="POST" action={act('look')} class="fields"><input type="hidden" name="id" value={t.id} />
           <fieldset><legend>What do you decide about {t.handle}?</legend><label class="tick"><input type="radio" name="outcome" value="stays" required /> It stays</label><label class="tick"><input type="radio" name="outcome" value="changes" required /> It changes</label></fieldset>
           <p>{t.was === 'professional' ? 'If it changes, a person checks the papers again before anything opens.' : 'If it changes, yet another admin must agree to give the role back.'}</p>
           <label>Why (he reads this)<input name="reason" required maxlength={data.most} /></label><button aria-label="Send the answer to {t.handle}">Send the answer</button></form>{/if}</div>{/if}
-        {#if t.canLift}<details><summary>Lift the stop on {t.handle}</summary><form method="POST" action="?/lift" class="fields"><input type="hidden" name="id" value={t.id} />
+        {#if t.canLift}<details><summary>Lift the stop on {t.handle}</summary><form method="POST" action={act('lift')} class="fields"><input type="hidden" name="id" value={t.id} />
           <p>{t.was === 'professional' ? 'A person checks his papers again before anything opens for him.' : 'Another admin must agree before the role comes back.'}</p>
-          <label>Why ({t.handle} reads this)<input name="reason" required maxlength={data.most} /></label><button>Lift the stop on {t.handle}</button></form></details>{/if}</li>{/each}</ul>{:else}<p>None.</p>{/if}
+          <label>Why ({t.handle} reads this)<input name="reason" required maxlength={data.most} /></label><button>Lift the stop on {t.handle}</button></form></details>{/if}</li>{/each}</ul>
+      {#if data.next}<a class="back" href="/admin/access?pages={data.next}#t-{data.taken.at(-1)?.id}">Show older ones</a>{/if}{:else}<p>None.</p>{/if}
   {/if}
   <a class="back" href="/admin/roles">What each role can see</a>
   <a class="back" href="/admin">Back to the admin page</a>

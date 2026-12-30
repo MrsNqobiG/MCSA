@@ -152,15 +152,16 @@ export async function myBans(me: string): Promise<MyBan[]> {
 }
 export interface StaffBan { id: string; handle: string; man: string; state: 'waiting' | 'holds' | 'over' | 'refused' | 'withdrawn'; reason: string; toHim: string | null; note: string; by: string | null; at: string; mine: boolean; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null;
   told: number; look: { words: string | null; at: string; outcome: 'stays' | 'lifted' | null; reason: string | null; mayAnswer: boolean } | null }
+export const BANS_PAGE = 100;
 /** An admin sees every one; a moderator sees those he asked for, and never what the man wrote in his second look. */
-export async function bansFor(me: Me): Promise<StaffBan[]> {
+export async function bansFor(me: Me, most = BANS_PAGE): Promise<StaffBan[]> {
   if (!MODERATORS.has(me.role)) throw new Error('forbidden');
   const admin = me.role === 'admin';
   return (await getPool('operational').query(
     `SELECT b.*, (${HOLDS}) AS holds, a.handle, q.handle AS by, d.handle AS decider, (SELECT count(*)::int FROM operational.staff_notices n WHERE n.account_id = b.account_id AND n.undone_at IS NULL) AS told
        FROM operational.bans b JOIN operational.accounts a ON a.id = b.account_id LEFT JOIN operational.accounts q ON q.id = b.asked_by LEFT JOIN operational.accounts d ON d.id = b.decided_by
       WHERE a.deletion_requested_at IS NULL AND ($2 OR b.asked_by = $1) AND b.account_id <> $1
-      ORDER BY (b.outcome IS NULL OR (b.look_at IS NOT NULL AND b.look_outcome IS NULL AND b.lifted_at IS NULL)) DESC, (${HOLDS}) DESC, COALESCE(b.decided_at, b.asked_at) DESC LIMIT 100`, [me.accountId, admin])).rows.map((b) => ({
+      ORDER BY (b.outcome IS NULL OR (b.look_at IS NOT NULL AND b.look_outcome IS NULL AND b.lifted_at IS NULL)) DESC, (${HOLDS}) DESC, COALESCE(b.decided_at, b.asked_at) DESC, b.id LIMIT $3`, [me.accountId, admin, most])).rows.map((b) => ({
     id: b.id, handle: b.handle, man: b.account_id, state: !b.outcome ? 'waiting' : b.outcome !== 'agreed' ? b.outcome : b.holds ? 'holds' : 'over', reason: b.reason, toHim: b.to_him, note: b.staff_note, by: b.by, at: b.asked_at.toISOString(), mine: b.asked_by === me.accountId,
     decidedBy: b.decider, decidedAt: iso(b.decided_at), decisionNote: b.decision_note, told: b.told,
     look: b.look_at ? { words: admin ? said(b.look_enc) : null, at: b.look_at.toISOString(), outcome: b.look_outcome, reason: b.look_reason, mayAnswer: admin && b.holds && !b.look_outcome && ![b.decided_by, b.asked_by].includes(me.accountId) } : null }));

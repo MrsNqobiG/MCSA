@@ -104,11 +104,12 @@ export type Back = { how: 'lifted' | 'paper'; at: string; reason: string | null 
 const back = (r: { back_at: Date | null; back_how: 'lifted' | 'paper'; back_reason: string | null }): Back => (r.back_at ? { how: r.back_how, at: r.back_at.toISOString(), reason: r.back_reason } : null);
 export interface Taken { id: string; handle: string; was: string; by: string | null; at: string; reason: string; kind: Stop; back: Back; canLift: boolean; look: { words: string | null; at: string; mine: boolean; outcome: Look | null; answer: string | null; answeredBy: string | null } | null }
 export type Look = 'stays' | 'changes';
-export async function rolesTaken(admin: { accountId: string; role: string }): Promise<Taken[]> {
+export const TAKEN_PAGE = 50;
+export async function rolesTaken(admin: { accountId: string; role: string }, most = TAKEN_PAGE): Promise<Taken[]> {
   if (admin.role !== 'admin') throw new Error('forbidden');
   return (await getPool('operational').query(
     `SELECT r.*, a.handle, a.role AS now, b.handle AS by, l.handle AS answered_by FROM operational.role_removals r JOIN operational.accounts a ON a.id = r.account_id LEFT JOIN operational.accounts b ON b.id = r.removed_by LEFT JOIN operational.accounts l ON l.id = r.look_by
-      ORDER BY (r.look_at IS NOT NULL AND r.look_outcome IS NULL AND r.back_at IS NULL) DESC, r.removed_at DESC LIMIT 50`)).rows
+      ORDER BY (r.look_at IS NOT NULL AND r.look_outcome IS NULL AND r.back_at IS NULL) DESC, r.removed_at DESC, r.id LIMIT $1`, [most])).rows
     .map((r) => ({ id: r.id, handle: r.handle, was: WAS[r.was], by: r.by, at: r.removed_at.toISOString(), reason: r.reason, kind: r.kind, back: back(r),
       canLift: r.kind !== 'ended' && !r.back_at && r.look_outcome !== 'changes' && r.now === 'member' && r.account_id !== admin.accountId,
       look: r.look_at ? { words: said(r.look_enc), at: r.look_at.toISOString(), mine: r.removed_by === admin.accountId, outcome: r.look_outcome, answer: r.look_reason, answeredBy: r.answered_by } : null }));

@@ -30,8 +30,9 @@ const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', newRef = () => Array.from({ 
 
 const count = async (late: boolean): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n FROM operational.rights_requests WHERE closed_at IS NULL AND ($1::date IS NULL OR came_on < $1::date)`, [late ? new Date(Date.parse(today()) - DAYS * DAY).toISOString().slice(0, 10) : null])).rows[0].n;
 export const rightsOpen = () => count(false), rightsLate = () => count(true);
-/** open ones first, the one that is due first on top */
-export async function requests(me: Me): Promise<Req[]> { admin(me); return (await getPool('operational').query(`(SELECT ${COLS} WHERE r.closed_at IS NULL ORDER BY r.came_on, r.opened_at LIMIT 200) UNION ALL (SELECT ${COLS} WHERE r.closed_at IS NOT NULL ORDER BY r.closed_at DESC LIMIT 50)`)).rows.map(row); }
+export const CLOSED_PAGE = 50;
+/** every open one, the one that is due first on top; then the closed ones, last closed first */
+export async function requests(me: Me, closed = CLOSED_PAGE): Promise<Req[]> { admin(me); return (await getPool('operational').query(`(SELECT ${COLS} WHERE r.closed_at IS NULL ORDER BY r.came_on, r.opened_at) UNION ALL (SELECT ${COLS} WHERE r.closed_at IS NOT NULL ORDER BY r.closed_at DESC, r.id LIMIT $1)`, [closed])).rows.map(row); }
 export async function request(me: Me, id: string): Promise<{ it: Req; steps: Step[] } | null> {
   admin(me); const op = getPool('operational'), r = (await op.query(`SELECT ${COLS} WHERE r.id = $1`, [id])).rows[0]; if (!r) return null;
   const s = (await op.query('SELECT s.id, s.at, s.kind, s.words_enc, a.handle AS by FROM operational.rights_steps s LEFT JOIN operational.accounts a ON a.id = s.by_id WHERE s.request_id = $1 ORDER BY s.id', [id])).rows;

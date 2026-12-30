@@ -23,8 +23,9 @@ const COLS = `i.*, b.handle AS by, l.handle AS lead, o.handle AS ops FROM operat
 const row = (r: Record<string, any>): Incident => ({ id: r.id, title: read(r.title_enc)!, started: r.started_at.toISOString(), opened: r.opened_at.toISOString(), by: r.by, lead: r.lead, ops: r.ops, data: r.personal_data, closed: r.closed_at?.toISOString() ?? null, guard: read(r.guard_enc) });
 
 export const incidentsOpen = async (): Promise<number> => (await getPool('operational').query('SELECT count(*)::int AS n FROM operational.incidents WHERE closed_at IS NULL')).rows[0].n;
+export const INCIDENTS_PAGE = 50;
 /** open ones first */
-export async function incidents(me: Me): Promise<Incident[]> { admin(me); return (await getPool('operational').query(`SELECT ${COLS} ORDER BY i.closed_at IS NOT NULL, i.opened_at DESC LIMIT 50`)).rows.map(row); }
+export async function incidents(me: Me, most = INCIDENTS_PAGE): Promise<Incident[]> { admin(me); return (await getPool('operational').query(`SELECT ${COLS} ORDER BY i.closed_at IS NOT NULL, i.opened_at DESC, i.id LIMIT $1`, [most])).rows.map(row); }
 export async function incident(me: Me, id: string): Promise<{ it: Incident; steps: Step[] } | null> {
   admin(me); const op = getPool('operational'), r = (await op.query(`SELECT ${COLS} WHERE i.id = $1`, [id])).rows[0]; if (!r) return null;
   const s = (await op.query('SELECT s.id, s.at, s.kind, s.words_enc, a.handle AS by FROM operational.incident_steps s LEFT JOIN operational.accounts a ON a.id = s.by_id WHERE s.incident_id = $1 ORDER BY s.id', [id])).rows;

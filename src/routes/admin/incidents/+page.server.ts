@@ -1,8 +1,9 @@
+import { pagesOf } from '$lib/server/http';
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
-import { TITLE, WORDS, addNote, admins, closeIncident, giveRole, incident, incidents, openIncident, reopenIncident, sayData, type Out } from '$lib/server/incidents';
+import { TITLE, WORDS, addNote, admins, closeIncident, giveRole, incident, INCIDENTS_PAGE, incidents, openIncident, reopenIncident, sayData, type Out } from '$lib/server/incidents';
 
 // plain page: it has to open when the rest of the app is unwell
 export const csr = false;
@@ -11,7 +12,8 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = admin(locals), id = z.uuid().safeParse(url.searchParams.get('id')), base = { title: TITLE, words: WORDS, asked: url.searchParams.has('id'), now: new Date(Date.now() + 2 * 3_600_000).toISOString().slice(0, 16) };
-  try { const one = id.success ? await incident(me, id.data) : null; return { ...base, down: false, one, admins: one ? await admins() : [], all: one ? [] : await incidents(me) }; } catch { return { ...base, down: true, one: null, admins: [], all: [] }; }
+  const pages = pagesOf(url), many = INCIDENTS_PAGE * pages;
+  try { const one = id.success ? await incident(me, id.data) : null, all = one ? [] : await incidents(me, many + 1); return { ...base, down: false, next: all.length > many ? pages + 1 : null, one, admins: one ? await admins() : [], all: all.slice(0, many) }; } catch { return { ...base, down: true, next: null, one: null, admins: [], all: [] }; }
 };
 const SAY: Record<Exclude<Out, 'ok'>, string> = {
   gone: 'This was closed or opened again while your page was open. Nothing changed.', bad_words: 'Write something first, and not more than fits. Nothing was saved.', bad_time: 'Pick a time that is not later than now. Nothing was saved.',

@@ -177,7 +177,7 @@ test('F315: his journal, opened from the first page before the answer, is still 
 const WORDS = 'Words of the man who left';
 const write = async (page: Page) => { await page.goto('/journal'); await page.getByLabel('Write what you want').fill(WORDS); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.locator('main')).toContainText(WORDS); };
 // not covered: an iPhone and a next page that takes longer than two seconds to come (the entry's limits)
-for (const [iphone, wait] of [[false, 0], [false, 4000], [true, 0]] as const) test(`F316: he goes to another page before MCSA answers (${wait} ms to come${iphone ? ', no word that this page will be left' : ''}): his log-out is still finished`, async ({ page, context }) => {
+for (const [iphone, wait] of [[false, 0], [false, 4000], [false, 9000], [true, 0]] as const) test(`F316: he goes to another page before MCSA answers (${wait} ms to come${iphone ? ', no word that this page will be left' : ''}): his log-out is still finished`, async ({ page, context }) => {
   // an iPhone has no beforeunload
   if (iphone) await context.addInitScript(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true));
   const { next, answer } = await beforeTheAnswer(page, context, () => write(page), '/');
@@ -201,7 +201,7 @@ test('F316: the same, and the answer fails straight after the tap: he is still t
   const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
   let fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; }); await context.route('**/api/me', async (r) => { await held; await r.abort().catch(() => {}); });
   await next.goto('/?screen=home', { waitUntil: 'commit' }); await next.locator('.phone[data-screen="home"]').waitFor(); await next.waitForTimeout(700);
-  await next.evaluate(() => dispatchEvent(new Event('beforeunload', { cancelable: true }))); fail(); // what a tap on a number sends in Chromium and Firefox
+  await next.evaluate(() => { const a = document.body.appendChild(document.createElement('a')); a.href = 'tel:000'; a.click(); dispatchEvent(new Event('beforeunload', { cancelable: true })); }); fail(); // the event is what a tap on a number sends in Chromium and Firefox
   await expect(next.getByText('nothing was deleted from this phone')).toBeVisible({ timeout: 10_000 });
   expect(await kept(next, 'mcsa-journal')).toBe(1);
 });

@@ -669,12 +669,12 @@ import { createRequestWatch } from './request-watch.js';
   /** F316: Safari and Firefox cut the question to MCSA off when he goes to another page. That is not "no signal", and nobody can read the message on a
    *  page that is going: the log-out stays owed, and the next page finishes it or tells him. iPhones don't say that a page will be left, only that it
    *  is: a message shown less than two seconds before that wasn't read either. */
-  let leavingAt = 0, cutOff = false, saidAt = 0; // a tap on a number says "leaving" too, and stays: so it counts for one second (the cut comes within 0.05)
+  let leavingAt = 0, cutOff = false, saidAt = 0; // leaving counts for one second (the cut comes within 0.05)
+  let callAt = 0; // a tap that opens the phone or a message says "leaving" too, and stays: he is told. Never by a wait: a slow next page leaves this one up for seconds
   function pageLeft() { if (infoNotice && !signedIn && Date.now() - saidAt < 2000 && !['s', 'o', 'w'].some((w) => owes(/** @type {'s'} */ (w)))) owe('s'); }
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
   function sayStopped(noAnswer = false) {
-    if (!stopped() || leavingNow || onHelp()) return;
-    if (noAnswer && cutOff) { cutOff = false; setTimeout(sayStopped, 1000, true); return; } // still here after that: it was a tap on a number, and he is told
+    if (!stopped() || leavingNow || onHelp() || (noAnswer && cutOff)) return;
     saidAt = noAnswer ? Date.now() : 0;
     owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // words approved by the operator, 26 Dec 2026
   }
@@ -1156,8 +1156,8 @@ import { createRequestWatch } from './request-watch.js';
 <!-- while his recovery codes show: Back keeps them, and any other way out asks first (never on the way to Help) -->
 <svelte:window
   onpopstate={() => { if (codes || (join && busy)) hold(); else held = false; }}
-  onclickcapture={(e) => { taps += 1; if (e.target instanceof Element && e.target.closest('a[href^="/help"]')) { toHelp = true; if (!signedIn || codes) quiet(true); } }}
-  onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); else leavingAt = Date.now(); }}
+  onclickcapture={(e) => { taps += 1; callAt = e.target instanceof Element && e.target.closest('a[href]:not([href^="/"], [href^="#"], [href^="http"])') ? Date.now() : 0; if (e.target instanceof Element && e.target.closest('a[href^="/help"]')) { toHelp = true; if (!signedIn || codes) quiet(true); } }}
+  onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); else if (Date.now() - callAt > 1000) leavingAt = Date.now(); }}
   onpagehide={pageLeft}
   onpageshow={(e) => { if (e.persisted) { if (saidAt && infoNotice && stopped()) owe(''); } }}
 />

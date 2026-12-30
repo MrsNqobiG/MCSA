@@ -8271,9 +8271,13 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("a slow phone": the stores answe
 
 **Not changed, for the operator:** a sign-in that simply ends also leaves the journal readable on that phone (F37's design, still "OPERATOR TO CONFIRM").
 
-**DEFECT (in this change; found by the reviewer on PR 169, 30 Dec):** a tap on a number, and the question to MCSA failing within a second after it: he had stayed, but was not told that his log-out was stopped. **Now** he is told a second later, if the page is still there.
+**DEFECT (in this change; found by the reviewer on PR 169, 30 Dec):** a tap on a number, and the question to MCSA failing within a second after it: he had stayed, but was not told that his log-out was stopped. **Now** the page notes that the tap was on a link that opens the phone or a message, and he is told.
 
 GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316: the same, and the answer fails straight after the tap"; red without the change)
+
+**DEFECT (in this change, 9b750eed; found in the browser runs, 30 Dec, before any merge):** the first repair of the line above told him by a wait of one second. A next page that takes four seconds leaves this one up that long, so the message came on a page that was going, the log-out was called off, and his journal stayed. 2 of 2 red in Firefox and in WebKit. It was pushed before those two engines had run. **Now** there is no wait: only the kind of link decides. Not covered: a web link that another app opens, or a page he stops from loading. There he isn't told until the app is next opened; the log-out stays owed and nothing says it is done.
+
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316: he goes to another page before MCSA answers", 4 and 9 seconds to come)
 
 GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit and Firefox; and "with no signal he reads that the log-out was stopped, and leaves: that stays true"; "he taps a link that opens the phone": red on ffd40f70 2 of 2 in Firefox and 1 of 2 in Chromium)
 

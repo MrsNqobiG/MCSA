@@ -11,6 +11,6 @@ describe('the answer to a check-in', () => {
   });
   it('signed out, not a check-in, or another man\'s: nothing is stored', async () => {
     f.store.mockReset(); expect(await post({ moodId: 'heavy' }, null)).toEqual([401, { ok: false, reason: 'signed_out' }]);
-    expect((await post({}))[0]).toBe(400); expect((await post({ moodId: 'heavy', queuedBy: 'somebody_else' }))[0]).toBe(409); expect(f.store).not.toHaveBeenCalled();
+    expect(await post({})).toEqual([400, { ok: false }]); expect((await post({ moodId: 'heavy', queuedBy: 'somebody_else' }))[0]).toBe(409); expect(f.store).not.toHaveBeenCalled();
   });
 });

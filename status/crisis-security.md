@@ -1,3 +1,10 @@
+# Crisis and security: 30 Dec 2026, 20:05 UTC: all lost work is back, from this session's own record; checks run anew
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. Results from before the machine was replaced are not counted: every check is being run again on the rebuilt code. Firefox can't be driven on this machine; no real phone.
+- **Back on GitHub, backup only:** `claude/session-lookup-honest` b15a402b, `wip/field-key-rotation-main` 2d7b9c11, `wip/stuck-phone-alerts` b685281a. Replayed command by command, not written again. Each commit is pushed at once from now on.
+- **Sign-in branch:** the repairs after its tenth gate (a BLOCK) are in. So far today: 27 of 27 audits, type-check and code scan clean. Whole test suite, browsers and planted faults are running; then gate 11.
+- **Key branch:** all 26 findings of its tenth gate (a BLOCK) are repaired; 183 tests of the changed parts pass. Whole suite, browsers, audits and planted faults next; then gate 11.
+- **Stuck alerts:** after the other two, its first gate.
+
 # Crisis and security: 30 Dec 2026, 19:30 UTC: the cloud machine was replaced; work not yet pushed is lost
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. GitHub holds the last backups only; every commit and edit made after them on the old machine is gone, and so are that day's results (they were for code that no longer exists).
 - **What is left:** `claude/session-lookup-honest` ed40580b (28 Dec 07:05), `wip/field-key-rotation-main` 36a683ff (28 Dec 07:10), `wip/stuck-phone-alerts` b3623a2f (28 Dec 00:08). Main is not affected.

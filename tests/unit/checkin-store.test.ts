@@ -20,6 +20,11 @@ beforeEach(() => {
   f.q.mockImplementation(async (sql: string) => ({ rows: sql.includes('INSERT') ? [{ id: 'row' }] : [] }));
 });
 describe('storing a check-in', () => {
+  it('a face that is not on the list, or no yes to keeping feelings: refused by name, and nothing is stored', async () => {
+    expect(await checkin.storeCheckin('me', 'not-a-face')).toEqual({ ok: false, reason: 'bad_mood' }); expect(f.consent).not.toHaveBeenCalled();
+    f.consent.mockResolvedValue(false); expect(await checkin.storeCheckin('me', heavy, undefined, REF)).toEqual({ ok: false, reason: 'consent_required' });
+    expect(f.consent).toHaveBeenCalledExactlyOnceWith('me', 'special_info_feelings'); expect([f.seal, f.q, f.insert, f.raised].map((m) => m.mock.calls.length)).toEqual([0, 0, 0, 0]);
+  });
   it('one that raises a request: both in one go, then counted and written down', async () => {
     expect(await checkin.storeCheckin('me', heavy, 90, REF)).toEqual({ ok: true });
     expect([steps(), f.release.mock.calls.length]).toEqual([['BEGIN', 'INSERT', 'COMMIT'], 1]);

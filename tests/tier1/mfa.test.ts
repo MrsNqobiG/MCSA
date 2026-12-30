@@ -133,6 +133,39 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('multi-factor authentication (Tier 1)', (
     }
   });
 
+  it('L942: the set-up page from start to end: one key across reloads, his alone, refused codes by name, then a new session', async () => {
+    const e = await verifiedExpert(), other = await verifiedExpert(), set: Record<string, string> = {}, opts: Record<string, unknown> = {}, gone: string[] = [];
+    const { load, actions } = await import('../../src/routes/mfa/enrol/+page.server');
+    const session = (who: typeof e, role = 'expert') => ({ id: who.sid, accountId: who.accountId, handle: who.handle, role, expertStatus: 'verified', mfaEnrolled: false });
+    const cookies = { get: (k: string) => set[k], set: (k: string, v: string, o: unknown) => { set[k] = v; opts[k] = o; }, delete: (k: string) => { gone.push(k); delete set[k]; } };
+    type Page = { enrolled: boolean; noKey: boolean; uri: string; secret: string };
+    const open = (s: unknown) => (load as unknown as (x: unknown) => Promise<Page>)({ locals: { session: s }, cookies });
+    const send = (s: unknown, code?: string) => { const body = new FormData(); if (code !== undefined) body.set('code', code); return (actions.default as unknown as (x: unknown) => Promise<{ status: number; data: { message: string } }>)({ locals: { session: s }, cookies, request: new Request('http://x/', { method: 'POST', body }) }); };
+    for (const go of [open, send]) {
+      await expect(go(null)).rejects.toMatchObject({ status: 303, location: '/signin' });
+      await expect(go(session(e, 'member'))).rejects.toMatchObject({ status: 403, body: { message: 'privileged role required' } });
+    }
+    expect(await send(session(e), '123456'), 'no set-up was started').toMatchObject({ status: 400, data: { message: 'This set-up expired. Reload the page for a fresh key.' } });
+    const first = await open(session(e)), key = first.secret.replaceAll(' ', '');
+    expect(first).toMatchObject({ enrolled: false, noKey: false }); expect(first.secret).toMatch(/^([A-Z2-7]{4} )+[A-Z2-7]{1,4}$/);
+    expect(new URL(first.uri).searchParams.get('secret')).toBe(key);
+    expect(opts.mcsa_mfa_enrol).toEqual({ path: '/mfa', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600 });
+    expect(mfa.openPending('enrolment', set.mcsa_mfa_enrol)).toMatchObject({ accountId: e.accountId, secret: key });
+    const kept = set.mcsa_mfa_enrol; expect((await open(session(e))).secret, 'a reload shows the same key').toBe(first.secret); expect(set.mcsa_mfa_enrol).toBe(kept);
+    expect(await send(session(other), '123456'), 'the next one on this computer').toMatchObject({ status: 400, data: { message: expect.stringContaining('expired') } });
+    expect((await open(session(other))).secret, 'gets a key of their own').not.toBe(first.secret); expect(set.mcsa_mfa_enrol).not.toBe(kept); set.mcsa_mfa_enrol = kept;
+    for (const bad of [undefined, '12345', 'abcdef', '1234567']) expect(await send(session(e), bad), String(bad)).toMatchObject({ status: 400, data: { message: 'Enter the 6-digit code your app shows for MCSA.' } });
+    const right = await generate({ secret: key }), wrong = String((Number(right) + 1) % 1_000_000).padStart(6, '0');
+    expect(await send(session(e), wrong)).toMatchObject({ status: 400, data: { message: 'That code did not match. Check the key was copied exactly, wait for the next code, and try again.' } });
+    expect(gone).toEqual([]);
+    await expect(send(session(e), ` ${await generate({ secret: key })} `)).rejects.toMatchObject({ status: 303, location: '/signin/next' });
+    expect([gone, 'mcsa_mfa_enrol' in set]).toEqual([['mcsa_mfa_enrol'], false]); expect(await auth.getSession(set.mcsa_session)).toMatchObject({ accountId: e.accountId, mfaEnrolled: true });
+    expect(await open(session(e))).toEqual({ enrolled: true, noKey: false, uri: '', secret: '' });
+    // too many tries
+    const third = await verifiedExpert(), tries = 8 * Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1); await open(session(third)); for (let i = 0; i < tries; i++) expect((await send(session(third), 'x')).status).toBe(400);
+    expect(await send(session(third), 'x')).toMatchObject({ status: 429, data: { message: 'Too many tries. Wait ten minutes.' } });
+  });
+
   it('L942: his second factor can\'t be opened: he is told it is our fault, no try is used up, and it is on record', async () => {
     const e = await verifiedExpert(), { secret } = mfa.beginEnrolment(e.handle);
     expect((await mfa.confirmEnrolment(e.accountId, secret, await generate({ secret }))).ok).toBe(true);

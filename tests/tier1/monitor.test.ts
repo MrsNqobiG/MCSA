@@ -53,11 +53,13 @@ describe.skipIf(!HAVE_DB)('monitor (Tier 1)', () => {
       expect(quiet).toHaveLength(0);
     }
     const burstHour = base + 14 * 3600e3;
-    for (let i = 0; i < 40; i++) await au.query(`INSERT INTO audit.log (at, actor, event_type, meta) VALUES ($1, $2, 'clinical.decrypt', $3)`, [new Date(burstHour + 1000 + i * 1000), actor, JSON.stringify({ reason: 'checking' })]);
+    const KINDS = ['clinical.decrypt', 'clinical.replies_read', 'question.decrypt']; // L942: his words, only what we wrote to him, a question: each is a reading
+    for (let i = 0; i < 40; i++) await au.query(`INSERT INTO audit.log (at, actor, event_type, meta) VALUES ($1, $2, $4, $3)`, [new Date(burstHour + 1000 + i * 1000), actor, JSON.stringify({ reason: 'checking' }), KINDS[i % 3]]);
     const alerts = await runDetectors({ q, now: new Date(burstHour + 3600e3 - 1000), cfg, only: ['decrypt_volume'] });
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({ detector: 'decrypt_volume', class: 'investigative' });
     expect(alerts[0].summary.decryptionsInWindow).toBe(40);
+    expect(alerts[0].summary.mostByOneActor).toBe(40);
     expect(JSON.stringify(alerts[0].summary)).not.toContain(actor); // counts, never who
   });
 

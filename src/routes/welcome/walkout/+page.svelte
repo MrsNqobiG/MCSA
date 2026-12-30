@@ -8,13 +8,12 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
-  import { loadWelcome } from '$lib/welcome-client';
   import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
   import { presetSrc, stockAvatar } from '$lib/avatar-describe.js';
 
   const copy = ONBOARDING_P2.n99;
   const fromHelp = $derived(page.url.searchParams.get('from') === 'help');
-  let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading'), handle = $state(''), face = $state(''), aims = $state('');
+  let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading'), handle = $state(''), face = $state('');
   let head = $state<HTMLElement>();
   async function load() {
     view = 'loading';
@@ -25,11 +24,7 @@
       handle = me.handle ?? '';
       face = presetSrc(me.avatarRecipe ?? null) ?? stockAvatar(handle); // the one he picked, as on Home
       view = me.signedIn && handle ? 'ok' : 'signed_out';
-      if (view === 'ok') {
-        await tick(); head?.focus(); // so it is read out
-        // L1115: only if he lets other men see it; no answer, no line
-        void loadWelcome(fetch, '?only=card').then((w) => { if (w.state === 'ok') aims = w.card.towards; }).catch(() => {});
-      }
+      if (view === 'ok') { await tick(); head?.focus(); } // so it is read out
     } catch { view = 'error'; }
   }
   onMount(() => { void load(); });
@@ -56,7 +51,6 @@
         <img class="face" src={face} alt="" width="96" height="96" />
         <h1 bind:this={head} tabindex="-1">{copy.cheerLine.replace('{handle}', handle)}</h1>
         <p class="body">{copy.subLine}</p>
-        {#if aims}<p class="body" data-towards>{aims}</p>{/if}
         <a class="lk-btn wide" href="/welcome/card" data-action="n99.firstStep">{copy.firstStepLabel}</a>
         <a class="lk-btn ghost wide" href="/welcome/customise" data-action="n99.customise">Make it work better for me</a>
         <a class="lk-btn ghost wide" href="/welcome/tour" data-action="n99.tour">Show me around</a>

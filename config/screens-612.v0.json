@@ -104,7 +104,7 @@
     "N100": {
       "status": "partly",
       "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts",
-      "note": "F11. The card and the strip work. L1115: it says what he is working towards, if he lets other men see that. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99)"
+      "note": "F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99)"
     },
     "N4": {
       "status": "works",
@@ -2206,9 +2206,9 @@
       "note": "L1103: the PIN half works; quick exit is the Crisis builder's and not built"
     },
     "N98": {
-      "status": "works",
+      "status": "partly",
       "evidence": "/welcome/working-towards — tests/e2e/working-towards.spec.ts, tests/tier1/striving.test.ts (pass 27 Dec 2026, Postgres 16)",
-      "note": "L1108, L1115: saved, shown on his profile, his walk-out and his welcome card to whom he says; health and faith picks and his own words stay encrypted on the phone. Needs signal to save"
+      "note": "L1108: saved, shown on his profile to whom he says, health and faith picks and his own words kept encrypted on the phone only. Not on the walk-out or his welcome card yet; needs signal to save"
     },
     "ON-24": {
       "status": "works",

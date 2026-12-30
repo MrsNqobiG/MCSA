@@ -27,7 +27,7 @@ describe.skipIf(!HAVE_DB)('F11: the welcome card', async () => {
     const { joinRoom } = await import('../../src/lib/server/posts');
     for (const r of ['father', 'mind']) await joinRoom(a.id, r);
     expect(await w.shareCard(a.id, false)).toEqual({ ok: true });
-    expect(await sees(b.id, a.handle)).toEqual({ handle: a.handle, mine: false, welcomed: false, rooms: [], towards: '' });
+    expect(await sees(b.id, a.handle)).toEqual({ handle: a.handle, mine: false, welcomed: false, rooms: [] });
     expect(await w.shareCard(a.id, true)).toEqual({ ok: true });
     expect((await sees(b.id, a.handle))?.rooms).toEqual(['Fatherhood']); // never the room that says something about his health
     expect((await sees(a.id, a.handle))?.mine).toBe(true);
@@ -48,8 +48,8 @@ describe.skipIf(!HAVE_DB)('F11: the welcome card', async () => {
     expect(await sees(b.id, a.handle)).toMatchObject({ welcomed: true });
     expect(await w.sayWelcome(a.id, a.handle)).toEqual({ ok: false, reason: 'not_found' }); // not himself
     // the exact shapes: nothing in them says how many
-    expect(Object.keys((await sees(b.id, a.handle))!).sort()).toEqual(['handle', 'mine', 'rooms', 'towards', 'welcomed']);
-    expect(Object.keys((await w.myCard(a.id))!).sort()).toEqual(['crewsOnly', 'handle', 'rooms', 'shared', 'showRooms', 'standing', 'towards']);
+    expect(Object.keys((await sees(b.id, a.handle))!).sort()).toEqual(['handle', 'mine', 'rooms', 'welcomed']);
+    expect(Object.keys((await w.myCard(a.id))!).sort()).toEqual(['handle', 'rooms', 'shared', 'showRooms', 'standing']);
   });
 
   it('a block either way hides the card and refuses the welcome with the same answer as no such man', async () => {

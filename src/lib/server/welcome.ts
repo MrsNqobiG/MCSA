@@ -5,7 +5,6 @@ import { notify, lines } from './notifications';
 import { notBlocked, notMuted } from './post-access';
 import { knownRoom } from './posts';
 import { shownRooms } from './room-prefs';
-import { strivingOf, towards } from './striving';
 
 /**
  * F11 — the welcome card (N100). OPERATIONAL store. He sees it first; nothing shows to anyone without his own tap (operator,
@@ -20,13 +19,13 @@ const names = async (rooms: string[] = []) => (await Promise.all(rooms.map(known
 
 /** `standing`: why he can or can't share. ran = it had its two weeks; late = he joined too long ago; leaving = he asked for deletion. */
 type Standing = 'open' | 'ran' | 'late' | 'leaving';
-export async function myCard(accountId: string): Promise<{ handle: string; rooms: string[]; shared: boolean; showRooms: boolean; standing: Standing; towards: string; crewsOnly: boolean } | null> {
+export async function myCard(accountId: string): Promise<{ handle: string; rooms: string[]; shared: boolean; showRooms: boolean; standing: Standing } | null> {
   const r = (await getPool('operational').query(
     `SELECT a.handle, ${HERE} AS here, a.created_at > now() - make_interval(days => $2) AS fresh, c.show_rooms, ${RUNNING} AS running, c.taken_back_at IS NOT NULL AS taken
        FROM operational.accounts a LEFT JOIN operational.welcome_cards c ON c.account_id = a.id WHERE a.id = $1`, [accountId, offerDays])).rows[0];
   if (!r) return null;
   const standing: Standing = !r.here ? 'leaving' : r.running === false ? 'ran' : r.running || r.fresh ? 'open' : 'late';
-  return { handle: r.handle, rooms: await names((await shownRooms([accountId])).get(accountId)), shared: standing === 'open' && r.running === true && !r.taken, showRooms: r.show_rooms === true, standing, towards: await towards(accountId, accountId), crewsOnly: (await strivingOf(accountId)).seen === 'crews' };
+  return { handle: r.handle, rooms: await names((await shownRooms([accountId])).get(accountId)), shared: standing === 'open' && r.running === true && !r.taken, showRooms: r.show_rooms === true, standing };
 }
 
 export async function shareCard(accountId: string, showRooms: boolean): Promise<{ ok: true } | { ok: false; reason: 'not_new' }> {
@@ -47,8 +46,7 @@ export async function takeBackCard(accountId: string): Promise<{ ok: true }> {
   return { ok: true };
 }
 
-/** `towards` (N98): only what he picked, and only for the men he said may see it. */
-export type NewMan = { handle: string; rooms: string[]; mine: boolean; welcomed: boolean; towards: string };
+export type NewMan = { handle: string; rooms: string[]; mine: boolean; welcomed: boolean };
 /** Newest first, a page at a time; `after` is the last handle he has. The rooms of a page are read in one go. */
 export async function newMajita(viewer: string, after: string | null = null): Promise<{ men: NewMan[]; more: boolean }> {
   const { rows } = await getPool('operational').query(
@@ -57,7 +55,7 @@ export async function newMajita(viewer: string, after: string | null = null): Pr
       WHERE ${SHOWN} AND ${notMuted('$1', 'c.account_id')} AND ($3::text IS NULL OR (c.shared_at, c.account_id) < (SELECT l.shared_at, l.account_id FROM operational.welcome_cards l JOIN operational.accounts h ON h.id = l.account_id WHERE lower(h.handle) = lower($3)))
       ORDER BY c.shared_at DESC, c.account_id DESC LIMIT $2`, [viewer, stripMax + 1, after]);
   const page = rows.slice(0, stripMax), shown = await shownRooms(page.filter((r) => r.show_rooms).map((r) => r.id));
-  return { men: await Promise.all(page.map(async (r) => ({ handle: r.handle, mine: r.mine, welcomed: r.welcomed, rooms: await names(shown.get(r.id)), towards: await towards(viewer, r.id) }))), more: rows.length > stripMax };
+  return { men: await Promise.all(page.map(async (r) => ({ handle: r.handle, mine: r.mine, welcomed: r.welcomed, rooms: await names(shown.get(r.id)) }))), more: rows.length > stripMax };
 }
 
 /** One answer for every "no", so a handle or a block can't be found out by trying. Said once; again is the same yes. */

@@ -128,6 +128,17 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       expect(given.at(-1), 'closed, not handed on').toBe(true); expect(given.filter((h) => h === true)).toHaveLength(1);
     } finally { spy.mockRestore(); }
   }, 30_000);
+  it('every connection is busy until after the page has given up on the list: the one that comes then is closed unused', async () => {
+    const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'), real = pool.connect.bind(pool), given: unknown[] = [], asked: string[] = [];
+    let free = () => {}; const busy = new Promise<void>((ok) => { free = ok; }); broken.sweep = true;
+    const spy = vi.spyOn(pool, 'connect').mockImplementation(((cb?: (...a: unknown[]) => void) => cb ? real(cb as never) : (async () => {
+      await busy; const c = await real(), release = c.release.bind(c); return { query: async (sql: string) => { asked.push(sql); return { rows: [] }; }, release: (how?: boolean) => { given.push(how); release(how); } };
+    })()) as never);
+    try {
+      const d = await open(); expect([d.mine.map((m) => m.id), d.queueFailed, given]).toEqual([[held], true, []]);
+      free(); await vi.waitFor(() => expect(given).toEqual([true])); await new Promise((ok) => setTimeout(ok, 50)); expect([given, asked]).toEqual([[true], []]);
+    } finally { free(); spy.mockRestore(); broken.sweep = false; }
+  }, 30_000);
   it('one clinical connection at a time: that store has five, and a request for a person needs one', async () => {
     const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'); let now = 0, most = 0, taken = 0;
     const took = () => { taken++; most = Math.max(most, ++now); }, back = () => { now--; };

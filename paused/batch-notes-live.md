@@ -182,3 +182,9 @@ The supervisor's session is archived: nobody reads or merges batches until the o
 - L1000 may go in: operator, "Yes, include it", passed on by the supervisor. F306: "sure".
 - Sign-off questions (documents only) wait at local commit 7dd82aee, to join with batch 4.
 - **Found, for a later small fix:** a man's data copy still names his grootman while that grootman's deletion is planned; every screen hides him (`grootmanExport` in `src/lib/server/grootman.ts`). It lets him tell "leaving" from "ended", which L835 set out to prevent.
+
+## 30 Dec 2026, 20:55 UTC: RUNNING
+- **Batch 4 has one red, not judged yet:** `interaction-latency.spec.ts:48` "help from the home screen within 200 ms", 216 ms, in the full Chromium run (second half, 3 workers, machine 63 to 94% busy; the figures beside it reached 240 ms). First half: 856 passed. GitHub runs this test by itself (L890). The 25x comparison beside batch 3 on a quiet machine starts by itself after this run (after4.sh) and decides. No limit changed, no re-run to make it green.
+- **L1001**, branch `gemini/export-grootman` 99a5ffbc: data copies no longer tell that a man is leaving; a grootman's men by alias (operator, 30 Dec). Full Tier 1 waits in after4.sh. Needs its own yes to merge.
+- **Trial of batches 3 + 4 + PR 169 (a5542cf6):** `gemini/parked-join-169` 2b9544ad, not tested yet (after4.sh).
+- PR 171: leave its queued runs alone and push nothing to it without a real fix (supervisor, start delays at GitHub).

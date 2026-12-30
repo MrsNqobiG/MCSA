@@ -150,7 +150,7 @@ export async function exportData(accountId: string) {
   };
   const staffDuty = {
     // a professional's sessions, never whose they were: that a man booked one is his health information
-    timeBookedWithYou: await rowsOf(`SELECT mode, day, time, starts_at AS "startsAt", offer_at AS "otherTimeYouOffered", status, created_at AS "askedAt", decided_at AS "decidedAt" FROM operational.bookings WHERE expert_account_id = $1 ORDER BY created_at`),
+    timeBookedWithYou: await rowsOf(`SELECT mode, day, time, starts_at AS "startsAt", status, created_at AS "askedAt", decided_at AS "decidedAt" FROM operational.bookings WHERE expert_account_id = $1 ORDER BY created_at`),
     onCall: (await rowsOf(`SELECT active, is_backup AS "backup" FROM operational.on_call WHERE account_id = $1`))[0] ?? null,
     readingPaused: await rowsOf(`SELECT held_at AS "from", released_at AS "until" FROM operational.staff_holds WHERE account_id = $1 ORDER BY held_at`)
   };

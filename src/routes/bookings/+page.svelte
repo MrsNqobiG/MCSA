@@ -33,7 +33,6 @@
         <p class="who">{b.expertHandle}</p>
         <p class="small">{b.mode} · {when(b)}</p>
         <p>{bookingLine(b, now)}</p>
-        {#if b.offered}<a class="primary" href="/bookings/offer?id={encodeURIComponent(b.id)}" data-sveltekit-reload>They asked about another time<span class="vh">{of}</span></a>{/if}
         <a class="ghost" href="/bookings/confirmation?id={encodeURIComponent(b.id)}">{copy.detailsCta}<span class="vh">{of}</span></a>
         {#if canCancel(b) && !isPast(b, now)}<a class="ghost" href="/bookings/change?id={encodeURIComponent(b.id)}">{copy.changeCta}<span class="vh">{of}</span></a>{/if}
         {#if b.status === 'confirmed' && !isPast(b, now)}<a class="ghost" href="/messages/ask?handle={encodeURIComponent(b.expertHandle)}">Send a message<span class="vh">{of}</span></a>{/if}

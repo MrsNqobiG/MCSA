@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
-import { availability, decideBooking, offerTime, expertBookingsWithMembers, MODES } from '$lib/server/bookings';
+import { availability, decideBooking, expertBookingsWithMembers, MODES } from '$lib/server/bookings';
 import { recordStaffRead } from '$lib/server/staff-read';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -10,13 +10,6 @@ import type { Actions, PageServerLoad } from './$types';
  * page of their own and in time order. On-call, tickets and anything clinical stay on /expert.
  */
 const Decide = z.object({ id: z.string().uuid(), decision: z.enum(['confirmed', 'declined']), startsAt: z.union([z.literal(''), z.iso.datetime()]) });
-const Offer = z.object({ id: z.string().uuid(), startsAt: z.iso.datetime(), to: z.string().regex(/^\w{3}\|\d\d:\d\d\|[\dTZ:.-]{20,30}$/) });
-const WHY: Record<string, string> = {
-  moved: 'He has changed the time since you opened this page. Look at the new time, then decide.',
-  slot_taken: 'You already have something at that time. Pick another.',
-  bad_slot: 'That time is no longer open. Pick another.',
-  started: 'The time he asked for has passed, so it can only be declined.'
-};
 const HOUR = 3_600_000;
 const LIMIT = 50; // expertBookingsWithMembers returns at most this many
 const day = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'short', day: 'numeric', month: 'short' });
@@ -32,7 +25,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
   const list = rows.map((r) => {
     const at = r.startsAt ? new Date(r.startsAt).getTime() : null;
     // a row from before start times were kept has only the words he picked
-    return { id: r.id as string, handle: r.memberHandle as string, mode: r.mode as string, status: r.status as string, at, startsAt: at === null ? '' : new Date(at).toISOString(), when: at === null ? `${r.day} ${r.time}` : `${day.format(at)}, ${clock.format(at)}`, offer: r.offerAt && new Date(r.offerAt).getTime() > now ? `${day.format(new Date(r.offerAt))}, ${clock.format(new Date(r.offerAt))}` : '', past: at !== null && at < now, over: at !== null && at < now - HOUR };
+    return { id: r.id as string, handle: r.memberHandle as string, mode: r.mode as string, status: r.status as string, at, startsAt: at === null ? '' : new Date(at).toISOString(), when: at === null ? `${r.day} ${r.time}` : `${day.format(at)}, ${clock.format(at)}`, past: at !== null && at < now, over: at !== null && at < now - HOUR };
   }).sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
   const open = await availability(me.handle);
   const way = MODES.find((m) => m === url?.searchParams.get('way')) ?? '', shown = list.filter((b) => !way || b.mode === way); // N46: one way to talk at a time
@@ -42,7 +35,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
     coming: shown.filter((b) => b.status === 'confirmed' && !b.over),
     past: shown.filter((b) => b.status === 'confirmed' && b.over).reverse(),
     full: rows.length >= LIMIT,
-    days: open.ok ? open.days.map((d) => ({ date: d.date, label: `${d.dow} ${d.d}`, times: d.times.filter((t) => !t.off).map((t) => ({ time: t.time, to: `${d.dow}|${t.time}|${t.at}` })) })) : []
+    days: open.ok ? open.days.map((d) => ({ date: d.date, label: `${d.dow} ${d.d}`, times: d.times.filter((t) => !t.off).map((t) => t.time) })) : []
   };
 };
 
@@ -58,14 +51,6 @@ export const actions: Actions = {
     }
     const res = await decideBooking(me.accountId, id, decision, startsAt || null); // G78: only the time he can see on this page
     if (!res.ok && res.reason === 'moved') return fail(409, { message: 'He has changed the time since you opened this page. Look at the new time, then decide.' });
-    return res.ok ? { done: decision as string } : fail(400, { message: 'That request is not yours, was already decided, or he cancelled it.' });
-  },
-  offer: async ({ locals, request }) => {
-    const me = requireStaff(locals, ['expert'], 'verified expert role');
-    const parsed = Offer.safeParse(Object.fromEntries(await request.formData()));
-    if (!parsed.success) return fail(400, { message: 'Pick a time first.' });
-    const [day, time, at] = parsed.data.to.split('|');
-    const res = await offerTime(me.accountId, parsed.data.id, { day, time, at }, parsed.data.startsAt);
-    return res.ok ? { done: 'offered' } : fail(409, { message: WHY[res.reason] ?? 'That request is not yours, was already decided, or he cancelled it.' });
+    return res.ok ? { done: decision } : fail(400, { message: 'That request is not yours, was already decided, or he cancelled it.' });
   }
 };

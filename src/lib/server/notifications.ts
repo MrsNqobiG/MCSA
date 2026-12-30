@@ -80,9 +80,6 @@ export const lines = {
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,
   bookingMoved: (member: string, day: string, time: string) => `${member} moved his session. New time to answer: ${day}, ${time}.`,
   bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
-  bookingOffer: (expert: string, day: string, time: string) => `${expert} asks if ${day}, ${time} works for you instead.`,
-  bookingOfferYes: (member: string, day: string, time: string) => `${member} said yes. Confirmed: ${day}, ${time}.`,
-  bookingOfferNo: (member: string, day: string, time: string) => `${member} can't do the time you offered. He still asks for ${day}, ${time}.`,
   bookingSoon: () => 'You have something booked soon. Open it for the time.',
   questionAsked: () => 'A new question is waiting for you.',
   questionAnswered: () => 'There is an answer waiting for you.',
@@ -151,7 +148,6 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'backAnswer': return '/better-man/plans';
     case 'welcome': return '/majita/new-brothers';
     case 'booking': return '/profile/pros';
-    case 'booking_offer': return ref ? `/bookings/offer?id=${ref}` : '/bookings';
     case 'booking_reminder': return ref ? `/bookings/confirmation?id=${ref}` : '/bookings';
     default: return null;
   }

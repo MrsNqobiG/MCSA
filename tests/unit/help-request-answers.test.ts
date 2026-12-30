@@ -198,7 +198,7 @@ describe('nothing could be kept on his phone: the line says only what is known',
     const sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'), unsigned = Object.entries({ ...overrides, ...additions }).filter(([k, v]) => /^(ticket|askNow|help[A-Z]|sentAs|look|write|heavy)/.test(k) && /CLINICIAN-UNSIGNED/.test(v.status ?? '')).map(([k]) => k);
     expect(unsigned.length).toBeGreaterThan(25); expect(unsigned.filter((k) => !sheet.includes(`\`${k}\``))).toEqual([]);
     for (const [f, names] of [['src/lib/MockupApp.svelte', ['HELP_REFUSED_LINE', 'HELP_GONE_LINE', 'HELP_KEPT_LINE', 'WAITING_LINE', 'REMOVED_LINE', 'CLEARED_LINE', 'STOPPED_LINE']], ['src/lib/offline-fallback.ts', ['busyPage']]] as const) for (const n of names) { expect(readFileSync(f, 'utf8')).toMatch(new RegExp(`(const|function) ${n}\\b`)); expect(sheet).toContain(`\`${n}\``); }
-    expect(readFileSync('docs/submission/DEMO_SCRIPT.md', 'utf8')).toContain(additions.ticketQueuedNotSure.value); expect(readFileSync('docs/submission/TECHNICAL_SUMMARY.md', 'utf8')).toMatch(/shown as not sent yet \(or, when a try got no answer, "We can't tell yet if it was sent"\)/);
+    expect(readFileSync('docs/submission/DEMO_SCRIPT.md', 'utf8')).toContain(additions.ticketQueuedNotSure.value); expect(readFileSync('docs/submission/DEMO_SCRIPT.md', 'utf8')).toContain(`**"${additions.ticketQueued.value}"**`); expect(readFileSync('docs/submission/TECHNICAL_SUMMARY.md', 'utf8')).toMatch(/shown as not sent yet \(or, when a try got no answer, "We can't tell yet if it was sent"\)/);
   });
   it('goNow gives back its end, also when there is nothing to send, so the report waits for it', async () => {
     const r = createHelpRequester({ enqueue: async () => {}, removeQueued: async () => {}, setState: () => {}, fetchImpl: async () => html(502) });
@@ -435,6 +435,12 @@ describe('L946, L948: what is said of a request that is stopped, asked about, or
   afterEach(() => vi.useRealTimers());
   const noRoom = { enqueue: async () => { throw new Error('storage is blocked'); } }, down = () => json(503, { ok: false, reason: 'store_unavailable' }), team = () => json(503, { ok: false, reason: 'with_team' });
 
+  it('his yes was taken while a try was under way: the page is told so with the refusal; one taken before that try began counts for nothing', async () => {
+    let yeses = 3; const no = () => json(403, { ok: false, reason: 'consent_required' });
+    const a = await app([() => { yeses++; return no(); }, no], { yeses: () => yeses }); await a.r.start(); expect(a.asked).toEqual([expect.objectContaining({ crossed: true })]);
+    await a.r.again({ clientRef: a.r.ref(), tappedAt: 1 }, async () => ({ kept: true })); expect(a.asked).toHaveLength(2); expect(a.asked[1]).not.toHaveProperty('crossed');
+    const plain = await app([no]); await plain.r.start(); expect(plain.asked[0]).not.toHaveProperty('crossed');
+  });
   it('stopped: "not sent" only when that is certain', async () => {
     const end = async (answer: () => Response | Promise<Response>, opts = {}) => { const a = await app([answer]); void a.r.start(opts); await vi.advanceTimersByTimeAsync(0); return a.r.cancel(); };
     expect(await end(down)).toBe('signedOut');

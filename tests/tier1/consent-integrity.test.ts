@@ -104,6 +104,17 @@ describe.skipIf(!HAVE_DB)('consent records are evidence (Tier 1)', () => {
     for (const [when, unknown] of [[at(5), false], [null, false], [null, true]] as const) expect(await ask(randomUUID(), when, unknown), 'after his no, now, or nobody can say when').toEqual({ ok: true, raisedBy: a });
   });
 
+  it('asked again after a no, each yes to the same request is written down once, however often it is sent', async () => {
+    const { ticketIdentity } = await import('../../src/lib/server/crisis-consent'), a = await join(), ref = randomUUID(), at = (s: number) => new Date(Date.now() - s * 1000), ask = (askedAt: Date | null, ageUnknown = false) => ticketIdentity({ accountId: a, consented: true, askedNow: true, ref, askedAt, ageUnknown });
+    const no = (s: number) => id.recordConsent(a, 'crisis_features', false, { queuedSeconds: s, clientRef: randomUUID() }), said = async () => (await owner.query("SELECT derived_from d, captured_at t FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_request_once' ORDER BY id", [a])).rows;
+    const [one, two, three] = [at(3000), at(1500), at(5)];
+    await no(4000); expect(await ask(one)).toMatchObject({ ok: true }); await ask(one); expect(await said()).toHaveLength(1);
+    await no(2000); expect(await ask(one)).toEqual({ ok: false, reason: 'consent_required' });
+    await Promise.all([ask(two), ask(two)]); await ask(two); expect(await said()).toHaveLength(2);
+    await no(1000); await ask(three); await ask(three); await ask(null, true); const all = await said();
+    expect(all.map((r) => r.t.getTime())).toEqual([one, two, three].map((d) => d.getTime())); expect(all[0].d).toBe(ref); for (const r of all.slice(1)) expect(r.d).toMatch(new RegExp(`^${ref}#\\d+$`)); expect(new Set(all.map((r) => r.d)).size).toBe(3);
+  });
+
   it('a no always takes effect, however late or odd its time', async () => {
     const a = await join();
     for (const queuedSeconds of [3600, 10 ** 12]) {

@@ -15,6 +15,20 @@ describe('the tests refuse a database that is not a test one', () => {
     const says = (n: string) => { try { execFileSync('bash', ['-c', `${rule}; db_guard "$1"`, 'x', n], { stdio: 'pipe' }); return true; } catch { return false; } };
     for (const n of ['mcsa', 'mcsa_demo', 'mcsa_latest', 'contest', 'testing_live', '', 'test', 'mcsa_test', 'mcsa-test', 'mcsa_mut_test_2', 'mcsa_demo_evtest']) { let ok = true; try { at(n)(); } catch { ok = false; } expect([n, says(n)]).toEqual([n, ok]); }
   });
+  it('the tools that tamper with a database ask for one of three words, each on its own', async () => {
+    const { isDisposable } = await import('../../tools/disposable-database.mjs'), read = (await import('node:fs')).readFileSync, ok = (n: string) => isDisposable(`postgres://u:p@h:5432/${n}`);
+    for (const n of ['mcsa', 'mcsa_demo', 'mcsa_latest', 'mcsa_default', 'contest', 'testing_live', '']) expect([n, ok(n)]).toEqual([n, false]);
+    for (const n of ['mcsa_fault', 'MCSA_TEST', 'test', 'mcsa-disposable-2', 'mcsa_demo_evtest']) expect([n, ok(n)]).toEqual([n, true]);
+    expect([isDisposable(undefined), isDisposable('nonsense')]).toEqual([false, false]);
+    for (const f of ['fault-inject', 'gameday', 'load', 'chain-cost']) expect(read(`tools/${f}.mjs`, 'utf8')).toMatch(/if \(!isDisposable\(process\.env\.PG_URL_OWNER\)\) \{/);
+  });
+  it('what .env.example names is a test one, so a copied file does not aim the tests at a real one', async () => {
+    const lines = (await import('node:fs')).readFileSync('.env.example', 'utf8').split('\n').filter((l) => l.startsWith('PG_URL_')); expect(lines.length).toBeGreaterThan(5);
+    expect(() => refuseRealDatabase(Object.fromEntries(lines.map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])))).not.toThrow();
+  });
+  it('the check over the demo link touches no database, so the one in .env does not stop it', async () => {
+    const s = (await import('node:fs')).readFileSync('playwright.link.config.ts', 'utf8'); expect(s).not.toMatch(/^import .*playwright\.config/m); expect(s).toContain("dry ? (await import('./playwright.config')).default : undefined");
+  });
   it('every run of the tests goes through it', async () => { expect((await import('node:fs')).readFileSync('vite.config.ts', 'utf8')).toContain("setupFiles: ['tests/tier1/test-database-only.ts']"); });
   it('the browser tests too, with what .env names: the server they start reads it', async () => {
     const config = (await import('node:fs')).readFileSync('playwright.config.ts', 'utf8');

@@ -17,9 +17,9 @@ export const inTime = (marking) => Promise.race([marking.catch(() => false), new
  *
  * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined }} Kept
  * @typedef {{ body: Record<string, unknown>, marks: Record<string, unknown>, loose: boolean, set: boolean }} Going loose: this phone would not keep it, so this page holds it. set: its copy has been looked for
- * @param {{ mark: (ref: string | undefined, marks: Record<string, unknown>) => Promise<boolean>, keep: (body: Record<string, unknown>) => Promise<unknown>, flush: () => Promise<unknown>, post: (body: Record<string, unknown>) => Promise<unknown>, say: (going: boolean) => void, gone: () => void }} page
+ * @param {{ mark: (ref: string | undefined, marks: Record<string, unknown>) => Promise<boolean>, keep: (body: Record<string, unknown>) => Promise<unknown>, flush: () => Promise<unknown>, post: (body: Record<string, unknown>, alone: boolean) => Promise<unknown>, say: (going: boolean) => void, gone: () => void }} page
  *   mark: writes his answer into the copy; false: there is none. keep: puts a copy back. flush: a round of the queue that begins now, `rest` with it. post: one
- *   try of a request this phone can't keep. say: whether any of them is still on its way. gone: a copy went without an answer to this page.
+ *   try of a request from here; alone: this phone can't keep it. say: whether any of them is still on its way. gone: a copy went without an answer to this page.
  */
 export function createKeptSender(page) {
   /** @type {Map<string | undefined, Going>} not answered yet */
@@ -70,13 +70,16 @@ export function createKeptSender(page) {
       const { yesAt, tappedAt: _, ...rest } = one.marks;
       return { ...body, ...rest, ...saidAt(yesAt) };
     },
-    /** After a round of the queue. @param {string[] | null} there the references still kept on the phone; null: it could not be read @returns {Promise<number>} how many this page still holds alone */
-    async rest(there) {
+    /** is it one of these? @param {string | undefined} ref */
+    has: (ref) => going.has(ref),
+    /** After a round of the queue. @param {string[] | null} there the references still kept on the phone; null: it could not be read @param {boolean} [broken] nor could the queue, so nothing has gone
+     *  from it: this page sends what it knows of @returns {Promise<number>} how many the queue can't account for */
+    async rest(there, broken = false) {
       for (const [ref, one] of [...going]) {
-        if (one.loose) await page.post(one.body);
+        if (one.loose || (broken && one.set)) await page.post(one.body, one.loose);
         else if (one.set && there && ref && !there.includes(ref) && answered(ref)) page.gone();
       }
-      return held();
+      return broken ? going.size : held();
     },
     answered,
     /** log-out, deletion, wipe, another man. @returns {{ any: boolean, lost: boolean }} any: one had not been answered. lost: one was held by this page alone */

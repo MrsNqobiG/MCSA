@@ -37,7 +37,8 @@ const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameS
  *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'queuedOurs' | 'queuedOther' | 'queuedNotSure' | 'nameStays' | 'sentNamed' | 'notSaved' | 'notTaken' | 'notSure' | 'signedOut' | '') => void,
  *   pageHandle?: () => string,
  *   whoIsHere?: () => string,
- *   askNow?: (kept: { clientRef: string | undefined, tappedAt: number | undefined, kept: boolean }) => void,
+ *   askNow?: (kept: { clientRef: string | undefined, tappedAt: number | undefined, kept: boolean, crossed?: boolean }) => void,
+ *   yeses?: () => number,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
@@ -54,7 +55,7 @@ export function createHelpRequester(deps) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
     run.busy = true;
-    const online = navigator.onLine !== false;
+    const online = navigator.onLine !== false, yesesThen = deps.yeses?.();
     let outcome = 'retry', line, /** @type {number | undefined} */ status, /** @type {any} */ json = null;
     // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
     // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
@@ -86,7 +87,7 @@ export function createHelpRequester(deps) {
       finish(run);
       deps.setState(outcome === 'sent' ? (line ?? 'sent') : outcome === 'ask' ? '' : 'notTaken');
       // L133: he is asked in the moment instead of falling silent. What is kept on the phone stays until he has answered
-      if (outcome === 'ask') deps.askNow?.({ clientRef: run.ref, tappedAt: run.tappedAt, kept: run.kept });
+      if (outcome === 'ask') deps.askNow?.({ clientRef: run.ref, tappedAt: run.tappedAt, kept: run.kept, ...(deps.yeses?.() !== yesesThen ? { crossed: true } : {}) }); // crossed: his yes was taken while this try was under way
       else await unkeep(run).catch(() => {});
       return;
     }

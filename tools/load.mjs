@@ -5,13 +5,14 @@
  * nothing new may be installed without a stop.
  *
  * Starts the PRODUCTION build (build/index.js) on its own port against the DISPOSABLE database in
- * PG_URL_* (name must contain fault/disposable/test), runs seeded synthetic scenarios with closed-loop
+ * PG_URL_* (name must hold one of these as a word of its own: fault/disposable/test), runs seeded synthetic scenarios with closed-loop
  * virtual users, and writes docs/demo/load-report.md: p50/p95 latency, error rate, requests, and the
  * audit_write_failed / audit_queue counts the monitor saw — every figure labelled CI HARDWARE.
  * It never tunes anything; it reports where things broke.
  *
  *   node tools/load.mjs            (needs build/ from `npm run build`; ~3 minutes)
  */
+import { isDisposable } from './disposable-database.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -42,7 +43,7 @@ if (!isMainThread) {
 } else {
   const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
   for (const n of ['OWNER', 'OPERATIONAL', 'CLINICAL', 'AUDIT', 'MONITOR']) if (!process.env['PG_URL_' + n]) { console.error(`load: PG_URL_${n} not set`); process.exit(2); }
-  if (!/fault|disposable|test/i.test(new URL(process.env.PG_URL_OWNER).pathname)) { console.error('load REFUSES: database name must contain fault/disposable/test'); process.exit(2); }
+  if (!isDisposable(process.env.PG_URL_OWNER)) { console.error('load REFUSES: database name must hold one of these as a word of its own: fault/disposable/test'); process.exit(2); }
   if (!fs.existsSync(path.join(ROOT, 'build', 'index.js'))) { console.error('load: no production build (npm run build)'); process.exit(2); }
   const PORT = 4176, base = `http://localhost:${PORT}`;
   const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();

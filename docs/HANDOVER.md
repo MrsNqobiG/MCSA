@@ -48,7 +48,7 @@ node scripts/audit/run-all.mjs
 npx vitest run tests/unit
 ```
 
-Everything database-backed (`tests/tier1`, `store-isolation`, fault injection, load, game days) needs `PG_URL_*` for a **disposable** database whose name has `test` in it as a word of its own (like `mcsa_test`); see `.github/workflows/ci.yml` for the exact sequence CI runs. The browser tests also read `.env`: the database named there must be such a test one too, or `npx playwright test` refuses to start.
+Everything database-backed (`tests/tier1`, `store-isolation`, fault injection, load, game days) needs `PG_URL_*` for a **disposable** database whose name has `test` in it as a word of its own (like `mcsa_test`; the fault, load and game-day tools also take `fault` or `disposable`, like CI's `mcsa_fault`); see `.github/workflows/ci.yml` for the exact sequence CI runs. The browser tests also read `.env`: the database named there must be such a test one too, or `npx playwright test` refuses to start.
 
 ```bash
 npm run migrate

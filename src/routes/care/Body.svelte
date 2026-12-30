@@ -25,7 +25,8 @@
     <a class="back" href="/signin">Sign in</a>
   {:else if data.thread}
     <h2>Your messages with the on-call team</h2>
-    <p>You asked for help on {when(data.thread.at)}. This is private between you and the on-call team. We can't say how soon someone will write, so please call a number above if you need someone now.</p>
+    <!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧: one that waited on his phone was pressed earlier than this -->
+    <p>Your request for help reached us on {when(data.thread.at)}. This is private between you and the on-call team. We can't say how soon someone will write, so please call a number above if you need someone now.</p>
     {#if data.messages.length}
       <ul>
         {#each data.messages as m}<li><h3>{m.role === 'member' ? 'You' : 'On-call professional'}, {when(m.at)}</h3><p class="msg">{m.text}</p></li>{/each}

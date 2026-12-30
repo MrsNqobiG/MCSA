@@ -905,7 +905,7 @@ export function wire(logic, host) {
       v.askNowEarly = why ? askCopy[why].value : '';
       v.askNowWhy = why ? 'ask-now-why' : undefined; // read out with the question: which press it is about
       v.askNowYesLabel = askCopy.askNowYes.value;
-      v.askNowNoLabel = askCopy.askNowNo.value;
+      v.askNowNoLabel = askCopy[s.x_askNow === 'kept' ? 'askNowNoKept' : 'askNowNo'].value; // about an older one, No takes it off his phone
       v.askNowYes = () => {
         const on = host.signedIn() && Array.isArray(s.consents) && s.consents[1]; // his standing consent: no one-time one is recorded
         logic.setState({ x_askNow: '' });

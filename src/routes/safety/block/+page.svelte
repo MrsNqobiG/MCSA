@@ -19,14 +19,14 @@
   let result = $state<ReturnType<typeof blockOutcome> | null>(null);
   let crews = $state<{ id: string; name: string }[]>([]); // MS-13: the crews they share
 
-  let who: Promise<string> = Promise.resolve('');
-  onMount(() => { mounted = true; if (handle) who = whoHere(fetch).catch(() => ''); });
+  onMount(() => { mounted = true; if (handle) void whoHere(fetch).catch(() => ''); }); // while there is signal: should it go, his block can still wait under his own name
 
   async function executeBlock() {
     if (!handle || busy) return;
     busy = true;
     result = null;
-    const r = await actSafe(fetch, { kind: 'block', who: await who, at: Date.now(), handle, on: true }).catch(() => ({ state: 'refused' as const, reason: '', body: {} as Record<string, unknown> }));
+    // F299: asked at every press. The answer from when the page opened may be from before he was here, and would refuse him each time
+    const r = await actSafe(fetch, { kind: 'block', who: await whoHere(fetch).catch(() => ''), at: Date.now(), handle, on: true }).catch(() => ({ state: 'refused' as const, reason: '', body: {} as Record<string, unknown> }));
     busy = false;
     result = blockOutcome(r.state, r.reason);
     const c = r.body.crews;

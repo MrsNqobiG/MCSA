@@ -3,7 +3,9 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import { STEPS } from '$lib/mockup/lesson-steps.js';
   let { v } = $props();
+  const step = $derived(STEPS[v.lesson.id][v.lesson.at]); // L1112: its words come with this screen, not with the first visit
 </script>
 
 <div class="lk" data-screen-label="L2 Lesson" data-motion>
@@ -14,11 +16,11 @@
   </div>
   <div class="steps" aria-hidden="true">{#each v.lesson.marks as m}<i style:background={m}></i>{/each}</div>
   <div class="lk-scroll body" tabindex="0">
-    <span class="lk-label">{v.lesson.kicker}</span>
-    <div class="t" role="heading" aria-level="1">{v.lesson.stepTitle}</div>
-    <p class="txt">{v.lesson.body}</p>
+    <span class="lk-label">{step.kicker}</span>
+    <div class="t" role="heading" aria-level="1">{step.title}</div>
+    <p class="txt">{step.body}</p>
     <div role="status">{#if v.earned}<p class="lk-note" data-earned>+{v.earned.points} Man Power for {v.earned.did}. <a href="/profile/man-power">See it</a></p>{/if}</div>
-    {#if v.lesson.hasTry}<div class="try"><span class="lk-label">Try tonight</span><p>{v.lesson.tryIt}</p></div>{/if}
+    {#if step.tryIt}<div class="try"><span class="lk-label">Try tonight</span><p>{step.tryIt}</p></div>{/if}
   </div>
   <div class="foot">
     <button class="lk-btn ghost" data-action="lessonPrev" onclick={v.lessonPrev}>Back</button>

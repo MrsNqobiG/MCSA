@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -87,8 +87,13 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     const trail = async () => (await owner.query(`SELECT event_type FROM audit.log WHERE actor = $1 ORDER BY id`, [actor])).rows.map((r) => r.event_type);
     await queue.drainAuditQueue();
     queue.enqueueAuditEvent(actor, 'test.first', {});
-    const draining = queue.drainAuditQueue(); // it has read the file and now waits on the store
-    queue.enqueueAuditEvent(actor, 'test.second', {});
+    await owner.query('BEGIN');
+    await owner.query(`SELECT pg_advisory_xact_lock(hashtext('audit.log.chain'))`); // the store is slow: the replay's insert waits here
+    const draining = queue.drainAuditQueue();
+    try {
+      await expect.poll(async () => (await owner.query(`SELECT count(*)::int n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`)).rows[0].n, { timeout: 5000 }).toBeGreaterThan(0);
+      queue.enqueueAuditEvent(actor, 'test.second', {});
+    } finally { await owner.query('COMMIT'); }
     expect(await draining).toEqual({ replayed: 1, failed: 0, remaining: 1 });
     expect(queue.queueStats().depth).toBe(1);
     expect(await trail()).toEqual(['test.first']);
@@ -106,7 +111,8 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     }
     const lines = fs.readFileSync(QUEUE, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
     const last = lines[lines.length - 1];
-    expect(Object.keys(last).sort()).toEqual(['actor', 'at', 'eventType', 'meta']);
+    expect(Object.keys(last).sort()).toEqual(['actor', 'at', 'eventType', 'meta', 'queueId']);
+    expect(last.queueId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-/); // F156: random, so it says nothing about anyone
     expect(last.meta).toEqual({ reportId: '00000000-0000-4000-8000-000000000001', reason: 'a short reason' });
     expect(JSON.stringify(last)).not.toMatch(/body|content|mood|passphrase|handle/);
     await queue.drainAuditQueue();
@@ -137,5 +143,63 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit writes are buffered, not dropped (
     const drained = await queue.drainAuditQueue();
     expect(drained.replayed).toBeGreaterThanOrEqual(1);
     console.log(`AD1 counts under injected failure: buffered=${metrics.snapshotAndReset().auditQueue.buffered} (cumulative) replayed=${drained.replayed} lost=0`);
+  });
+
+  // F156: the three cases beside L764, and an entry the store will never take.
+  const newActor = () => 'f156_' + randomBytes(4).toString('hex');
+  const trailOf = async (actor: string) => (await owner.query(`SELECT event_type FROM audit.log WHERE actor = $1 ORDER BY id`, [actor])).rows.map((r) => r.event_type);
+  /** A second server process: its own copy of the module and its own connections, the same file. */
+  const otherProcess = async () => { vi.resetModules(); return import('../../src/lib/server/audit-queue'); };
+
+  it('F156: two server processes on one file write every entry once, in order', async () => {
+    const actor = newActor(), other = await otherProcess();
+    const wanted = Array.from({ length: 30 }, (_, i) => `test.n${i}`);
+    for (const t of wanted) queue.enqueueAuditEvent(actor, t, {});
+    const both = Promise.all([queue.drainAuditQueue(), other.drainAuditQueue()]);
+    other.enqueueAuditEvent(actor, 'test.late', {});
+    await both;
+    await queue.drainAuditQueue(); await other.drainAuditQueue();
+    expect(await trailOf(actor)).toEqual([...wanted, 'test.late']);
+    expect(queue.queueStats().depth).toBe(0);
+  });
+  it('F156: a server that stops after the insert and before the file is rewritten does not write the entry twice', async () => {
+    const actor = newActor();
+    queue.enqueueAuditEvent(actor, 'test.once', {});
+    queue.enqueueAuditEvent(actor, 'test.twin', { a: 1 });
+    queue.enqueueAuditEvent(actor, 'test.twin', { a: 1 }); // the same thing really happened twice: both stay
+    const asItWas = fs.readFileSync(QUEUE);
+    await queue.drainAuditQueue();
+    fs.writeFileSync(QUEUE, asItWas); // what the next start finds after such a stop
+    await (await otherProcess()).drainAuditQueue();
+    expect(await trailOf(actor)).toEqual(['test.once', 'test.twin', 'test.twin']);
+    expect(queue.queueStats().depth).toBe(0);
+  });
+  it('F156: a half-written line is set aside and counted; the entries around it are still written', async () => {
+    const actor = newActor(), lostBefore = metrics.snapshotAndReset().auditQueue.lost;
+    queue.enqueueAuditEvent(actor, 'test.before', {});
+    fs.appendFileSync(QUEUE, '{"at":"2026-12-25T10:00:00.000Z","actor":"f156_torn'); // the disk filled up, or the server stopped
+    queue.enqueueAuditEvent(actor, 'test.after', {});
+    expect(queue.queueStats().depth).toBe(3); // never "0 waiting"
+    await queue.drainAuditQueue();
+    expect(await trailOf(actor)).toEqual(['test.before', 'test.after']);
+    expect(queue.queueStats().depth).toBe(0);
+    expect(metrics.snapshotAndReset().auditQueue.lost).toBe(lostBefore + 1); // the monitor alerts on this
+    expect(fs.readFileSync(QUEUE + '.damaged', 'utf8')).toContain('f156_torn'); // kept for a person to read
+  });
+  it('F156: an entry the store will never take does not hold up the ones behind it', async () => {
+    const actor = newActor();
+    queue.enqueueAuditEvent(actor, 'test.bad', { reason: 'a\u0000b' }); // PostgreSQL refuses this character in jsonb
+    queue.enqueueAuditEvent(actor, 'test.behind', {});
+    await queue.drainAuditQueue(); await queue.drainAuditQueue();
+    expect(await trailOf(actor)).toEqual(['test.behind']);
+    expect(queue.queueStats().depth).toBe(0);
+  });
+  it('F156: a file that cannot be read is an alert, not "nothing waiting"', () => {
+    fs.mkdirSync(QUEUE); // reading it fails
+    try {
+      const a = queue.queueStats();
+      expect(a.depth).toBeGreaterThan(0);
+      expect(a.oldestAgeSeconds).toBeGreaterThan(cfg.detectors.audit_queue_stalled.maxAgeSeconds);
+    } finally { fs.rmdirSync(QUEUE); }
   });
 });

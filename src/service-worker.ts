@@ -10,7 +10,7 @@ import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackPage } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
-import savedFiles, { first } from 'virtual:saved-files';
+import savedFiles, { first, write } from 'virtual:saved-files';
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -36,9 +36,10 @@ const APP_URL = '/';
 // nothing about who opened what. F17: the inbox page too (his messages come through /api/*). F22: the four pages linked from the first screen, for everybody at install.
 // F30: block, mute, unblock and report too: a man must be able to protect himself with no signal.
 // F38: and Contact us, which holds nothing of his: what he writes with no signal waits in the encrypted store.
+// F82 (N23): and the page for writing instead of calling: an SMS needs no data, so the page must not either.
 // Never one Better Man tool's or challenge's page: that would say it.
-const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery', '/majita/week/check-ins', '/settings/download-data'];
-const KEPT_PAGE = /^\/(access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/(blocked(\/unblock)?|contact|waiting|low-battery|download-data|phone-mode(\/mix)?)|posts\/report|majita\/week\/check-ins)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery', '/majita/week/check-ins', '/settings/download-data', '/help/write'];
+const KEPT_PAGE = /^\/(help\/write|access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/(blocked(\/unblock)?|contact|waiting|low-battery|download-data|phone-mode(\/mix)?)|posts\/report|majita\/week\/check-ins)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**
@@ -166,6 +167,10 @@ function saveRest(): Promise<void> {
     // Home first. Each page after its files: /welcome/ready counts a page as saved when it is here, so its scripts must be too
     await save(homeAssets);
     if (homeSaved) await save([APP_URL]);
+    // L1125: the page for writing instead of calling comes next: the numbers screen links to it when there is no signal
+    const forWriting = write.map((p) => asset(p as Parameters<typeof asset>[0]));
+    await save(forWriting);
+    if (forWriting.every((f) => have.has(f))) await save(['/help/write']);
     await save(shellAssets);
     if (filesSaved) await save(PRECACHED_PAGES);
     if (look() === left) notBefore = Date.now() + Math.min(REST_AGAIN_MS * 2 ** tries, REST_AGAIN_MOST_MS);
@@ -188,9 +193,13 @@ self.addEventListener('install', (event) => {
       if (self.registration.active) {
         const shell = await caches.open(SHELL);
         await shell.addAll(shellAssets);
-        // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on
-        try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
-        await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel; a failure is kept on the next open
+        // best effort, AFTER the card is safe: a failure here must never fail the install the card depends on, and (F157) a
+        // page that never answers must not hold the update up for ever. The old release opens the card meanwhile, so it gets a
+        // minute; saveRest fetches what did not make it.
+        await within((async () => {
+          try { await shell.add(APP_URL); } catch { /* kept on the next successful open instead */ }
+          await Promise.allSettled(PRECACHED_PAGES.map((page) => shell.add(page))); // in parallel
+        })(), 60_000);
       }
       await self.skipWaiting();
     })()

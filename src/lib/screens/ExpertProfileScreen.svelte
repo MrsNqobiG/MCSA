@@ -5,7 +5,9 @@
 <script>
   import '$lib/look/look.css';
   import Icon from '$lib/look/Icon.svelte';
+  import { EXPERT_WORDS } from '$lib/mockup/expert-words.js';
   let { v } = $props();
+  const said = $derived(EXPERT_WORDS[v.expert.words] ?? v.expert); // L1112: a sample expert's words come with this screen; a real one's come from MCSA
 </script>
 
 <div class="lk" data-screen-label="A23 Expert profile" data-motion>
@@ -15,10 +17,10 @@
       <img class="big" src={v.expert.av} alt="" width="104" height="104" />
       <div class="nm"><span class="lk-title" role="heading" aria-level="1">{v.expert.name}</span><span class="verified">VERIFIED</span></div>
       <p class="role">{v.expert.role}</p>
-      <p class="bio">{v.expert.bio}</p>
+      <p class="bio">{said.bio}</p>
     </div>
-    <div class="lk-card facts">{#each v.expert.facts as fc}<div><span class="lk-meta">{fc.label}</span><b>{fc.value}</b></div>{/each}</div>
-    <div class="lk-card lk-pad how"><span class="lk-label">How he works</span><p>{v.expert.how}</p></div>
+    <div class="lk-card facts">{#each said.facts as fc}<div><span class="lk-meta">{fc.label}</span><b>{fc.value}</b></div>{/each}</div>
+    <div class="lk-card lk-pad how"><span class="lk-label">How he works</span><p>{said.how}</p></div>
     <div class="btns">
       <button class="lk-btn wide" data-action="goBook" onclick={v.goBook}>Book a session</button>
       <button class="lk-btn ghost wide" data-action="messageExpert" onclick={v.messageExpert}>Message</button>

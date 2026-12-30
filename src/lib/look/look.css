@@ -19,6 +19,7 @@
   --lk-display: "Cormorant Garamond", Georgia, serif;
   --lk-hand: "Caveat Brush", "Cormorant Garamond", Georgia, serif;
   --lk-label: "Montserrat", "DM Sans", sans-serif;
+  --lk-body: "DM Sans", system-ui, sans-serif;
   position: absolute;
   inset: 0;
   /* each rebuilt screen is its own stacking context, so its photo layers never rise above the app's panels or overlays
@@ -157,8 +158,10 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
      downloaded; no keyframes (the approved look's rule). Not in Battery saver or Calm screen. A browser without
      @starting-style simply shows the screen at once. */
   /* review: never a screen that shows a plain help or distress card (data-plain), so it never fades in */
-  html:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { transition: opacity 180ms var(--w-ease-house), transform 180ms var(--w-ease-house); }
-  @starting-style { html:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { opacity: 0; transform: translateY(6px); } }
+  /* L893: only once the app's code runs (data-ready, +layout.svelte). The first screen a man opens used to fade in from nothing as well: every
+     word came later, and a browser does not count a photo drawn while it cannot be seen */
+  html[data-ready]:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { transition: opacity 180ms var(--w-ease-house), transform 180ms var(--w-ease-house); }
+  @starting-style { html[data-ready]:not([data-mode="saver"]):not([data-access-calm]) .phone .lk:not(:has([data-plain])) { opacity: 0; transform: translateY(6px); } }
   /* U7 + U8 (operator 8 Dec: "Roll it out"): Best experience only (<html> with no data-mode), never Calm screen,
      never reduced motion (this block), and only on a member screen marked data-motion (help, crisis, check-in,
      composer, rally, consent, privacy and staff screens never carry the mark) that shows no plain help or distress
@@ -252,3 +255,7 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(lk-room) { animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
 ::view-transition-old(lk-room), ::view-transition-new(lk-room) { height: 100%; object-fit: cover; }
+/* EmptyCard.svelte */
+.lk-empty { display: flex; flex-direction: column; align-items: center; gap: var(--rel-sm); margin: 24px 16px; padding: 28px 24px; text-align: center; border-radius: var(--lk-radius-card); background: var(--t-surface); }
+.lk-empty .mark { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--t-wash); color: var(--w-ember-text); }
+.lk-empty p { max-width: 26ch; font-size: calc(16px * var(--lk-a)); line-height: 1.45; color: var(--t-text); text-wrap: balance; }

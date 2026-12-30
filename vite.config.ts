@@ -6,6 +6,9 @@ import { testKitDir } from './tools/vite/test-kit-dir.mjs';
 import { clientCopy } from './tools/vite/client-copy.mjs';
 import { clientNotes } from './tools/vite/client-notes.mjs';
 import { savedFilesPlugin } from './tools/vite/saved-files.mjs';
+import { shortNames } from './tools/vite/short-names.mjs';
+import { knownFiles } from './tools/vite/known-files.mjs';
+import { mockupLean } from './tools/vite/mockup-lean.mjs';
 import { requestLines } from './tools/vite/request-lines.mjs';
 
 // L77: the browser tests run over HTTPS (WebKit drops Secure cookies on http://localhost). Set only by
@@ -21,6 +24,9 @@ export default defineConfig({
     clientCopy(),
     clientNotes(), // G39: nor the internal notes in the config files it names
     savedFilesPlugin(), // which scripts and styles the phone saves (config/saved-pages.v0.json)
+    shortNames(), // L1122
+    knownFiles(), // L1126
+    mockupLean(), // L1126
     // L739: off unless the browser tests ask for it
     requestLines(),
     // SvelteKit 3 (L722): svelte.config.js is gone; its settings are passed to the plugin, with no `kit` wrapper.

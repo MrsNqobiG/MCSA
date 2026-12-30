@@ -72,8 +72,18 @@ describe('the pages saved on his phone', () => {
   it('never a staff, sign-in or recovery page', () => {
     expect(routes.filter((r) => STAFF.test(r))).toEqual([]);
   });
+  it('leaves out the staff screens Home can open, by names that exist, and never a help screen (L1117)', () => {
+    const { staffScreens } = JSON.parse(fs.readFileSync('config/saved-pages.v0.json', 'utf8')) as { staffScreens: string[] };
+    const phone = fs.readFileSync('src/lib/mockup/Phone.svelte', 'utf8');
+    expect(staffScreens).toHaveLength(4);
+    for (const way of ['ExpertDash', 'ModQueue']) expect(staffScreens.join(), `${way} leads to a man in distress`).not.toContain(way);
+    for (const f of staffScreens) {
+      expect(f).toMatch(/\/(Session|Pro(?!file))\w+\.svelte$/);
+      expect(phone, f).toContain(`import('../screens/${path.basename(f)}')`); // renamed or drawn at once, it would be saved again unnoticed
+    }
+  });
   it('the worker saves that list, and never adds a script it was asked for later', () => {
-    expect(sw).toContain("import savedFiles, { first } from 'virtual:saved-files'");
+    expect(sw).toContain("import savedFiles, { first, write } from 'virtual:saved-files'");
     expect(sw).toMatch(/filter\(\(f\) => saved\.has\(f\) \|\| !\/\\\.\(js\|css\)\$\/\.test\(f\)\)/);
   });
 });
@@ -101,6 +111,12 @@ describe('savedFiles', () => {
     const f = savedFiles(root, ['/']);
     expect(f.js.sort()).toEqual(['app.js', 'deep.js', 'n0.js', 'n1.js', 'n2.js', 'panel.js']);
     expect(f.css).toEqual(['panel.css']);
+    fs.rmSync(root, { recursive: true });
+  });
+  it('leaves out a named staff screen and what only it needs (L1117)', () => {
+    const root = fake();
+    const f = (savedFiles as (r: string, p: string[], never: string[]) => { js: string[]; css: string[] })(root, ['/'], ['_panel.js']);
+    expect(f.js.sort()).toEqual(['app.js', 'n0.js', 'n1.js', 'n2.js']); expect(f.css).toEqual([]);
     fs.rmSync(root, { recursive: true });
   });
   it('stops on a page that is not in the build, or with no build', () => {

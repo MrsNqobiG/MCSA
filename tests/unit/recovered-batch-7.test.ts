@@ -28,7 +28,7 @@ describe('G51: recovered pages, batch 7', () => {
   });
 
   it('three waiting requests is still the server limit HP-24 states', () => {
-    expect(fs.readFileSync('src/lib/server/bookings.ts', 'utf8')).toMatch(/if \(open >= 3\) return \{ ok: false, reason: 'too_many_open' \}/);
+    expect(fs.readFileSync('src/lib/server/bookings.ts', 'utf8')).toMatch(/if \(open >= 3\) \{ await client\.query\('ROLLBACK'\); return \{ ok: false, reason: 'too_many_open' \}/);
   });
 
   it('the next session is the soonest confirmed one, and one that began within the hour still counts', () => {

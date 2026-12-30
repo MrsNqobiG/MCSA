@@ -130,15 +130,10 @@
     // ON-24: the day he was last on Home, and nothing else; log-out takes it away
     const back = () => { try { const day = new Date().toDateString(), was = localStorage['mcsa.day.v1']; if (location.pathname !== '/') return; localStorage['mcsa.day.v1'] = day; if (was && was !== day) void ready().then((m) => m.welcomeBack()).catch(() => { bar = undefined; }); } catch { /* storage may be blocked */ } };
     const t = setTimeout(() => { back(); ahead(); if ('getBattery' in navigator) void import('$lib/battery').then((m) => m.whenLow(() => tell('battery'))).catch(() => {}); }, 3000);
-    // ST-17 (L1128): only when he switched it on, this hour's signal is noted on this phone, and an hour before a usual drop the tools are saved
-    const hour = () => { try { if (document.visibilityState !== 'visible' || localStorage['mcsa.signal.v1'] === undefined) return; } catch { return; }
-      void import('$lib/dead-zone.js').then((m) => { m.noteSignal(navigator.onLine); if (navigator.onLine && m.dropsSoon(m.readDays() ?? {})) void navigator.serviceWorker?.ready.then(() => import('$lib/save-ahead')).then((a) => a.saveAhead()).catch(() => {}); }).catch(() => {}); };
-    const h = setTimeout(hour, 3000), again = ['online', 'offline'];
-    for (const e of again) addEventListener(e, hour); document.addEventListener('visibilitychange', hour);
     // again when signal is back, and after an update, which clears what the last version saved
     const sw = navigator.serviceWorker;
     addEventListener('mcsa:mode', ahead); addEventListener('online', ahead); sw?.addEventListener('controllerchange', ahead);
-    return () => { clearTimeout(h); for (const e of again) removeEventListener(e, hour); document.removeEventListener('visibilitychange', hour); clearTimeout(t); removeEventListener('mcsa:mode', ahead); removeEventListener('online', ahead); sw?.removeEventListener('controllerchange', ahead); };
+    return () => { clearTimeout(t); removeEventListener('mcsa:mode', ahead); removeEventListener('online', ahead); sw?.removeEventListener('controllerchange', ahead); };
   });
 </script>
 

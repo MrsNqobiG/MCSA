@@ -244,12 +244,12 @@ export async function exportData(accountId: string) {
 
   // F35: the same list as "Who has seen your record" (N33), so the file and the page can't differ: role, why and when, never a name
   const whoHasSeenYourRecord = (await accessLogFor(accountId)).map(({ at, who, purpose }) => ({ at, line: `${who} ${purpose}.` }));
-  // what the audit log holds that he did himself, or that happened to his help requests
+  // what the audit log holds that he did himself, or that happened to his help requests: all of it (F496), the copy is his whole record
   const refs = [accountId, ...ticketRows.map((t) => t.id)];
   const accessLog = (await getPool('audit').query(
     `SELECT at, event_type, (actor = $1) AS by_you FROM audit.log
       WHERE actor = $1 OR meta->>'ticketId' = ANY($2) OR meta->>'accountRef' = $1
-      ORDER BY id DESC LIMIT 500`, [accountId, refs])).rows;
+      ORDER BY id DESC`, [accountId, refs])).rows;
 
   const staffNotice = await noticeRead(accountId), proNotice = await noticeRead(accountId, 'pro'); // MD-01, PR-01: when he read what is written down about him
   const grootman = { ...(await grootmanExport(accountId)), breaks: await breaksExport(accountId), places: await placesExport(accountId), asks: await matchExport(accountId), steppedBack: await steppingBack(accountId), roleEnded: await roleEndedExport(accountId), secondLooks: await looksExport(accountId), warnings: await warningsExport(accountId), checkIns: await checkInsExport(accountId), tasks: await tasksExport(accountId), whileHeWasAway: await handoverExport(accountId), weeklyCheckInsYouAskedFor: (await myWeekly(accountId)).map(({ startedOn, days, by }) => ({ planStartedOn: startedOn, daysTicked: days, grootman: by })), rulesRead: await rulesRead(accountId), supportTalks: await supportExport(accountId), awards: await grootAwardsExport(accountId) }; // L433 — his mentorship and the goals he chose to share (s23)

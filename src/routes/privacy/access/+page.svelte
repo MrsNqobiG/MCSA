@@ -21,12 +21,13 @@
   {:else}
     <ol class="lines">
       {#each data.lines as l, i (i)}
-        <li class="line">
+        <li class="line" id="l-{i}">
           <time datetime={l.at}>{l.when}</time>
           <p>{l.who} {l.purpose}.</p>
         </li>
       {/each}
     </ol>
+    {#if data.next}<p><a class="back" href="/privacy/access?pages={data.next}#l-{data.lines.length - 1}">Show older reads</a></p>{/if}
   {/if}
 
   <!-- F267 ⟦LAWYER-UNSIGNED⟧ said before it can happen; the draft for the consent words: docs/quality/signoff/lawyer-supervision.md -->

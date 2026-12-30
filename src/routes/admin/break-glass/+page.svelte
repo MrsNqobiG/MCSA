@@ -24,7 +24,7 @@
     {#if data.open.length}<ul class="rows">{#each data.open as u (u.key)}<li data-use={u.key}>
       <h3>{u.role} {u.mark} {WHAT[u.kind]} {times(u.count)}</h3>
       <p>{u.count === 1 ? at(u.last) : `First ${at(u.first)}, last ${at(u.last)}`}.{#if u.late} <b>Waiting for more than {data.hours} hours.</b>{/if}</p>
-      {#if u.kind === 'distress_queue'}<p>{u.reasons.length ? 'Why, in his words:' : 'He gave no reason.'}</p>{#if u.reasons.length}<ul class="plain">{#each u.reasons as r (r)}<li>{r}</li>{/each}</ul>{/if}
+      {#if u.kind === 'distress_queue'}<p>{u.reasons.length ? 'Why, in his words:' : 'He gave no reason.'}</p>{#if u.reasons.length}<ul class="plain">{#each u.reasons as r (r)}<li>{r}</li>{/each}{#if u.moreReasons}<li>And {u.moreReasons} other {u.moreReasons === 1 ? 'reason' : 'reasons'}, from earlier visits.</li>{/if}</ul>{/if}
       {:else}<p>The lockdown allows this for one ticket he has already claimed. He is not asked to write why.</p>{/if}
       {#if u.mine}<p>This was you. A different admin must look at it.</p>
       {:else}<form method="POST" class="fields">

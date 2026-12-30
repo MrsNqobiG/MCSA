@@ -66,8 +66,9 @@ export type AccessLine = { at: string; role: Role; who: string; what: Kind; purp
 
 const asRole = (r: unknown): Role | null => (r === 'expert' || r === 'moderator' || r === 'admin' ? r : null);
 
-/** His list, newest first (at most `limit` lines). Only reads by someone else; only these columns ever leave. */
-export async function accessLogFor(accountId: string, limit = 500): Promise<AccessLine[]> {
+export const ACCESS_PAGE = 500;
+/** His list, newest first: every line, or at most `limit`. Counted after reloads are folded (F496), so a page opened a thousand times can't push an older read off it. Only reads by someone else; only these columns ever leave. */
+export async function accessLogFor(accountId: string, limit = Infinity): Promise<AccessLine[]> {
   if (!UUID.test(accountId)) return [];
   const me = accountId.toLowerCase();
   const tickets = (await getPool('clinical').query(`SELECT id::text AS id FROM clinical.crisis_tickets WHERE raised_by = $1`, [accountId])).rows.map((r) => r.id as string);
@@ -78,12 +79,12 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
       WHERE actor <> $1 AND (
             (event_type = 'record.read' AND meta->'subjects' ? $1)
          OR (event_type IN ('clinical.decrypt', 'supervision.decrypt') AND lower(meta->>'ticketId') = ANY($2))
-         OR (event_type = 'question.decrypt' AND lower(meta->>'questionId') = ANY($5))
+         OR (event_type = 'question.decrypt' AND lower(meta->>'questionId') = ANY($4))
          OR (event_type = 'credential.viewed' AND lower(meta->>'credentialId') = ANY($3))
          OR (event_type IN ('expert.verified', 'expert.declined') AND lower(meta->>'accountId') = $1)
          OR (event_type IN ('registration.decrypt', 'details.decrypt', 'note.decrypt') AND lower(meta->>'accountId') = $1))
-      ORDER BY chain_seq DESC NULLS LAST, id DESC LIMIT $4`,
-    [me, tickets, creds, Math.min(Math.max(1, limit), 500), asked]
+      ORDER BY chain_seq DESC NULLS LAST, id DESC`,
+    [me, tickets, creds, asked]
   );
   // roles for the older events, which did not carry one: read from the account, never shown as an id
   const actorRoles = new Map<string, Role>();
@@ -116,6 +117,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
     const key = r.actor + '|' + what;
     const last = kept.get(key);
     if (last !== undefined && last - at < READ_WINDOW_MS) continue; // rows are newest first
+    if (out.length >= limit) break;
     kept.set(key, at);
     out.push({ at: (r.at as Date).toISOString(), role, who: WHO[role], what, purpose: PURPOSE[what] });
   }

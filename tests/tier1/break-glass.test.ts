@@ -57,6 +57,16 @@ describe.skipIf(!HAVE_DB)('the break-glass record', () => {
     const list = await b.toLookAt(other); expect(list.some((x) => x.mark === log.markOf(gone.id))).toBe(false); expect(list.some((x) => x.mark === log.markOf(a.id))).toBe(true);
   });
 
+  it('F495: thousands of ordinary visits never push an older one out of the review, and only what was on the screen is ticked off', async () => {
+    const [pro, busy, other] = [await one('expert', 'verified'), await one('admin'), await one('admin')], at = async (id: string) => (await b.toLookAt(other)).find((u) => u.mark === log.markOf(id));
+    await audit.auditEvent(pro.id, 'lockdown.break_glass', { lockdownId: 'x', role: 'expert' }); await audit.auditEvent(busy.id, 'review.queue_viewed', { reason: 'the first one' });
+    // through the chain, as every line is
+    await owner.query(`INSERT INTO audit.log (actor, event_type, meta) SELECT $1, 'review.queue_viewed', jsonb_build_object('reason', 'reason ' || (i % 12)) FROM generate_series(1, 5100) i`, [busy.id]);
+    expect(await at(pro.id)).toMatchObject({ kind: 'lockdown', count: 1 }); const u = (await at(busy.id))!; expect(u).toMatchObject({ count: 5101, moreReasons: 3 }); expect(u.reasons).toHaveLength(10);
+    await audit.auditEvent(busy.id, 'review.queue_viewed', { reason: 'later' });
+    expect(await b.lookedAt(other, u.key, u.upto, 'Asked him')).toEqual({ ok: true }); expect(await at(busy.id)).toMatchObject({ count: 1, reasons: ['later'], moreReasons: 0 });
+  }, 60_000);
+
   it('newest first by number: as text, entry 1000 would come before entry 999', async () => {
     const src = (await import('node:fs')).readFileSync('src/lib/server/break-glass.ts', 'utf8'); expect(src).toContain('ORDER BY log.id DESC'); expect(src).not.toMatch(/ORDER BY id\b/);
   });

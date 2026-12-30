@@ -34,7 +34,7 @@
       <ul class="log">
         {#each data.items as d (d.id)}
           <li class="line" data-decision={d.decision}>
-            <p><strong>{d.decision === 'removed' ? 'Removed' : 'Kept'}</strong>: {what(d.kind)}{#if d.isDemo} (demo){/if}</p>
+            <p><strong>{d.decision === 'removed' ? 'Removed' : d.warned ? 'Kept, and he was warned' : 'Kept'}</strong>: {what(d.kind)}{#if d.isDemo} (demo){/if}</p>
             <p>Decided by {d.decidedBy ?? 'a moderator whose account is gone'}, <time datetime={d.decidedAt}>{when(d.decidedAt)}</time></p>
             <p>Note: {d.note}</p>
             {#if d.reason}<p>Reason given when filed: {d.reason}</p>{/if}

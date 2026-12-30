@@ -24,13 +24,14 @@ export function readRuling(r: Ruling): { reason: string; note: string | null; ho
 /** Written in the same transaction as the decision, so he can't lose a post without being told why. */
 export async function writeNotices(client: PoolClient, d: {
   moderatorId: string; reportId: string; accountId: string; targetKind: 'post' | 'shoutout'; targetRef: string; roomId: string | null;
-  removed: boolean; ruling: NonNullable<ReturnType<typeof readRuling>>;
+  removed: boolean; warned?: boolean; ruling: NonNullable<ReturnType<typeof readRuling>>;
 }): Promise<boolean> {
   const { reason, note, hours } = d.ruling;
-  const put = (kind: 'removal' | 'timeout', h: number | null) => client.query(
+  const put = (kind: Notice['kind'], h: number | null) => client.query(
     `INSERT INTO operational.staff_notices (account_id, kind, target_kind, target_ref, room_id, reason, note, until_at, decided_by, derived_from)
      VALUES ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(hours => $8), $9, $10)`,
     [d.accountId, kind, d.targetKind, d.targetRef, d.roomId, reason, note, h, d.moderatorId, d.reportId]);
+  if (d.warned) { await put('warning', null); return true; } // MD-10: his post stays up
   if (d.removed) await put('removal', null);
   if (hours && d.roomId) await put('timeout', hours);
   return d.removed || !!(hours && d.roomId);
@@ -43,7 +44,7 @@ export async function pausedIn(accountId: string, roomId: string): Promise<boole
 }
 
 export interface Notice {
-  id: string; kind: 'removal' | 'timeout'; at: string; unread: boolean;
+  id: string; kind: 'removal' | 'timeout' | 'warning'; at: string; unread: boolean;
   what: 'post' | 'reply' | 'shoutout'; roomId: string | null; room: string | null;
   /** his own words, while they still exist */
   words: string | null;
@@ -51,6 +52,12 @@ export interface Notice {
   state: 'active' | 'ended' | 'undone';
   secondLook: { at: string; state: 'waiting' | 'kept' | 'changed'; reason: string | null } | null;
 }
+/** MD-10: what was decided about one man before, for a moderator reading a report about him. Never his words, never who decided. */
+export type Before = { id: string; kind: Notice['kind']; what: string; room: string | null; reason: string; at: string; state: Notice['state']; secondLook: 'waiting' | 'kept' | 'changed' | null };
+export async function decidedBefore(accountId: string): Promise<Before[]> {
+  return (await myNotices(accountId)).map((n) => ({ id: n.id, kind: n.kind, what: n.what, room: n.room, reason: n.reason, at: n.at, state: n.state, secondLook: n.secondLook?.state ?? null }));
+}
+
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
 export async function myNotices(accountId: string, id: string | null = null): Promise<Notice[]> {
@@ -94,9 +101,9 @@ export async function askSecondLook(accountId: string, noticeId: string, input: 
 /** Someone who ruled "remove" on the same post (another report counts too), and the man himself, never answer it. $1 = the moderator. */
 const NOT_HIS = `(n.account_id = $1 OR n.decided_by IS NOT DISTINCT FROM $1 OR EXISTS (SELECT 1 FROM operational.reports x WHERE x.target_kind = n.target_kind AND x.target_ref = n.target_ref::text AND x.status = 'removed' AND x.decided_by = $1))`;
 /** every staff note that removed it, oldest first: two moderators can remove one post on two reports */
-const RULINGS = `ARRAY(SELECT x.decision_note FROM operational.reports x WHERE x.target_kind = n.target_kind AND x.target_ref = n.target_ref::text AND x.status = 'removed' ORDER BY x.decided_at)`;
+const RULINGS = `ARRAY(SELECT x.decision_note FROM operational.reports x WHERE x.target_kind = n.target_kind AND x.target_ref = n.target_ref::text AND (x.status = 'removed' OR (n.kind = 'warning' AND x.id::text = n.derived_from)) ORDER BY x.decided_at)`;
 
-export interface OpenLook { id: string; author: string; handle: string; kind: 'removal' | 'timeout'; what: 'post' | 'shoutout'; room: string | null; until: string | null; words: string | null; before: string[]; reason: string; note: string | null; staffNotes: string[]; answers: string[]; hisNote: string | null; askedAt: string }
+export interface OpenLook { id: string; author: string; handle: string; kind: Notice['kind']; what: 'post' | 'shoutout'; room: string | null; until: string | null; words: string | null; before: string[]; reason: string; note: string | null; staffNotes: string[]; answers: string[]; hisNote: string | null; askedAt: string }
 
 /** N56: the ones this moderator may answer (never his own call, never about himself), and how many wait for somebody else. */
 export async function openSecondLooks(mod: { accountId: string; role: string }): Promise<{ items: OpenLook[]; waitingForAnother: number }> {

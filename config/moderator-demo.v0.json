@@ -272,44 +272,6 @@
       "act": "Save my choice",
       "after": "This is a demo, so nobody was told."
     },
-    "member-actions": {
-      "code": "MD-10",
-      "group": "Reports and posts",
-      "title": "Act on a member",
-      "lede": "For one room at a time. Help always stays open to him. Made up.",
-      "blocks": [
-        {
-          "h": "What has happened before",
-          "rows": [
-            [
-              "Warned in this room",
-              "Once"
-            ],
-            [
-              "Posts removed",
-              "1"
-            ]
-          ]
-        },
-        {
-          "h": "What now?",
-          "choices": [
-            "Warn him privately",
-            "Time out in this room",
-            "Ask staff to look at a ban"
-          ]
-        },
-        {
-          "h": "What he would read",
-          "field": "The reason, in plain words"
-        }
-      ],
-      "act": "Try it",
-      "after": "This is a demo, so nothing happened to anyone.",
-      "notes": [
-        "Which step comes when is not decided yet."
-      ]
-    },
     "held": {
       "code": "MD-07",
       "group": "Reports and posts",

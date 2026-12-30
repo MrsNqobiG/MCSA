@@ -15,6 +15,7 @@
 - Write a note for the team every time. It is kept with your decision.
 - To remove something, pick the rule it broke. The man reads that rule, and any line you add for him. He never sees your name or your note.
 - You can also pause him from posting in that room for a time. Use it when removing the post isn't enough. Help always stays open to him.
+- You can warn him and leave the post up. Use it when a word from you is enough. The link is under the post, and it also shows what was decided about him before.
 - If you see an AI suggestion, it is advice. The decision is yours.
 - If you can't decide, leave the report open for another moderator.
 

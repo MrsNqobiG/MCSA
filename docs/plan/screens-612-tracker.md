@@ -9,8 +9,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 179 |
-| partly works | 104 |
-| demo only | 212 |
+| partly works | 105 |
+| demo only | 211 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 5 | 10 | 42 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 6 | 10 | 19 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| §9 Moderators | 6 | 11 | 18 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
@@ -546,7 +546,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
 | MD-08 | Report detail | [D] changed | partly works | set by hand | /moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts, tests/tier1/reports.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: the post, what it answered, the reporter's words, versions before an edit, earlier decisions; not the replies under it |
 | MD-09 | Decision sheet (keep or remove, with reason) | [D] changed | works (checked) | set by hand | /moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: keep or remove, the rule writes the notice, what he will read is on the card, a note is logged. A page section, not a sheet |
-| MD-10 | Member actions panel [D/P] | [-] keep | demo only | set by hand | /moderate/demo/member-actions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-10 | Member actions panel [D/P] | [-] keep | partly works | set by hand | /moderate/member/[report] — tests/e2e/member-warning.spec.ts, tests/tier1/member-warning.test.ts (chromium pass 30 Dec 2026, Postgres 16) — Warn, and what was decided before, are real. Removing and pausing stay on the report. Referring for a ban is not built: there is no ban, and the sanction ladder is open (operator). |
 | MD-11 | Timeout sheet | [D] changed | works (checked) | set by hand | /moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: a pause in one room with a reason he reads; Help and other rooms stay open. Lengths are the build's own, for the moderation lead |
 | MD-12 | Rally requests | [D] changed | partly works | set by hand | /moderate — tests/e2e/rally.spec.ts, tests/tier1/rally.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: the request, his private yes, open words or keep to stickers; no "Quietly check on him" |
 | MD-28 | Live talk moderation | [P] NEW | demo only | set by hand | /moderate/demo/live-talk — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |

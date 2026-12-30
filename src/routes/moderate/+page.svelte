@@ -214,7 +214,7 @@
     {#if data.looks.waitingForAnother}<p class="demo" data-waiting-another>{data.looks.waitingForAnother} waiting for another moderator: you decided on {data.looks.waitingForAnother === 1 ? 'it, or it is' : 'them, or they are'} about you.</p>{/if}
     {#each data.looks.items as l (l.id)}
       <article class="item" data-look={l.id}>
-        <h3>{l.handle}: {l.kind === 'timeout' ? `paused in ${l.room} until ${l.until ? whenSA(l.until) : ''}` : `${l.what} removed${l.room ? ` in ${l.room}` : ''}`}</h3>
+        <h3>{l.handle}: {l.kind === 'timeout' ? `paused in ${l.room} until ${l.until ? whenSA(l.until) : ''}` : `${l.what} ${l.kind === 'warning' ? 'warned about' : 'removed'}${l.room ? ` in ${l.room}` : ''}`}</h3>
         <p class="body" class:muted={!l.words}>{l.words ?? '(his words are gone)'}</p>
         {#each l.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
         <p class="meta">What he was told: {l.reason}{l.note ? ` ${l.note}` : ''}</p>
@@ -241,6 +241,7 @@
         {#if item.target}
           <p class="body">{item.target.body}</p>
           <p class="meta">Posted by {item.target.handle}</p>
+          {#if !item.isDemo}<p><a href="/moderate/member/{item.id}" data-sveltekit-reload aria-label="Warn {item.target.handle}, or see what was decided before">Warn him, or see what was decided before</a></p>{/if}
           {#each item.target.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
         {:else if item.kind === 'post'}
           <p class="body muted">(post no longer available)</p>

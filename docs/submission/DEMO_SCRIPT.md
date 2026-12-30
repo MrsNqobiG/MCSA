@@ -52,13 +52,13 @@ Phone, normal Chrome: man A, signed in, Crisis features on. The expert window is
 
 Phone, normal Chrome, on the new-look link: man A, signed in, Crisis features on, the app opened at least once with signal. Everything below passed over the link on 10 Nov (`tests/demo/offline-link.spec.ts`, 4 of 4), on a phone-sized Chrome with its network cut by software. **Your phone in airplane mode has not been tested by anyone yet: rehearse this once before the show.**
 
-1. **With signal, open the bookmark `/?screen=crisis` and let it finish loading** (a second or two after it appears). This matters: if the network goes before the app has confirmed he is signed in, it still shows the numbers but keeps no request. Now **airplane mode on**. *"No signal at all now."*
+1. **With signal, open the bookmark `/?screen=crisis` and let it finish loading** (a second or two after it appears). This matters: if the network goes before the app has confirmed he is signed in, he sees the numbers and is asked first, and only his Yes is kept. Now **airplane mode on**. *"No signal at all now."*
 2. Tap **I'm not safe right now**. The numbers come first, at once. Under them: **"Saved on this phone, not sent yet. It goes to the on-call team when there's signal. Please use a number above now."** *"It is kept on his phone, encrypted with a key that never leaves the phone, and it never pretends it was sent."*
 3. *(Only if man A has not checked in today, so skip it if section 3 follows: one check-in a day.)* Back to Home, open the check-in, tap a mood: it says it is **not sent yet**.
 4. **Airplane mode off.** Keep talking until the line changes to **"Sent to the on-call team."** (it may take up to two minutes). *"When the signal came back, it went, and only then does it say sent."* If the expert window is shown again, it has a second Tier-1 ticket from man A (1b raised the first): say so.
 5. **Airplane mode on again.** Pull down to reload: the app opens anyway, from the phone. Tap **Help**: the numbers. Open the bookmark `/help`: the help card, all seven rows. *"After one visit with signal, the app and the card open with no signal at all."* Airplane mode off.
 
-Do not reload or reopen the app with no signal and then tap "I'm not safe": nothing is kept in that case (see "Do not claim").
+Do not reload or reopen the app with no signal and then tap "I'm not safe": he is asked first there, which is not what this step shows, and it has not been tried over the link or on a real phone (see "Do not claim").
 
 ## 1d · Security — 60 seconds. *Proved on the demo database and the link (10 Nov). Run it after section 3.*
 
@@ -139,7 +139,7 @@ The help card is independent of everything else — go back to section 1. Accoun
 
 - That it is deployed, load-tested, penetration-tested or legally reviewed.
 - (10 Nov, offline and security) That the offline steps were tested on a real phone, in airplane mode, on an iPhone or Safari, in the installed home-screen app, or after the browser was closed: they ran in a phone-sized Chrome with the network cut by software. A new tab is not a browser restart.
-- That "I'm not safe" is kept if the app was opened with no signal: then it shows the numbers and keeps nothing. Nor that the on-call team received or claimed an offline request: the test saw only the server's answer.
+- That "I'm not safe" is always kept if the app was opened with no signal. A man who was signed in on this phone is asked, and his Yes is kept; on a phone that knows nobody only the numbers show and nothing is kept. Neither has been shown over the link or on a real phone. Nor that the on-call team received or claimed an offline request: the test saw only the server's answer.
 - That a check-in is "secure", "encrypted end to end" or that "nobody can read it": the server holds one key for every clinical field. Never show its size: the length hints at the mood. Nor "safe on a lost phone": say "encrypted with a key that never leaves the phone".
 - That the lockout is harmless (anyone who knows a member's handle can lock him out for 15 minutes) or "brute-force proof". Do not show it live: it locks the demo man out.
 - "All audits pass" without the time of the run the line comes from.
@@ -166,7 +166,7 @@ The help card is independent of everything else — go back to section 1. Accoun
 | "about 23 seconds faster" (roster) | `docs/demo/roster-optimisation.md` | 22.7 s lower (computed objective); 23.4 s lower simulated mean (263.9 → 240.5 s), synthetic arrivals and experts only |
 | "After one visit with signal, the app opens with no signal" (1c step 5) | `tests/demo/offline-link.spec.ts` test 1, over the new-look link, 10 Nov 01:05 SAST | PASS: `/` and Home open from the phone, Help gives the numbers, nothing came from the network while cut. Phone-sized Chrome, network cut by software; not a real phone, not Safari |
 | "the help card opens with no signal, all seven rows" (1c step 5) | same file, test 2, over the link | PASS: 6 phone links + the WhatsApp line, from the phone |
-| "I'm not safe" with no signal: "numbers at once; kept on his phone, encrypted with a key that never leaves the phone; sent when the signal returns" (1c steps 2 and 4) | same file, test 3, over the link | PASS, **only when the page has finished loading with signal first** (the first run, which cut the network before the sign-in check answered, kept nothing). One encrypted item while cut; "Sent to the on-call team" after the server answered 200 |
+| "I'm not safe" with no signal: "numbers at once; kept on his phone, encrypted with a key that never leaves the phone; sent when the signal returns" (1c steps 2 and 4) | same file, test 3, over the link | PASS, **only when the page has finished loading with signal first** (the first run, which cut the network before the sign-in check answered, kept nothing; that was before the app asked him with no signal). One encrypted item while cut; "Sent to the on-call team" after the server answered 200 |
 | "a check-in with no signal is kept, not sent, then sent" (1c step 3) | same file, test 4, over the link | PASS: one encrypted item while cut; the server said not checked in while cut, then checked in |
 | "Strangers get nothing but the help card" (1d step 1) | `tests/demo/security-link.spec.ts` test 5, over the link, with no password, and curl | PASS: `/` 401 (Basic challenge), `/api/me` 401, `/help` 200 (5,732 bytes) |
 | "This is all the database holds of it: encrypted" (1d step 2) | `scripts/dev/security-proof.mjs` (1), on `mcsa_demo_ui` | PASS on a synthetic member's check-in: AES-256-GCM bytes; **one server key for every clinical field** (`CLINICAL_FIELD_KEY`) |

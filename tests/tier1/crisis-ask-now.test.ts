@@ -87,7 +87,8 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" asked in the moment (N2, Tier 1)', ()
   });
   it('the Yes is stamped when he said it, not when a kept copy arrived', async () => {
     const a = await member(false);
-    const askedAt = new Date(Date.now() - 2 * 3600 * 1000);
+    const askedAt = new Date(Date.now() - 2 * 3600 * 1000), owner = new (await import('pg')).default.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect(); await owner.query(`UPDATE operational.consent_records SET captured_at = now() - interval '1 day' WHERE account_id = $1`, [a]); await owner.end(); // he joined yesterday, with the switch off
     await cc.ticketIdentity({ accountId: a, consented: true, askedNow: true, ref: crypto.randomUUID(), askedAt });
     const row = (await op.query(`SELECT captured_at FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_request_once'`, [a])).rows[0];
     expect(Math.abs(new Date(row.captured_at).getTime() - askedAt.getTime())).toBeLessThan(2000);

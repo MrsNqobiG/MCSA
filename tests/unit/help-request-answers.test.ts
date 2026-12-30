@@ -88,12 +88,12 @@ describe('the in-app attempts: only our own server settles a help request', () =
     const run = r.start(); r.cancel(); kept(); await run;
     expect(went).toEqual([]);
   });
-  it('he was asked and said yes: never asked twice, and the question is not left open by a late answer', async () => {
+  it('he was asked and said yes, and MCSA has a later no of his: he is asked again, and the kept copy stays', async () => {
     const bodies: { askedNow?: boolean }[] = [], asked: number[] = [], states: string[] = [];
     const r = createHelpRequester({ enqueue: async () => {}, removeQueued: async () => {}, setState: (s) => { states.push(s); }, askNow: () => { asked.push(1); },
       fetchImpl: (async (_u: string, o: { body: string }) => { bodies.push(JSON.parse(o.body)); return json(403, { ok: false, reason: 'consent_required', helpUrl: '/help' }); }) as unknown as typeof fetch });
     await r.start({ askedNow: true } as never);
-    expect([bodies.map((b) => b.askedNow), asked.length]).toEqual([[true], 0]);
+    expect([bodies.map((b) => b.askedNow), asked.length, states.at(-1)]).toEqual([[true], 1, '']);
     r.cancel();
   });
 });
@@ -195,8 +195,9 @@ describe('nothing could be kept on his phone: the line says only what is known',
   });
   it('every line about his request that no clinician has signed is on their sheet, and the demo script and summary say what the phone says', async () => {
     const { readFileSync } = await import('node:fs'), { additions, overrides } = JSON.parse(readFileSync('config/copy-overrides.v0.json', 'utf8')) as Record<string, Record<string, { status?: string; value: string }>>;
-    const sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'), unsigned = Object.entries({ ...overrides, ...additions }).filter(([k, v]) => /^(ticket|askNow)/.test(k) && /CLINICIAN-UNSIGNED/.test(v.status ?? '')).map(([k]) => k);
+    const sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'), unsigned = Object.entries({ ...overrides, ...additions }).filter(([k, v]) => /^(ticket|askNow|help[A-Z]|sentAs|look|write|heavy)/.test(k) && /CLINICIAN-UNSIGNED/.test(v.status ?? '')).map(([k]) => k);
     expect(unsigned.length).toBeGreaterThan(25); expect(unsigned.filter((k) => !sheet.includes(`\`${k}\``))).toEqual([]);
+    for (const [f, names] of [['src/lib/MockupApp.svelte', ['HELP_REFUSED_LINE', 'HELP_GONE_LINE', 'HELP_KEPT_LINE', 'WAITING_LINE', 'REMOVED_LINE', 'CLEARED_LINE', 'STOPPED_LINE']], ['src/lib/offline-fallback.ts', ['busyPage']]] as const) for (const n of names) { expect(readFileSync(f, 'utf8')).toMatch(new RegExp(`(const|function) ${n}\\b`)); expect(sheet).toContain(`\`${n}\``); }
     expect(readFileSync('docs/submission/DEMO_SCRIPT.md', 'utf8')).toContain(additions.ticketQueuedNotSure.value); expect(readFileSync('docs/submission/TECHNICAL_SUMMARY.md', 'utf8')).toMatch(/shown as not sent yet \(or, when a try got no answer, "We can't tell yet if it was sent"\)/);
   });
   it('goNow gives back its end, also when there is nothing to send, so the report waits for it', async () => {
@@ -252,11 +253,11 @@ describe('what goes out, and when', () => {
     try { over(async () => json(200, { ok: true, ticketId: 't' })); await a.r.start(); await vi.advanceTimersByTimeAsync(60_000); expect(signals.map((s) => s.aborted)).toEqual([false]); } finally { a.end(); }
   });
   it('he said yes in the moment: that goes with it, live and kept', async () => {
-    const a = await app(() => json(403, { ok: false, reason: 'consent_required' }), { askNow: () => { throw new Error('asked twice'); } });
+    const a = await app(() => json(403, { ok: false, reason: 'consent_required' }), { askNow: (k: unknown) => { again.push(k); } }), again: unknown[] = [];
     try {
       await a.r.start({ askedNow: true });
       expect([a.sent[0].body.askedNow, (a.kept[0] as [string, object])[1]]).toEqual([true, expect.objectContaining({ askedNow: true })]);
-      expect(a.states).toEqual(['sending', 'notTaken']);
+      expect(a.states, 'MCSA has a later no of his: he is asked again, never told it was refused').toEqual(['sending', '']); expect(again).toEqual([expect.objectContaining({ clientRef: a.r.ref(), kept: true })]);
     } finally { a.end(); }
   });
   it('signal comes back: the next try is brought forward, not added; once it is sent nothing more goes', async () => {
@@ -478,16 +479,16 @@ describe('L946, L948: what is said of a request that is stopped, asked about, or
   });
   it('no yes behind it: he is asked about that very request; his yes sends the same one, with when he pressed and when he said yes', async () => {
     const a = await app([() => json(403, { ok: false, reason: 'consent_required' }), down, () => json(200, { ok: true })]); const t = Date.now();
-    void a.r.start(); await vi.advanceTimersByTimeAsync(0); const ref = a.sent[0].clientRef as string; expect(a.asked).toEqual([{ clientRef: ref, tappedAt: t, kept: true, fromBefore: false }]);
+    void a.r.start(); await vi.advanceTimersByTimeAsync(0); const ref = a.sent[0].clientRef as string; expect(a.asked).toEqual([{ clientRef: ref, tappedAt: t, kept: true }]);
     await vi.advanceTimersByTimeAsync(3600_000); expect(a.sent, 'nothing goes until he answers').toHaveLength(1);
-    void a.r.again({ clientRef: ref, tappedAt: t, askedNow: true, yesAt: Date.now() }, true); await vi.advanceTimersByTimeAsync(0);
+    void a.r.again({ clientRef: ref, tappedAt: t, askedNow: true, yesAt: Date.now() }, async () => ({ kept: true })); await vi.advanceTimersByTimeAsync(0);
     expect(a.sent[1]).toMatchObject({ clientRef: ref, attemptedSeconds: 3600, askedNow: true, yesSeconds: 0 }); expect(a.states.at(-1), 'its copy is still on the phone').toBe('queuedOurs');
     await vi.advanceTimersByTimeAsync(10_000); expect(a.sent[2]).toMatchObject({ clientRef: ref }); expect(a.states.at(-1)).toBe('sent'); a.r.cancel();
-    const b = await app([down]); void b.r.again({ clientRef: ref, tappedAt: undefined, notHim: true }, false); await vi.advanceTimersByTimeAsync(0);
+    const b = await app([down]); void b.r.again({ clientRef: ref, tappedAt: undefined, notHim: true }, async () => ({ kept: false })); await vi.advanceTimersByTimeAsync(0);
     expect(b.sent[0]).toMatchObject({ clientRef: ref, notHim: true, ageUnknown: true }); expect(b.sent[0]).not.toHaveProperty('yesSeconds'); expect(b.states.at(-1)).toBe('notTaken'); b.r.cancel();
   });
   it('asked about an earlier one while another is still going: that one stops, so two never go at once', async () => {
-    const a = await app([down]); void a.r.start(); await vi.advanceTimersByTimeAsync(0); void a.r.again({ clientRef: 'earlier', tappedAt: Date.now() }, true); await vi.advanceTimersByTimeAsync(20_000);
+    const a = await app([down]); void a.r.start(); await vi.advanceTimersByTimeAsync(0); void a.r.again({ clientRef: 'earlier', tappedAt: Date.now() }, async () => ({ kept: true })); await vi.advanceTimersByTimeAsync(20_000);
     expect(a.sent.slice(1).every((b) => b.clientRef === 'earlier')).toBe(true); a.r.cancel();
   });
 });

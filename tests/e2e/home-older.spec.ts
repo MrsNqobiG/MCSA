@@ -26,6 +26,9 @@ test('he pages down to the last post, each shown once; a page that did not come 
     await more.click();
     await expect(home(page).getByText('We could not get older posts. Check your signal and try again.')).toBeVisible();
     expect(await words(page, tag)).toHaveLength(30); // what he has stays
+    // the help page has a line of its own about an older request: a word about Home's posts is never shown there, nor lost by looking
+    await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(page.locator('[data-host="older-request"]')).toHaveText(''); await page.locator('[data-action="back"]:visible').first().click();
+    await expect(home(page).getByText('We could not get older posts. Check your signal and try again.')).toBeVisible();
     await page.unroute('**/api/feed?after=*');
     await more.click();
     await expect.poll(async () => (await words(page, tag)).length).toBe(60);

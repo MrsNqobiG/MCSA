@@ -55,32 +55,36 @@ describe('what it answers', () => {
     expect(await ask(kept, {})).toEqual([401, { ok: false, helpUrl: '/help', reason: 'signed_out' }]); expect(await ask(kept, { sessionUnknown: true })).toEqual(later);
     expect(await ask(kept, other)).toEqual([409, expect.objectContaining({ ok: false, reason: 'queued_by_someone_else' })]); expect(f.raise).not.toHaveBeenCalled();
   });
-  it.each([[undefined, 'Your request for help has reached the on-call team.'], [20, 'Your request for help from 1 minute ago has reached the on-call team.'], [5399, 'Your request for help from 90 minutes ago has reached the on-call team.'], [5400, 'Your request for help from 2 hours ago has reached the on-call team.'],
+  it.each([[undefined, "Your request for help that was saved on this phone earlier has reached the on-call team. We can't tell how old it is."], [20, 'Your request for help from 1 minute ago has reached the on-call team.'], [5399, 'Your request for help from 90 minutes ago has reached the on-call team.'], [5400, 'Your request for help from 2 hours ago has reached the on-call team.'],
     [129_599, 'Your request for help from 36 hours ago has reached the on-call team.'], [129_600, 'Your request for help from 2 days ago has reached the on-call team.']])('a kept one that waited %s s says how old it was', async (attemptedSeconds, notice) => {
     expect(await ask(help({ queuedBy: 'a_man', consented: true, attemptedSeconds }))).toEqual([200, { ok: true, ticketId: 't1', tier: 1, notice, helpUrl: '/help' }]);
     f.who.mockResolvedValueOnce({ ok: true, raisedBy: null }); expect((await ask(help({ queuedBy: 'a_man', attemptedSeconds })))[1].notice).toBe(notice.replace('team.', 'team, without your name.'));
   });
 });
 
-describe('one from an earlier visit, asked about since', () => {
-  const from = (o: object = {}) => help({ fromBefore: true, askedNow: true, attemptedSeconds: 172_800, ...o });
-  it('it went as his: he is told how old it was; where nobody knows, only that it has gone', async () => {
-    expect((await ask(from({ pageHandle: 'a_man' })))[1]).toEqual({ ok: true, ticketId: 't1', tier: 1, notice: 'Your request for help from 2 days ago has reached the on-call team.', helpUrl: '/help' });
-    expect((await ask(from({ attemptedSeconds: undefined })))[1].notice).toBe('Your request for help has reached the on-call team.'); expect(raised().at(-1).meta).toEqual({ ageUnknown: true });
+describe('one kept on his phone that he was asked about since', () => {
+  const from = (o: object = {}) => help({ queuedBy: 'a_man', askedNow: true, attemptedSeconds: 172_800, ...o });
+  it('it went as his: he is told how old it was; where nobody knows, he is told that too', async () => {
+    expect((await ask(from()))[1]).toEqual({ ok: true, ticketId: 't1', tier: 1, notice: 'Your request for help from 2 days ago has reached the on-call team.', helpUrl: '/help' });
+    expect((await ask(from({ attemptedSeconds: undefined })))[1].notice).toBe("Your request for help that was saved on this phone earlier has reached the on-call team. We can't tell how old it is."); expect(raised().at(-1).meta).toEqual({ ageUnknown: true });
     expect((await ask(help({ consented: true, attemptedSeconds: 172_800 })))[1], 'one made on this page').not.toHaveProperty('notice');
+  });
+  it('kept by a phone that could make no reference: his yes needs one to be written down, so it gets one here; no other request does', async () => {
+    await ask(from({ clientRef: undefined })); const ref = f.who.mock.lastCall![0].ref; expect(ref).toMatch(/^[0-9a-f-]{36}$/); expect(raised().at(-1).clientRef).toBe(ref);
+    await ask(from({ clientRef: undefined, askedNow: false, consented: true })); await ask(help({ clientRef: undefined, askedNow: true })); expect(f.who.mock.calls.slice(-2).map((c) => c[0].ref)).toEqual([null, null]);
   });
   it('never without his name: nobody signed in, or another man, and nothing is raised; not known who, "try again"', async () => {
     expect(await ask(from(), {})).toEqual([401, { ok: false, helpUrl: '/help', reason: 'signed_out' }]); expect(await ask(from(), { sessionUnknown: true })).toEqual(later);
-    expect(await ask(from({ pageHandle: 'b_man' }))).toEqual([409, expect.objectContaining({ ok: false, reason: 'queued_by_someone_else' })]); expect([f.raise.mock.calls, f.who.mock.calls]).toEqual([[], []]);
+    expect(await ask(from({ queuedBy: 'b_man' }))).toEqual([409, expect.objectContaining({ ok: false, reason: 'queued_by_someone_else' })]); expect([f.raise.mock.calls, f.who.mock.calls]).toEqual([[], []]);
   });
-  it('it had arrived before: said so, and another man is told nothing of how old', async () => {
-    f.byRef.mockResolvedValue({ raisedBy: 'me', tier: 1 }); expect((await ask(from(), {}))[1]).toMatchObject({ ok: true, line: 'sentOnly' });
-    expect((await ask(from({ pageHandle: 'b_man' })))[1]).toEqual({ ok: true, tier: 1, named: true, line: 'sentOnly', helpUrl: '/help' }); expect(f.raise).not.toHaveBeenCalled();
+  it('it had arrived before: said so, and nobody but him is told how old it was', async () => {
+    f.byRef.mockResolvedValue({ raisedBy: 'me', tier: 1 }); const live = help({ askedNow: true, attemptedSeconds: 172_800 });
+    for (const [body, locals] of [[live, {}], [{ ...live, pageHandle: 'b_man' }, me]] as const) expect((await ask(body, locals))[1]).toEqual({ ok: true, tier: 1, named: true, line: 'sentOnly', helpUrl: '/help' });
+    expect(f.raise).not.toHaveBeenCalled(); expect((await ask(from()))[1].notice).toMatch(/2 days ago/);
   });
   it('the words he said yes to are handed on; what cannot be read is only not used', async () => {
     await ask(from({ wordingVersion: 'v1' })); expect(f.who.mock.lastCall![0].wordingVersion).toBe('v1');
     for (const o of [{ wordingVersion: 5 }, { wordingVersion: 'x'.repeat(65) }, {}]) { expect((await ask(from(o)))[0]).toBe(200); expect(f.who.mock.lastCall![0].wordingVersion).toBeUndefined(); }
-    expect((await ask(help({ fromBefore: 'yes', consented: true })))[0]).toBe(200);
   });
 });
 

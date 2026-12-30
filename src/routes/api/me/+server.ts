@@ -28,7 +28,7 @@ function soon<T, N>(read: Promise<T>, none: N): Promise<T | N> {
 async function his(session: NonNullable<App.Locals['session']>): Promise<Response> {
   const id = session.accountId;
   // both at once, and first, so neither waits for the other or for what follows
-  const clinical = Promise.all([soon(checkedInToday(id), null), soon(ownThreads(id).then((t) => t.length > 0), false)]);
+  const clinical = Promise.all([soon(checkedInToday(id), null), soon(ownThreads(id).then((t) => t.length > 0), null)]);
   const acc = (await getPool('operational').query(
     `SELECT a.deletion_requested_at, a.created_at, p.avatar_recipe, p.scene FROM operational.accounts a
        LEFT JOIN operational.profiles p ON p.account_id = a.id WHERE a.id = $1`, [id])).rows[0];
@@ -51,11 +51,12 @@ async function his(session: NonNullable<App.Locals['session']>): Promise<Respons
       `SELECT 1 FROM operational.mentorship WHERE grootman_id = $1 AND status = 'active' LIMIT 1`, [id])).rowCount ?? 0) > 0;
   } catch { mentors = false; }
   const card = session.role === 'member' ? await myCard(id).catch(() => null) : null; // F11: a new man is led to his card until he shares it
-  // M21: whether he has a message thread (a yes or no). A failed read means no door, never a failed session answer.
+  // M21: whether he has a message thread (a yes or no). Not known (null): a man keeps the way to his messages, and that page says
+  // what it can't show; it never fails this answer.
   const [mine, care] = await clinical;
   return json({
     signedIn: true,
-    doors: doorsFor(session, { mentors, care, newCard: card?.standing === 'open' && !card.shared }), // J1: links only; each page checks the role itself
+    doors: doorsFor(session, { mentors, care: care ?? session.role === 'member', newCard: card?.standing === 'open' && !card.shared }), // J1: links only; each page checks the role itself
     stats: st ? { posts: st.posts ?? 0, respectGiven: st.respect ?? 0 } : null, // null: not known (the profile shows a dash)
     handle: session.handle,
     role: session.role,

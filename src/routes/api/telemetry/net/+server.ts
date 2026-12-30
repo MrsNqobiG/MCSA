@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { getPool, storeConfigured } from '$lib/server/db';
-import { limited } from '$lib/server/ratelimit';
+import { limited, limitedHere } from '$lib/server/ratelimit';
 import { AGE_BUCKETS } from '$lib/help-queue-age.js';
 
 /**
@@ -29,8 +29,8 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   if (!parsed.success) return json({ ok: false }, { status: 400 });
   if (!storeConfigured('analytics')) return json({ ok: false }, { status: 503 });
   // a stuck request has its own count: men behind one address, or one phone's failed refreshes, can't use it up
-  const lane = parsed.data.event === 'help_queue_stuck' ? 'beacon:stuck' : 'beacon';
-  if (await limited(`${lane}:${getClientAddress()}`, 30, 10 * 60 * 1000)) return json({ ok: true, dropped: true }); // the address is used for the limiter only, never stored
+  const many = [30, 10 * 60 * 1000] as const, from = getClientAddress(); // the address is used for the limiter only, never stored
+  if (parsed.data.event === 'help_queue_stuck' ? limitedHere(`beacon:stuck:${from}`, ...many) : await limited(`beacon:${from}`, ...many)) return json({ ok: true, dropped: true });
   const { event, ...props } = parsed.data; // the strict schema allows only deviceClass (and ageBucket for help_queue_stuck)
   const row = [event, JSON.stringify(props)];
   // a random number below zero, not the next one: the numbers on either side have their exact times, and would give his back.

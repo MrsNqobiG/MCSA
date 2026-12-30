@@ -128,11 +128,11 @@ test('a yes that did not count is named, each once, however many; one he has mov
   await context.setOffline(false);
   await expect(panel).toContainText('A yes you gave on this phone was not taken. Still off: Research, Messages from us. Turn it on again if you still want it.');
   expect((await panel.innerText()).match(/was not taken/g)).toHaveLength(1); await expect(panel.getByRole('heading')).toHaveText('Not taken'); await panel.locator('button').first().click();
-  // the answer to his first yes comes late: by then he has said no and yes again, and the last one is what counts
-  await page.unroute('**/api/consent'); let n = 0; const hold: (() => void)[] = [];
-  await page.route('**/api/consent', async (r) => { const b = r.request().postDataJSON(), mine = ++n; if (mine === 1) await new Promise<void>((ok) => hold.push(ok)); return r.fulfill({ json: { ok: true, consents: { [b.purpose]: mine === 1 ? false : b.granted } } }); });
-  await flip.nth(2).click(); await flip.nth(2).click(); await flip.nth(2).click(); await expect.poll(() => hold.length).toBe(1); hold[0]();
-  await page.waitForTimeout(500); await expect(panel).toHaveCount(0); expect(n).toBeGreaterThan(0);
+  // the answer to a yes that waited comes late: by then he has said no and yes again, and the last one is what counts
+  await page.unroute('**/api/consent'); await context.setOffline(true); await flip.nth(2).click(); await sharp(); await expect.poll(async () => (await queue(page)).n).toBe(1);
+  let late: (() => void) | undefined; await page.route('**/api/consent', async (r) => { const b = r.request().postDataJSON(), waited = 'queuedSeconds' in b; if (waited) await new Promise<void>((ok) => { late = ok; }); return r.fulfill({ json: { ok: true, consents: { [b.purpose]: waited ? false : b.granted } } }); });
+  await context.setOffline(false); await expect.poll(() => !!late).toBe(true); await flip.nth(2).click(); await flip.nth(2).click(); await page.waitForTimeout(300); late!();
+  await page.waitForTimeout(500); await expect(panel).toHaveCount(0); await expect(flip.nth(2)).toHaveAttribute('aria-checked', 'true');
 });
 });
 

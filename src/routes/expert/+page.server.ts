@@ -34,6 +34,7 @@ type Late = { seconds: number | null; unknown: boolean | null; yes?: number | nu
 /** Said only when it changes what he should think: config/crisis-retry.v0.json says from how long, or not known. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
 function lateLine(late: Late, source: string | undefined, created: Date): string {
   const what = source === 'checkin' ? 'This check-in' : 'This';
+  if (!late && (source === 'help' || source === 'checkin')) return `${what} may have waited on his phone before it reached us. We can't tell.`; // its first record is missing
   const at = (ago: number) => FMT_DATE_TIME.format(new Date(created.getTime() - ago * 1000));
   // he was asked about it later, and said yes then: he was there at that moment (-1: his clock was changed since)
   const yes = typeof late?.yes !== 'number' ? '' : late.yes < 0 ? ' He said yes to sending it after that.' : ` He said yes to sending it: ${at(late.yes)}.`;

@@ -1,4 +1,4 @@
-import { hasConsent, recordOnceConsent } from './identity';
+import { hasConsent, recordOnceConsent, saidNoSince } from './identity';
 import { wordings } from './consent-wording';
 
 /**
@@ -28,6 +28,8 @@ export async function ticketIdentity(input: { accountId: string | null; consente
     // A Yes belongs to ONE request, so it needs that request's own ref (the phone always sends one). Without it nothing is
     // recorded and the ticket is raised as the help path always could — anonymous: never a refusal of help.
     if (!input.ref) return { ok: true, raisedBy: null };
+    // as for his standing choice: a yes that waited on his phone never undoes a no he gave after it. He is asked again
+    if (input.askedAt) try { if (await saidNoSince(accountId, 'crisis_features', input.askedAt)) return { ok: false, reason: 'consent_required' }; } catch { return { ok: false, reason: 'store_unavailable' }; }
     // one record per request, stamped when he said Yes — retries, a kept copy and a race never add another
     try { await recordOnceConsent(accountId, 'crisis_request_once', input.ref, input.askedAt ?? null, input.ageUnknown === true, input.wordingVersion); } catch { return { ok: false, reason: 'store_unavailable' }; }
     return { ok: true, raisedBy: accountId };

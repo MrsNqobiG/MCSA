@@ -46,7 +46,8 @@ describe('background_failures (LF2)', () => {
 });
 
 describe('one detector that cannot run does not silence the rest', () => {
-  const down = (stop: string) => { const did: string[] = []; return { did, q: async (sql: string) => { did.push(sql.trim().split(/\s+/).slice(0, 3).join(' ')); if (sql.includes(stop)) throw new Error('down'); return { rows: sql.includes('primary_n') ? [{ primary_n: 0, backup_n: 0 }] : [{ n: 0 }] }; } }; };
+  /** `kept`: what the database holds of the rounds that failed, whichever server ran them */
+  const down = (stop: string, kept = new Map<string, number>()) => { const did: string[] = []; return { did, q: async (sql: string, p?: unknown[]) => { if (/baselines/.test(sql)) { did.push(p ? 'write' : 'read'); if (p) kept.set(p[0] as string, p[1] as number); return { rows: [...kept].filter(([, n]) => n > 0).map(([detector, n]) => ({ detector, n })) }; } did.push(sql.trim().split(/\s+/).slice(0, 3).join(' ')); if (sql.includes(stop)) throw new Error('down'); return { rows: sql.includes('primary_n') ? [{ primary_n: 0, backup_n: 0 }] : [{ n: 0 }] }; } }; };
   const only = ['alerts_undelivered', 'roster_empty'];
   it("in the server's tick: it is undone alone, named, and the next one still alerts", async () => {
     const failed: string[] = [], { q, did } = down('alert_outbox');
@@ -56,19 +57,24 @@ describe('one detector that cannot run does not silence the rest', () => {
   });
   it('blind twice in a row: an incident of its own that names it, on every round until it runs again; one bad round is not said', async () => {
     const blind = new Map<string, number>(), rounds: string[] = [];
-    const round = async (stop: string) => { const { q, did } = down(stop); const a = await runDetectors({ q, now: new Date(), cfg, only, inTransaction: true, blind }); rounds.push(JSON.stringify(a.filter((x: { detector: string }) => x.detector === 'detector_blind'))); return did; };
+    const round = async (stop: string) => { const { q, did } = down(stop, blind); const a = await runDetectors({ q, now: new Date(), cfg, only, inTransaction: true }); rounds.push(JSON.stringify(a.filter((x: { detector: string }) => x.detector === 'detector_blind'))); return did; };
     const said = JSON.stringify([{ detector: 'detector_blind', class: 'net-health', severity: 'page', summary: { blindDetectors: ['alerts_undelivered'] } }]);
     await round('alert_outbox'); const did = await round('alert_outbox'); await round('alert_outbox'); await round('nothing fails'); await round('alert_outbox');
     expect(rounds).toEqual(['[]', said, said, '[]', '[]']);
+    expect(did.indexOf('write'), 'the count is written after the undoing too').toBeGreaterThan(did.indexOf('ROLLBACK TO SAVEPOINT')); expect(blind.get('alerts_undelivered')).toBe(1);
     expect(did.at(-1), 'written after the failed part was undone, or it would be undone with it').toBe('INSERT INTO monitor.alerts');
   });
+  it('a detector that was blind and has since been taken out is not said to be blind for ever', async () => {
+    const blind = new Map([['gone_from_the_code', 9], ['alerts_undelivered', 9]]), { q } = down('nothing at all', blind), { alerts_undelivered: _a, ...rest } = cfg.detectors;
+    expect((await runDetectors({ q, now: new Date(), cfg: { ...cfg, detectors: rest }, only, inTransaction: true })).filter((x: { detector: string }) => x.detector === 'detector_blind')).toEqual([]);
+  });
   it('a detector that is not in the settings is passed over; without the settings for blindness nothing is said of it', async () => {
-    const { q, did } = down('alert_outbox'), { detector_blind: _b, roster_empty: _r, ...rest } = cfg.detectors, blind = new Map([['alerts_undelivered', 5]]);
-    expect(await runDetectors({ q, now: new Date(), cfg: { ...cfg, detectors: rest }, only, inTransaction: true, blind })).toEqual([]); expect(did.some((d) => d.startsWith('INSERT'))).toBe(false); expect(blind.get('alerts_undelivered')).toBe(6);
+    const blind = new Map([['alerts_undelivered', 5]]), { q, did } = down('alert_outbox', blind), { detector_blind: _b, roster_empty: _r, ...rest } = cfg.detectors;
+    expect(await runDetectors({ q, now: new Date(), cfg: { ...cfg, detectors: rest }, only, inTransaction: true })).toEqual([]); expect(did.some((d) => d.startsWith('INSERT'))).toBe(false); expect(blind.get('alerts_undelivered')).toBe(6);
   });
   it('what is written is what is raised: the time, the check, its class and its counts', async () => {
-    const wrote: unknown[] = [], now = new Date(), blind = new Map([['alerts_undelivered', 1]]), { q } = down('alert_outbox');
-    const a = await runDetectors({ q: async (sql: string, p?: unknown[]) => { if (/^INSERT INTO monitor\.alerts/.test(sql)) wrote.push(p); return q(sql); }, now, cfg, only, inTransaction: true, blind });
+    const wrote: unknown[] = [], now = new Date(), blind = new Map([['alerts_undelivered', 1]]), { q } = down('alert_outbox', blind);
+    const a = await runDetectors({ q: async (sql: string, p?: unknown[]) => { if (/^INSERT INTO monitor\.alerts/.test(sql)) wrote.push(p); return q(sql, p); }, now, cfg, only, inTransaction: true });
     expect(wrote).toEqual(a.map((x: { detector: string; class: string; severity: string; summary: unknown }) => [now, x.detector, x.class, x.severity, JSON.stringify(x.summary)])); expect(wrote).toHaveLength(2);
   });
   it('the walk of the whole log gets longer than the rest, still under the 8 seconds of the pool, and the next one is back to the usual', async () => {

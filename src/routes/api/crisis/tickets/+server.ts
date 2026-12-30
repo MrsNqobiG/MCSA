@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
@@ -38,8 +39,6 @@ const Body = z.object({
   yesSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
   // SG2: the version of the question on his screen when he said yes to it in the moment. A bad one is not used, and never refuses him
   wordingVersion: z.string().max(64).optional().catch(undefined),
-  // pressed on an earlier visit, and asked about since: it goes as his or not at all, and he is told how old it was
-  fromBefore: z.boolean().optional().catch(undefined),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
   queuedBy: z.string().max(64).optional(),
   // F41: whose page a LIVE request comes from. Never a reason to refuse: see `shared` below. Empty = the page does not know.
@@ -84,16 +83,17 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   // the team has it, under the name he says is not his: never told to him as "not sent". 503, so his phone tries again until the name is off
   const withTeam = () => json({ ok: false, helpUrl: '/help', reason: 'with_team' }, { status: 503 });
   if (asked && notChecked && !notHim) return later();
-  const ageUnknown = waited === undefined && (saidAge === -1 || parsed.data.ageUnknown === true || !!parsed.data.queuedBy || !!parsed.data.fromBefore);
+  const ageUnknown = waited === undefined && (saidAge === -1 || parsed.data.ageUnknown === true || !!parsed.data.queuedBy);
   const yes = parsed.data.yesSeconds ?? waited, yesUnknown = parsed.data.yesSeconds === undefined ? ageUnknown : yes === -1;
   const nameless = shared || notHim || (asked && !locals.session);
-  const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
+  const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef
+    : parsed.data.queuedBy && parsed.data.askedNow ? randomUUID() : undefined; // kept by a phone that could make none: his yes needs one to be written down, or it would go without his name
   /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const arrived = (named: boolean) => {
-    if (!parsed.data.queuedBy && (shared || !parsed.data.fromBefore)) return {}; // never told to another man
+    if (!parsed.data.queuedBy) return {};
     const s = waited;
     const name = named ? '' : ', without your name';
-    if (s === undefined) return { notice: `Your request for help has reached the on-call team${name}.` }; // never "1 minute ago" for an age nobody knows
+    if (s === undefined) return { notice: `Your request for help that was saved on this phone earlier has reached the on-call team${name}. We can't tell how old it is.` }; // never "1 minute ago" for an age nobody knows
     const [n, unit] = s < 5400 ? [s / 60, 'minute'] : s < 129600 ? [s / 3600, 'hour'] : [s / 86400, 'day'];
     const age = Math.max(1, Math.round(n));
     return { notice: `Your request for help from ${age} ${unit}${age > 1 ? 's' : ''} ago has reached the on-call team${name}.` };
@@ -112,8 +112,6 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       // still named, though he says it isn't him: only that man's own sign-in can take it off, and this isn't it. (It is, and there are messages: 'sentOnly'.)
       return sent(prior.tier, prior.raisedBy !== null, notHim && prior.raisedBy !== null && (shared || prior.raisedBy !== account));
     }
-    // one from an earlier visit (operator, 23 Dec: never without a name): it stays on his phone
-    if (parsed.data.fromBefore && nameless && !notHim) return shared ? json(NOT_YOURS, { status: 409 }) : json({ ok: false, helpUrl: '/help', reason: 'signed_out' }, { status: 401 });
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
     // L93: a FAILED consent lookup is not a "no" — for his own request it is "try again" (503), so an outage never

@@ -447,7 +447,7 @@ export function helpAgesOf(items, now) {
     const at = Number(msg.body?.tappedAt || msg.queuedAt);
     const age = Math.round((now - at) / 1000);
     // ahead of the clock by more than the first step: the clock was changed, and the age is not known (help-stuck.js counts from there)
-    if (Number.isFinite(at) && at > 0) out.push({ ref: String(msg.body?.clientRef ?? id), ageSeconds: age < -300 ? null : Math.max(0, age) });
+    if ((at > 0 && Number.isFinite(at)) || at === -1) out.push({ ref: String(msg.body?.clientRef ?? id), ageSeconds: at < 0 || age < -300 ? null : Math.max(0, age) }); // -1: the time of the press is not known
   }
   return out;
 }

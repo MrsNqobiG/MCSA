@@ -108,7 +108,7 @@ describe.skipIf(!HAVE_DB)('/api/me doors', () => {
     expect([lost.status, await lost.json()]).toEqual([503, { ok: false, reason: 'unavailable' }]);
   });
 
-  it('counts or mentorship cannot be read: a dash and no door, and he is still signed in', async () => {
+  it('counts or mentorship cannot be read: a dash and no door; his messages not known: the way to them stays; and he is still signed in', async () => {
     const groot = await join(), man = await join();
     await op.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [man.accountId, groot.accountId]);
     const ask = async () => (await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session: { id: 's', accountId: groot.accountId, handle: groot.handle, role: 'member', expertStatus: 'none', mfaEnrolled: false } } })).json();
@@ -116,7 +116,7 @@ describe.skipIf(!HAVE_DB)('/api/me doors', () => {
       down.sql = /AS respect/; expect(await ask()).toMatchObject({ signedIn: true, stats: null });
       down.sql = /mentorship/; const b = await ask();
       expect([b.signedIn, b.doors.some((d: { href: string }) => d.href === '/grootman')]).toEqual([true, false]);
-      down.care = true; down.sql = null; expect((await ask()).doors.map((d: { href: string }) => d.href)).not.toContain('/care');
+      down.care = true; down.sql = null; expect((await ask()).doors.map((d: { href: string }) => d.href)).toContain('/care');
     } finally { down.sql = null; down.care = false; }
   });
 

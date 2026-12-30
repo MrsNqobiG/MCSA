@@ -20,8 +20,6 @@ import { runDetectors, USUAL_LIMIT } from './monitor-core.js';
  * changes a threshold, never contains anyone, never decides that a breach occurred.
  */
 const EVIDENCE_TRIGGERS = new Set(['audit_chain_broken', 'decrypt_volume']);
-/** rounds in a row that each detector could not run, in this process */
-const blind = new Map<string, number>();
 let lastTickAt: number | null = null; // LF2: the heartbeat an EXTERNAL check reads through /api/health
 
 export async function monitorTick(now: Date = new Date()): Promise<number> {
@@ -41,7 +39,7 @@ async function tickOnce(client: import('pg').PoolClient, now: Date, taken: { cou
   await client.query(USUAL_LIMIT);
   const metrics = taken.counts = snapshotAndReset();
   const q = (sql: string, params?: unknown[]) => client.query(sql, params);
-  const alerts = await runDetectors({ q, now, cfg, metrics, smsOff: process.env.SMS_SENDER !== 'winsms', inTransaction: true, blind,
+  const alerts = await runDetectors({ q, now, cfg, metrics, smsOff: process.env.SMS_SENDER !== 'winsms', inTransaction: true,
     onFail: (name: string) => { log.error('detector_failed', { name }); recordFailOpen('detector_failed'); } }); // counted now, seen by background_failures on the next tick
   lastTickAt = Date.now();
   for (const a of alerts) {

@@ -1437,9 +1437,9 @@
       "note": "L1144: keep or remove, the rule writes the notice, what he will read is on the card, a note is logged. A page section, not a sheet"
     },
     "MD-10": {
-      "status": "partly",
-      "evidence": "/moderate/member/[report] — tests/e2e/member-warning.spec.ts, tests/tier1/member-warning.test.ts (chromium pass 30 Dec 2026, Postgres 16)",
-      "note": "Warn, and what was decided before, are real. Removing and pausing stay on the report. Referring for a ban is not built: there is no ban, and the sanction ladder is open (operator)."
+      "status": "demo",
+      "evidence": "/moderate/demo/member-actions — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-11": {
       "status": "works",

@@ -108,27 +108,13 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
   return { items, more: Math.max(0, more), subjects: [...ids('subject'), ...ids('q_subject')], reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
 }
 
-/** MD-10: one open report and the man it is about. Only while it is open, so this is never a way to look a man up. */
-export async function aboutReport(reportId: string): Promise<{ id: string; accountId: string; handle: string; kind: 'post' | 'shoutout' | 'member'; words: string | null; room: string | null; canWarn: boolean } | null> {
-  if (!UUID.test(reportId)) return null;
-  const r = (await getPool('operational').query(
-    `SELECT r.id, r.target_kind AS kind, a.id AS account_id, a.handle, COALESCE(p.body, s.line) AS words, m.name AS room, (p.id IS NOT NULL AND NOT p.hidden AND NOT p.is_demo) OR (s.id IS NOT NULL AND NOT s.removed) AS up
-       FROM operational.reports r
-       LEFT JOIN operational.posts p ON r.target_kind = 'post' AND p.id::text = r.target_ref AND p.deleted_at IS NULL
-       LEFT JOIN operational.shoutouts s ON r.target_kind = 'shoutout' AND s.id::text = r.target_ref AND s.deleted_at IS NULL
-       LEFT JOIN operational.rooms m ON m.id = p.room_id
-       JOIN operational.accounts a ON a.id = COALESCE(p.account_id, s.from_id) OR (r.target_kind = 'member' AND lower(a.handle) = lower(r.target_ref) AND a.created_at <= r.created_at)
-      WHERE r.id = $1 AND r.status = 'open' AND NOT r.is_demo_target`, [reportId])).rows[0];
-  return r ? { id: r.id, accountId: r.account_id, handle: r.handle, kind: r.kind, words: r.words, room: r.room, canWarn: !!r.up } : null;
-}
-
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */
 export async function decideReport(
-  moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }, warn = false
+  moderator: { accountId: string; role: string }, reportId: string, decision: Decision, note: string, ruling: Ruling = { rule: '' }
 ): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'bad_request' }> {
   if (!MODERATORS.has(moderator.role)) return { ok: false, reason: 'forbidden' };
   const told = readRuling(ruling); // F5: the rule and the words he will read
-  if (!UUID.test(reportId) || !note.trim() || note.length > 300 || (decision === 'removed' && !told) || (warn && (decision !== 'kept' || !told))) return { ok: false, reason: 'bad_request' };
+  if (!UUID.test(reportId) || !note.trim() || note.length > 300 || (decision === 'removed' && !told)) return { ok: false, reason: 'bad_request' };
   const op = getPool('operational');
   const client = await op.connect();
   let man: string | null = null; // F5: whose post or shoutout it was, when he has something to be told
@@ -151,14 +137,6 @@ export async function decideReport(
       // already down from another report: he has that notice, and only a new timeout is news
       if (was && !was.is_demo && (await writeNotices(client, { moderatorId: moderator.accountId, reportId, accountId: was.account_id, targetKind: kind, targetRef: ref, roomId: was.room_id, removed: !was.gone, ruling: told }))) man = was.account_id;
     }
-    if (warn && told) { // MD-10: the post stays, and he is told which rule it broke. Only while it is up, and never to himself.
-      const was = kind !== 'post' && kind !== 'shoutout' ? null : (await client.query(kind === 'post'
-        ? `SELECT account_id, room_id FROM operational.posts WHERE id::text = $1 AND NOT hidden AND NOT is_demo AND deleted_at IS NULL FOR UPDATE`
-        : `SELECT from_id AS account_id, NULL AS room_id FROM operational.shoutouts WHERE id::text = $1 AND NOT removed AND deleted_at IS NULL FOR UPDATE`, [ref])).rows[0];
-      if (!was || was.account_id === moderator.accountId) { await client.query('ROLLBACK'); return { ok: false, reason: 'bad_request' }; }
-      await writeNotices(client, { moderatorId: moderator.accountId, reportId, accountId: was.account_id, targetKind: kind, targetRef: ref, roomId: was.room_id, removed: false, warned: true, ruling: told });
-      man = was.account_id;
-    }
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
@@ -166,7 +144,7 @@ export async function decideReport(
   } finally {
     client.release();
   }
-  await auditEvent(moderator.accountId, 'report.decided', { reportId, decision, ...(warn && { warned: true }) }); // never the note
+  await auditEvent(moderator.accountId, 'report.decided', { reportId, decision }); // never the note
   if (man) void notify(man, 'System', lines.staffNotice(), reportId, 'staff_notice');
   return { ok: true };
 }
@@ -178,7 +156,7 @@ export async function restoreAfterSecondLook(client: PoolClient, kind: string, r
 
 export type DecidedReport = {
   id: string; filedAt: string; kind: TargetKind; ref: string; reason: string | null; isDemo: boolean;
-  decision: Decision; warned: boolean; decidedAt: string; decidedBy: string | null; note: string;
+  decision: Decision; decidedAt: string; decidedBy: string | null; note: string;
 };
 const DECIDED_CURSOR = /^d([1-9]\d{0,17})\.([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
@@ -201,7 +179,7 @@ export async function decidedReports(
   const limit = Math.max(1, Math.min(200, Math.floor(opts.limit ?? 50)));
   const { rows } = await getPool('operational').query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.reason, r.is_demo_target, r.status, r.decided_at,
-            r.decision_note, d.handle AS decided_by, EXISTS (SELECT 1 FROM operational.staff_notices n WHERE n.derived_from = r.id::text AND n.kind = 'warning') AS warned,
+            r.decision_note, d.handle AS decided_by,
             (extract(epoch FROM r.decided_at) * 1000000)::bigint::text AS k,
             COALESCE(p.account_id, m.id)::text AS subject
        FROM operational.reports r
@@ -217,7 +195,7 @@ export async function decidedReports(
   const page = rows.slice(0, limit);
   const items: DecidedReport[] = page.map((r: Record<string, any>) => ({
     id: r.id, filedAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, reason: r.reason,
-    isDemo: r.is_demo_target, decision: r.status, warned: r.warned, decidedAt: (r.decided_at as Date).toISOString(),
+    isDemo: r.is_demo_target, decision: r.status, decidedAt: (r.decided_at as Date).toISOString(),
     decidedBy: r.decided_by ?? null, note: r.decision_note
   }));
   const last = page[page.length - 1] as Record<string, any> | undefined;

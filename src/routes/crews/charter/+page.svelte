@@ -36,7 +36,7 @@
     {#if got?.state === 'ok'}<CrewCard crew={got.crew}/>{/if}
     <section class="panel" aria-labelledby="mj19-r">
       <h2 id="mj19-r">What we agree to</h2>
-      <ul>{#each c.charterRules as r (r)}<li>{r}</li>{/each}{#if got?.state === 'ok' && got.crew.extraLine}<li>{got.crew.extraLine}</li>{/if}</ul>
+      <ul>{#each c.charterRules as r (r)}<li class:plain={/crisis/i.test(r)}>{r}</li>{/each}{#if got?.state === 'ok' && got.crew.extraLine}<li>{got.crew.extraLine}</li>{/if}</ul>
     </section>
     <p class="panel">{c.privacyNote}</p>
     {#if got?.state === 'ok'}
@@ -56,6 +56,8 @@
   /* what he says yes to is the strong thing on the page: large lines with a thin line between them */
   ul { margin: 0; padding: 0; list-style: none; }
   ul li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 11.5vw) / 1.2 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  /* L1540: this rule says where help is, so it keeps the plain font and size (supervisor, 30 Dec) */
+  ul li.plain { font: 400 calc(15px * var(--lk-a)) / 1.45 var(--lk-body); }
   ul li + li { border-top: 1px solid var(--lk-hair); }
   .small a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; }
 </style>

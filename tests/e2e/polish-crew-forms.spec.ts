@@ -42,3 +42,9 @@ test('posting a win: the picked wall is underlined, and only that one', async ({
   await wall.click(); await expect(wall).toHaveAttribute('aria-pressed', 'true'); await expect(wall).toHaveCSS('text-decoration-line', 'underline'); await expect(crew).toHaveCSS('text-decoration-line', 'none');
   await crew.click(); await expect(crew).toHaveCSS('text-decoration-line', 'underline'); await expect(wall).toHaveCSS('text-decoration-line', 'none');
 });
+
+test('L1540: the rule that says where help is stays in the plain font, at both text sizes', async ({ page }) => {
+  for (const scale of [1, 2]) { await page.addInitScript((a) => localStorage.setItem('mcsa.access.v1', JSON.stringify({ textScale: a })), scale);
+    for (const url of RULES.slice(1)) { await open(page, url); const help = page.locator('main ul > li', { hasText: 'Help is always one tap away' }); await expect(help, url).toHaveCount(1);
+      const got = await help.evaluate((e) => { const c = getComputedStyle(e); return { font: c.fontFamily, size: c.fontSize }; }); expect(got.font, url).toMatch(/^"?DM Sans/); expect(got.size, url).toBe(`${15 * scale}px`); } }
+});

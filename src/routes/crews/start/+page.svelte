@@ -51,7 +51,7 @@
         <Field name="extraLine" label="One more line for the charter (optional)" hint="Every crew has the same charter. You can add one line." maxlength={200} multiline bind:value={extra}/>
         <HeavyOffer text={`${name}\n${extra}`} verb="send"/>
         <h2>The charter</h2>
-        <ul class="rules">{#each c.charterRules as r (r)}<li>{r}</li>{/each}</ul>
+        <ul class="rules">{#each c.charterRules as r (r)}<li class:plain={/crisis/i.test(r)}>{r}</li>{/each}</ul>
         <Toggle label="I agree to the charter" bind:checked={agreed}/>
         {#if error}<p class="err" role="alert">{error}</p>{/if}
         <button type="submit" class="lk-btn wide" disabled={!mounted || busy}>{busy ? 'Sending…' : 'Send'}</button>
@@ -70,6 +70,8 @@
   /* what he says yes to, in the same lines as on the charter page */
   .rules { margin: 0; padding: 0; list-style: none; }
   .rules li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 11.5vw) / 1.2 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  /* L1540: this rule says where help is, so it keeps the plain font and size (supervisor, 30 Dec) */
+  .rules li.plain { font: 400 calc(15px * var(--lk-a)) / 1.5 var(--lk-body); }
   .rules li + li { border-top: 1px solid var(--lk-hair); }
   .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

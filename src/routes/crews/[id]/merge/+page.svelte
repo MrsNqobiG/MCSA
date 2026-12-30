@@ -41,7 +41,7 @@
       <CrewCard crew={offer}/>
       <section class="panel" aria-labelledby="mj20-c">
         <h2 id="mj20-c">Their charter</h2>
-        <ul class="rules">{#each CREWS_COMMUNITY.crews.charterRules as r (r)}<li>{r}</li>{/each}{#if offer.extraLine}<li>{offer.extraLine}</li>{/if}</ul>
+        <ul class="rules">{#each CREWS_COMMUNITY.crews.charterRules as r (r)}<li class:plain={/crisis/i.test(r)}>{r}</li>{/each}{#if offer.extraLine}<li>{offer.extraLine}</li>{/if}</ul>
         <p>If you say yes, you leave your crew and join this one. The other men decide for themselves, and nobody is told what you chose.</p>
         <p>Your awards, goal ticks and huddle days in your old crew are deleted. What you wrote stays in its chat, which you can no longer open: delete those messages first if you don't want that.</p>
       </section>
@@ -63,6 +63,8 @@
   /* what he says yes to is the strong thing on the page: large lines with a thin line between them */
   .rules { margin: 0; padding: 0; list-style: none; }
   .rules li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 11.5vw) / 1.2 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  /* L1540: this rule says where help is, so it keeps the plain font and size (supervisor, 30 Dec) */
+  .rules li.plain { font: 400 calc(15px * var(--lk-a)) / 1.5 var(--lk-body); }
   .rules li + li { border-top: 1px solid var(--lk-hair); }
   .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

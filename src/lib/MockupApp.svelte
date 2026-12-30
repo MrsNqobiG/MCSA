@@ -648,6 +648,7 @@ import { createRequestWatch } from './request-watch.js';
   let offHelp;
   const onHelp = () => !!(v.is?.help || v.is?.crisis);
   $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; untrack(() => { if (logic.state.x_heavy) logic.setState({ x_heavy: false }); }); } }); // MJ-03: the heavy-day part belongs to that one visit
+  const takeToHelp = () => untrack(() => { del = null; infoNotice = ''; v.goHelp(); }); // L1000: the page takes him there itself, so what was open goes, as when he presses HELP
   const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
   const asking = () => ['sending', 'queued'].includes(logic.state.x_ticket);
   /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
@@ -821,7 +822,7 @@ import { createRequestWatch } from './request-watch.js';
       const t = setTimeout(() => { if (onHelp()) askedThen = false; lastWord = true; }, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); // on HELP he has read it already
     }
     tellBy = 0; // F261: settled. One he makes later gets its own time
-    if (askedThen) { askedThen = false; if (!help) { untrack(() => { infoNotice = ''; v.goHelp(); }); return; } }
+    if (askedThen) { askedThen = false; if (!help) { takeToHelp(); return; } }
     if (!help) location.replace('/');
   });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
@@ -1223,7 +1224,7 @@ import { createRequestWatch } from './request-watch.js';
     </div>
   {/if}
 
-  {#if bookNotice}
+  {#if bookNotice && !onHelp()}
     <!-- M3.6: the design ends A24 without a confirmation; this is the one line he gets -->
     <div class="panel" data-host-screen="booking">
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
@@ -1231,7 +1232,7 @@ import { createRequestWatch } from './request-watch.js';
     </div>
   {/if}
 
-  {#if infoNotice}
+  {#if infoNotice && !onHelp()}
     <!-- L607: a switch that is not a setting, or a saved one that needs a word -->
     <div class="panel" data-host-screen="info">
       <div class="head" role="status"><h1>{infoTitle}</h1><p>{infoNotice}</p></div>
@@ -1299,7 +1300,7 @@ import { createRequestWatch } from './request-watch.js';
     </div>
   {/if}
 
-  {#if feelings}
+  {#if feelings && !onHelp()}
     <!-- L709 (s11(2)(b)): the feelings consent confirmation. Withdraw = one honest confirmation (what it stops, what it
          keeps, help always works). Grant = EXPLICIT: the A2 sentence itself (v.feelingsSentence, bound from the A2 tick,
          never retyped), a tick, then a button that does nothing until it is ticked. -->

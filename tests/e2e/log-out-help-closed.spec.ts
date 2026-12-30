@@ -226,6 +226,15 @@ test('F305: the same, and signal never comes: after the last try he is taken to 
   await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
 });
+/** L1000: the page takes him to the numbers by itself. What was open on it goes, as when he presses HELP himself */
+test('L1000: "Log out?" is up when the page takes him to the numbers itself: nothing lies on top of them', async ({ page, context }) => {
+  await outThenAsks(page, context);
+  await page.locator('[data-action="tb.go"]', { hasText: 'You' }).click(); await page.locator('[data-action="goSettings"]').click(); await page.locator('[data-action="logOut"]').click();
+  await expect(page.locator('[data-host-screen="delete-logout"]')).toBeVisible(); await context.unroute('**/api/crisis/tickets');
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.panel')).toHaveCount(0);
+  await page.locator('a[href^="tel:"]').first().click({ trial: true, timeout: 2000 });
+});
 
 /** F307: the page was opened with no signal, so it never learnt whose it is; the phone passes to another man before the request goes. */
 const refs = (page: Page) => { const seen: { clientRef: string }[] = []; page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets') && r.method() === 'POST') seen.push(r.postDataJSON()); }); return seen; };

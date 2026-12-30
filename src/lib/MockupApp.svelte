@@ -364,6 +364,17 @@ import { createRequestWatch } from './request-watch.js';
 
   /** @type {Promise<{ sent: number, left: number }> | null} O4: one flush at a time; a second caller joins the running one */
   let flushRun = null;
+  /** the signal has just come back: the first try can still fail on the old line, so one more follows before staff are told that a request is stuck */
+  let oneMore = false;
+  const AGAIN_MS = 2000;
+  async function signalBack() {
+    const failing = flushRun; // F317: a try from before the signal came back is failing: once more, at once
+    oneMore = true;
+    const r = await flushQueue();
+    if (r.left && !failing && !signedOutHere) await new Promise((ok) => setTimeout(ok, AGAIN_MS));
+    oneMore = false;
+    if (r.left && !signedOutHere) await flushQueue(); // signed out: asked once, not over and over
+  }
   /** L165: settles once every older kept move of a switch he has just moved is removed (local IndexedDB only) */
   let consentCleared = Promise.resolve();
   function flushQueue() {
@@ -376,7 +387,7 @@ import { createRequestWatch } from './request-watch.js';
         const r = await flush(sendQueued, myHandle); // L94: only his own items
         if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, HELP_KEPT_LINE, LATER_LINE, MAYBE_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';
         if (r.sent && !refusedKinds.has('/api/crisis/tickets')) signedOutHere = false;
-        if (r.left) void reportStuck(); // after the flush, never awaited, never in its way
+        if (r.left && !oneMore) void reportStuck(); // after the flush, never awaited, never in its way
         return r;
       } catch { return { sent: 0, left: 0 }; }
     })().finally(() => { flushRun = null; });
@@ -1163,7 +1174,7 @@ import { createRequestWatch } from './request-watch.js';
       askAboutEarlyTap();
       sending = flushQueue();
       sending.then(async (/** @type {any} */ r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn && myHandle === again.handle) applyMe(again); } }); // F295: another man may have signed in meanwhile
-      window.addEventListener('online', () => { const failing = flushRun; void flushQueue().then((r) => { if (failing && r.left) return flushQueue(); }); /* F317: a try from before the signal came back is failing: once more */ void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
+      window.addEventListener('online', () => { void signalBack(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
       loadHis();
       if (me.deletionRequestedAt) import('./app-notice').then((m) => m.tell('leaving')).catch(() => {}); // F34: he asked for deletion, and is back
       if (me.role === 'expert') { loadExpertStatus(); api('/api/expert/oncall').then((r) => { if (r?.ok && r.onCall) logic.setState({ x_onCall: r.onCall, onCall: !!r.onCall.active }); }).catch(() => {}); }

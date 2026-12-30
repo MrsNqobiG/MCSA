@@ -2,7 +2,7 @@
 
 **All traffic in this report is synthetic. No real user data exists anywhere in this project.**
 
-Measured 2026-12-30 · on a developer machine, not in CI, on top of commit `a583f91` · method: `node tools/fault-inject.mjs` (seeded, synthetic clock, 30-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (`src/lib/server/monitor-core.js`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does. The code and settings it measured: `c6a8926601f045ca` (a test compares this with the files as they are now).
+Measured 2026-12-30 · on a developer machine, not in CI, on top of commit `e2896be` · method: `node tools/fault-inject.mjs` (seeded, synthetic clock, 30-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (`src/lib/server/monitor-core.js`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does. The code and settings it measured: `a2f346172759d9a5` (a test compares this with the files as they are now).
 
 **None of these detectors is machine learning.** They are threshold rules and statistical process control (EWMA / Shewhart-style control charts). No model reads user content, and no model output affects any decision about a person.
 

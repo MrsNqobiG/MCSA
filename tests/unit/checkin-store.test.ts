@@ -16,7 +16,7 @@ const heavy = (triage.checkinEscalates as string[])[0], other = new Component({}
 const steps = () => f.q.mock.calls.map((c) => String(c[0]).trim().split(/\s/)[0]);
 beforeEach(() => {
   for (const m of Object.values(f)) m.mockReset();
-  f.consent.mockResolvedValue(true); f.seal.mockReturnValue(Buffer.from('sealed')); f.map.mockResolvedValue(undefined); f.insert.mockResolvedValue({ ticketId: 't' }); f.have.mockResolvedValue({ rowCount: 0 });
+  f.consent.mockResolvedValue(true); f.seal.mockReturnValue(Buffer.from('sealed')); f.map.mockResolvedValue(undefined); f.insert.mockResolvedValue({ ticketId: 't', waits: true }); f.have.mockResolvedValue({ rowCount: 0 });
   f.q.mockImplementation(async (sql: string) => ({ rows: sql.includes('INSERT') ? [{ id: 'row' }] : [] }));
 });
 describe('storing a check-in', () => {
@@ -31,7 +31,7 @@ describe('storing a check-in', () => {
     const [who, mood, source, from, ref, secs, id] = f.q.mock.calls[1][1];
     expect([who, mood, source, from, ref, secs, id]).toEqual(['me', Buffer.from('sealed'), 'offline_queue', 'queued on device 90s', REF, 90, expect.stringMatching(/^[0-9a-f-]{36}$/)]);
     expect(f.insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ query: f.q }), { raisedBy: 'me', source: 'checkin', hint: heavy, clientRef: REF, meta: { queuedSeconds: 90 } });
-    expect([f.map.mock.calls, f.audit.mock.calls, f.raised.mock.calls]).toEqual([[['me', 'row']], [['me', 'checkin.recorded', {}]], [['me', { ticketId: 't' }]]]);
+    expect([f.map.mock.calls, f.audit.mock.calls, f.raised.mock.calls]).toEqual([[['me', 'row']], [['me', 'checkin.recorded', {}]], [['me', { ticketId: 't', waits: true }]]]);
   });
   it('live, and one that raises none: nothing about waiting, no request', async () => {
     await checkin.storeCheckin('me', other); expect(f.q.mock.calls[1][1].slice(2, 6)).toEqual(['app', null, null, 0]); expect([f.insert.mock.calls.length, f.raised.mock.calls.length]).toEqual([0, 0]);
@@ -48,8 +48,10 @@ describe('storing a check-in', () => {
   it('no field key: the request goes in alone, whole or not at all, where a retry can find it; without a reference nothing is stored', async () => {
     f.seal.mockImplementation(() => { throw new Error('no key'); });
     expect(await checkin.storeCheckin('me', heavy, undefined, REF)).toEqual({ ok: false, reason: 'request_kept' }); expect(f.have.mock.calls).toEqual([[expect.stringContaining('client_ref = $1 AND account_ref = $2'), [REF, 'me']]]);
-    expect(f.insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ query: f.q }), { raisedBy: 'me', source: 'checkin', hint: heavy, clientRef: REF }); expect(f.raised).toHaveBeenCalledExactlyOnceWith('me', { ticketId: 't' });
+    expect(f.insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ query: f.q }), { raisedBy: 'me', source: 'checkin', hint: heavy, clientRef: REF }); expect(f.raised).toHaveBeenCalledExactlyOnceWith('me', { ticketId: 't', waits: true });
     expect([steps(), f.release.mock.calls.length]).toEqual([['BEGIN', 'COMMIT'], 1]);
+    f.insert.mockResolvedValueOnce({ ticketId: 't', waits: false }); expect(await checkin.storeCheckin('me', heavy, undefined, REF), 'somebody has it by now: "nobody has been alerted" is not said').toEqual({ ok: false, reason: 'not_kept' }); f.insert.mockClear(); f.q.mockClear(); f.raised.mockClear(); f.release.mockClear();
+    f.insert.mockResolvedValue({ ticketId: 't', waits: true }); await checkin.storeCheckin('me', heavy, undefined, REF);
     await expect(checkin.storeCheckin('me', heavy)).rejects.toThrow('no key');
     expect([f.insert.mock.calls.length, f.q.mock.calls.length]).toEqual([1, 2]);
     f.q.mockClear(); f.insert.mockRejectedValue(new Error('down')); await expect(checkin.storeCheckin('me', heavy, undefined, REF)).rejects.toThrow('down');

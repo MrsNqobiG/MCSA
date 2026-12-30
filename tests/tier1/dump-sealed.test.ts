@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 
@@ -42,7 +42,7 @@ describe.skipIf(!HAVE_DB)('a copy of the database shows only sealed words (Tier 
       expect(await contact.sendNote(man, { ref: randomUUID(), topic: 'idea', words: words.note })).toEqual({ ok: true });
       const note = (await owner.query('SELECT id FROM operational.contact_notes WHERE account_id = $1', [man])).rows[0].id; expect(await contact.answerNote(other, note, words.answer)).toBe(true);
       expect(await (await at('staff-push')).addDevice(expert, { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/' + words.phone, keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } }, userAgent: 'Android' })).toBe('added');
-      await vi.waitFor(async () => expect(await found(Object.values(words).flatMap(forms)), 'a marker stands in the open').toEqual([]));
+      expect(await found(Object.values(words).flatMap(forms)), 'a marker stands in the open').toEqual([]);
       // and the search does find one, in every form
       const seen = mark('open'), as = [seen, Buffer.from(seen).toString('hex'), ...[0, 1, 2].map((n) => Buffer.from('ab'.slice(0, n) + seen + 'tail').toString('base64'))];
       for (const text of as) expect(forms(seen).some((f) => text.includes(f)), text).toBe(true);

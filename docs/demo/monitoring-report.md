@@ -2,7 +2,7 @@
 
 **All traffic in this report is synthetic. No real user data exists anywhere in this project.**
 
-Measured 2026-12-30 · on a developer machine, not in CI, on top of commit `9dc08ba` · method: `node tools/fault-inject.mjs` (seeded, synthetic clock, 30-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (`src/lib/server/monitor-core.js`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does. The code and settings it measured: `56e4e152a2f40cb3` (a test compares this with the files as they are now).
+Measured 2026-12-30 · on a developer machine, not in CI, on top of commit `a583f91` · method: `node tools/fault-inject.mjs` (seeded, synthetic clock, 30-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (`src/lib/server/monitor-core.js`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does. The code and settings it measured: `c6a8926601f045ca` (a test compares this with the files as they are now).
 
 **None of these detectors is machine learning.** They are threshold rules and statistical process control (EWMA / Shewhart-style control charts). No model reads user content, and no model output affects any decision about a person.
 
@@ -44,6 +44,7 @@ Time-to-detect is bounded below by the 30-second tick. The stalled-claim figure 
 | `help_path_client_failure` | net-health | count > 0 in window | 0 of 48 windows |
 | `help_card_not_refreshed` | investigative | count >= threshold in window | 0 of 48 windows |
 | `help_queue_stuck` | net-health | count > 0 in window | 0 of 48 windows |
+| `help_waited_a_day` | net-health | threshold rule | 0 of 48 windows |
 | `audit_chain_broken` | net-health | hash-chain verification | 0 of 48 windows |
 | `claim_latency_drift` | investigative | EWMA control chart + absolute ceiling | 1 of 48 windows |
 | `ticket_api_errors` | investigative | Shewhart-style chart on an error rate + absolute ceiling | 0 of 48 windows |
@@ -76,5 +77,5 @@ It read: ticket status/tier/timestamps, ticket-event kinds and times, roster act
 
 - Synthetic traffic is tidy; real traffic is not. These false-positive counts say nothing about production.
 - Decryption volume is measured overall and per actor-hash, **not per role** as the addendum asked: the audit row carries an actor, not a role, and adding it means editing `/expert`, which this block may not touch.
-- `directory_decay` is evaluated by the extraction tool (Block X), not here. `alerts_undelivered`, `background_failures`, `load_shedding`, `app_shed`, `help_card_not_refreshed`, `claim_latency_drift`, `ticket_api_errors`, `justification_clustering`, `off_hours_privileged` have no injected fault of their own in this run. For `alerts_undelivered`, `background_failures`, `load_shedding`, `app_shed`, `help_card_not_refreshed` the false-positive count is the only evidence here; the others also appear in the slow boil, or fired beside another fault above. `detector_blind` is not measured here at all.
+- `directory_decay` is evaluated by the extraction tool (Block X), not here. `alerts_undelivered`, `background_failures`, `load_shedding`, `app_shed`, `help_card_not_refreshed`, `help_waited_a_day`, `claim_latency_drift`, `ticket_api_errors`, `justification_clustering`, `off_hours_privileged` have no injected fault of their own in this run. For `alerts_undelivered`, `background_failures`, `load_shedding`, `app_shed`, `help_card_not_refreshed`, `help_waited_a_day` the false-positive count is the only evidence here; the others also appear in the slow boil, or fired beside another fault above. `detector_blind` is not measured here at all.
 - The service-worker beacon has not been exercised on a real phone.

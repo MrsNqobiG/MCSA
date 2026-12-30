@@ -13,7 +13,7 @@ it('each detector it lists either has a fault of its own there or is named as ha
   const measured = DETECTOR_NAMES.filter((d) => report.includes(`| \`${d}\` |`)), faults = report.slice(report.indexOf('| Injected fault'), report.indexOf('Time-to-detect')), limits = report.split('\n').find((l) => l.includes('have no injected fault of their own'))!;
   const [none, only] = limits.split('have no injected fault of their own'), own = (d: string) => new RegExp(`^\\| [^|]+ \\| \`${d}\` \\|`, 'm').test(faults);
   expect(measured.length).toBeGreaterThan(15); expect(measured.filter((d) => own(d) === none.includes(`\`${d}\``))).toEqual([]);
-  expect(measured.filter((d) => only.split('false-positive count')[0].includes(`\`${d}\``))).toEqual(['alerts_undelivered', 'background_failures', 'load_shedding', 'app_shed', 'help_card_not_refreshed'].filter((d) => measured.includes(d)));
+  expect(measured.filter((d) => only.split('false-positive count')[0].includes(`\`${d}\``))).toEqual(['alerts_undelivered', 'background_failures', 'load_shedding', 'app_shed', 'help_card_not_refreshed', 'help_waited_a_day'].filter((d) => measured.includes(d)));
   expect(limits).toContain('`detector_blind` is not measured here at all');
 });
 it('the documents that quote it say the same count, day and place', () => {

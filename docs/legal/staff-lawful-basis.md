@@ -17,13 +17,14 @@
 | 11 | Recovery codes and passphrase resets | hashed codes, reset events | operational + audit | As 1 | **Notice** | Gate 0.4 sign-in design |
 | 12 | Reaching a professional who is on call | an alert subscription of the phone's browser, or an alert phone number (both encrypted) | operational (`staff_alert_devices`, `staff_alert_phones`) | Performance of the role (as 1) | **Notice** | `config/alerting.v0.json` |
 | 13 | The key check (L942): at start, at each release, then hourly, and every 5 to 15 minutes while something is wrong or could not be checked | up to five values under each key of each of four kinds, opened by machine and shown to nobody: second factors (`auth.totp_secret`), alert subscriptions (`staff.alert.device`), alert phone numbers (`staff.alert.phone`), registration numbers (`expert.registration`) | operational; the result is counts only | Security safeguards duty (s19) | **Notice** | `src/lib/server/field-reseal.ts` |
+| 14 | A planned change of encryption key (L942), started by a person | every stored value is opened by machine and sealed again, among them each staff second factor, alert subscription, alert phone number and registration number; a run that only counts opens them too. Shown to nobody | operational and clinical; the run, who started it and the reason they typed are in the audit log, and each run raises an alert | Security safeguards duty (s19) | **Notice** | `tools/rekey-fields.mjs` |
 
 ## Questions for the lawyer
 
 1. The basis for rows 1, 6, 8, 11 and 12 when the professional is a volunteer rather than a contractor.
 2. Whether an SA ID or passport scan (row 2) is special personal information in any reading, and what that does to the basis and the retention.
 3. Row 3's duration — the operator will set it once advised; the privacy centre already shows "retention policy pending sign-off".
-4. Whether the notice (rows 1–8, 12 and 13) satisfies s18 as one document acknowledged at onboarding and re-acknowledged on change (SC4), or must be delivered per purpose.
+4. Whether the notice (rows 1–8 and 12 to 14) satisfies s18 as one document acknowledged at onboarding and re-acknowledged on change (SC4), or must be delivered per purpose.
 5. Cross-border: on 6 December the operator chose Render in Frankfurt, so staff data would leave South Africa. Until you sign off, only synthetic or demo data goes there. What does s72 ask of us for each row above, for staff as well as for the men? The same question for row 12: a phone alert goes through the push service of the phone's browser (Google, Mozilla or Apple: `pushHosts` in `config/alerting.v0.json`), and an SMS would go to WinSMS. Neither is switched on for real staff. What do s72, and s20 to 21 on operators, ask of us first?
 
 Until the lawyer answers, SC2–SC4 are not built; the notice screens exist only as the proposal in `docs/proposals/staff-notice-consent.md`.

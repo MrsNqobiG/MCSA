@@ -62,6 +62,21 @@ describe('what the documents say about changing the encryption key is true', () 
     for (const said of ['It calls nobody: a person has to look', 'the staff alerts and the monitor do not start either', "UPDATE monitor.incidents SET status = 'guarded'", 'no open `field_keys` incident', 'purgeOnce', 'clinical.expert_questions', 'one-off job', '`lostForGood`', 'delete every session in the restored database']) expect(book, said).toContain(said);
     expect(book).not.toMatch(/the monitor pages|and pages\b/);
   });
+  it('L942: the runbook gives the rule the key check really has, and keeps a name and an unanswered question out of a public file', () => {
+    const book = read(RUNBOOK); expect(read('src/lib/server/field-reseal.ts')).toContain('t.not >= t.opened'); expect(book.match(/at least as many of the sampled values under one key fail as open/g)).toHaveLength(2); expect(book).not.toContain('no good one beside it');
+    for (const said of ['`by` is a role, never a name', 'Until the lawyer has answered row 5', 'the old key stays', 'can\'t be taken back']) expect(book, said).toContain(said);
+  });
+  it('L942: after a leak everybody who can be affected is counted, also staff and who has left; and the notice says where each fact is when there is no pack', () => {
+    const leaked = read('docs/runbooks/breach.md').split('## If an encryption key leaked')[1].split('\n## ')[0], notice = read('docs/legal/s22-breach-notice-template.md');
+    for (const said of ['No list of affected people exists', 'also if it has since been moved to a new key', 'men who have left since', 'staff', 'what is not encrypted in it']) expect(leaked, said).toContain(said);
+    for (const row of ['| When it was found', '| Whose information']) expect(notice.split('\n').find((l) => l.startsWith(row)), row).toContain('leaked key');
+    expect(notice.split('\n').find((l) => l.startsWith('| When it was found'))).toContain('never the opened time of a pack that a run of the key tool opened');
+  });
+  it('L942: the staff page has the key-change tool in a row of its own, and every row is asked about; the report says a run opens a pack too', () => {
+    const page = read('docs/legal/staff-lawful-basis.md'), row = page.split('\n').find((l) => l.startsWith('| 14 |'))!; for (const said of ['tools/rekey-fields.mjs', 'every stored value', 'Notice']) expect(row, said).toContain(said);
+    expect(page).toContain('rows 1–8 and 12 to 14'); expect(read('docs/quality/signoff/lawyer-lost-words.md').split('\n').find((l) => l.startsWith('| 8 |'))).toContain('staff');
+    expect(read('docs/submission/HONESTY_REPORT.md')).toContain('A run of the key tool opens one too, also a run that only counts');
+  });
   it('L942: a launch waits for a person who holds the keys offline', () => {
     const g = JSON.parse(read('config/prelaunch-gates.v0.json')).gates.find((x: { id: string }) => x.id === 'key-custody');
     expect([g.signedOff, g.blockingForProduction]).toEqual([false, true]);
@@ -73,7 +88,7 @@ describe('what the documents say about changing the encryption key is true', () 
     for (const said of ['tracker S-404', 'you have not decided', 'unreadable for good']) expect(step, said).toContain(said); expect(step).not.toContain('Proposed by the build');
   });
   it('L942: the number of lines a clinician is asked to sign is the number that stands there', () => {
-    const part = read('docs/quality/signoff/clinician-crisis-path.md').split(/\n(?=(?:#+ |\*\*))/).find((x) => /lines, none read by a clinician yet/.test(x.split('\n')[0]))!, WORDS = ['fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+    const part = read('docs/quality/signoff/clinician-crisis-path.md').split(/\n(?=(?:#+ |\*\*))/).find((x) => /lines, none read by a clinician yet/.test(x.split('\n')[0]))!, WORDS = ['fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one'];
     const nums = [...part.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1])); expect(nums).toEqual(nums.map((_, i) => i + 1)); expect(part.split('\n')[0]).toContain(`${WORDS[nums.length - 15]} lines`);
   });
   it('L942: the breach test is "reasonable grounds to believe", and not knowing is not a no', () => {
@@ -112,7 +127,7 @@ describe('what the documents say about changing the encryption key is true', () 
     const sheet = read('docs/quality/signoff/clinician-crisis-path.md').replace(/\s+/g, ' ');
     for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(The words with this request could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', /'(Some words here could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', />\{[^}]+\}(You can't write to him now\.[^<]+)</], ['src/routes/care/Body.svelte', />(One or more messages could not be opened\.[^<]+)</],
       ['src/routes/mfa/+page.server.ts', /'(We could not check your code\.[^']+)'/], ['src/routes/signin/+page.server.ts', /'(We could not finish your sign-in\.[^']+)'/], ['src/lib/server/notifications.ts', /'(Something you wrote to MCSA could not be opened\.[^']+)'/], ['src/lib/server/crypto.ts', /'(\(This could not be opened\.[^']+)'/], ['src/lib/server/care.ts', /'(\(An on-call professional wrote here\.[^']+)'/], ['src/lib/server/rights.ts', /'(You sent words with this request[^']+)'/], ['src/lib/MockupApp.svelte', /ON_LIST_LINE = "([^"]+?) ?"/], ['src/lib/MockupApp.svelte', /OURS_LINE = '([^']+)'/],
-      ['src/routes/care/Body.svelte', /(Messages can't be sent now\.[^<]+)</], ['src/routes/care/+page.server.ts', /"(We can't tell if that was sent\.[^"]+)"/], ['src/routes/mfa/enrol/+page.svelte', /\}(An authenticator app can't be set up now[^<]+)</], ['config/copy-overrides.v0.json', /"heavyRequestOnly": \{\s*"value": "([^"]+)"/]] as const) {
+      ['src/routes/care/Body.svelte', /(Messages can't be sent now\.[^<]+)</], ['src/routes/care/+page.server.ts', /"(We can't tell if that was sent\.[^"]+)"/], ['src/routes/mfa/enrol/+page.svelte', /\}(An authenticator app can't be set up now[^<]+)</], ['src/lib/server/access-log.ts', /help_request_lost: '([^']+)'/], ['src/lib/server/access-log.ts', /help_request_replies: '([^']+)'/], ['src/routes/care/Body.svelte', />(No new reply yet\.[^<]+)</], ['src/lib/server/rights.ts', /`(THIS COPY IS NOT COMPLETE\. Entries that could not be opened now: )/], ['config/copy-overrides.v0.json', /"heavyRequestOnly": \{\s*"value": "([^"]+)"/]] as const) {
       const src = read(file), m = src.match(line), said = m?.[1]; expect(said, file).toBeTruthy(); expect(sheet, file).toContain(said);
       expect(src.slice(Math.max(0, m!.index! - 300), m!.index! + m![0].length + 300), `${file}: marked as not signed, beside the line itself`).toContain('⟦CLINICIAN-UNSIGNED⟧');
     }

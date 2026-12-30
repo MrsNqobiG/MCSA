@@ -171,8 +171,8 @@ const DETECTORS = {
     // L942: the key-change tool opens every stored value, so each run is an alert of its own (operator, 27 Dec: "an alert each time"),
     // however many start between two ticks and however long the app was down. Told apart by the log's own number, never by a clock:
     // the app's and the database's may differ, and runs start one at a time. It never counts towards the lockdown (0196 keeps this quick).
-    const runs = (await q(`SELECT id::text AS id FROM monitor.audit_events WHERE event_type = 'field.reseal_started'
-      AND id > coalesce((SELECT max((a.summary->>'keyRotationUpTo')::bigint) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationUpTo'), 0) ORDER BY id LIMIT 200`)).rows;
+    const runs = (await q(`SELECT e.id::text AS id FROM monitor.audit_events e WHERE e.event_type = 'field.reseal_started'
+      AND e.id > coalesce((SELECT max((a.summary->>'keyRotationUpTo')::bigint) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationUpTo'), 0) ORDER BY e.id LIMIT 200`)).rows;
     const all = [...burst, ...runs.map((r) => ({ keyRotationRuns: 1, keyRotationUpTo: Number(r.id) }))];
     return all.length ? all : null;
   },

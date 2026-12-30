@@ -25,8 +25,8 @@ const CHECKING = 'read something of yours, while checking posts and profiles';
 const WHO: Record<Role, string> = { expert: 'A verified professional', moderator: 'A moderator', admin: 'An administrator', staff: 'A staff member' };
 const PURPOSE: Record<Kind, string> = {
   help_request: 'read your help request, to respond to it',
-  help_request_lost: 'opened your help request, but could not read your words', // L942 ⟦COPY-UNREVIEWED⟧
-  help_request_replies: 'opened your help request. Your own words could not be read, but what the team wrote to you could', // L942 ⟦COPY-UNREVIEWED⟧
+  help_request_lost: 'opened your help request, but could not read your words', // L942 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  help_request_replies: 'opened your help request. Your own words could not be read, but what the team wrote to you could', // L942 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   // L350 review: the same neutral words for every kind of post check. A line must never tell whoever holds his phone
   // that a post was held for a distress check, or that someone reported him (shared or watched phones).
   distress_review: CHECKING,

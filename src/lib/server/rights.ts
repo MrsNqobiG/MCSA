@@ -202,7 +202,7 @@ export async function exportData(accountId: string) {
   const [{ file, counts }, not] = await countNotOpened(() => everythingHeld(accountId));
   // L942: what we hold but could not open is said at the top of the file; what no key can ever open is told apart, so nobody waits for it
   file.entriesWeCouldNotOpen = not.now; file.entriesLostForGood = not.forGood;
-  if (not.now) file.notice = `THIS COPY IS NOT COMPLETE. Entries that could not be opened now: ${not.now}. Each says so where it stands. The fault is on our side. Ask for your file again later, and before you delete your account. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧
+  if (not.now) file.notice = `THIS COPY IS NOT COMPLETE. Entries that could not be opened now: ${not.now}. Each says so where it stands. The fault is on our side. Ask for your file again later, and before you delete your account. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   if (not.forGood) file.notice = `Entries that are lost for good: ${not.forGood}. Each says that it could not be opened where it stands. The fault is on our side. Asking again will not bring them back. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER⟧
   await auditEvent(accountId, 'subject.access_export', { ...counts, notOpened: not.now + not.forGood });
   return file;

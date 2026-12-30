@@ -11,6 +11,8 @@ import Contact from '../../src/routes/admin/contact/+page.svelte';
 import Fund from '../../src/routes/admin/fund/+page.svelte';
 import MyFund from '../../src/routes/better-man/brothers-fund/+page.svelte';
 import Enrol from '../../src/routes/mfa/enrol/+page.svelte';
+import Queue from '../../src/routes/expert/+page.svelte';
+import Verify from '../../src/routes/verify/+page.svelte';
 import SignIn from '../../src/routes/signin/+page.svelte';
 
 const at_ = vi.hoisted(() => ({ page: { url: new URL('https://mcsa.test/x'), params: { id: 'm' } as Record<string, string>, form: null, data: {} } }));
@@ -45,6 +47,21 @@ describe('words that do not open, on the page', () => {
     const again = show({ text: 'SYNTH typed', ref: 'first', message: 'x' });
     expect(again).toContain('name="ref" value="first"'); expect(again).toMatch(/<textarea[^>]*>SYNTH typed/); expect(again).toMatch(/role="alert" tabindex="-1" autofocus[^>]*>x/);
     expect(show({ message: 'x' })).toContain('name="ref" value="new"');
+  });
+  it('what an answer to his tap says stands where the jump lands: the messages were stopped, there is a reply, or there is none', () => {
+    const said = (closed: boolean, looked: string) => { const h = page(Care, { data: { signedIn: true, down: false, canWrite: true, ref: 'r', looked, thread: { id: 't', at, closed }, messages: [msg(false), { ...msg(false), role: 'expert' }], others: [] }, form: null }); expect(h).toContain('name="seen" value="1"'); return h.split('id="messages"')[1].split('</div>')[0]; };
+    expect(said(true, '')).toContain('You stopped these messages.'); expect(said(false, 'none')).toContain('No new reply yet. If you need someone now, please use a number above.'); expect(said(false, 'new')).toContain('There is a new reply below.');
+    expect(said(false, '')).not.toMatch(/reply|stopped/);
+  });
+  it('the queue: whatever a press was answered with has the one place a screen reader lands on; words he opened have their own', () => {
+    const queue = (form: object) => page(Queue, { data: { mine: [], returned: [], onCall: null, noAlerts: false, queue: { total: 0, tier1: 0, page: 1, pages: 1 }, tickets: [], bookings: [], mark: '' }, form });
+    const said = (form: object) => queue(form).match(/<div id="queue-said"[^>]*tabindex="-1"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
+    for (const [form, says, role] of [[{ message: 'No' }, 'No', 'alert'], [{ booked: 'confirmed' }, 'Session confirmed.', 'status'], [{ progress: 'contact' }, 'first contact made', 'status'], [{ claimed: true }, 'The ticket is yours', 'status'], [{ claimed: false }, 'Another expert claimed', 'alert'], [{ claimed: false, gone: true }, 'not waiting for a claim', 'alert'], [{ oncall: true }, 'You are on call now.', 'status'], [{ oncall: false }, 'You are off call now.', 'status']] as const) { expect(said(form), JSON.stringify(form)).toContain(says); expect(said(form), JSON.stringify(form)).toContain(`role="${role}"`); }
+    expect(queue({ viewed: 't', content: 'SYNTH words' })).toMatch(/id="queue-content" tabindex="-1"/);
+  });
+  it('a registration number that was asked for is where the page lands, and says whose it is', () => {
+    const item = { accountId: 'a', handle: 'dr_synth', status: 'pending', submittedAt: at, profession: 'P', years: '1', languages: [], hasRegistration: true, documents: [] };
+    expect(page(Verify, { data: { needsWhy: false, why: 'w', items: [item] }, form: { revealed: { accountId: 'a', registration: 'SYNTH-1' } } })).toMatch(/<p[^>]*id="verify-said"[^>]*tabindex="-1"[^>]*>Registration number given by dr_synth: <span[^>]*>SYNTH-1/);
   });
   it('his thread can not be shown at all: what he wrote is still there, and goes again to the same thread under the same number', () => {
     const show = (canWrite: boolean, form: object | null) => page(Care, { data: { signedIn: true, down: true, canWrite, ref: 'new', thread: null, messages: [], others: [] }, form }), typed = { id: 't9', ref: 'first', text: 'SYNTH typed', message: 'x' };

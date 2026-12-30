@@ -359,12 +359,15 @@ describe('field key settings make env() refuse when wrong (what a running server
     const db = { PG_URL_CLINICAL: 'postgres://u:p@localhost/x' };
     expect((await start(db))().AGE_POLICY).toBe('18_PLUS');
     vi.stubEnv('PG_URL_OWNER', undefined); // the release tool's own setting: read from the shell, not declared for the app
-    const all = Object.fromEntries(['OPERATIONAL', 'CLINICAL', 'AUDIT', 'MONITOR'].map((s) => [`PG_URL_${s}`, 'postgres://u:p@localhost/x']));
+    // every store the app asks for a connection to, read from its own code: a new one can't be left out here
+    const { readdirSync, readFileSync } = await import('node:fs'), used = [...new Set(readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|js)$/.test(f)).flatMap((f) => [...readFileSync('src/' + f, 'utf8').matchAll(/getPool\('(\w+)'\)/g)].map((m) => m[1].toUpperCase())))].sort();
+    expect(used).toContain('ANALYTICS');
+    const all = Object.fromEntries(used.map((s) => [`PG_URL_${s}`, 'postgres://u:p@localhost/x']));
     expect(await release(all)).toThrow(/REFUSING TO START[\s\S]*FIELD_KEYS/);
     for (const ok of [{ ...all, CLINICAL_FIELD_KEY: KEY_A }, {}]) expect(await release(ok)).not.toThrow();
     // one store left out or mistyped: named, before any migration runs; the running server is not refused for it
     for (const s of Object.keys(all)) { const { [s]: _, ...rest } = all; expect(await release({ ...rest, CLINICAL_FIELD_KEY: KEY_A }), s).toThrow(`REFUSING TO START: ${s}: not set`); expect((await start({ ...rest, CLINICAL_FIELD_KEY: KEY_A }))().AGE_POLICY).toBe('18_PLUS'); }
-    vi.stubEnv('PG_URL_OWNER', 'postgres://u:p@localhost/x'); try { expect(await release({})).toThrow('PG_URL_OPERATIONAL, PG_URL_CLINICAL, PG_URL_AUDIT, PG_URL_MONITOR: not set'); } finally { vi.unstubAllEnvs(); }
+    vi.stubEnv('PG_URL_OWNER', 'postgres://u:p@localhost/x'); try { expect(await release({})).toThrow('PG_URL_OPERATIONAL, PG_URL_CLINICAL, PG_URL_ANALYTICS, PG_URL_AUDIT, PG_URL_MONITOR: not set'); } finally { vi.unstubAllEnvs(); }
   });
 
   it('key rotation part B: once the re-seal has run and legacy reading is off, key 1 can be retired (CLINICAL_FIELD_KEY taken away with it)', async () => {

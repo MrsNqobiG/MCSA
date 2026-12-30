@@ -103,6 +103,15 @@ describe('L942: a build from before the demo database', () => {
       const OLD = [1, expect.stringContaining('This build is older than the demo database')], away = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-away-'));
       try { expect(says(dir, tool('demo-start.mjs'))).toEqual(OLD); expect(says(away, tool('demo-link.mjs'), '--env', '.env.demo', '--port', '1', '--gate', '2', '--name', 'x', '--dir', dir)).toEqual(OLD); expect(fs.readdirSync(away), 'nothing was made').toEqual([]); }
       finally { fs.rmSync(away, { recursive: true, force: true }); }
+      // a reset that is refused, or can't make the database, leaves the file as it was: a demo that still runs on it keeps the form its build reads
+      const old = path.join(dir, 'other.env'), down = path.join(dir, 'down.cjs');
+      // no database in this test: a real one of that name would be dropped
+      fs.writeFileSync(down, `require(${JSON.stringify(path.resolve('node_modules/pg'))}).Client.prototype.connect = () => Promise.reject(new Error('SYNTH no database'));`);
+      const reset = () => spawnSync(process.execPath, ['--require', down, tool('demo-db.mjs'), '--env', 'other.env', '--reset'], { cwd: dir, encoding: 'utf8', timeout: 20_000, env: { PATH: process.env.PATH } });
+      for (const [points, says] of [['mcsa_test', 'REFUSED: other.env points at another database'], ['mcsa_demo', 'SYNTH no database']]) {
+        const text = `A=1\nPG_URL_OWNER=postgres://u:p@localhost:1/${points}\n`; fs.writeFileSync(old, text);
+        const r = reset(); expect([r.status, r.stderr], points).toEqual([1, expect.stringContaining(says)]); expect(r.stdout, points).not.toContain('added FIELD_WRITE_FORMAT'); expect(fs.readFileSync(old, 'utf8'), points).toBe(text);
+      }
       // a reset adds the setting to a file from before it, once
       fs.writeFileSync(path.join(dir, 'old.env'), 'A=1\n'); expect([addWriteFormat(path.join(dir, 'old.env')), addWriteFormat(path.join(dir, 'old.env')), fs.readFileSync(path.join(dir, 'old.env'), 'utf8')]).toEqual([true, false, 'A=1\nFIELD_WRITE_FORMAT=mcs2\n']);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }

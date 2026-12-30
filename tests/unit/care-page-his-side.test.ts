@@ -10,7 +10,7 @@ const page = () => import('../../src/routes/care/+page.server');
 const open = async (s: unknown, t = '') => (await page()).load({ locals: { session: s }, url: new URL('http://x/care' + t) } as never);
 type Out = { status?: number; data?: Record<string, unknown>; done?: string };
 const act = async (name: 'send' | 'close', body: Record<string, string>, s: unknown = session) => (await page()).actions[name]({ locals: { session: s }, request: new Request('http://x/care', { method: 'POST', body: new URLSearchParams(body) }) } as never) as unknown as Out;
-const none = { signedIn: true, down: false, canWrite: true, thread: null, messages: [], others: [], ref: expect.stringMatching(/^[0-9a-f-]{36}$/) };
+const none = { signedIn: true, down: false, canWrite: true, thread: null, messages: [], others: [], looked: '', ref: expect.stringMatching(/^[0-9a-f-]{36}$/) };
 beforeEach(() => { vi.resetAllMocks(); m.seal.mockReturnValue(true); m.threads.mockResolvedValue([{ id: A, at, closed: false }, { id: B, at, closed: true }]); m.read.mockResolvedValue({ ok: true, messages: ['his'] }); m.post.mockResolvedValue({ ok: true }); m.close.mockResolvedValue(true); });
 
 describe('he opens his messages', () => {
@@ -24,6 +24,11 @@ describe('he opens his messages', () => {
     const one = (id: string, closed: boolean, other: string) => ({ ...none, thread: { id, at: at.toISOString(), closed }, messages: ['his'], others: [{ id: other, at: at.toISOString() }] });
     expect(await open(session)).toEqual(one(A, false, B)); expect(m.read).toHaveBeenLastCalledWith({ ticketId: A, readerId: 'me', reason: 'his own messages' });
     expect(await open(session, '?t=' + B)).toEqual(one(B, true, A)); expect(await open(session, '?t=no')).toEqual(one(A, false, B));
+  });
+  it('L942: he asked if there is a reply: told, either way; and not when his messages could not be read', async () => {
+    const pro = (n: number) => m.read.mockResolvedValue({ ok: true, messages: [{ role: 'member' }, ...Array(n).fill({ role: 'expert' })] });
+    for (const [now, seen, says] of [[1, '1', 'none'], [2, '1', 'new'], [0, '0', 'none'], [2, null, ''], [2, 'x', ''], [2, '', '']] as const) { pro(now); expect(await open(session, `?t=${A}${seen === null ? '' : '&seen=' + seen}`), `${now}/${seen}`).toMatchObject({ looked: says }); }
+    m.read.mockResolvedValue({ ok: false }); expect(await open(session, '?seen=0')).toMatchObject({ down: true, looked: '' });
   });
   it('they can not be read, or the store is down: he is told, never shown an empty thread as if that were all', async () => {
     m.read.mockResolvedValue({ ok: false }); expect(await open(session)).toMatchObject({ down: true, thread: { id: A }, messages: [] });

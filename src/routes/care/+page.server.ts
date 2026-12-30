@@ -19,14 +19,16 @@ const Form = z.object({ id: z.uuid().catch(''), ref: z.uuid().catch(''), text: z
 const read = async (request: Request) => Form.parse(Object.fromEntries(await request.formData()));
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  const none = { signedIn: Boolean(locals.session), down: false, canWrite: canSeal(), thread: null, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], ref: randomUUID() as string };
+  const none = { signedIn: Boolean(locals.session), down: false, canWrite: canSeal(), thread: null, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], looked: '' as '' | 'none' | 'new', ref: randomUUID() as string };
   if (!locals.session) return none;
   try {
     const all = await ownThreads(locals.session.accountId);
     const t = all.find((x) => x.id === url.searchParams.get('t')) ?? all[0];
     if (!t) return none;
     const own = await readCareThread({ ticketId: t.id, readerId: locals.session.accountId, reason: 'his own messages' });
-    return { ...none, down: !own.ok, thread: { id: t.id, at: t.at.toISOString(), closed: t.closed }, messages: own.ok ? own.messages : [],
+    // "Check for a reply" sends how many the team had written when he pressed it; anything else in its place says nothing
+    const seen = url.searchParams.get('seen'), looked = own.ok && seen && /^\d+$/.test(seen) ? (own.messages.filter((m) => m.role !== 'member').length > Number(seen) ? 'new' as const : 'none' as const) : '';
+    return { ...none, looked, down: !own.ok, thread: { id: t.id, at: t.at.toISOString(), closed: t.closed }, messages: own.ok ? own.messages : [],
       others: all.filter((x) => x.id !== t.id).map((x) => ({ id: x.id, at: x.at.toISOString() })) };
   } catch {
     return { ...none, down: true };

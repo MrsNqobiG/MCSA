@@ -8,10 +8,10 @@
 
 | The notice needs | Where the app keeps it | Who checks it |
 |---|---|---|
-| When it was found | The monitor's evidence pack: its opened time and alert history (`monitor.evidence_packs`) | The operator |
+| When it was found | The monitor's evidence pack: its opened time and alert history (`monitor.evidence_packs`). For a leaked key there is no pack: the time in the private record (`docs/runbooks/breach.md`, "If an encryption key leaked"), never the opened time of a pack that a run of the key tool opened | The operator |
 | What happened, in plain words | The security console timeline (`/admin/security`, S4 templates: what happened, what was touched, what is still safe, what to do next) | The operator, then the lawyer |
 | What was touched | The audit log for the range, exported and verified (`/admin/security` → evidence export; `node tools/verify-evidence.mjs <file>`) | The security reviewer |
-| Whose information may be affected | **Not produced by the app.** Working out who was affected from the audit log means re-identifying accounts. That is a two-person step (AD-02), not built. | The Information Officer, with the lawyer |
+| Whose information may be affected | **Not produced by the app.** Working out who was affected from the audit log means re-identifying accounts. That is a two-person step (AD-02), not built. For a leaked key: everybody the breach page tells you to count, staff and people who have left too. | The Information Officer, with the lawyer |
 | What was done to contain it | Lockdown records (S5) and holds (AD-18), with times and the two admins' reasons | The operator |
 | What the person can do to protect themself | ⟦LAWYER drafts⟧ | The lawyer |
 | The responsible party and the Information Officer | Copied verbatim from the consent screen's notice (CLAUDE.md §5): no new wording | The operator |

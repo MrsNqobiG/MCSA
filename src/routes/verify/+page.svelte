@@ -39,7 +39,7 @@
         {#if !item.hasRegistration}
           <p class="body">No registration number given.</p>
         {:else if form?.revealed?.accountId === item.accountId}
-          <p class="body">Registration number given: <span class="reg">{form?.revealed?.registration}</span> — phone the council, not a website. (This read is logged.)</p>
+          <p class="body" id="verify-said" tabindex="-1">Registration number given by {item.handle}: <span class="reg">{form?.revealed?.registration}</span> — phone the council, not a website. (This read is logged.)</p>
         {:else}
           <!-- L362: one number at a time, on request, logged with the queue's reason; never all of them on opening the queue -->
           <form method="POST" action={`?/reveal&why=${encodeURIComponent(data.why)}`} class="reveal">

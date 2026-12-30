@@ -121,10 +121,7 @@ async function main() {
   const db = assertDemoName(arg('--db', 'mcsa_demo'));
   const envFile = arg('--env', '.env.demo');
   const reset = process.argv.includes('--reset');
-  if (reset || !existsSync(envFile)) {
-    if (!existsSync(envFile)) { writeFileSync(envFile, demoEnvText(db)); console.log(`wrote ${envFile}`); }
-    else if (addWriteFormat(envFile)) console.log(`added FIELD_WRITE_FORMAT=mcs2 to ${envFile}: run npm run build, then start the app again`);
-  }
+  if (!existsSync(envFile)) { writeFileSync(envFile, demoEnvText(db)); console.log(`wrote ${envFile}`); }
   const vars = parseEnv(readFileSync(envFile, 'utf8'));
   if (!(vars.PG_URL_OWNER ?? '').endsWith(`/${db}`)) throw new Error(`REFUSED: ${envFile} points at another database; expected ${db}`);
   const env = cleanEnv(vars);
@@ -136,6 +133,8 @@ async function main() {
       await admin.query(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
       await admin.query(`CREATE DATABASE ${db} OWNER mcsa_owner`);
     } finally { await admin.end(); }
+    // only now: the old database is gone. Before this, a demo that is still running reads the file at its next start, and its build may be an older one
+    if (addWriteFormat(envFile)) console.log(`added FIELD_WRITE_FORMAT=mcs2 to ${envFile}: run npm run build, then start the app again`);
     console.log(`rebuilt ${db}`);
     if (vars.AUDIT_QUEUE_PATH) rmSync(vars.AUDIT_QUEUE_PATH, { force: true });
     mkdirSync('data', { recursive: true });

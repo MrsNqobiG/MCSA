@@ -11,7 +11,7 @@ export type ResponseIn = { at: number; type: string; ref: string | null; count: 
 export type Line = { at: number; what: string; touched: string; stillSafe: string; next: string };
 
 const SAFE = 'The help card, the numbers and "I\'m not safe" do not depend on this and keep working.';
-const KIND: Record<string, string> = { login: 'sign-ins', login_failed: 'failed sign-ins', decrypt: 'help requests read', export: 'exports and document views', tripwire: 'tripwire touches' };
+const KIND: Record<string, string> = { login: 'sign-ins', login_failed: 'failed sign-ins', decrypt: 'help requests opened', export: 'exports and document views', tripwire: 'tripwire touches' };
 const HOW: Record<string, string> = { ceiling: 'more than the fixed limit in five minutes', ewma: 'far above this account\'s own usual level', cusum: 'creeping up steadily over the last hour', iforest: 'unlike every other session the learned model has seen (learned model, synthetic)' };
 const NEXT: Record<string, string> = {
   login: 'Check whether this person is signing in from somewhere new. If not them, reset their sign-in.',
@@ -31,7 +31,7 @@ type Template = { what: (ref: string, n: number) => string; touched: string; nex
 const flagLine = (kind: string, method: string): Template => ({
   // the learned model's value is a score, not a count, so its line names no number (review fix)
   what: (ref, n) => method === 'iforest' ? `${ref}: an hour of ${KIND[kind]} ${HOW[method]}.` : `${ref}: ${n} ${KIND[kind]}, ${HOW[method]}.`,
-  touched: kind === 'decrypt' ? 'Help-request words were read by this account. Which ones is in the audit log, for a person to look at.'
+  touched: kind === 'decrypt' ? 'Help-request words, or the team\'s own replies where the words did not open, were read by this account. Which ones is in the audit log, for a person to look at.'
     : kind === 'export' ? 'Data left the app by an export or a document view. The audit log says which.'
     : kind === 'tripwire' ? 'A planted record only. No man\'s record is a tripwire.'
     : 'Nothing was read: these are sign-in attempts.',

@@ -479,7 +479,9 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       expect(await tick()).toEqual([1]);
       const plan = async (c: pg.Pool, sql: string) => { const k = await c.connect(); try { await k.query('BEGIN'); await k.query('SET LOCAL enable_seqscan = off'); return JSON.stringify((await k.query('EXPLAIN ' + sql)).rows); } finally { await k.query('ROLLBACK'); k.release(); } };
       expect(await plan(mon, `SELECT max((a.summary->>'keyRotationUpTo')::bigint) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationUpTo'`)).toContain('alerts_key_runs');
-      expect(await plan(au, `SELECT id FROM audit.log WHERE event_type = 'field.reseal_started' AND id > 5 ORDER BY id LIMIT 200`)).toContain('audit_log_reseal_runs');
+      // the monitor's own question, as it stands in the file: by the number and not by its text ("10" comes before "9"), so the index gives the order and no run is skipped
+      const runsSql = (await import('node:fs')).readFileSync('src/lib/server/monitor-core.js', 'utf8').match(/`(SELECT [^`]*'field\.reseal_started'[^`]*)`/)![1], runsPlan = await plan(mon, runsSql);
+      expect(runsPlan).toContain('audit_log_reseal_runs'); expect(runsPlan).not.toContain('"Sort'); expect(runsPlan).not.toMatch(/"\s*->\s+Sort/);
       expect(await plan(au, `SELECT meta->>'noteId' AS id FROM audit.log WHERE event_type = 'contact.lost_told' AND meta->>'noteId' = ANY('{a,b}'::text[])`)).toContain('audit_log_contact_lost_told');
       expect(await plan(au, `SELECT 1 FROM audit.log WHERE actor = 'a' AND event_type = 'question.decrypt' AND meta->>'questionId' = 'q' LIMIT 1`)).toContain('audit_log_question_opened');
     } finally { await mon.end(); }

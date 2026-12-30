@@ -29,7 +29,9 @@ async function open(): Promise<Group[]> {
     if (BigInt(r.id) <= (seen.get(key) ?? 0n)) continue;
     const g = groups.get(key) ?? { actor: r.actor, role: kind === 'distress_queue' ? 'admin' : staff.get(r.actor) ?? (Object.hasOwn(LOG_ROLES, r.role ?? '') ? r.role as LogRole : 'expert'), kind, uses: [] }; g.uses.push({ id: r.id, at: r.at, reason: r.reason }); groups.set(key, g);
   }
-  return [...groups.values()];
+  // F490: an account deleted for good can hold no review and no notice, and its line would have stopped both for everybody. The visit stays in the audit log.
+  const here = new Set((await op.query('SELECT id::text FROM operational.accounts WHERE id = ANY($1::uuid[])', [[...groups.values()].map((g) => g.actor)])).rows.map((r) => r.id as string));
+  return [...groups.values()].filter((g) => here.has(g.actor));
 }
 const lateAt = (g: Group) => g.uses[g.uses.length - 1].at.getTime() < Date.now() - REVIEW_HOURS * 3_600_000;
 
@@ -64,7 +66,7 @@ export async function tellBreakGlass(): Promise<number> {
   for (const g of await open()) {
     // told before and not looked at since: the same line would only be noise
     const r = await op.query(
-      `INSERT INTO operational.break_glass_told AS t (actor_id, kind, told_to) VALUES ($1, $2, $3) ON CONFLICT (actor_id, kind) DO UPDATE SET told_to = EXCLUDED.told_to, captured_at = now()
+      `INSERT INTO operational.break_glass_told AS t (actor_id, kind, told_to) SELECT id, $2, $3 FROM operational.accounts WHERE id = $1 ON CONFLICT (actor_id, kind) DO UPDATE SET told_to = EXCLUDED.told_to, captured_at = now()
         WHERE t.told_to < $4`, [g.actor, g.kind, g.uses[0].id, g.uses[g.uses.length - 1].id]);
     if (!r.rowCount) continue;
     told++;

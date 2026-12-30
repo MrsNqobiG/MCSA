@@ -50,6 +50,13 @@ describe.skipIf(!HAVE_DB)('the break-glass record', () => {
     expect((await b.toLookAt(other)).find((x) => x.mark === log.markOf(pro.id))).toMatchObject({ kind: 'lockdown', role: 'Professional', count: 1 });
   });
 
+  it('F490: somebody whose account is gone for good never stops the others from being told or looked at', async () => {
+    const [gone, a, other] = [await one('expert', 'verified'), await one('admin'), await one('admin')]; await audit.auditEvent(gone.id, 'lockdown.break_glass', { lockdownId: 'x', role: 'expert' });
+    await owner.query('DELETE FROM operational.accounts WHERE id = $1', [gone.id]); await audit.auditEvent(a.id, 'review.queue_viewed', { reason: 'synthetic' });
+    await b.tellBreakGlass(); expect((await owner.query('SELECT 1 FROM operational.break_glass_told WHERE actor_id = $1', [a.id])).rowCount).toBe(1);
+    const list = await b.toLookAt(other); expect(list.some((x) => x.mark === log.markOf(gone.id))).toBe(false); expect(list.some((x) => x.mark === log.markOf(a.id))).toBe(true);
+  });
+
   it('newest first by number: as text, entry 1000 would come before entry 999', async () => {
     const src = (await import('node:fs')).readFileSync('src/lib/server/break-glass.ts', 'utf8'); expect(src).toContain('ORDER BY log.id DESC'); expect(src).not.toMatch(/ORDER BY id\b/);
   });

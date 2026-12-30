@@ -158,17 +158,20 @@
   /* U2b: the look comes from the shared page shell (look.css .lk-page); here only this page's own parts */
   ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   ul > li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  ul > li h2 { margin: 0; font: 500 calc(34px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
-  .rules { list-style: disc; padding-left: 20px; gap: 4px; }
-  .rules li { padding: 0; border: 0; }
+  ul > li h2 { margin: 0; font: 500 min(calc(34px * var(--lk-a)), 12.5vw) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .rules { gap: 0; }
+  .rules li { padding: 10px 0; border: 0; font: 500 min(calc(21px * var(--lk-a)), 10vw) / 1.22 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  .rules li + li { border-top: 1px solid var(--lk-hair); }
   summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--t-text); }
   button:not(.primary) { min-height: 48px; padding: 0 16px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.2 "DM Sans", system-ui, sans-serif; cursor: pointer; }
+  /* leaving and reporting are links, so the one filled button is the way in; the yes and no before joining stay as they were */
+  li > .secondary:not(.primary), .report:not(.primary) { justify-self: start; min-width: 48px; padding: 0; background: none; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 var(--lk-body); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
   .ask { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: inset 0 0 0 2px var(--t-text); }
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .said { margin: 0; font-weight: 600; }
   .thread { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--lk-hair); }
-  h3 { margin: 0; font: 700 calc(11px * var(--lk-a)) / 1.3 var(--lk-label); letter-spacing: 0.16em; text-transform: uppercase; color: var(--t-accent); }
+  h3 { margin: 0; font: 500 min(calc(26px * var(--lk-a)), 11.5vw) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .posts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .posts li { padding: 10px 0; border-top: 1px solid var(--lk-hair); }
   .who { margin: 0; font-weight: 700; font-size: calc(14px * var(--lk-a)); }

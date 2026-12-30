@@ -97,6 +97,7 @@ test('ask, yes, write, block: the whole way on two phones', async ({ page, brows
   await b.getByRole('button', { name: 'Check for new messages' }).click();
   await expect(b.getByRole('list', { name: 'Messages' })).toContainText('Yes, at eight');
   await b.getByRole('link', { name: /Report, block and more/ }).click();
+  await expect(b, 'the press on Report, block and more opens its page').toHaveURL(/\/info$/);
   await b.getByRole('link', { name: `Block ${me}` }).click();
   expect((await send(b, '/api/dm', { block: me, on: true })).status).toBe(200);
   await box.fill('you there?');

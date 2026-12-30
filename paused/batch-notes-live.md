@@ -188,3 +188,8 @@ The supervisor's session is archived: nobody reads or merges batches until the o
 - **L1001**, branch `gemini/export-grootman` 99a5ffbc: data copies no longer tell that a man is leaving; a grootman's men by alias (operator, 30 Dec). Full Tier 1 waits in after4.sh. Needs its own yes to merge.
 - **Trial of batches 3 + 4 + PR 169 (a5542cf6):** `gemini/parked-join-169` 2b9544ad, not tested yet (after4.sh).
 - PR 171: leave its queued runs alone and push nothing to it without a real fix (supervisor, start delays at GitHub).
+
+## 30 Dec 2026, 21:50 UTC: RUNNING
+- **Batch 4's one red is answered:** alone, 25 of 25 pass; Home to help 72/104 ms beside batch 3's 72/112. It was the busy machine. Lighthouse 15 of 15, 2,109 to 2,187. Batch 4 (6b9fd008) is ready to join with main after batch 3.
+- **L1001** 99a5ffbc: full Tier 1 clean, 1,168 passed, 1 todo. Waits for the operator's yes.
+- **Trial of 3 + 4 + PR 169:** 140 of 140 log-out and help browser tests; Tier 1 1,168 passed, 1 red (`firesides` L417). Cause found, also in main: work that was not counted. Fixed as **L1002**, branch `gemini/told-before-stop`; waits for the operator's yes.

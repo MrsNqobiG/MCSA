@@ -55,6 +55,7 @@
       "roleEnded": "You see this because you worked here as staff.",
       "roleTaken": "You see this because you are an admin.",
       "roleGiven": "You see this because you were given a staff role.",
+      "workLeft": "You see this because you are an admin.",
       "staffLeaving": "You see this because you are an admin.",
       "staffThanks": "You see this because you stepped back from the team.",
       "breakGlass": "You see this because you are an admin.",

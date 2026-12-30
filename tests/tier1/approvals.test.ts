@@ -44,6 +44,9 @@ describe.skipIf(!HAVE_DB)('two-person approvals', () => {
     await ap.askRole(a, kept.handle, 'moderator', 'x'); await owner.query(`UPDATE operational.accounts SET deletion_requested_at = now() WHERE id = $1`, [kept.id]);
     for (const m of [late, other, kept]) { expect(await ap.approve(b, await openFor(m.id)), m.handle).toEqual({ ok: false, reason: 'gone' }); expect(await roleOf(m.id)).toBe('member'); }
     expect((await ap.waiting(b)).map((r) => r.about)).not.toContain(late.handle); expect(await ap.askRole(b, late.handle, 'admin', 'asked anew')).toEqual({ ok: true });
+    // F491: what somebody who is no longer an admin asked is on nobody's list, and does not stand in the way of a new one
+    expect((await ap.waiting(b)).map((r) => r.about)).not.toContain(other.handle); expect(await ap.askRole(b, other.handle, 'moderator', 'asked anew')).toEqual({ ok: true });
+    expect((await ap.waiting(a)).filter((r) => r.about === other.handle)).toMatchObject([{ role: 'moderator', by: b.handle }]);
   });
 
   it('a no needs a reason and goes to the one who asked; he can take his own request back, nobody else can', async () => {

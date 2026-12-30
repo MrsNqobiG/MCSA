@@ -8,6 +8,7 @@ import { lines, notify } from './notifications';
 import { log } from './log';
 import { tellAskers } from './questions-left';
 import { finishing } from './shutdown';
+import { tellWorkLeft } from './work-left';
 
 /**
  * F183 (N72, AD-03, MD-25) — an admin takes a staff role away. One admin is enough (operator, 25 Dec); giving a role is not here. OPERATIONAL store.
@@ -24,8 +25,8 @@ export type Removal = { ok: true } | { ok: false; reason: 'forbidden' | 'bad_rea
 
 type Man = { member: string; day: string; time: string; confirmed: boolean };
 /** the ones who counted on him: men with a session, professionals who booked time with him as the clinical lead, the lead he booked time with, colleagues whose shift he would take, and colleagues who would take his (F473) */
-type Left = { men: Man[]; booked: string[]; lead: string[]; asked: string[]; taking: string[] };
-export const NOBODY: Left = { men: [], booked: [], lead: [], asked: [], taking: [] };
+type Left = { men: Man[]; booked: string[]; lead: string[]; asked: string[]; taking: string[]; /** planned shifts that came off with him (F492) */ shifts: number };
+export const NOBODY: Left = { men: [], booked: [], lead: [], asked: [], taking: [], shifts: 0 };
 /** Everything that ends with a staff role, in the caller's transaction and under its 'staff-roles' lock. The men whose session it ends come back, to be told. */
 export async function endStaffRole(c: PoolClient, id: string): Promise<Left> {
   const left = await stopStaffWork(c, id); // first: the database ends the clinical lead's job, and the times booked with him, as soon as the role goes
@@ -40,7 +41,7 @@ export async function stopStaffWork(c: PoolClient, id: string): Promise<Left> {
   const AHEAD = `FROM operational.rota_shifts s WHERE s.id = w.shift_id AND w.ended_at IS NULL AND s.taken_off_at IS NULL AND s.starts_at > now()`;
   const taking = (await c.query(`SELECT DISTINCT w.taken_by AS id FROM operational.rota_swaps w WHERE w.asked_by = $1 AND w.taken_by IS NOT NULL AND EXISTS (SELECT 1 ${AHEAD})`, [id])).rows; // before his shifts go
   // F459: hours he was planned for are covered by nobody now, and the plan must say so. The hours he worked stay his.
-  await c.query('UPDATE operational.rota_shifts SET taken_off_at = now() WHERE account_id = $1 AND taken_off_at IS NULL AND starts_at >= now()', [id]);
+  const shifts = (await c.query('UPDATE operational.rota_shifts SET taken_off_at = now() WHERE account_id = $1 AND taken_off_at IS NULL AND starts_at >= now()', [id])).rowCount ?? 0;
   await c.query('UPDATE operational.rota_shifts SET ends_at = now() WHERE account_id = $1 AND taken_off_at IS NULL AND starts_at < now() AND ends_at > now()', [id]);
   const asked = (await c.query(`UPDATE operational.rota_swaps w SET taken_by = NULL, taken_at = NULL ${AHEAD} AND w.taken_by = $1 RETURNING w.asked_by AS id`, [id])).rows;
   await c.query('DELETE FROM operational.staff_alert_devices WHERE account_id = $1', [id]);
@@ -54,11 +55,12 @@ export async function stopStaffWork(c: PoolClient, id: string): Promise<Left> {
   const booked = (await c.query('SELECT DISTINCT booked_by AS id FROM operational.supervision_times WHERE supervisor_id = $1 AND booked_by IS NOT NULL AND starts_at > now()', [id])).rows;
   await c.query('DELETE FROM operational.supervisors WHERE account_id = $1', [id]);
   const lead = (await c.query('UPDATE operational.supervision_times SET booked_by = NULL, booked_at = NULL WHERE booked_by = $1 AND starts_at > now() RETURNING supervisor_id AS id', [id])).rows;
-  return { men, booked: booked.map((r) => r.id), lead: lead.map((r) => r.id), asked: [...new Set(asked.map((r) => r.id as string))], taking: taking.map((r) => r.id) };
+  return { men, booked: booked.map((r) => r.id), lead: lead.map((r) => r.id), asked: [...new Set(asked.map((r) => r.id as string))], taking: taking.map((r) => r.id), shifts };
 }
 /** everybody who counted on him, once the change is saved. `id` is his: men may have asked him something (F475) */
-export function tellLeft({ men, booked, lead, asked, taking }: Left, handle: string, id: string): void {
+export function tellLeft({ men, booked, lead, asked, taking, shifts }: Left, handle: string, id: string): void {
   void finishing(tellAskers(id)).catch(() => { log.error('tell_askers_failed', {}); });
+  void finishing(tellWorkLeft(id, shifts)).catch(() => { log.error('tell_work_left_failed', {}); });
   tellMen(men, handle);
   for (const id of booked) void notify(id, 'System', lines.supervisionEnded(), null, 'supervisionEnded').catch(() => {});
   for (const id of lead) void notify(id, 'System', lines.supervisionTime(), null, 'supervisionTime').catch(() => {});

@@ -79,6 +79,7 @@ export const lines = {
   toolsSent: () => 'A man in your care sent you something. Open this to see.',
   roleTaken: () => 'Another admin ended or stopped a staff role. Look at it under Who has access.',
   roleGiven: () => 'You have a staff role now. Read what is written down about you first.',
+  workLeft: (what: string) => `Somebody left the team, and nobody has these now: ${what}. The team's front page leads to each one.`, // F492: counts, never a name
   staffLeaving: () => 'Somebody on the team is stepping back. See Who has access.',
   staffThanks: () => 'You have stepped back from the team. Thank you. Open this to see what you did here.',
   breakGlass: () => 'Somebody opened what is normally closed to them. Look at it within 24 hours.',
@@ -299,6 +300,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'passed_to_you': return '/expert/referrals';
     case 'looked_again': return '/staff/look-again';
     case 'questionLeft': case 'questionAnswered': return '/ask-expert/mine';
+    case 'workLeft': return '/admin';
     case 'registerChecked': return '/expert/registration';
     case 'questionAsked': return '/expert/questions';
     case 'notesAsked': return '/expert/notes';

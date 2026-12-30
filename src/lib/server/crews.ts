@@ -35,6 +35,7 @@ export const picksOk = (p: Picks) => THEMES.has(p.theme) && themeOpen(p.theme) &
 export interface CrewCard { id: string; name: string; theme: string; sensitive: boolean; language: string; time: string; province: string | null; guide: string; extraLine: string | null }
 /** a moderator who is still one, and is not leaving */
 const HELD = `EXISTS (SELECT 1 FROM operational.accounts h WHERE h.id = w.held_by AND h.role IN ('moderator', 'admin') AND h.deletion_requested_at IS NULL)`;
+export const CREW_ALONE = `w.status = 'open' AND NOT ${HELD}`;
 export const CARD = `w.id, w.name, w.theme, w.language, w.huddle_time, w.province, w.extra_line, ${HELD} AS held`;
 type Row = { id: string; name: string; theme: string; language: string; huddle_time: string; province: string | null; extra_line: string | null; held: boolean };
 export const card = (r: Row): CrewCard => ({ id: r.id, name: r.name, theme: THEMES.get(r.theme)?.label ?? r.theme, sensitive: THEMES.get(r.theme)?.sensitive === true, language: r.language, time: r.huddle_time, province: r.province, guide: r.held ? c.guideLine : c.noGuideLine, extraLine: r.extra_line });
@@ -306,11 +307,11 @@ export async function decideCrew(staff: Staff, id: string, d: { yes: boolean; re
 /** Crews whose moderator has gone: nobody new can join until another one takes it over. */
 export async function crewsWithoutHolder(staff: Staff): Promise<{ id: string; name: string }[]> {
   if (!DECIDERS.has(staff.role)) return [];
-  return (await getPool('operational').query(`SELECT w.id, w.name FROM operational.crews w WHERE w.status = 'open' AND NOT ${HELD} ORDER BY w.name LIMIT 50`)).rows;
+  return (await getPool('operational').query(`SELECT w.id, w.name FROM operational.crews w WHERE ${CREW_ALONE} ORDER BY w.name LIMIT 50`)).rows;
 }
 export async function takeOver(staff: Staff, id: string): Promise<boolean> {
   if (!DECIDERS.has(staff.role) || !isCrewId(id)) return false;
-  const op = getPool('operational'), was = (await op.query(`SELECT w.held_by FROM operational.crews w WHERE w.id = $1 AND w.status = 'open' AND NOT ${HELD}`, [id])).rows[0];
+  const op = getPool('operational'), was = (await op.query(`SELECT w.held_by FROM operational.crews w WHERE w.id = $1 AND ${CREW_ALONE}`, [id])).rows[0];
   if (!was) return false;
   // F458: of two who press at once the second finds another holder than he read, and is told no
   const r = await op.query(

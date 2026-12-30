@@ -50,7 +50,7 @@
       { href: '/admin/releases', title: 'Data releases', what: 'Every number that leaves the team, and who agreed to it.', waits: [['releases', (n) => `${n} waiting for a second admin.`]] },
       { href: '/admin/transparency', title: 'Transparency report', what: 'How often staff stepped in, one quarter at a time. Totals only.' },
       { href: '/admin/demo', title: 'Demo and hallway test', what: 'Made-up accounts, the paths to show, and what must be signed before real men.' },
-      { href: '/moderate', title: 'Moderator desk', what: 'Reports, rally requests and Fireside requests.' },
+      { href: '/moderate', title: 'Moderator desk', what: 'Reports, rally requests and Fireside requests.', waits: [['alone', (n) => `${are(n, 'Fireside or crew has', 'Firesides and crews have')} no moderator.`]] },
       { href: '/review', title: 'Distress queue', what: 'Posts a person must look at. Kept apart from reports. You give a reason to open it.' }
     ] },
     { id: 'you', name: 'You', tools: [

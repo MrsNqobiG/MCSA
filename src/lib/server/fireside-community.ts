@@ -141,14 +141,14 @@ export async function communityRooms() {
 
 /** F458 (MD-25) — Firesides whose moderator has gone, for another one to take over. A private one that never had a moderator is not here: opening it is
  *  a decision of its own. Crews have their own (crews.ts). */
-const ALONE = `r.tier <> 'crew' AND (r.held_by IS NOT NULL OR r.community) AND NOT ${HAS_MODERATOR}`;
+export const FIRESIDE_ALONE = `r.tier <> 'crew' AND (r.held_by IS NOT NULL OR r.community) AND NOT ${HAS_MODERATOR}`;
 export async function firesidesAlone(staff: Staff): Promise<{ id: string; name: string }[]> {
   if (!DECIDERS.has(staff.role)) return [];
-  return (await getPool('operational').query(`SELECT r.id, r.name FROM operational.rooms r WHERE ${ALONE} ORDER BY r.name LIMIT 50`)).rows;
+  return (await getPool('operational').query(`SELECT r.id, r.name FROM operational.rooms r WHERE ${FIRESIDE_ALONE} ORDER BY r.name LIMIT 50`)).rows;
 }
 export async function takeFireside(staff: Staff, id: string): Promise<boolean> {
   if (!DECIDERS.has(staff.role)) return false;
-  const op = getPool('operational'), was = (await op.query(`SELECT r.held_by FROM operational.rooms r WHERE r.id = $1 AND ${ALONE}`, [id])).rows[0];
+  const op = getPool('operational'), was = (await op.query(`SELECT r.held_by FROM operational.rooms r WHERE r.id = $1 AND ${FIRESIDE_ALONE}`, [id])).rows[0];
   if (!was) return false;
   // of two who press at once the second finds another holder than he read, and is told no
   const r = await op.query(

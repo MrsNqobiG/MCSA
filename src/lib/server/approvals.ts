@@ -17,7 +17,8 @@ type Me = { accountId: string; role: string };
 export type No = { ok: false; reason: 'forbidden' | 'bad_reason' | 'no_such' | 'already' | 'gone' | 'own_request' | 'about_you' | 'taken' };
 export type Answer = { ok: true } | No;
 const no = (reason: No['reason']): No => ({ ok: false, reason });
-const LIVE = `outcome IS NULL AND asked_at > now() - interval '${OPEN_DAYS} days'`;
+// F491: and asked by somebody who is still an admin. Nobody can say yes to any other, so it must not wait on a list or stand in the way of a new one
+const LIVE = `outcome IS NULL AND asked_at > now() - interval '${OPEN_DAYS} days' AND EXISTS (SELECT 1 FROM operational.accounts z WHERE z.id = asked_by AND z.role = 'admin' AND z.deletion_requested_at IS NULL)`;
 const ADMIN = `SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'admin' AND deletion_requested_at IS NULL`;
 const words = (s: string) => { const t = s.trim(); return t && t.length <= REASON_MOST ? t : null; };
 

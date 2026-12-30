@@ -49,4 +49,19 @@ describe.skipIf(!HAVE_DB)('nothing waits for somebody who left or was not told (
     await db.query('DELETE FROM operational.accounts WHERE id = $1', [man.accountId]); expect(await E.eventsAlone(), 'his account is gone, and his listing with it').toBe(before + 2); expect(await alone(e2)).toBe(true);
     for (const id of [e1, e2]) expect(await E.callOffEvent(a, id, 'No partner.')).toBe(true); expect(await E.eventsAlone()).toBe(before);
   });
+
+  it('F492: the other admins hear once what nobody has now, in counts and without a name; nothing left, no notice', async () => {
+    const R = await import('../../src/lib/server/rights-requests'), I = await import('../../src/lib/server/incidents'), rr = await import('../../src/lib/server/role-removal'), W = await import('../../src/lib/server/work-left'), { listNotifications } = await import('../../src/lib/server/notifications');
+    const [gone, idle, by, other] = [await admin(), await admin(), await admin(), await admin()], room = 'c-' + (await db.query(`SELECT left(md5($1), 10) AS x`, [tag])).rows[0].x, crew = 'k-' + room.slice(2);
+    const req = await R.openRequest(gone, 'copy', 'letter', R.today()), inc = await I.openIncident(gone, 'synthetic', new Date()); if (!req.ok || !inc.ok) throw new Error('not made'); await R.takeRequest(gone, req.id);
+    try {
+      await db.query(`INSERT INTO operational.rota_shifts (account_id, duty, starts_at, ends_at, put_by) SELECT $1, 'moderator', now() + (i || ' days')::interval, now() + (i || ' days 4 hours')::interval, $1 FROM generate_series(1, 2) i`, [gone.accountId]);
+      await db.query(`INSERT INTO operational.rooms (id, name, description, minors, sensitive, tier, held_by, community) VALUES ($1, $2, 'x', false, false, 'open', $3, true)`, [room, 'Secret name ' + tag, gone.accountId]);
+      await db.query(`INSERT INTO operational.crews (id, name, theme, language, huddle_time, status, code, charter_version, huddle_weekday, huddle_minute, held_by) VALUES ($1, $2, 'fatherhood', 'English', 'Evening', 'open', translate(upper(left(md5($1), 8)), '01', 'YZ'), 't', 0, 960, $3)`, [crew, 'Secret crew', gone.accountId]);
+      const before = await W.roomsAlone(), lines = async (who: { accountId: string }) => (await listNotifications(who.accountId)).filter((x) => x.why === 'workLeft');
+      for (const g of [idle, gone]) expect(await rr.takeRoleAway(by, g.accountId, 'admin', 'synthetic')).toEqual({ ok: true });
+      for (const a of [by, other]) await expect.poll(async () => (await lines(a)).map((x) => [x.text, x.href])).toEqual([["Somebody left the team, and nobody has these now: 1 open incident, 1 data request, 2 planned shifts, 1 Fireside, 1 crew. The team's front page leads to each one.", '/admin']]);
+      expect(await lines(gone)).toEqual([]); expect(await W.roomsAlone()).toBe(before + 2); // and the front page counts them until somebody takes them
+    } finally { await db.query('DELETE FROM operational.crews WHERE id = $1', [crew]); await db.query('DELETE FROM operational.rooms WHERE id = $1', [room]); await db.query('DELETE FROM operational.incidents WHERE id = $1', [inc.id]); await db.query('DELETE FROM operational.rights_requests WHERE id = $1', [req.id]); }
+  });
 });

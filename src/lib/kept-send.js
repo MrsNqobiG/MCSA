@@ -2,8 +2,9 @@ import cfg from '../../config/crisis-retry.v0.json';
 import { saidAt } from './offline-queue.js';
 
 const SLOW_MS = 1000, at = cfg.attemptsAtSeconds;
-/** Is his answer in the copy on the phone? No, or a fault: there is no copy. Too slow is not "gone": the copy counts as there. @param {Promise<boolean>} marking @param {boolean} [slow] what too slow counts as @returns {Promise<boolean>} */
-export const inTime = (marking, slow = true) => Promise.race([marking.catch(() => false), new Promise((/** @type {(yes: boolean) => void} */ ok) => setTimeout(() => ok(slow), SLOW_MS))]);
+/** Is his answer in the copy on the phone? No, or a fault: there is no copy. Too slow is not "gone": the copy counts as there.
+ *  @template [S=true] @param {Promise<boolean>} marking @param {S} [slow] what too slow counts as @returns {Promise<boolean | S>} */
+export const inTime = (marking, slow = /** @type {S} */ (true)) => Promise.race([marking.catch(() => false), new Promise((/** @type {(yes: S) => void} */ ok) => setTimeout(() => ok(slow), SLOW_MS))]);
 
 /**
  * Requests for a person that waited on this phone for his yes, now that he has given it. They go by the phone's own queue, never by the live request
@@ -16,7 +17,7 @@ export const inTime = (marking, slow = true) => Promise.race([marking.catch(() =
  * finds out which copies are gone without an answer: another tab sent it, or cleared the phone.
  *
  * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined }} Kept
- * @typedef {{ body: Record<string, unknown>, marks: Record<string, unknown>, loose: boolean, set: boolean }} Going loose: this phone would not keep it, so this page holds it. set: its copy has been looked for
+ * @typedef {{ body: Record<string, unknown>, marks: Record<string, unknown>, loose: boolean, set: boolean, slow: boolean }} Going loose: this phone would not keep it, so this page holds it. set: its copy has been looked for. slow: the phone had not said in time whether there is one
  * @param {{ mark: (ref: string | undefined, marks: Record<string, unknown>) => Promise<boolean>, keep: (body: Record<string, unknown>) => Promise<unknown>, flush: () => Promise<unknown>, post: (body: Record<string, unknown>, alone: boolean) => Promise<unknown>, say: (going: boolean) => void, gone: () => void }} page
  *   mark: writes his answer into the copy; false: there is none. keep: puts a copy back. flush: a round of the queue that begins now, `rest` with it. post: one
  *   try of a request from here; alone: this phone can't keep it. say: whether any of them is still on its way. gone: a copy went without an answer to this page.
@@ -47,18 +48,19 @@ export function createKeptSender(page) {
     async go(them, marks = {}, more = undefined) {
       if (!them.length) return;
       const body = (/** @type {Kept} */ k) => ({ source: 'help', hint: 'not_safe', consented: true, clientRef: k.clientRef, tappedAt: k.tappedAt ?? -1, ...marks }); // -1: nobody can say when, never "just now"
-      for (const k of them) going.set(k.clientRef, { body: body(k), marks, loose: false, set: false });
+      for (const k of them) going.set(k.clientRef, { body: body(k), marks, loose: false, set: false, slow: false });
       page.say(true);
       if (more) marks = { ...marks, ...await more };
       for (const k of them) {
         const one = going.get(k.clientRef);
         if (!one) continue;
         one.marks = marks; one.body = body(k);
-        const there = await inTime(page.mark(k.clientRef, marks));
+        const there = await inTime(page.mark(k.clientRef, marks), null);
         if (going.get(k.clientRef) !== one) continue;
         // with no reference a second copy could be a second request: it was answered, or cleared
-        if (!there && !k.clientRef) { answered(undefined); page.gone(); continue; }
-        if (!there) one.loose = !(await inTime(page.keep(one.body).then(() => true), false)); // too slow: this page holds it as well. Sent twice it is still one request: MCSA knows it by its reference
+        one.slow = there === null;
+        if (there === false && !k.clientRef) { answered(undefined); page.gone(); continue; }
+        if (there === false) one.loose = !(await inTime(page.keep(one.body).then(() => true), false)); // too slow: this page holds it as well. Sent twice it is still one request: MCSA knows it by its reference
         one.set = true;
       }
       step = 0;
@@ -73,13 +75,20 @@ export function createKeptSender(page) {
     },
     /** is it one of these? @param {string | undefined} ref */
     has: (ref) => going.has(ref),
+    /** Those whose copy has been looked for. Asked before the phone is read: one that is kept again after that is not in what was read, and it is not gone */
+    settled: () => new Set([...going].filter(([, one]) => one.set).map(([ref]) => ref)),
     /** After a round of the queue. @param {string[] | null} there the references still kept on the phone; null: it could not be read @param {boolean} [broken] nor could the queue, so nothing has gone
-     *  from it: this page sends what it knows of @returns {Promise<number>} how many the queue can't account for */
-    async rest(there, broken = false) {
+     *  from it: this page sends what it knows of @param {Set<string | undefined>} [looked] settled(), from before `there` was read
+     *  @returns {Promise<number>} how many the queue can't account for */
+    async rest(there, broken = false, looked = this.settled()) {
       for (const [ref, one] of [...going]) {
         if (going.get(ref) !== one) continue; // a log-out came while the one before it was on its way
         if (one.loose || (broken && one.set)) await page.post(one.body, one.loose);
-        else if (one.set && there && ref && !there.includes(ref) && answered(ref)) page.gone();
+        else if (looked.has(ref) && there && ref && !there.includes(ref)) {
+          // the phone was too slow to say that it had no copy: this page holds all of it, so it goes from here. Were it sent before, MCSA knows it by its reference
+          if (one.slow) { one.loose = true; await page.post(one.body, true); }
+          else if (answered(ref)) page.gone();
+        }
       }
       return broken ? going.size : held();
     },

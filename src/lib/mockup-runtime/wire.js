@@ -879,7 +879,14 @@ export function wire(logic, host) {
         host.whenSessionKnown(() => {
           // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
-          if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); else if (host.noAnswer?.() && !host.requestOpen?.()) logic.setState({ x_ticket: 'notTried' }); return; } // we could not check who is here, and the phone knows nobody: nothing goes, so he is told
+          if (!host.signedIn()) {
+            if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' });
+            else if (host.requestOpen?.()) return;
+            else if (host.noAnswer?.()) logic.setState({ x_ticket: 'notTried' }); // we could not check who is here, and the phone knows nobody: nothing goes, so he is told
+            // he had pressed before we knew that nobody is signed in, or a check-in could not go as his: this press is asked about, never met with an old "not sent"
+            else if (logic.state.x_askNow === 'gone' || logic.state.x_ticket === 'signedOut') logic.setState({ x_ticket: '', x_askNow: 'gone' });
+            return;
+          }
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) { logic.setState({ x_askNow: '' }); raise(undefined, true); } // an older one's question is not about this press
           else logic.setState({ x_askNow: host.outElsewhere?.() ? 'gone' : 'asking' }); // logged out in another tab: it can't go as his

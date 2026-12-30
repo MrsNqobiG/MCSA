@@ -30,6 +30,9 @@ export const deletionGraceDays = (): number => retention.deletionGraceDays;
 const waitOf = (late: { seconds?: number | null; unknown?: boolean | null } | null) =>
   late?.unknown ? { waitedOnYourPhone: 'yes, we do not know for how long' } : late?.seconds ? { waitedOnYourPhone: `${late.seconds} seconds` } : {};
 
+/** which button it came from, in his words. The staff read the same reason ⟦COPY-UNREVIEWED⟧ */
+const PRESSED: Record<string, string> = { not_safe: 'You pressed "I\'m not safe right now".', other_danger: 'You said that somebody else is in danger.', heavy: 'You chose the heaviest face in a check-in.' };
+
 /** When he said yes to a request he had pressed on an earlier visit: the staff see that too. -1: his phone could not say. */
 const saidYes = (at: Date, ago?: number | null) =>
   typeof ago !== 'number' ? {} : { youSaidYesToSendingIt: ago < 0 ? 'we do not know when' : new Date(at.getTime() - ago * 1000).toISOString() };
@@ -167,9 +170,9 @@ export async function exportData(accountId: string) {
   const checkRows = (await cl.query(`SELECT at, mood_enc, on_map, captured_at, derived_from FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
   const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc), countedOnMap: r.on_map, ...waitOf(r.derived_from ? { unknown: r.derived_from.includes('wait not known'), seconds: Math.round((r.at - r.captured_at) / 1000) } : null) }));
   const ticketRows = (await cl.query(
-    `SELECT id, created_at, source, status, content_enc, (SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds') FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late
+    `SELECT id, created_at, source, status, content_enc, (SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds', 'hint', e.meta->'hint') FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late
        FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
-  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, ...waitOf(r.late), ...saidYes(r.created_at, r.late?.yes) }));
+  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, ...(PRESSED[r.late?.hint] ? { why: PRESSED[r.late.hint] } : {}), ...waitOf(r.late), ...saidYes(r.created_at, r.late?.yes) }));
   // #44: the care thread of every ticket he raised — his lines AND the expert's replies to him, labelled by role, never the
   // expert's identity. The whole thread is deleted with his ticket (s24), so the whole thread is his to see (s23).
   // ⟦LAWYER: confirm the s23 scope of a counsellor's replies⟧
@@ -196,7 +199,7 @@ export async function exportData(accountId: string) {
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
   return {
     generatedAt: new Date().toISOString(),
-    notice: 'This is everything Men’s Conference SA holds about this handle. The numbers we count hold no name, handle or number of yours, so we cannot list them here. One of them is that a request for a person had waited on a phone: the kind of phone, about how long it had waited, and the quarter of an hour. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.', // ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ the two sentences about the numbers we count (28 Dec)
+    notice: 'This is what Men’s Conference SA holds about this handle, but for what is named here. Of each request for a person we left out how urgent our rules marked it, which professional took it and when, and whether it was marked as one of many from the same connection. The keys to your open sign-ins are left out, because anyone with this file could use them. The numbers we count hold no name, handle or number of yours, so we cannot list them here. One of them is that a request for a person had waited on a phone: the kind of phone, about how long it had waited, and the quarter of an hour. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.', // ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ what is left out (30 Dec): may it be, and must he be able to ask for it; and the two sentences about the numbers we count (28 Dec)
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     reportsYouMade, lessons, ralliesYouAskedFor, notifications, signIn, staffDuty,

@@ -37,8 +37,10 @@ const Body = z.object({
   ageUnknown: z.boolean().optional().catch(undefined),
   // a request kept from before, and asked about later: how long ago he said yes to it, which is not when he pressed. -1: not known
   yesSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
+  // he pressed earlier, was asked, and answered that he isn't the man signed in here: how long ago he answered. Never a consent. -1: not known
+  answeredSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
   // SG2: the version of the question on his screen when he said yes to it in the moment. A bad one is not used, and never refuses him
-  wordingVersion: z.string().max(64).optional().catch(undefined),
+  wordingVersion: z.string().regex(/^[0-9a-f]{16}$/).optional().catch(undefined),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
   queuedBy: z.string().max(64).optional(),
   // F41: whose page a LIVE request comes from. Never a reason to refuse: see `shared` below. Empty = the page does not know.
@@ -141,7 +143,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       hint: parsed.data.hint,
       text: parsed.data.text,
       clientRef: ref,
-      meta: { ...(waited ? { attemptedSeconds: waited } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(parsed.data.yesSeconds !== undefined && who.raisedBy ? { yesSeconds: parsed.data.yesSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
+      meta: { ...(waited ? { attemptedSeconds: waited } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(parsed.data.yesSeconds !== undefined && who.raisedBy ? { yesSeconds: parsed.data.yesSeconds } : {}), ...(parsed.data.answeredSeconds !== undefined && notHim ? { answeredSeconds: parsed.data.answeredSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
     });
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.

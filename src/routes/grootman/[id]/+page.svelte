@@ -8,9 +8,9 @@
   import { checkNow, keepWords, NO_ANSWER, NO_ANSWER_BUTTON, SENDING } from '$lib/keep-words.js';
 
   let { data, form } = $props();
-  let noAnswer = $state(''), going = $state(0);
-  const say = (line: string) => { noAnswer = line; }, sending = (on: boolean) => { going += on ? 1 : -1; };
-  const send = keepWords(say, NO_ANSWER, sending), press = keepWords(say, NO_ANSWER_BUTTON, sending);
+  /** what became of each form, by goal and form: said beside the button he pressed, never above the list where he can't see it */
+  let noAnswer = $state<Record<string, string>>({}), going = $state<Record<string, boolean>>({}), last = $state('');
+  const at = (key: string, line: string) => keepWords((l: string) => { last = key; noAnswer[key] = l; }, line, (on: boolean) => { going[key] = on; });
 </script>
 
 <svelte:head><title>{data.handle} · co-sign · Men's Conference SA</title></svelte:head>
@@ -23,8 +23,13 @@
   <h1 class="gm-h1">{data.handle}</h1>
   <p class="gm-lede">The goals he chose to share with you. Co-sign one, or suggest a single line. You can't change or stop his goal — it's his.</p>
 
-  <p class="gm-status" role="status" aria-live="polite">{going ? SENDING : noAnswer || (form?.message ?? '')}</p>
-  {#if noAnswer}<button type="button" class="gm-ghost" onclick={() => void checkNow(say, invalidateAll)}>Check now</button>{/if}
+  <!-- with no JavaScript the page comes back whole, at the top: then it is said here -->
+  {#if form?.message && !last}<p class="gm-status" role="status">{form.message}</p>{/if}
+
+  {#snippet said(key: string)}
+    <p class="gm-said" role="status">{going[key] ? SENDING : noAnswer[key] || (last === key ? form?.message ?? '' : '')}</p>
+    {#if noAnswer[key]}<button type="button" class="gm-ghost gm-check" onclick={() => void checkNow((l: string) => { noAnswer[key] = l; }, invalidateAll)}>Check now</button>{/if}
+  {/snippet}
 
   {#if data.shares.length === 0}
     <p class="gm-empty">He hasn't shared a goal yet. When he does, it shows here for you to co-sign.</p>
@@ -38,21 +43,23 @@
           {#if s.cosignedAt}
             <p class="gm-done">You co-signed this.</p>
           {:else}
-            <form method="POST" action="?/cosign" use:enhance={press} class="gm-act">
+            <form method="POST" action="?/cosign" use:enhance={at(s.shareId + ':cosign', NO_ANSWER_BUTTON)} class="gm-act">
               <input type="hidden" name="shareId" value={s.shareId} />
               <button class="gm-primary">Co-sign this goal</button>
             </form>
           {/if}
+          {@render said(s.shareId + ':cosign')}
           {#if s.tweak}
             <p class="gm-tweak">Your suggestion: {s.tweak}</p>
           {:else}
-            <form method="POST" action="?/tweak" use:enhance={send} class="gm-tweakform">
+            <form method="POST" action="?/tweak" use:enhance={at(s.shareId + ':tweak', NO_ANSWER)} class="gm-tweakform">
               <label for="line-{s.shareId}">Suggest one line (optional)</label>
               <input id="line-{s.shareId}" name="line" maxlength="300" />
               <input type="hidden" name="shareId" value={s.shareId} />
               <button class="gm-ghost">Suggest a tweak</button>
             </form>
           {/if}
+          {@render said(s.shareId + ':tweak')}
         </li>
       {/each}
     </ul>
@@ -68,6 +75,9 @@
   .gm-h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 40px; line-height: 1; margin: 0; }
   .gm-lede { color: var(--w-sand); font-size: 15px; line-height: 1.5; margin: 0.5em 0 0; }
   .gm-status { min-height: 1.4em; font-weight: 600; color: var(--w-glow); }
+  .gm-said { font-weight: 600; color: var(--w-glow); margin: 8px 0 0; }
+  .gm-said:empty { margin: 0; }
+  .gm-check { margin-top: 8px; }
   .gm-empty { color: var(--w-sand); font-size: 16px; margin-top: 20px; }
   .gm-goals { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 16px; }
   .gm-goal { border-top: 1px solid var(--t-line); padding-top: 14px; }

@@ -44,6 +44,20 @@ export function orderForFlush(items) {
   return [...items].sort((a, b) => rank(a.path) - rank(b.path) || a.id - b.id);
 }
 
+const STORE_MS = 5000, STEP_MS = 250;
+/**
+ * The phone's store has this long to answer one step; one that never does would hold whoever asked, and his request with them. Every step of this file goes
+ * through here. Counted in small steps, so that a phone that slept meanwhile has not used the time up at one stroke when it wakes.
+ * @template T @param {Promise<T>} asked @param {() => void} [late] what is undone then, so that nothing lands after it was given up @param {number} [ms] @returns {Promise<T>}
+ */
+export function inTime(asked, late = () => {}, ms = STORE_MS) {
+  let t = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
+  return Promise.race([asked, new Promise((/** @type {(v: T) => void} */ _, no) => {
+    const wait = (/** @type {number} */ left) => { t = setTimeout(() => { if (left > STEP_MS) wait(left - STEP_MS); else { try { late(); } catch { /* it is over already */ } no(new Error('the store did not answer')); } }, STEP_MS); };
+    wait(ms);
+  })]).finally(() => clearTimeout(t));
+}
+
 const NONE = 'no queue on this phone';
 const MEND_MS = 1000;
 /** L795: what a log-out left here goes before anything is read or kept. Not for long: his request is sent without a kept copy sooner than held up. */
@@ -59,27 +73,28 @@ const whole = (db) => db.objectStoreNames.contains(ITEMS) && db.objectStoreNames
  */
 async function open(version) {
   if (!version) await cleanSlate();
-  return new Promise((resolve, reject) => {
+  // another tab is holding the store, or it never answers: nothing waits for it longer than this, and one that opens late is closed again
+  let late = false;
+  return inTime(new Promise((resolve, reject) => {
     const req = opening(DB, version ? indexedDB.open(DB, version) : indexedDB.open(DB));
-    // another tab is holding the store: his request must not wait for it (help-request.js sends only after this)
-    let late = false;
-    const timer = version ? setTimeout(() => { late = true; reject(new Error('could not mend the queue')); }, MEND_MS) : undefined;
     req.onupgradeneeded = () => {
       const has = req.result.objectStoreNames;
       if (!has.contains(ITEMS)) req.result.createObjectStore(ITEMS, { keyPath: 'id', autoIncrement: true });
       if (!has.contains(KEYS)) req.result.createObjectStore(KEYS);
     };
     req.onsuccess = () => {
-      clearTimeout(timer);
       const db = req.result;
       if (!late && whole(db)) { resolve(db); return; }
       db.close();
       if (!late && !version) resolve(open(db.version + 1));
       else reject(new Error('could not mend the queue'));
     };
-    req.onerror = () => { clearTimeout(timer); reject(req.error); };
-  });
+    req.onerror = () => reject(req.error);
+  }), () => { late = true; }, version ? MEND_MS : STORE_MS);
 }
+
+/** The names of the stores on this phone; null where the browser can't list them. @returns {Promise<(string | undefined)[] | null>} */
+const listed = async () => (indexedDB.databases ? (await inTime(indexedDB.databases())).map((d) => d.name) : null);
 
 /** L309: open the queue only if it already exists — reading or forgetting the hint never creates it (after log-out it
  * must stay gone). A new database would need an upgrade, which is aborted, so the open fails and nothing is made.
@@ -88,18 +103,24 @@ async function open(version) {
 async function openExisting() {
   await cleanSlate();
   // where the browser can list its databases, never even touch one that is not there (test review, L309)
-  const list = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
-  if (list && !list.some((d) => d.name === DB)) throw new Error(NONE);
-  return new Promise((resolve, reject) => {
+  const list = await listed().catch(() => null);
+  if (list && !list.includes(DB)) throw new Error(NONE);
+  let late = false;
+  return inTime(new Promise((resolve, reject) => {
     const req = opening(DB, indexedDB.open(DB));
     req.onupgradeneeded = () => { req.transaction?.abort(); };
-    req.onsuccess = () => { if (whole(req.result)) { resolve(req.result); return; } req.result.close(); reject(new Error(NONE)); };
+    req.onsuccess = () => { if (!late && whole(req.result)) { resolve(req.result); return; } req.result.close(); reject(new Error(NONE)); };
     req.onerror = () => reject(req.error);
-  });
+  }), () => { late = true; });
 }
 
-/** @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
-const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+/** One step of the store. Given up: its transaction is undone, so nothing is written after whoever asked was told that it was not.
+ *  @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
+const done = (req) => inTime(new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); }), () => req.transaction?.abort());
+/** @param {IDBDatabase} db */
+const openedNow = (db) => inTime(openedAt(db));
+/** @param {IDBTransaction} tx @param {unknown} was */
+const still = (tx, was) => inTime(unchanged(tx, was), () => tx.abort());
 
 /**
  * L309 review: the first key made wins. Two callers racing on a phone with no key yet each make one; with put() the
@@ -108,10 +129,10 @@ const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => r
  * @param {IDBDatabase} db @param {string} name @param {() => Promise<CryptoKey>} make @returns {Promise<CryptoKey>}
  */
 async function keyNamed(db, name, make) {
-  const was = await openedAt(db), existing = await done(db.transaction(KEYS).objectStore(KEYS).get(name));
+  const was = await openedNow(db), existing = await done(db.transaction(KEYS).objectStore(KEYS).get(name));
   if (existing) return existing;
   const k = await make(), tx = db.transaction(KEYS, 'readwrite');
-  try { await unchanged(tx, was); await done(tx.objectStore(KEYS).add(k, name)); return k; } // F276: none is put in a store that was emptied meanwhile
+  try { await still(tx, was); await done(tx.objectStore(KEYS).add(k, name)); return k; } // F276: none is put in a store that was emptied meanwhile
   catch { return await done(db.transaction(KEYS).objectStore(KEYS).get(name)); }
 }
 
@@ -171,12 +192,12 @@ export async function rememberSignedIn(handle) {
   const life = makeMark(); pageOf = { man: ownerOf(handle), life };
   const db = await open();
   try {
-    const was = await openedAt(db);
+    const was = await openedNow(db);
     if (markNow() !== life) throw new Error('logged out meanwhile'); // before the tag: its key would be written too
     const tag = await tagOf(db, handle);
     await key(db); // F276: made here on purpose: static/early-help.js can keep "I'm not safe", pressed before the app runs, only with a key that is there
     const tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
-    await unchanged(tx, was);
+    await still(tx, was);
     await done(tx.objectStore(KEYS).put({ tag }, HINT));
     if (justIn() && justIn() === await manTag(ownerOf(handle))) hereNoMore(); // the hint says it from now on; another man's, just come in, stays
   } finally { db.close(); }
@@ -237,7 +258,7 @@ export async function enqueue(path, body, owner, opts = {}) {
   if (await loggedOut(man && man === pageOf.man ? pageOf.life : null, man)) throw new Error('logged out meanwhile');
   const db = await open();
   try {
-    const was = await openedAt(db);
+    const was = await openedNow(db);
     if (await loggedOut(life, man)) throw new Error('logged out meanwhile');
     /** @type {{ owner?: string, ownerTag?: string, ownerMan?: string }} */
     let who = { owner: ownerOf(owner) };
@@ -253,7 +274,7 @@ export async function enqueue(path, body, owner, opts = {}) {
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(db), plain));
     if (await loggedOut(life, man)) throw new Error('logged out meanwhile'); // asked last thing before the write
     const tx = db.transaction([ITEMS, KEYS], 'readwrite');
-    await unchanged(tx, was); // he logged out in another tab: this one's words are not kept after it
+    await still(tx, was); // he logged out in another tab: this one's words are not kept after it
     const id = await done(tx.objectStore(ITEMS).add({ iv, ct }));
     if (await loggedOut(life, man)) { // it came as this was written: the copy is taken out again, and never called "saved"
       await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id));
@@ -309,6 +330,8 @@ export function secondsSince(at) {
 
 /** When he said yes to a request he had pressed earlier: that yes has its own age. -1: nobody can say (the clock was changed). @param {unknown} yesAt */
 export const saidAt = (yesAt) => yesAt === undefined ? {} : { yesSeconds: secondsSince(yesAt) ?? -1 };
+/** When somebody answered "I'm not him" about a request pressed earlier: never a yes of his, but there was a man at the phone then. -1 as above. @param {unknown} answeredAt */
+export const answeredFor = (answeredAt) => answeredAt === undefined ? {} : { answeredSeconds: secondsSince(answeredAt) ?? -1 };
 
 /**
  * What a kept item says when it is sent at last. A check-in (G1) and a consent answer (SG2) say how long they waited; a help
@@ -317,24 +340,13 @@ export const saidAt = (yesAt) => yesAt === undefined ? {} : { yesSeconds: second
  * @param {{ path: string, queuedAt: number, owner: string, body?: Record<string, unknown> }} msg @returns {Record<string, unknown>}
  */
 export function bodyToSend(msg) {
-  const { tappedAt, yesAt, ...rest } = msg.body ?? {}, mine = { ...rest, queuedBy: msg.owner };
+  const { tappedAt, yesAt, answeredAt, ...rest } = msg.body ?? {}, mine = { ...rest, queuedBy: msg.owner };
   if (msg.path !== '/api/crisis/tickets') {
     const waited = secondsSince(msg.queuedAt);
     return { ...mine, ...(waited === undefined ? { ageUnknown: true } : { queuedSeconds: waited }) };
   }
   const since = secondsSince(tappedAt || msg.queuedAt);
-  return { ...mine, ...saidAt(yesAt), ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
-}
-
-const STORE_MS = 5000, STEP_MS = 250;
-/** The phone's store has this long to answer; one that never does would hold every later try. Counted in small steps, so that a phone that slept meanwhile has not
- *  used the time up at one stroke when it wakes. @template T @param {Promise<T>} asked @returns {Promise<T>} */
-export function inTime(asked) {
-  let t = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
-  return Promise.race([asked, new Promise((/** @type {(v: T) => void} */ _, no) => {
-    const wait = (/** @type {number} */ left) => { t = setTimeout(() => (left > STEP_MS ? wait(left - STEP_MS) : no(new Error('the store did not answer'))), STEP_MS); };
-    wait(STORE_MS);
-  })]).finally(() => clearTimeout(t));
+  return { ...mine, ...saidAt(yesAt), ...answeredFor(answeredAt), ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
 }
 
 /**
@@ -344,21 +356,21 @@ export function inTime(asked) {
  * L94: only items made by `owner` (the signed-in man) are sent; anyone else's are deleted unsent.
  * L315: 'after_consent' (his help request refused only because the server lacks a consent that is later in this queue)
  * keeps the item and asks once more, `last` = true, after the rest; the second answer is final.
- * 'ask' (it still lacks one): the item stays, the rest goes on, and he is asked (kept-ask.js).
- * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent' | 'ask'>} send
+ * 'ask' (it still lacks one): the item stays, the rest goes on, and he is asked (kept-ask.js). 'drop': he said no to it: it goes off the phone, unsent.
+ * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent' | 'ask' | 'drop'>} send
  * @param {string} owner
- * @returns {Promise<{ sent: number, left: number, asked?: number, broken?: true }>} asked: how many of those left wait only for his answer. broken: the store did
- *  not open, or did not say in time what it holds: the page sends what it knows of itself (kept-send.js)
+ * @returns {Promise<{ sent: number, left: number, asked?: number, dropped?: number, broken?: true }>} asked: how many of those left wait only for his answer. broken: the
+ *  store did not open, or failed or did not answer at some step, so nobody can say what is left: the page sends what it knows of itself (kept-send.js)
  */
 export async function flush(send, owner) {
   const me = ownerOf(owner);
   if (!me) return { sent: 0, left: await pending() }; // nobody signed in: send nothing, keep everything
-  let db, late = false;
-  // only here, not in open(): a request that is kept a moment late is still kept
-  try { db = await inTime(open().then((d) => { if (late) d.close(); return d; })); } catch { late = true; return { sent: 0, left: 0, broken: true }; }
-  let sent = 0, asked = 0;
+  let db;
+  try { db = await open(); } catch { return { sent: 0, left: 0, broken: true }; }
+  let sent = 0, asked = 0, dropped = 0;
+  const gone = (/** @type {number} */ id) => done(/** @type {IDBDatabase} */ (db).transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id));
   try {
-    const { k, items } = await inTime(sealed(db));
+    const { k, items } = await sealed(db);
     /** @type {string | null} L309: the signed-in man's tag, to match a request kept under the hint */
     let myTag = null;
     // decrypt everything first, so the order is decided on what each item IS (its path), not when it was queued
@@ -367,8 +379,8 @@ export async function flush(send, owner) {
     for (const it of items) {
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); }
-      catch { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; } // unreadable: never resend garbage
-      if (!QUEUEABLE.includes(msg.path)) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
+      catch { await gone(it.id); continue; } // unreadable: never resend garbage
+      if (!QUEUEABLE.includes(msg.path)) { await gone(it.id); continue; }
       // not his (or made before items had owners): never sent under the signed-in man's name
       // L309: kept under the hint (no owner known then) — his only if the tag of the signed-in man's handle matches
       if (msg.owner === undefined && typeof msg.ownerTag === 'string' && msg.path === '/api/crisis/tickets') {
@@ -376,7 +388,7 @@ export async function flush(send, owner) {
         if (msg.ownerTag === myTag) msg.owner = me;
       }
       if (msg.owner === undefined && typeof msg.ownerMan === 'string' && msg.path === '/api/crisis/tickets' && msg.ownerMan === await manTag(me)) msg.owner = me; // F310
-      if (msg.owner !== me) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); continue; }
+      if (msg.owner !== me) { await gone(it.id); continue; }
       readable.push({ id: it.id, path: msg.path, msg });
     }
     /** @type {{ id: number, path: string, body: Record<string, unknown> }[]} L315: help requests to ask again after the rest */
@@ -393,8 +405,8 @@ export async function flush(send, owner) {
         const answer = await send(l.path, l.body, true);
         if (answer === 'retry') { later.length = 0; return false; }
         if (answer === 'ask') { asked++; continue; }
-        await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(l.id));
-        sent++;
+        if (answer === 'drop') dropped++; else sent++; // counted before the copy goes: it was sent, also where the store fails now
+        await gone(l.id);
       }
       return true;
     };
@@ -408,11 +420,13 @@ export async function flush(send, owner) {
       // L315: his help request went first (the canonical order), but the server does not have the consent he gave on
       // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
       if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body }); continue; }
-      await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id));
-      sent++;
+      if (answer === 'drop') dropped++; else sent++;
+      await gone(it.id);
     }
     if (!stopped) await reask(); // nothing came after the consent moves (or there were none)
-    return { sent, asked, left: await done(db.transaction(ITEMS).objectStore(ITEMS).count()) };
+    return { sent, asked, ...(dropped ? { dropped } : {}), left: await done(db.transaction(ITEMS).objectStore(ITEMS).count()) };
+  } catch {
+    return { sent, asked, left: 0, broken: true };
   } finally {
     db.close();
   }
@@ -427,8 +441,8 @@ export async function keptByPath() {
   const out = {};
   // review: no database means nothing kept ONLY if none was ever made; any other failure throws, so "Sent." can never
   // stand on a queue that could not be read (the caller treats a throw as "try again")
-  const list = indexedDB.databases ? await indexedDB.databases() : null;
-  if (list && !list.some((d) => d.name === DB)) return out;
+  const list = await listed();
+  if (list && !list.includes(DB)) return out;
   let db;
   try { db = await openExisting(); } catch (e) { if (list && e instanceof Error && e.message === NONE) return out; throw e; }
   try {
@@ -471,8 +485,8 @@ export function helpAgesOf(items, now) {
  * @returns {Promise<{ id: number, ageSeconds: number }[]>}
  */
 export async function keptHelpAges() {
-  const list = indexedDB.databases ? await indexedDB.databases() : null;
-  if (list && !list.some((d) => d.name === DB)) return [];
+  const list = await listed();
+  if (list && !list.includes(DB)) return [];
   let db;
   try { db = await openExisting(); } catch (e) { if (list && e instanceof Error && e.message === NONE) return []; throw e; }
   try {
@@ -495,17 +509,19 @@ export async function keptHelpAges() {
 /**
  * L93: drop the kept copies that match (e.g. the help request the in-app attempts already delivered, by its ref).
  * @param {(path: string, body: any) => boolean} pred
+ * @returns {Promise<number>} how many went. -1: the store did not open, so they may still be here. It throws where the store fails after that
  */
 export async function removeWhere(pred) {
-  let db;
-  try { db = await open(); } catch { return; }
+  let db, went = 0;
+  try { db = await open(); } catch { return -1; }
   try {
     const { k, items } = await sealed(db);
     for (const it of items) {
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); } catch { continue; }
-      if (pred(msg.path, msg.body)) await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id));
+      if (pred(msg.path, msg.body)) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); went++; }
     }
+    return went;
   } finally {
     db.close();
   }
@@ -542,14 +558,15 @@ export const freshTap = (msg, minutes, known) => {
 async function takeSpareTap(owner, minutes) {
   try {
     if (!(await settled(SPARE, MEND_MS))) return false;
-    const list = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
-    if (list && !list.some((d) => d.name === SPARE)) return false;
+    const list = await listed().catch(() => null);
+    if (list && !list.includes(SPARE)) return false;
+    let late = false;
     /** @type {IDBDatabase} */
-    const db = await new Promise((ok, no) => {
+    const db = await inTime(new Promise((ok, no) => {
       const req = opening(SPARE, indexedDB.open(SPARE));
       req.onupgradeneeded = () => { req.transaction?.abort(); }; // none here, and none is made
-      req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error);
-    });
+      req.onsuccess = () => { if (late) req.result.close(); else ok(req.result); }; req.onerror = () => no(req.error);
+    }), () => { late = true; });
     let mine = false;
     try {
       const [k, note] = await Promise.all(['k', EARLY].map((n) => done(db.transaction(KEYS).objectStore(KEYS).get(n))));

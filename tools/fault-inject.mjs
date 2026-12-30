@@ -18,6 +18,7 @@
  */
 import { isDisposable, notDisposable } from './disposable-database.mjs';
 import fs from 'node:fs';
+import { measuredBy } from './monitoring-sources.mjs';
 import path from 'node:path';
 import pg from 'pg';
 import { runDetectors, DETECTOR_NAMES } from '../src/lib/server/monitor-core.js';
@@ -192,12 +193,13 @@ const here = () => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { c
 const sha = (process.env.GITHUB_SHA ?? here()).slice(0, 7), where = process.env.GITHUB_SHA ? 'in CI' : 'on a developer machine, not in CI';
 const netMiss = scenarios.filter((s) => s.class === 'net-health' && !s.detected);
 const detected = scenarios.filter((s) => s.detected).length;
+const unfaulted = DETECTOR_NAMES.filter((d) => !scenarios.some((s) => s.expect === d)), only = unfaulted.filter((d) => !ADAPTIVE.includes(d) && !scenarios.some((s) => s.also.includes(d)));
 const fpRows = DETECTOR_NAMES.map((d) => `| \`${d}\` | ${cfg.detectors[d].class} | ${cfg.detectors[d].method} | ${fp[d]} of ${WINDOWS} windows |`).join('\n');
 const md = `# Monitoring — fault-injection report
 
 **All traffic in this report is synthetic. No real user data exists anywhere in this project.**
 
-Measured ${date} · ${where}, on top of commit \`${sha}\` · method: \`node tools/fault-inject.mjs\` (seeded, synthetic clock, ${cfg.tickSeconds}-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (\`src/lib/server/monitor-core.js\`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does.
+Measured ${date} · ${where}, on top of commit \`${sha}\` · method: \`node tools/fault-inject.mjs\` (seeded, synthetic clock, ${cfg.tickSeconds}-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (\`src/lib/server/monitor-core.js\`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does. The code and settings it measured: \`${measuredBy(ROOT)}\` (a test compares this with the files as they are now).
 
 **None of these detectors is machine learning.** They are threshold rules and statistical process control (EWMA / Shewhart-style control charts). No model reads user content, and no model output affects any decision about a person.
 
@@ -242,7 +244,7 @@ It read: ticket status/tier/timestamps, ticket-event kinds and times, roster act
 
 - Synthetic traffic is tidy; real traffic is not. These false-positive counts say nothing about production.
 - Decryption volume is measured overall and per actor-hash, **not per role** as the addendum asked: the audit row carries an actor, not a role, and adding it means editing \`/expert\`, which this block may not touch.
-- \`directory_decay\` is evaluated by the extraction tool (Block X), not here. ${DETECTOR_NAMES.filter((d) => !scenarios.some((s) => s.expect === d)).map((d) => `\`${d}\``).join(', ')} have no injected fault of their own in this run: their only evidence here is their false-positive count. \`detector_blind\` is not measured here at all.
+- \`directory_decay\` is evaluated by the extraction tool (Block X), not here. ${unfaulted.map((d) => `\`${d}\``).join(', ')} have no injected fault of their own in this run. For ${only.map((d) => `\`${d}\``).join(', ')} the false-positive count is the only evidence here; the others also appear in the slow boil, or fired beside another fault above. \`detector_blind\` is not measured here at all.
 - The service-worker beacon has not been exercised on a real phone.
 `;
 fs.mkdirSync(path.join(ROOT, 'docs', 'demo'), { recursive: true });

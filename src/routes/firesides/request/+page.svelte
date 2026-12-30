@@ -40,7 +40,7 @@
     offline = navigator.onLine === false;
   });
 
-  const statusWords = (s: string) => (s === 'requested' ? 'Waiting for an answer' : s === 'approved' ? 'Approved: it is open' : s === 'changes' ? 'Needs a change' : s === 'declined' ? 'Not opened this time' : s);
+  const statusWords = (s: string) => (s === 'requested' ? 'Waiting for an answer' : s === 'approved' ? 'Approved: it is open' : s === 'declined' ? 'Not opened this time' : s);
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
@@ -76,11 +76,6 @@
         <p class="err" role="alert" data-request-status="failed">{failure}</p>
       {/if}
       <form class="lk-form panel" method="POST" use:enhance novalidate>
-        {#if $form.again}
-          <h2>Change it and send it again</h2>
-          {#if data.note}<p>What the moderator asked: {data.note}</p>{/if}
-          <input type="hidden" name="again" value={$form.again}/>
-        {/if}
         <Field bind:value={$form.name} error={errs.name?.[0]} hint={copy.nameHint} label={copy.nameLabel} maxlength={40} name="name" required={true}/>
 
         <Field bind:value={$form.purpose} error={errs.purpose?.[0]} hint={copy.purposeHint} label={copy.purposeLabel} maxlength={280} multiline={true} name="purpose" required={true}/>
@@ -100,7 +95,6 @@
             <li data-request-id={r.id}>
               {#if r.status === 'approved' && r.roomId}<a href="/?screen=room&room={r.roomId}">{r.name}</a>{:else}<strong>{r.name}</strong>{/if} · {statusWords(r.status)}
               {#if r.status === 'declined' && r.reason}<span class="meta"> · Reason: {r.reason}</span>{/if}
-              {#if r.status === 'changes'}<span class="meta"> · {r.reason}</span><br/><a href="/firesides/request?again={r.id}" data-sveltekit-reload>Change {r.name}</a>{/if}
             </li>
           {/each}
         </ul>
@@ -123,5 +117,5 @@
   .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .mine { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); }
   .meta { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
-  :is(.small, .mine) a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
+  :is(.small, .mine) a { display: inline-flex; align-items: center; min-height: 48px; }
 </style>

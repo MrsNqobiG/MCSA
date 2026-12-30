@@ -1492,9 +1492,9 @@
       "note": "L1144: rules, pins and the weekly Fireside of the rooms a moderator holds; no holds on links or new accounts"
     },
     "N60": {
-      "status": "works",
-      "evidence": "/moderate — tests/e2e/fireside-changes.spec.ts, tests/e2e/screens-firesides.spec.ts, tests/tier1/firesides-community.test.ts (chromium pass 30 Dec 2026, Postgres 16)",
-      "note": "L1150: approve with a named moderator, ask for changes (he sends the same request again), or decline with a note he reads; needs signal"
+      "status": "partly",
+      "evidence": "/moderate — tests/e2e/screens-firesides.spec.ts (chromium pass 28 Dec 2026, Postgres 16)",
+      "note": "L1144: approve with a named moderator, or decline with a note he reads; no \"ask for changes\""
     },
     "MD-12": {
       "status": "partly",

@@ -44,7 +44,7 @@
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
   {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : form.crew === 'name_yes' ? 'Crews can use that name.' : form.crew === 'name_no' ? 'That name is out. Any man who has it now gets another one.' : 'Declined. He can read your reason.'}</p>{/if}
-  {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : form.fireside === 'changes' ? 'sent back: he can read your note, change it and send it again' : 'declined: he can read your note'}.</p>{/if}
+  {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
   {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
   {#if form?.unpinned}<p class="ok" role="status">Unpinned.</p>{/if}
@@ -120,7 +120,7 @@
       <article class="item">
         <h3>{fr.name} · asked by {fr.handle} · {fr.language}</h3>
         <p class="body">{fr.purpose}</p>
-        <p class="demo">Life-and-interest words, never a diagnosis. If the name needs work, ask for changes and say what in the note.</p>
+        <p class="demo">Life-and-interest words, never a diagnosis. If the name needs work, decline with a note that says so.</p>
         <form method="POST" action={act('fireside')} class="decide">
           <input type="hidden" name="id" value={fr.id} />
           <label>Moderator who will hold it (handle) <input name="moderator" maxlength="24" autocomplete="off" /></label>
@@ -128,7 +128,6 @@
           <label>If approved: the line men will see under the room's name (his purpose above stays private) <input name="description" maxlength="300" /></label>
           <div class="row">
             <button name="decision" value="approved">Approve and open {fr.name}</button>
-            <button name="decision" value="changes" class="ghost">Ask for changes to {fr.name}</button>
             <button name="decision" value="declined" class="ghost">Decline {fr.name}</button>
           </div>
         </form>

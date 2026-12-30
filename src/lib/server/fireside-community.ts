@@ -28,9 +28,8 @@ const MAX_OPEN = 3;
 /** pins per room (safety review of L616: unbounded before) */
 export const MAX_PINS = 20;
 
-/** `again` (N60, L1150): his own request that staff asked him to change; it goes back to waiting instead of becoming a second one. */
-export async function requestFireside(accountId: string, r: { name: string; purpose: string; language: string; again?: string }):
-  Promise<{ ok: true; id: string } | { ok: false; reason: 'bad_name' | 'bad_request' | 'too_many_open' | 'not_found' }> {
+export async function requestFireside(accountId: string, r: { name: string; purpose: string; language: string }):
+  Promise<{ ok: true; id: string } | { ok: false; reason: 'bad_name' | 'bad_request' | 'too_many_open' }> {
   const name = String(r.name ?? '').trim().replace(/\s+/g, ' ');
   if (name.length < 3 || name.length > 40 || !NAME.test(name)) return { ok: false, reason: 'bad_name' };
   const purpose = String(r.purpose ?? '').trim(), language = String(r.language ?? '').trim();
@@ -38,14 +37,6 @@ export async function requestFireside(accountId: string, r: { name: string; purp
   const op = getPool('operational');
   const open = (await op.query(`SELECT count(*)::int n FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId])).rows[0].n;
   if (open >= MAX_OPEN) return { ok: false, reason: 'too_many_open' };
-  if (r.again) {
-    const back = UUID.test(r.again) ? await op.query(
-      `UPDATE operational.fireside_requests SET name = $3, purpose = $4, language = $5, status = 'requested', reason = NULL, decided_by = NULL, decided_at = NULL, created_at = now()
-        WHERE id = $1 AND account_id = $2 AND status = 'changes'`, [r.again, accountId, name, purpose, language]) : null;
-    if (!back?.rowCount) return { ok: false, reason: 'not_found' };
-    await auditEvent(accountId, 'fireside.requested', { requestId: r.again, again: true });
-    return { ok: true, id: r.again };
-  }
   const { rows } = await op.query(
     `INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language]);
   await auditEvent(accountId, 'fireside.requested', { requestId: rows[0].id }); // ids only
@@ -56,7 +47,7 @@ export async function myRequests(accountId: string) {
   const { rows } = await getPool('operational').query(
     `SELECT id, name, purpose, language, status, reason, room_id AS "roomId", created_at AS "createdAt" FROM operational.fireside_requests
       WHERE account_id = $1 ORDER BY created_at DESC LIMIT 20`, [accountId]);
-  return rows.map((r) => ({ ...r, reason: r.status === 'declined' || r.status === 'changes' ? r.reason : null })) as { id: string; name: string; purpose: string; language: string; status: string; reason: string | null; roomId: string | null }[];
+  return rows.map((r) => ({ ...r, reason: r.status === 'declined' ? r.reason : null })) as { id: string; name: string; purpose: string; language: string; status: string; reason: string | null; roomId: string | null }[];
 }
 
 /** For staff: open requests, oldest first. The requester's handle is shown (his pseudonym, as the rooms show it). */
@@ -68,7 +59,7 @@ export async function openRequests(staff: Staff) {
   return rows as { id: string; name: string; purpose: string; language: string; handle: string; author: string }[];
 }
 
-export async function decideRequest(staff: Staff, requestId: string, d: { decision: 'approved' | 'declined' | 'changes'; note: string; moderatorHandle?: string; description?: string }):
+export async function decideRequest(staff: Staff, requestId: string, d: { decision: 'approved' | 'declined'; note: string; moderatorHandle?: string; description?: string }):
   Promise<{ ok: true; roomId?: string } | { ok: false; reason: 'forbidden' | 'not_found' | 'note_required' | 'not_a_moderator' | 'description_required' }> {
   if (!DECIDERS.has(staff.role)) return { ok: false, reason: 'forbidden' };
   const note = String(d.note ?? '').trim();
@@ -105,7 +96,7 @@ export async function decideRequest(staff: Staff, requestId: string, d: { decisi
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
   if (roomId) rememberCommunityRoom({ id: roomId, name: (await getPool('operational').query(`SELECT name FROM operational.rooms WHERE id = $1`, [roomId])).rows[0]?.name ?? '', desc: description }); // L624
   await auditEvent(staff.accountId, 'fireside.request_decided', { requestId, decision: d.decision });
-  void notify(requester, 'System', d.decision === 'approved' ? 'Your Fireside request was approved. It is open now.' : d.decision === 'changes' ? 'Your Fireside request needs a change. The note is on the request.' : 'Your Fireside request was not approved this time. The reason is on the request.', requestId, 'fireside_request');
+  void notify(requester, 'System', d.decision === 'approved' ? 'Your Fireside request was approved. It is open now.' : 'Your Fireside request was not approved this time. The reason is on the request.', requestId, 'fireside_request');
   return { ok: true, ...(roomId ? { roomId } : {}) };
 }
 

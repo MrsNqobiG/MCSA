@@ -328,6 +328,11 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect(await dm.deleteMessage(a.accountId, threadId, id)).toEqual({ ok: true });
     expect(await dm.deleteMessage(a.accountId, threadId, id)).toEqual({ ok: true });
     await dm.setBlock(b.accountId, a.handle, false);
+    // F140: the link under words he shared says he got help: in his copy, and gone with the message
+    const shared = (await dm.send(a.accountId, threadId, 'it helped (synthetic)', null, 'help')) as { id: string };
+    expect((await exportData(a.accountId)).messagesYouWrote.find((m: { id: string }) => m.id === shared.id)).toMatchObject({ card: 'help' });
+    await dm.deleteMessage(a.accountId, threadId, shared.id);
+    expect((await owner.query('SELECT body, card FROM operational.dm_messages WHERE id = $1', [shared.id])).rows).toEqual([{ body: '', card: null }]);
     expect((await owner.query(`SELECT body FROM operational.dm_messages WHERE id = $1`, [id])).rows).toEqual([{ body: '' }]);
     expect((await owner.query(`SELECT 1 FROM operational.dm_edits WHERE message_id = $1`, [id])).rowCount).toBe(0);
     expect((await dm.messages(b.accountId, threadId))!.messages.at(-1)).toMatchObject({ body: '', deleted: true, mark: null });

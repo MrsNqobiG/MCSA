@@ -86,6 +86,7 @@ import { createRequestWatch } from './request-watch.js';
   };
   let myHandle = '';
 
+  $effect(() => { if (signedIn && del === 'signin') del = null; }); // F232: he pressed before MCSA had answered; "Sign in first" was never true for him
   const whenKnown = (/** @type {() => void} */ fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); };
   let asks = 0, askSlow = $state(false); // his press has waited a second
   /**
@@ -109,7 +110,9 @@ import { createRequestWatch } from './request-watch.js';
   const lostPosts = new Map(); // F1: words that got no answer keep their one-time reference, so sending them again cannot post them twice
   const sameWords = (/** @type {any} */ p) => JSON.stringify([p.roomId, p.parentId, p.visibility, p.repliesClosed, p.body]);
   /** @param {string} postId */
-  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (r?.ok && logic.state.x_rallyFor === postId) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); }).catch(() => {}); };
+  const readRally = (postId) => { api('/api/rally/' + encodeURIComponent(postId)).then((r) => { if (logic.state.x_rallyFor !== postId) return; if (r?.ok) logic.setState({ x_rally: { post: r.post, timing: r.timing, words: r.words } }); else noRally(r?.reason ?? 'error'); }).catch(() => { if (logic.state.x_rallyFor === postId) noRally('offline'); }); };
+  /** F261: a rally that did not load says so; one already on the screen stays @param {string} why */
+  const noRally = (why) => { if (!logic.state.x_rally?.post) logic.setState({ x_rally: { why } }); };
   /** saves a post or a rally word; when it was not saved he is told why, in the server's words @param {any} post */
   async function sendPost(post) {
     const key = sameWords(post), ref = post.clientRef ??= lostPosts.get(key) ?? newClientRef();
@@ -118,6 +121,7 @@ import { createRequestWatch } from './request-watch.js';
     try { r = await api('/api/posts', myHandle ? { ...post, as: myHandle } : post); } catch { /* no answer */ }
     if (!r?.ok) lostPosts.set(key, ref);
     if (!r?.ok) queuedNotice = r?.message ?? (r?.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : 'Not posted. Your words are still here. Check your signal and try again.');
+    else if (r.held) queuedNotice = r.message;
     return r?.ok ? r.postId || true : false;
   }
   /** F32: a post from the composer is kept on this phone before it is sent. null: it waits there @param {any} post @param {any} id */
@@ -131,7 +135,7 @@ import { createRequestWatch } from './request-watch.js';
     if (r.state === 'refused') { if (r.reason === 'gone') lostPosts.set(key, ref); queuedNotice = why; return false; }
     if (r.state === 'waits' && r.row) { m?.showSaved(logic, id, r.row); queuedNotice = QUEUED_LINE; void m?.showWaiting(logic).catch(() => {}); return null; } // F299: said as soon as it is true
     await m?.showWaiting(logic, r.state === 'done' ? undefined : id).catch(() => {}); // others in the line may have gone with it
-    if (r.state === 'done') return r.id || true;
+    if (r.state === 'done') { if (r.message) queuedNotice = r.message; return r.id || true; }
     queuedNotice = r.state === 'waits' ? QUEUED_LINE : r.reason === 'signed_out' ? 'Not posted yet. You are signed out. This post is kept on this phone and goes when you sign in again.' : why;
     return null;
   }
@@ -294,6 +298,10 @@ import { createRequestWatch } from './request-watch.js';
   const wantsExperts = $derived(['experts', 'search'].includes(v.screenId) ? v.screenId : ''); // once per visit: `v` is rebuilt at every change, a failed answer included
   $effect(() => { if (wantsExperts) untrack(() => void loadExperts()); });
   $effect(() => { if (codes) void describePanel().catch(() => {}); }); // ready before he has put his codes away
+  // F115 (N3): Copy all and Read them aloud are fetched only when his codes show, once in an account's life, so no other visit pays for them
+  /** @type {null | typeof import('./SpareKeysTools.svelte').default} */
+  let KeysTools = $state(null);
+  $effect(() => { if (codes && !KeysTools) import('./SpareKeysTools.svelte').then((m) => { KeysTools = m.default; }).catch(() => {}); });
   $effect(() => { if (v.screenId === 'avatar') untrack(() => { describeLoad ??= describePanel(); }); });
   function chooseAvatar() {
     const pick = describe.result?.picks.find((p) => p.n === describe.choice);
@@ -385,11 +393,14 @@ import { createRequestWatch } from './request-watch.js';
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; joinLoad ??= joinSteps(); },
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
-    saveExpertProfile: (profile) => { api('/api/expert/profile', profile).then(() => loadExpertStatus()).catch(() => {}); },
-    pickCredential: async (kind) => { if (!(await isHim('Documents'))) return; credKind = kind; credInput?.click(); },
+    saveExpertProfile: (profile) => sendDetails(profile),
+    // F232: before his sign-in is known the picker opens at once (Safari allows it only on the press itself); the paper waits for the answer
+    pickCredential: (kind) => { if (!signedIn && sessionKnown) { del = 'signin'; return; } credKind = kind; credInput?.click(); },
     submitExpert: async (resume) => {
-      try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else notice = r?.reason === 'documents_missing' ? 'Attach all three documents first.' : 'Could not submit. Try again.'; }
-      catch { notice = 'Could not reach us. Try again — the help button still works.'; }
+      if (!signedIn && sessionKnown) { del = 'signin'; return; }
+      sayPro('');
+      try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else if (r?.reason === 'agreement_first') location.assign('/expert/agreement'); else sayPro(r?.reason === 'documents_missing' ? 'Attach all three documents first.' : r?.reason === 'no_profile' ? 'Your details are missing. Go back one page, fill them in and press Continue.' : 'Could not submit. Try again.'); }
+      catch { sayPro('Could not reach us. Try again — the help button still works.'); }
     },
     openExpertView: () => { window.location.href = '/expert'; },
     // L706: the in-phone staff shells (E4/D2) show COUNTS ONLY from /api/staff/summary (B's L434, requireStaff). Fetched
@@ -402,7 +413,8 @@ import { createRequestWatch } from './request-watch.js';
       if (!(await isHim('Session'))) return;
       try {
         const r = await api('/api/bookings', b);
-        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : copyOverrides.additions.bookingFailed.value;
+        if (r?.reason === 'no_sessions') return location.assign('/bookings/sessions?for=' + r.year);
+        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : r?.reason === 'not_open' ? copyOverrides.additions.bookingNotOpen.value : copyOverrides.additions.bookingFailed.value;
         // L611: the calendar is read again, so a time just taken (by him or another man) shows off
         api('/api/experts/' + encodeURIComponent(b.expertHandle) + '/availability').then((a) => { if (a?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [b.expertHandle]: { days: a.days } }, bookTime: null }); }).catch(() => {});
       }
@@ -428,7 +440,7 @@ import { createRequestWatch } from './request-watch.js';
       put({ state: 'loading', said: '' });
       api('/api/members/' + encodeURIComponent(h)).then((r) => {
         logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } });
-        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [], scene: r.scene, about: [r.province, r.languages?.length && 'Speaks ' + r.languages.join(', ')].filter(Boolean).join(' · ') } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
+        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [], scene: r.scene, about: [r.province, r.languages?.length && 'Speaks ' + r.languages.join(', '), r.aims?.length && 'Working towards: ' + r.aims.join(', ')].filter(Boolean).join(' · ') } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
       }).catch(() => put({ state: 'error' }));
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },
@@ -445,7 +457,7 @@ import { createRequestWatch } from './request-watch.js';
       else location.assign('/messages/' + r.thread);
     },
     // L611 (A24): a real expert's next five days and which times are off
-    loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
+    loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); if (r?.ok && logic.state.screen === 'book' && r.days.every((/** @type {{ times: { off: boolean }[] }} */ d) => d.times.every((t) => t.off))) bookNotice = copyOverrides.additions.bookingNoTimes.value; }).catch(() => {}); },
     // L608 (W7): a sticker on a real post, and his recently used ones
     loadRecentStickers: () => { api('/api/stickers').then((r) => { if (r?.ok) logic.setState({ x_recentStickers: r.recent }); }).catch(() => {}); },
     sendSticker: async (/** @type {string} */ postId, /** @type {string} */ category, /** @type {number} */ number) => {
@@ -499,6 +511,7 @@ import { createRequestWatch } from './request-watch.js';
         const { [postId]: mine = '', ...boxes } = { ...st.x_rallyText, ...(st.x_rallyFor ? { [st.x_rallyFor]: st.comment } : {}) };
         return { x_rallyFor: postId, x_rally: null, x_rallyText: boxes, comment: st.x_rallyFor ? mine : mine || st.comment };
       }); // L603: a re-read of the same rally keeps the card
+      if (logic.state.x_rally?.why) logic.setState({ x_rally: null }); // F261: "Try again" says it is loading
       readRally(postId);
     },
     // F5: a word that was not saved goes back in its box and he is told why, the same as a post
@@ -507,7 +520,7 @@ import { createRequestWatch } from './request-watch.js';
       const back = (/** @type {string} */ box) => [body, box].filter((w) => w?.trim()).join('\n');
       logic.setState((/** @type {any} */ st) => (st.x_rallyFor === postId ? { comment: back(st.comment) } : { x_rallyText: { ...st.x_rallyText, [postId]: back(st.x_rallyText?.[postId]) } }));
     },
-    saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).then((r) => logic.setState({ x_earned: r?.manPower })).catch(() => {}); },
+    saveLessonProgress: (trackId, done) => { api('/api/learn/progress', { trackId, done }).then((r) => { if (r?.manPower) logic.setState({ x_earned: r.manPower }); }).catch(() => {}); }, // F87: an earlier step's answer, landing late, earned nothing and must not wipe the line
     setOnCall: async (active) => {
       try { const r = await api('/api/expert/oncall', { active }); if (r?.ok) logic.setState({ x_onCall: { active: r.active, isBackup: r.isBackup }, onCall: r.active }); }
       catch { /* unchanged on failure */ }
@@ -617,7 +630,7 @@ import { createRequestWatch } from './request-watch.js';
     // F42 (N38): he reads what goes from this phone first. The page that says so may not come (no signal): then the browser asks
     logOut: async () => {
       const m = await import('./log-out').catch(() => null);
-      if (m) { Out = m.Panel; del = 'logout'; } else if (confirm('Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
+      if (m) { Out = m.Panel; del = 'logout'; } else if (confirm('Log out? Your journal, goals and safety plan are only on this phone, and this deletes them for good.')) await logOut();
     }
   });
   // svelte-ignore state_referenced_locally
@@ -771,11 +784,11 @@ import { createRequestWatch } from './request-watch.js';
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
   const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
   // F23: signed in, these hold only what the server sent (his notifications once they have come; a man's page once it is a real man's)
-  const allReal = () => (signedIn || (hinted && v.screenId === 'home')) && (['home', 'rooms', 'room', 'settings'].includes(v.screenId) || (v.screenId === 'profile' && logic.state.x_me?.handle) || (v.screenId === 'notifs' && Array.isArray(logic.state.x_notifs)) || (v.screenId === 'member' && String(logic.state.memberId).startsWith('u:')));
+  const allReal = () => (signedIn || (hinted && v.screenId === 'home')) && (['home', 'rooms', 'room', 'settings', 'bigbro', 'saved'].includes(v.screenId) || (v.screenId === 'profile' && logic.state.x_me?.handle) || (v.screenId === 'notifs' && Array.isArray(logic.state.x_notifs)) || (v.screenId === 'member' && String(logic.state.memberId).startsWith('u:')));
   // L425: DEMO ONLY in the screen inventory: built as a design, nothing saved yet. J4 (29 Nov): the list had gone stale; five
   // screens that work (stickers, profile, member, search, the moderator queue's real counts) still said "Not live yet".
   // Now exactly the inventory's DEMO ONLY and ON THE FIRE screens (tests/unit/website-components.test.ts holds the two together).
-  const ON_THE_FIRE = new Set(['map', 'bigbro', 'session', 'escalation']); // U9: A17 Saved, U10: D1 Room health work now
+  const ON_THE_FIRE = new Set(['map', 'session', 'escalation']); // U9: A17 Saved, U10: D1 Room health, F96: A25 My grootman work now
   let tick = $state(0);
   logic.onChange = () => tick++;
   const v = $derived.by(() => {
@@ -941,8 +954,38 @@ import { createRequestWatch } from './request-watch.js';
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !credKind) return;
-    notice = await import('./phone-errands').then((m) => m.attachPaper(credKind, file)).catch(() => 'Could not reach us. Try again — the help button still works.');
-    if (!notice) await loadExpertStatus();
+    await new Promise((ok) => whenKnown(() => ok(null)));
+    if (!signedIn) { del = 'signin'; return; }
+    await sendPaper(credKind, file);
+  }
+  /** F232: what went wrong, on the papers screen itself (it used to be kept where only the delete panel shows it) */
+  const sayPro = (/** @type {string} */ line) => logic.setState({ x_proLine: line });
+  /** @param {string} kind @param {File} file @returns {Promise<void>} */
+  async function sendPaper(kind, file) {
+    sayPro('');
+    /** @type {string} */
+    const said = await import('./phone-errands').then((m) => m.attachPaper(kind, file)).catch(() => 'Could not reach us. Try again — the help button still works.');
+    if (said === 'notice_first') return readFirst(() => sendPaper(kind, file));
+    sayPro(said);
+    if (!said) await loadExpertStatus();
+  }
+  // PR-01 (F232): the server takes no details and no paper until he has read the notice. What he sent waits here, not on the phone's disk, and goes once he has read it.
+  /** @type {null | typeof import('./ProNoticePanel.svelte').default} */
+  let ProNotice = $state(null);
+  /** @type {(() => Promise<void>)[]} */
+  let afterReading = [];
+  async function readFirst(/** @type {() => Promise<void>} */ again) {
+    afterReading.push(again);
+    try { ProNotice = (await import('./ProNoticePanel.svelte')).default; }
+    catch { afterReading = []; sayPro('Could not reach us. Nothing was sent. Try again — the help button still works.'); }
+  }
+  async function hasRead() { const all = afterReading; afterReading = []; ProNotice = null; for (const go of all) await go(); }
+  /** @returns {Promise<void>} */
+  async function sendDetails(/** @type {object} */ profile) {
+    const r = await api('/api/expert/profile', profile).catch(() => null);
+    if (r?.reason === 'notice_first') return readFirst(() => sendDetails(profile));
+    if (!r?.ok && r?.reason !== 'already_checked') sayPro('Your details did not go through. Go back one page and press Continue again.');
+    await loadExpertStatus();
   }
 
   // restore what the server holds: his four switches and whether he checked in today
@@ -1007,10 +1050,15 @@ import { createRequestWatch } from './request-watch.js';
     const man = /[?&]man=(\w{3,24})(&|$)/.exec(location.search)?.[1]; // F23: and to a man's profile; anything but a handle is ignored
     if (man && wanted === 'member') logic.setState({ memberId: 'u:' + man });
     if (linked && wanted === 'room') logic.setState({ roomId: linked });
+    const rally = /[?&]post=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(&|$)/i.exec(location.search)?.[1]; // F261: and a post to its open rally
+    if (rally && wanted === 'rally') logic.setState({ rallyId: 'r:' + rally });
     // L309 (operator, 10 Nov): the check FAILED (no signal, a timeout, an error body) — not a real "signed out". Is
     // someone known on this phone? The hint read is bounded, and the numbers never wait for it (they are already up).
     // F67: a phone whose storage is slower than that still gets its answer used when it comes, unless something newer is
     // known by then (a real answer, a later check, a sign-up, a deletion).
+    // L117 (L88 note): a signed-in man opening the app plainly lands on Home, not Landing. Done here, not on the server, so the cached
+    // app page stays the same for everyone (L88). A deep link (?screen=) is always honoured. F431: with no signal too, if this phone knows him.
+    const toHome = () => { if (!wanted && logic.state.screen === 'landing') logic.go('home', { hist: [] }); };
     let failedChecks = 0;
     const afterFailedCheck = async () => {
       const check = ++failedChecks;
@@ -1020,7 +1068,7 @@ import { createRequestWatch } from './request-watch.js';
       const useHint = (/** @type {boolean} */ yes) => {
         if (check !== failedChecks || !sessionFailed || signedIn) return;
         hinted = yes;
-        if (hinted) { sayStopped(); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
+        if (hinted) { toHome(); sayStopped(); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
         askAboutEarlyTap();
       };
       if (inTime === null) hint.then(useHint).catch(() => {});
@@ -1075,10 +1123,7 @@ import { createRequestWatch } from './request-watch.js';
       applyMe(me);
       markSessionKnown(); // after his real switches are in place (L66 + L67)
       sayStopped();
-      // L117 (L88 note): a signed-in man opening the app plainly lands on Home, not Landing. Done here, not on the
-      // server, so the cached app page stays the same for everyone (L88: it holds nothing about who is signed in).
-      // A deep link (?screen=) is always honoured.
-      if (logic.state.screen === 'landing' && !new URL(location.href).searchParams.has('screen')) logic.go('home', { hist: [] });
+      toHome();
       askAboutEarlyTap();
       flushQueue().then(async (r) => { if (r.sent) { const again = await api('/api/me').catch(() => null); if (again?.signedIn && myHandle === again.handle) applyMe(again); } }); // F295: another man may have signed in meanwhile
       window.addEventListener('online', () => { flushQueue(); void sync.drain(); if (del === 'checking') void leaving(false); }); // the browser's own event; no polling
@@ -1230,7 +1275,7 @@ import { createRequestWatch } from './request-watch.js';
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.match(/^(Not (posted|joined|taken back)|Waiting)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
         <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>
@@ -1262,6 +1307,7 @@ import { createRequestWatch } from './request-watch.js';
     {/await}
   {/if}
 
+  {#if ProNotice && !onHelp()}<div class="panel" data-host-screen="pro-notice"><ProNotice {api} read={hasRead} close={() => (ProNotice = null)} /></div>{/if}
   {#if rep && !onHelp()}<div class="panel" data-host-screen="report"><Report {rep} who={myHandle} close={() => (rep = null)} /></div>{/if}
 
   {#if del}

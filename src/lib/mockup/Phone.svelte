@@ -6,7 +6,6 @@
   import RoomsScreen from '../screens/RoomsScreen.svelte';
   import RoomScreen from '../screens/RoomScreen.svelte';
   import SettingsScreen from '../screens/SettingsScreen.svelte';
-  import ExpertsScreen from '../screens/ExpertsScreen.svelte';
   import ComposerScreen from '../screens/ComposerScreen.svelte';
   import LandingScreen from '../screens/LandingScreen.svelte';
   import RoleScreen from '../screens/RoleScreen.svelte';
@@ -247,7 +246,7 @@
 
 
 {#if v.is.experts}
-<ExpertsScreen {v} />
+<LaterScreen load={() => import('../screens/ExpertsScreen.svelte')} {v} />
 {/if}
 
 

@@ -32,6 +32,9 @@ export const TARGETS: Target[] = [
   { name: '/signin', url: '/signin', group: 'native' },
   { name: '/recover', url: '/recover', group: 'native' },
   { name: '/directory', url: '/directory', group: 'native' },
+  { name: '/numbers', url: '/numbers', group: 'native' }, // F242: N77
+  { name: '/transparency', url: '/transparency', group: 'native' }, // F262: N78
+  { name: '/indicators', url: '/indicators', group: 'native' }, // F374: N74
   { name: '/access', url: '/access', group: 'native' }, // L403: the accessibility settings (N31)
   { name: '/tools', url: '/tools', group: 'native' }, // L406: Better Man tools
   { name: '/tools/box', url: '/tools/box', group: 'native' },
@@ -46,6 +49,8 @@ export const TARGETS: Target[] = [
   { name: '/appeals/outcome', url: '/appeals/outcome', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/ask-expert', url: '/ask-expert', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/ask-expert/mine', url: '/ask-expert/mine', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/bookings/pass-on/[id]', url: '/bookings/pass-on/00000000-0000-4000-8000-000000000000', group: 'native' }, // F222, PR-33
+  { name: '/ask-expert/report', url: '/ask-expert/report', group: 'native' }, // F218
   { name: '/ask-expert/sent', url: '/ask-expert/sent', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/avatar/gallery', url: '/avatar/gallery', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/avatar/scene', url: '/avatar/scene', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
@@ -53,6 +58,7 @@ export const TARGETS: Target[] = [
   { name: '/better-man/brothers-fund', url: '/better-man/brothers-fund', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/challenges', url: '/better-man/challenges', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/courses', url: '/better-man/courses', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/better-man/lessons', url: '/better-man/lessons', group: 'native' }, // F245
   { name: '/better-man/courses/extra', url: '/better-man/courses/extra', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/journal/privacy', url: '/better-man/journal/privacy', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/better-man/tools/patterns', url: '/better-man/tools/patterns', group: 'native' }, // F16: BM-41
@@ -113,8 +119,12 @@ export const TARGETS: Target[] = [
   { name: '/pass-it-down', url: '/pass-it-down', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/posts/held', url: '/posts/held', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/posts/report', url: '/posts/report', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/banned', url: '/banned', group: 'native' }, // F200
   { name: '/profile/avatar', url: '/profile/avatar', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/awards', url: '/profile/awards', group: 'native' }, // F47
+  { name: '/profile/awards/vote', url: '/profile/awards/vote', group: 'native' }, // F55: BM-27 and BM-28
+  { name: '/settings/sponsor-code', url: '/settings/sponsor-code', group: 'native' }, // F65: ST-20
+  { name: '/settings/dead-zone', url: '/settings/dead-zone', group: 'native' }, // F66: ST-17
   { name: '/profile/days', url: '/profile/days', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/milestones', url: '/profile/milestones', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/preview', url: '/profile/preview', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
@@ -125,8 +135,13 @@ export const TARGETS: Target[] = [
   { name: '/session-expired', url: '/session-expired', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/profile/pros', url: '/profile/pros', group: 'native' }, // G28 (route with no id)
   { name: '/settings/area', url: '/settings/area', group: 'native' }, // G28 (route with no id)
+  { name: '/profile/aims', url: '/profile/aims', group: 'native' }, // F172, N98
   { name: '/profile/edit', url: '/profile/edit', group: 'native' }, // G36
+  { name: '/privacy/research', url: '/privacy/research', group: 'native' }, // F270, ST-10
+  { name: '/privacy/research/helped', url: '/privacy/research/helped', group: 'native' }, // F272, ST-14
   { name: '/privacy/receipts', url: '/privacy/receipts', group: 'native' }, // F35
+  { name: '/privacy/details', url: '/privacy/details', group: 'native' }, // F155, ST-18
+  { name: '/bookings/details', url: '/bookings/details', group: 'native' }, // F155, N28 (no id)
   { name: '/privacy/receipts/1', url: '/privacy/receipts/1', group: 'native' }, // F35
   { name: '/settings/contact', url: '/settings/contact', group: 'native' }, // F38
   { name: '/settings/phone-mode/mix', url: '/settings/phone-mode/mix', group: 'native' }, // F44
@@ -153,6 +168,9 @@ export const TARGETS: Target[] = [
   { name: '/bookings/refer', url: '/bookings/refer', group: 'native' }, // G51
   { name: '/messages/lock-preview', url: '/messages/lock-preview', group: 'native' }, // G36
   { name: '/settings/notifications', url: '/settings/notifications', group: 'native' }, // G34
+  { name: '/settings/reminders', url: '/settings/reminders', group: 'native' }, // F392
+  { name: '/settings/icon', url: '/settings/icon', group: 'native' }, // F396
+  { name: '/settings/icon/plain', url: '/settings/icon/plain', group: 'native' }, // F396
   { name: '/settings/backup', url: '/settings/backup', group: 'native' }, // G34
   { name: '/welcome/ready', url: '/welcome/ready', group: 'native' }, // G34
   { name: '/messages/[id]/info', url: '/messages/00000000-0000-4000-8000-000000000000/info', group: 'native' }, // G34
@@ -162,6 +180,25 @@ export const TARGETS: Target[] = [
   { name: '/settings/download-data', url: '/settings/download-data', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/settings/language', url: '/settings/language', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/settings/phone-mode', url: '/settings/phone-mode', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/grootman/requests', url: '/grootman/requests', group: 'native' }, // F144: GM-19
+  { name: '/safety-plan', url: '/safety-plan', group: 'native' }, // F152: N24, HP-19
+  { name: '/grootman/choose', url: '/grootman/choose', group: 'native' }, // F441: GM-45, his side
+  { name: '/grootman/ask', url: '/grootman/ask', group: 'native' }, // F149: A25, asking
+  { name: '/grootman/match', url: '/grootman/match', group: 'native' }, // F149: GM-10
+  { name: '/grootman/rules', url: '/grootman/rules', group: 'native' }, // F158: GM-27
+  { name: '/grootman/record', url: '/grootman/record', group: 'native' }, // F158: GM-31
+  { name: '/grootman/flexes', url: '/grootman/flexes', group: 'native' }, // F439: X-41, shut to him here
+  { name: '/grootman/choices', url: '/grootman/choices', group: 'native' }, // F404: X-36
+  { name: '/grootman/comfort', url: '/grootman/comfort', group: 'native' }, // F404: X-37
+  { name: '/grootman/pay', url: '/grootman/pay', group: 'native' }, // F365: GM-29
+  { name: '/grootman/step-back', url: '/grootman/step-back', group: 'native' }, // F151: GM-35
+  { name: '/grootman/warning', url: '/grootman/warning', group: 'native' }, // F438: GM-33, shut to him here
+  { name: '/grootman/second-look', url: '/grootman/second-look', group: 'native' }, // F434: GM-33, shut to him here
+  { name: '/grootman/huddle', url: '/grootman/huddle', group: 'native' }, // F203: GM-48, shut to him here
+  { name: '/grootman/awards', url: '/grootman/awards', group: 'native' }, // F252: GM-28
+  { name: '/grootman/crews', url: '/grootman/crews', group: 'native' }, // F201: GM-15
+  { name: '/grootman/heavy', url: '/grootman/heavy', group: 'native' }, // F241: GM-26
+  { name: '/grootman/break', url: '/grootman/break', group: 'native' }, // F148: GM-34
   { name: '/cosign', url: '/cosign', group: 'native' }, // F12: Plans to back (N117)
   { name: '/shoutouts', url: '/shoutouts', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
   { name: '/shoutouts/new', url: '/shoutouts/new', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
@@ -195,6 +232,17 @@ export const TARGETS: Target[] = [
   { name: '/grootman/tasks', url: '/grootman/tasks', group: 'native' }, // G59
   { name: '/grootman/training', url: '/grootman/training', group: 'native' }, // G59
   { name: '/worried', url: '/worried', group: 'native' }, // Gemini screens review 19 Dec (route with no id)
+  { name: '/bookings/handover (signed out)', url: '/bookings/handover', group: 'native' }, // F357
+  { name: '/pros/[handle] (not there)', url: '/pros/nobody_here', group: 'native' }, // F386, N110
+  { name: '/bookings/sessions (signed out)', url: '/bookings/sessions', group: 'native' }, // F384, HP-24, HP-25
+  { name: '/bookings/notes (signed out)', url: '/bookings/notes', group: 'native' }, // F352
+  { name: '/journal/send (signed out)', url: '/journal/send', group: 'native' }, // F361, BM-33
+  { name: '/better-man/share-tools (signed out)', url: '/better-man/share-tools', group: 'native' }, // F364, BM-41
+  { name: '/events/on/[id]/ask (signed out)', url: '/events/on/00000000-0000-0000-0000-000000000000/ask', group: 'native' }, // F387, BM-16
+  { name: '/sponsors/report/[code]', url: '/sponsors/report/synthetic-link', group: 'native' }, // F368, N75: opened by a sponsor, no account
+  { name: '/studies/request/[code]', url: '/studies/request/synthetic-link', group: 'native' }, // F271, N76: opened by a researcher, no account
+  { name: '/partner/join/[code]', url: '/partner/join/synthetic-link', group: 'native' }, // F268, N123: opened by anybody
+  { name: '/staff/join/[code]', url: '/staff/join/synthetic-link', group: 'native' }, // F219, MD-26: opened by anybody
 ];
 /** Visited only once a synthetic expert session exists (needs the database). */
 export const STAFF_TARGETS: Target[] = [
@@ -205,6 +253,65 @@ export const STAFF_TARGETS: Target[] = [
   { name: '/expert/task (signed in)', url: '/expert/task', group: 'staff' }, // G61
   { name: '/expert/demo (signed in)', url: '/expert/demo', group: 'staff' }, // G65: tests/e2e/demo-pages.spec.ts opens every demo
   { name: '/expert/alerts (signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
+  { name: '/expert/questions (signed in)', url: '/expert/questions', group: 'staff' }, // F95, PR-20
+  { name: '/expert/welcome (signed in)', url: '/expert/welcome', group: 'staff' }, // F176, N107
+  { name: '/expert/journal (signed in)', url: '/expert/journal', group: 'staff' }, // F361, PR-48
+  { name: '/expert/tool-use (signed in)', url: '/expert/tool-use', group: 'staff' }, // F364, PR-52
+  { name: '/expert/tasks (signed in)', url: '/expert/tasks', group: 'staff' }, // F360, PR-50
+  { name: '/expert/notes (signed in)', url: '/expert/notes', group: 'staff' }, // F352, PR-26
+  { name: '/expert/pay (signed in)', url: '/expert/pay', group: 'staff' }, // F351, N51
+  { name: '/expert/profile/name (signed in)', url: '/expert/profile/name', group: 'staff' }, // F346, N49
+  { name: '/expert/hours (signed in)', url: '/expert/hours', group: 'staff' }, // F340, N45
+  { name: '/expert/profile (signed in)', url: '/expert/profile', group: 'staff' }, // F167, N49
+  { name: '/expert/lessons (signed in)', url: '/expert/lessons', group: 'staff' }, // F245, PR-36
+  { name: '/expert/handover (signed in)', url: '/expert/handover', group: 'staff' }, // F182, PR-46
+  { name: '/expert/pause (signed in)', url: '/expert/pause', group: 'staff' }, // F166, PR-45
+  { name: '/admin/health (signed in)', url: '/admin/health', group: 'staff' }, // F225, N67
+  { name: '/expert/edits (signed in)', url: '/expert/edits', group: 'staff' }, // F227, PR-31, PR-32
+  { name: '/staff/look-again (signed in)', url: '/staff/look-again', group: 'staff' }, // F228, N57
+  { name: '/admin/clinical (signed in)', url: '/admin/clinical', group: 'staff' }, // F229, N71
+  { name: '/admin/maintenance (signed in)', url: '/admin/maintenance', group: 'staff' }, // F444, N84
+  { name: '/admin/power-cuts (signed in)', url: '/admin/power-cuts', group: 'staff' }, // F243, AD-15
+  { name: '/admin/demo (signed in)', url: '/admin/demo', group: 'staff' }, // F244, AD-16
+  { name: '/expert/rallies (signed in)', url: '/expert/rallies', group: 'staff' }, // F261, PR-40
+  { name: '/expert/supervision (signed in)', url: '/expert/supervision', group: 'staff' }, // F267, N48
+  { name: '/expert/supervision/lead (signed in)', url: '/expert/supervision/lead', group: 'staff' }, // F267, N48
+  { name: '/admin/supervision (signed in)', url: '/admin/supervision', group: 'staff' }, // F267, N48
+  { name: '/expert/talks/[id] (not there)', url: '/expert/talks/00000000-0000-0000-0000-000000000000', group: 'staff' }, // F387, PR-39
+  { name: '/expert/talks (signed in)', url: '/expert/talks', group: 'staff' }, // F246, PR-39
+  { name: '/admin/talks (signed in)', url: '/admin/talks', group: 'staff' }, // F246, PR-39
+  { name: '/expert/thanks (signed in)', url: '/expert/thanks', group: 'staff' }, // F247, PR-44
+  { name: '/expert/check-in (signed in)', url: '/expert/check-in', group: 'staff' }, // F358, PR-44
+  { name: '/admin/sessions/check-in (signed in)', url: '/admin/sessions/check-in', group: 'staff' }, // F358, PR-44
+  { name: '/admin/thanks (signed in)', url: '/admin/thanks', group: 'staff' }, // F247, PR-44
+  { name: '/expert/registration (signed in)', url: '/expert/registration', group: 'staff' }, // F253, PR-05
+  { name: '/expert/lessons/from-paper (signed in)', url: '/expert/lessons/from-paper', group: 'staff' }, // F249, PR-38
+  { name: '/admin/lessons/partner (signed in)', url: '/admin/lessons/partner', group: 'staff' }, // F251, CP-04
+  { name: '/admin/studies (signed in)', url: '/admin/studies', group: 'staff' }, // F270, RS-02
+  { name: '/admin/partners (signed in)', url: '/admin/partners', group: 'staff' }, // F268, CP-01, CP-02
+  { name: '/admin/lessons (signed in)', url: '/admin/lessons', group: 'staff' }, // F245, AD-10
+  { name: '/admin/rota (signed in)', url: '/admin/rota', group: 'staff' }, // F238, N66
+  { name: '/staff/rota (signed in)', url: '/staff/rota', group: 'staff' }, // F238
+  { name: '/admin/rights (signed in)', url: '/admin/rights', group: 'staff' }, // F239, N65
+  { name: '/admin/incidents/breach (signed in)', url: '/admin/incidents/breach', group: 'staff' }, // F240, N64
+  { name: '/admin/incidents (signed in)', url: '/admin/incidents', group: 'staff' }, // F237, N63
+  { name: '/admin/sponsors/report (signed in)', url: '/admin/sponsors/report', group: 'staff' }, // F368, SP-05
+  { name: '/admin/studies/consent (signed in)', url: '/admin/studies/consent', group: 'staff' }, // F371, RS-05
+  { name: '/admin/research (signed in)', url: '/admin/research', group: 'staff' }, // F376, RS-01
+  { name: '/admin/content (signed in)', url: '/admin/content', group: 'staff' }, // F373, N70
+  { name: '/admin/releases (signed in)', url: '/admin/releases', group: 'staff' }, // F366, N68
+  { name: '/admin/transparency (signed in)', url: '/admin/transparency', group: 'staff' }, // F230, N69
+  { name: '/staff/comfort (signed in)', url: '/staff/comfort', group: 'staff' }, // F224, X-37
+  { name: '/staff/choices (signed in)', url: '/staff/choices', group: 'staff' }, // F223, MD-02
+  { name: '/admin/pilot (signed in)', url: '/admin/pilot', group: 'staff' }, // F223
+  { name: '/staff/status (signed in)', url: '/staff/status', group: 'staff' }, // F220, PR-06
+  { name: '/admin/invites (signed in)', url: '/admin/invites', group: 'staff' }, // F219, MD-26
+  { name: '/expert/referrals (signed in)', url: '/expert/referrals', group: 'staff' }, // F222, PR-33, PR-34
+  { name: '/expert/reports (signed in)', url: '/expert/reports', group: 'staff' }, // F218, PR-54
+  { name: '/expert/breaks (signed in)', url: '/expert/breaks', group: 'staff' }, // F209, PR-43
+  { name: '/staff/watch (signed in)', url: '/staff/watch', group: 'staff' }, // F165, MD-21
+  { name: '/staff/record (signed in)', url: '/staff/record', group: 'staff' }, // F164, PR-42 and MD-22
+  { name: '/expert/bookings (signed in)', url: '/expert/bookings', group: 'staff' }, // F163, N46
   { name: '/review (asks why, signed in)', url: '/review', group: 'staff' },
   { name: '/review (queue, signed in)', url: '/review?why=accessibility%20audit', group: 'staff' },
   { name: '/mfa/enrol (enrolled; add a passkey)', url: '/mfa/enrol', group: 'staff' } // L74
@@ -212,24 +319,55 @@ export const STAFF_TARGETS: Target[] = [
 
 /** The enforcement queue (M6) and the verification queue (M3) — visited signed in as the seeded demo moderator (SEED_MOD_PASSPHRASE, CI only). */
 export const MODERATOR_TARGETS: Target[] = [
+  { name: '/staff/guide (signed in)', url: '/staff/guide', group: 'staff' }, // F170, MD-19
+  { name: '/staff/practice (signed in)', url: '/staff/practice', group: 'staff' }, // F170, MD-20
+  { name: '/staff/ended (signed in)', url: '/staff/ended', group: 'staff' }, // F183, MD-25
+  { name: '/staff/notice (signed in)', url: '/staff/notice', group: 'staff' }, // F180, MD-01
+  { name: '/staff/flexes (signed in)', url: '/staff/flexes', group: 'staff' }, // F439, X-41: to his choices until he joins
+  { name: '/staff/shift (signed in)', url: '/staff/shift', group: 'staff' }, // F168, MD-03
   { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
   { name: '/moderate/demo (signed in)', url: '/moderate/demo', group: 'staff' }, // G65
+  { name: '/moderate/bans (signed in)', url: '/moderate/bans', group: 'staff' }, // F200, MD-10
+  { name: '/moderate/held (signed in)', url: '/moderate/held?why=accessibility%20audit', group: 'staff' }, // F196, MD-07
+  { name: '/moderate/burst (signed in)', url: '/moderate/burst?why=accessibility%20audit', group: 'staff' }, // F207, MD-27
   { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2
   { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2
+  { name: '/verify/names (signed in)', url: '/verify/names', group: 'staff' }, // F346, N49
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
-  { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }
+  { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' },
+  { name: '/moderate/edits (signed in)', url: '/moderate/edits?why=a%20synthetic%20check', group: 'staff' }, // F227, MD-16
+  { name: '/moderate/questions (signed in)', url: '/moderate/questions?why=a%20synthetic%20check', group: 'staff' }, // F387, MD-28
 ];
 /** L351/L352: the admin pages — visited signed in as a synthetic admin (signInAsSyntheticAdmin; needs the database). */
 export const ADMIN_TARGETS: Target[] = [
+  { name: '/admin/break-glass (signed in)', url: '/admin/break-glass', group: 'staff' }, // F192, AD-04
+  { name: '/admin/approvals (signed in)', url: '/admin/approvals', group: 'staff' }, // F188, AD-02
+  { name: '/expert/tour (signed in)', url: '/expert/tour', group: 'staff' }, // F235, X-39
+  { name: '/expert/agreement (signed in)', url: '/expert/agreement', group: 'staff' }, // F233, N42
+  { name: '/expert/notice (signed in)', url: '/expert/notice', group: 'staff' }, // F232, PR-01
+  { name: '/expert/check (signed in)', url: '/expert/check', group: 'staff' }, // F195, PR-03, PR-04
+  { name: '/staff/goodbye (signed in)', url: '/staff/goodbye', group: 'staff' }, // F190, PR-45
+  { name: '/admin/settings (signed in)', url: '/admin/settings', group: 'staff' }, // F213, AD-14
+  { name: '/admin/man-power (signed in)', url: '/admin/man-power', group: 'staff' }, // F213, AD-13
+  { name: '/admin/roles (signed in)', url: '/admin/roles', group: 'staff' }, // F187, AD-01
+  { name: '/admin/grootmen/settings (signed in)', url: '/admin/grootmen/settings', group: 'staff' }, // F204, GM-46
+  { name: '/admin/grootmen/places (signed in)', url: '/admin/grootmen/places', group: 'staff' }, // F382, GM-41
+  { name: '/admin/grootmen/support (signed in)', url: '/admin/grootmen/support', group: 'staff' }, // F175, GM-43
+  { name: '/admin/log (signed in)', url: '/admin/log', group: 'staff' }, // F177, AD-07
+  { name: '/admin/events (signed in)', url: '/admin/events', group: 'staff' }, // F173, N12
+  { name: '/admin/access (signed in)', url: '/admin/access', group: 'staff' }, // F171, AD-03
   { name: '/admin/chain (signed in)', url: '/admin/chain', group: 'staff' },
   { name: '/admin/decrypt (signed in)', url: '/admin/decrypt', group: 'staff' },
   { name: '/admin/security (signed in)', url: '/admin/security', group: 'staff' },
   { name: '/admin/security/verify (signed in)', url: '/admin/security/verify', group: 'staff' }, // L370
   { name: '/admin/fund (signed in)', url: '/admin/fund', group: 'staff' }, // F15: AD-17
+  { name: '/admin/awards (signed in)', url: '/admin/awards', group: 'staff' }, // F55
+  { name: '/admin/sponsors (signed in)', url: '/admin/sponsors', group: 'staff' }, // F65
   { name: '/admin/contact (signed in)', url: '/admin/contact', group: 'staff' }, // F38
   { name: '/admin/invites (signed in)', url: '/admin/invites', group: 'staff' }, // L1114
   { name: '/admin/goodbyes (signed in)', url: '/admin/goodbyes', group: 'staff' }, // F34
+  { name: '/admin/grootmen (signed in)', url: '/admin/grootmen', group: 'staff' }, // F148
   { name: '/admin/sessions (signed in)', url: '/admin/sessions', group: 'staff' }, // F21
   { name: '/expert/alerts (admin, signed in)', url: '/expert/alerts', group: 'staff' }, // SG4
   { name: '/admin/demos (signed in)', url: '/admin/demos', group: 'staff' }, // G65
@@ -243,6 +381,8 @@ export const ADMIN_TARGETS: Target[] = [
  * 'load' event fires only for a new document — the POST's response page, or wherever it redirects.
  */
 export async function submitForm(page: Page, button: Locator): Promise<void> {
+  // the page he came to must be done first: its own "load" was taken for the form's, and the form was cut off (Firefox, 28 Dec)
+  await button.waitFor(); await page.waitForLoadState();
   const loaded = page.waitForEvent('load', { timeout: 30_000 });
   await button.click();
   await loaded;
@@ -412,6 +552,7 @@ export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: bo
   const status = await page.evaluate(async (h) => {
     const r = await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, true, false, false] }) });
     if (r.status !== 200) return r.status;
+    const words = await (await fetch('/api/expert/notice')).json(); await fetch('/api/expert/notice', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wording: words.wording }) }); // PR-01
     const p = await fetch('/api/expert/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profession: 'Counsellor', years: '3–5', registration: 'SYNTHETIC 0000', languages: ['English'] }) });
     if (p.status !== 200) return p.status;
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 1, 1, 1, 1, 1, 1, 1]);
@@ -420,6 +561,7 @@ export async function signInAsSyntheticExpert(page: Page, opts: { enrolCode?: bo
       const u = await fetch('/api/expert/credentials', { method: 'POST', body: fd });
       if (u.status !== 200) return u.status;
     }
+    const words42 = /name="wording" value="([0-9a-f]{64})"/.exec(await (await fetch('/expert/agreement')).text())![1]; await fetch('/expert/agreement?/sign', { method: 'POST', body: new URLSearchParams({ wording: words42 }) }); // N42
     const s = await fetch('/api/expert/status', { method: 'POST' });
     return s.status;
   }, handle);
@@ -494,4 +636,11 @@ export async function pressInView(button: Locator): Promise<void> {
   await button.scrollIntoViewIfNeeded();
   await button.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
   await button.click();
+}
+
+/** The app's own light and dark (static/theme-boot.js), on the page he has open. The phone's setting is not used: the app does not
+ *  follow it, so `emulateMedia({ colorScheme })` tests light twice (F416). It fails unless the page really turned; a page in the look carries the colour on `.lk`. */
+export async function turn(page: Page, theme: 'light' | 'dark') {
+  await page.evaluate((t) => { if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme'); }, theme);
+  await page.waitForFunction((t) => (Number(getComputedStyle(document.querySelector('.lk') ?? document.documentElement).backgroundColor.match(/\d+/)?.[0]) < 100 ? 'dark' : 'light') === t, theme, { timeout: 5000 });
 }

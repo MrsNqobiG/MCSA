@@ -1056,6 +1056,30 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - The supervisor session had recommended keeping nothing; the operator decided this directly.
 - **Open for the clinician:** how many minutes (10 is the build's proposal) and the words he reads.
 
+
+## 24 Dec — A man messages his grootman only once his inbox is earned (operator, in chat with the full-build session)
+- **Asked:** "May a man message his grootman before his inbox is earned?" **Answer: "Keep inbox rule".**
+- The earned inbox stays as it is for a grootman pair too (LOCKED: DMs are earned). Nothing changes in `src/lib/server/dm.ts`.
+- My grootman (A25) says "You can message him once your inbox opens" and shows the Message button only when the inbox is open (ledger F96).
+
+
+## 24 Dec — Moods on the Majita map: individual mood dots (operator, in chat with the full-build session)
+- **Asked:** "May other men see moods on the map, as rounded totals per province?" (the build recommended keeping moods off until a clinician has looked at it). **Answer: "No, i want it populated with individual mood dots".**
+- **What it changes:** the 19 Oct text said the map shows "anonymous group totals" and "His own face or dot is never shown". The operator now wants one dot for each man's check-in, in its mood colour.
+- **Not built yet. What it needs first:**
+  - The count on the server holds no mood, by design (main PR 63). Adding the mood is the Crisis and security builder's work (stores and consent): see `docs/plan/needs-crisis.md`.
+  - The words a man says yes to ("Yes, count me") do not mention his mood. New words are needed before any mood is shown, and they are for the lawyer: a mood is health information.
+- **Answered 24 Dec (operator, in chat): "Only 10 or more".** Asked: "Should mood dots show only in provinces where 10 or more men checked in that day?" So a province with fewer than 10 men that day shows no dots at all.
+- **Answered 24 Dec (operator, in chat): "Province only".** Asked: "Should a mood dot be placed by province only, never closer than that?" So a dot says which province and nothing nearer: no town, no area, no place inside the province's shape that means anything.
+- Both questions are now answered. What is left is the server change and the consent words above.
+- Until those are answered the map stays as built in F105: rounded counts, no moods.
+
+
+## 25 Dec — "How to talk to him" stays off the Here-for-someone-else page (operator, in chat with the full-build session)
+- **Asked:** "Should the unsigned 'How to talk to him' advice stay off the 'Here for someone else' page?" **Answer: "Keep advice off".**
+- The draft advice has not been signed by a clinician. It is off the page and out of `config/onboarding.v0.json` (ledger F122); the words are in git history.
+- It comes back only once a clinician has signed it.
+
 ## 25 Dec — The privacy address comes off the consent screens (operator, passed on by the MCSA supervisor)
 *Asked and answered in the supervisor's session. The builder writing this did not see the operator's message itself.*
 - **Asked:** "Take the Mountain Club's address off our consent screens until you have your own?" **Answer: "Yes, take it off".**
@@ -1065,6 +1089,59 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **This replaces, for these two lines only,** "copy from the mock-up's consent screen verbatim" in CLAUDE.md §5.
 - **Launch blocker:** Before any real man uses the app, it needs a privacy email and a notice page that the operator controls.
 - The new wording is COPY-UNREVIEWED and ⟦LAWYER-UNSIGNED⟧.
+
+## 25 Dec — His phone keeps unsent words and profile picks (operator, in chat with the full-build session)
+*Also asked and answered the same day in the MCSA supervisor's session: "Yes, keep them".*
+- **Asked:** "May the phone keep his unsent words and profile picks, encrypted, until sent or log-out?" **Answer: "Keep them encrypted".**
+- **What it covers, and nothing more:** words in a box he has not sent (a win, a shoutout line, a reply, a note on a report) and his picks for province and languages. Encrypted, on his phone only, until he sends them, clears them or logs out.
+- **The risk the operator was told:** if his sign-in ends and the phone has had no signal since, the next person on that phone could still see those words.
+- **Never kept:** a question to a professional, because it is health information.
+- Anything else kept on the phone needs its own yes.
+
+## 25 Dec — His safety plan is kept on his phone (operator, in chat with the full-build session)
+- **Asked:** "Should the app keep a man's safety plan on his phone, encrypted?" **Answer: "YEP".**
+- **What it covers, and nothing more:** the words he writes in the six steps of his own safety plan, saved or not saved yet. Encrypted, on his phone only, never sent to MCSA, until he clears a step, deletes the plan or logs out.
+- **The wording stays ⟦CLINICIAN-UNSIGNED⟧:** a clinician approves it before real men use it.
+- Anything else kept on the phone needs its own yes.
+
+## 25 Dec — A man may share his real name and area with one professional he has booked (operator, in chat with the full-build session)
+- **Asked:** "May I build it that way, so a man can choose to share his real name and area with one professional he has booked?" with the limits below listed. **Answer: "Build it that way".** (An earlier answer, "Name and area only", was to a question that named the wrong form; it was asked again and that one is not relied on.)
+- **Name and area only:** no emergency contact and no phone number.
+- **His choice:** "Skip" is as easy as "Share", and skipping does not affect his booking.
+- **One professional only:** no other man sees it, and neither do moderators.
+- **Protected:** encrypted; each time the professional opens it is logged; he can see that log.
+- **He can stop at any time:** the shared copy is deleted. What the professional has already read can't be undone, and the page says so.
+- **Before real men use it:** a lawyer must approve the consent wording and how long the details are kept.
+
+## 25 Dec — A ban: a moderator asks, one admin agrees (operator, in chat with the full-build session)
+- **Asked:** "Should I build bans that way?" (a moderator asks, two admins agree, the man gets a second look; the moderation lead sets the reasons and the length). **Answer: "yep"**, then the same day: **"one admin must agree"**. The later answer wins: one admin, not two.
+- **What it covers:** the ban of a member. Nobody who works here can be banned: his role is taken away first.
+- **The second look stays,** answered by an admin who neither asked for the ban nor agreed to it.
+- **Still open (moderation lead):** the reasons and how long a ban lasts. Until then the reasons are the house rules' own words, and a ban has no end date until an admin ends it. The man is told that.
+- **Added in the build, not the operator's words:** what stays open to a banned man: Help, his care, sessions with professionals, his own journal and data, and leaving.
+
+## 25 Dec — One admin is enough to take a staff role away (operator, passed on by the MCSA supervisor)
+- **Asked:** "Must a second admin agree before a staff member's role is taken away?" **Answer: "One is enough".**
+- **What it covers, and nothing more:** taking a role away. Giving a role, and finding out who a mark in the log belongs to, stay as they are.
+- **As before:** a reason is asked for and logged, and his sessions end when his role changes.
+- **Added in the build, not the operator's words** (the supervisor's suggestion): the last admin can't be removed, and the other admins are told each time.
+
+## 25 Dec — A professional's verified mark stays up while a report about them is open (operator, passed on by the MCSA supervisor)
+- **Asked:** "Does a professional's verified mark stay up while a report about them is open?" **Answer: "Keep the mark up".**
+- **What it means:** an open report changes nothing by itself. If there is danger, an admin can take the role away at once and the mark goes with it. It also comes off if the outcome says so, again by an admin's own decision.
+- **As before:** the professional can ask for a second look, and is told the reason.
+
+## 26 Dec — Everybody may read the transparency report (operator, in chat with the full-build session)
+- **Asked:** "Who may read the transparency report once two admins agree: everybody, or funders only?" **Answer: "everybody".**
+- **What it means:** once one admin sends a report and a different admin agrees, anybody can read it, signed in or not.
+- **As before:** totals only; a number under 10, or mostly from one person, is not shown.
+- **Added in the build, not the operator's words:** the public page never says which admins sent or agreed it.
+
+## 26 Dec — The clinical lead supervises the professionals (operator, passed on by the MCSA supervisor)
+- **Asked:** "Who should supervise the professionals on MCSA?" **Answer: "The clinical lead".** Asked with: this person can open a flagged conversation, and every look is logged.
+- **What it means:** one person, not every admin or professional. Nobody is named yet, so nobody can open anything.
+- **Added in the build, not the operator's words** (the supervisor's suggestions): two admins and a reason to give the job, one admin to take it away; the professional flags the conversation himself; no name is shown; it closes when the flag is taken off.
+- **Before real men use it:** a lawyer must say that a man's consent covers this reading, and the clinical lead must agree how it works.
 
 ## 25 Dec — On a shared phone, log-out clears only the leaving man's records (operator, in chat with the full-features builder)
 - Asked: "on a shared phone, should log-out clear only the leaving man's journal and goals, instead of every man's?" Answer: "Clear only his".

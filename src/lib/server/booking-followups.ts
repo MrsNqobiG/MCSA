@@ -113,8 +113,8 @@ export async function sessionsDesk(adminId: string): Promise<SessionsDesk> {
   const op = getPool('operational'), G = cfg.groupOf;
   const waiting = (await op.query(
     `SELECT a.handle AS expert, b.day, b.time, floor(extract(epoch FROM now() - COALESCE(b.moved_at, b.created_at)) / 3600)::int AS hours FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id
-      WHERE b.status = 'requested' AND b.starts_at > now() AND COALESCE(b.moved_at, b.created_at) < now() - make_interval(hours => $1) ORDER BY b.starts_at LIMIT 50`, [cfg.unansweredHours])).rows;
-  const missed = (await op.query(`SELECT count(*)::int n FROM operational.bookings WHERE status = 'requested' AND starts_at <= now() AND starts_at > now() - interval '30 days'`)).rows[0].n;
+      WHERE b.status = 'requested' AND b.offered_at IS NULL AND b.starts_at > now() AND COALESCE(b.moved_at, b.created_at) < now() - make_interval(hours => $1) ORDER BY b.starts_at LIMIT 50`, [cfg.unansweredHours])).rows;
+  const missed = (await op.query(`SELECT count(*)::int n FROM operational.bookings WHERE status = 'requested' AND offered_at IS NULL AND starts_at <= now() AND starts_at > now() - interval '30 days'`)).rows[0].n;
   const groups = (await op.query(`SELECT a.handle AS expert, g.men, g.good, g.okay, g.not_good, g.chips FROM operational.rating_groups g JOIN operational.accounts a ON a.id = g.expert_account_id ORDER BY a.handle`)).rows;
   const by = new Map<string, SessionsDesk['ratings'][number]>();
   for (const g of groups) {
@@ -131,12 +131,12 @@ export async function sessionsDesk(adminId: string): Promise<SessionsDesk> {
 }
 /** for the admin's front page: a count only */
 export const sessionsWaiting = async (): Promise<number> => (await getPool('operational').query(
-  `SELECT count(*)::int n FROM operational.bookings WHERE status = 'requested' AND starts_at > now() AND COALESCE(moved_at, created_at) < now() - make_interval(hours => $1)`, [cfg.unansweredHours])).rows[0].n;
+  `SELECT count(*)::int n FROM operational.bookings WHERE status = 'requested' AND offered_at IS NULL AND starts_at > now() AND COALESCE(moved_at, created_at) < now() - make_interval(hours => $1)`, [cfg.unansweredHours])).rows[0].n;
 
 /** s23: his sessions, as he made them. HP-31's answers carry no name, so there is nothing of his to list there. */
 export const bookingsExport = async (accountId: string) => (await getPool('operational').query(
-  `SELECT e.handle AS "professional", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "askedAt", b.decided_at AS "decidedAt", b.moved_at AS "movedAt",
-          b.remind_day AS "remindDayBefore", b.remind_hour AS "remindHourBefore", r.rating AS "yourRating", r.chips AS "yourChips"
+  `SELECT e.handle AS "professional", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "askedAt", b.decided_at AS "decidedAt", b.moved_at AS "movedAt", b.offered_at AS "timeOfferedByProfessionalAt", b.not_met_at AS "professionalSaidYouDidNotMeetAt",
+          b.remind_day AS "remindDayBefore", b.remind_hour AS "remindHourBefore", (SELECT COALESCE(s.name, 'the general pool') FROM operational.booking_funding f LEFT JOIN operational.sponsors s ON s.id = f.sponsor_id WHERE f.booking_id = b.id) AS "paidBy", r.rating AS "yourRating", r.chips AS "yourChips"
      FROM operational.bookings b JOIN operational.accounts e ON e.id = b.expert_account_id LEFT JOIN operational.booking_ratings r ON r.booking_id = b.id
     WHERE b.member_account_id = $1 ORDER BY b.created_at`, [accountId])).rows;
 /** HP-30: every professional he ever booked, so his words can be checked for their names */

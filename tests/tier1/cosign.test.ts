@@ -53,7 +53,7 @@ describe.skipIf(!HAVE_DB)('F12: a brother backs a Plan', async () => {
     expect(await s.openAsk(c.id, r1.id)).toBeNull();
     expect(await s.openAsk(a.id, r1.id)).toBeNull();
     expect((await s.myBackers(a.id))[0]).toMatchObject({ by: b.handle, seen: false, cosignedAt: null });
-    expect(await s.askedOfMe(b.id)).toEqual([{ id: r1.id, handle: a.handle, ...PLAN, answer: null, tweak: null }]);
+    expect(await s.askedOfMe(b.id)).toEqual([{ id: r1.id, handle: a.handle, ...PLAN, answer: null, tweak: null, did: null }]);
     await s.openAsk(b.id, r1.id);
     expect((await s.myBackers(a.id))[0].seen).toBe(true);
     expect(await s.answerAsk(c.id, r1.id, { as: 'cosigned' })).toEqual({ ok: false, reason: 'not_found' });
@@ -146,5 +146,27 @@ describe.skipIf(!HAVE_DB)('F12: a brother backs a Plan', async () => {
     await owner.query(`UPDATE operational.accounts SET deletion_requested_at = CASE WHEN id = $1 THEN NULL ELSE now() END WHERE id = ANY($2)`, [a.id, [a.id, b.id]]);
     expect((await s.myBackers(a.id))[0].by).toBeNull();
     expect(await s.whoCanBack(a.id)).toEqual([]);
+  });
+  it('F402 (BM-32): he says he did the step; only the brother who co-signed it confirms, once, and he earns it once a day if his Man Power is on', async () => {
+    const mp = await import('../../src/lib/server/man-power'), today = await import('../../src/lib/server/today'), [a, b, c] = await Promise.all([man(), man(), man()]), crew = await crewOf(a, b, c); await mp.setManPower(a.id, { on: true });
+    const r = await s.askBrother(a.id, { ...plan(), to: b.handle }); if (!r.ok) throw new Error('ask failed'); const total = async () => (await mp.myManPower(a.id)).total, did = async () => (await s.myBackers(a.id))[0].did;
+    expect(await s.tellDone(a.id, r.id), 'nobody co-signed it yet').toBe(false); await s.answerAsk(b.id, r.id, { as: 'cosigned' }); expect(await s.confirmDone(b.id, r.id), 'he said nothing').toBe(false); expect(await s.stepsToConfirm(b.id)).toEqual([]);
+    for (const other of [b, c]) expect(await s.tellDone(other.id, r.id)).toBe(false); expect(await s.tellDone(a.id, 'x')).toBe(false);
+    expect((await Promise.all([s.tellDone(a.id, r.id), s.tellDone(a.id, r.id)])).filter(Boolean), 'a double tap tells him once').toHaveLength(1);
+    expect(await did()).toBe('told'); expect(await s.stepsToConfirm(b.id)).toEqual([{ id: r.id, handle: a.handle, title: PLAN.title, step: PLAN.step }]); expect((await today.today(b.id, 'member')).some((w) => w.href === '/better-man/tasks/confirm')).toBe(true);
+    for (const other of [a, c]) expect(await s.confirmDone(other.id, r.id)).toBe(false); expect(await total()).toBe(0);
+    expect((await Promise.all([s.confirmDone(b.id, r.id), s.confirmDone(b.id, r.id)])).filter(Boolean)).toHaveLength(1); expect(await did()).toBe('confirmed'); expect(await total()).toBe(10); expect(await s.stepsToConfirm(b.id)).toEqual([]);
+    expect(await s.tellDone(a.id, r.id), 'the same day').toBe(false);
+    // the next day he may say it again, and it waits for a new yes
+    await owner.query(`UPDATE operational.plan_backers SET done_told_at = done_told_at - interval '1 day', done_confirmed_at = done_confirmed_at - interval '1 day' WHERE id = $1`, [r.id]); expect(await did()).toBeNull(); expect(await s.tellDone(a.id, r.id)).toBe(true); expect(await did()).toBe('told');
+    expect(await s.confirmDone(b.id, r.id)).toBe(true); expect(await total(), 'once a day, whatever was confirmed').toBe(10);
+    const [mine, his] = await Promise.all([s.backersExport(a.id), s.backersExport(b.id)]); for (const x of [mine[0], his[0]]) { expect(x.toldHeDidIt).toBeInstanceOf(Date); expect(x.confirmed).toBeInstanceOf(Date); }
+    // no crew together any more: nothing to tell or confirm
+    await owner.query(`UPDATE operational.plan_backers SET done_told_at = now(), done_confirmed_at = NULL WHERE id = $1`, [r.id]); await owner.query('DELETE FROM operational.crew_members WHERE crew_id = $1 AND account_id = $2', [crew, b.id]); expect(await s.confirmDone(b.id, r.id)).toBe(false);
+    await expect(owner.query(`UPDATE operational.plan_backers SET answer = 'declined' WHERE id = $1`, [r.id])).rejects.toThrow('plan_backers_done');
+  });
+  it('F402: with his Man Power off, a confirmed step earns nothing and is still confirmed', async () => {
+    const mp = await import('../../src/lib/server/man-power'), [a, b] = await Promise.all([man(), man()]); await crewOf(a, b); const r = await s.askBrother(a.id, { ...plan(), to: b.handle }); if (!r.ok) throw new Error('ask failed');
+    await s.answerAsk(b.id, r.id, { as: 'cosigned' }); await s.tellDone(a.id, r.id); expect(await s.confirmDone(b.id, r.id)).toBe(true); expect(await mp.myManPower(a.id)).toMatchObject({ on: false, paused: false, total: 0 });
   });
 });

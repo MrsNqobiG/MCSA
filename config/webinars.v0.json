@@ -1,0 +1,49 @@
+{
+  "_refs": {
+    "saslNote": "⟦NEEDS-SOURCE: SASL interpretation provider⟧"
+  },
+  "status": "⟦COPY-UNREVIEWED⟧ N5, used by /webinars only (from onboarding.v0.json, F415): that page needs signal, so a phone no longer saves its words. The talks are made up.",
+  "title": "Free webinars",
+  "lead": "Read sample talks without an account. Nothing has been recorded yet. Nothing about what you open here is tracked or saved.",
+  "gateHeading": "Confirm you are 18 or older to view webinars",
+  "gateLead": "No account is needed. Help stays open to anyone of any age right now.",
+  "audioDefaultNote": "There is no sound or video here yet. Once talks are recorded, audio comes first to save data, and video warns you before it plays. The sizes below are samples.",
+  "videoWarning": "Video uses far more mobile data than audio. Switch to video only when you are ready for the data cost.",
+  "mediaPendingNote": "No recording and no captions exist yet. You can read the sample transcript, or let your phone read it aloud.",
+  "saslNote": "A sign language version is not available yet.",
+  "endCardHeading": "Want to go deeper with the brothers?",
+  "endCardNote": "Join MCSA whenever you are ready — free, pseudonymous, and no pressure.",
+  "endCardCta": "Join MCSA to go deeper",
+  "emptyDownloaded": "No webinars saved for this visit yet. Switch off 'Saved only' to browse all free talks.",
+  "demoWebinars": [
+    {
+      "id": "web-money-stress",
+      "title": "Carrying money pressure without shutting down (Synthetic)",
+      "speaker": "Mr Naidoo_demo",
+      "role": "Psychologist (synthetic demo profile, not a real or verified person)",
+      "length": "18 min",
+      "audioMb": 4.2,
+      "videoMb": 42.0,
+      "summary": "Practical steps when debt and family expectations pile up at the end of the month.",
+      "transcript": [
+        "Money pressure is one of the quietest weights South African men carry. Many of us stop talking at home when the numbers stop balancing.",
+        "Start by separating what needs a decision this week from what feels overwhelming as a whole. One clear conversation beats a month of silent panic.",
+        "If stress starts affecting your sleep, temper, or safety, bring a person in early — a brother, a grootman, or a verified professional."
+      ]
+    },
+    {
+      "id": "web-showing-up-dad",
+      "title": "Showing up as a father after a rough week (Synthetic)",
+      "speaker": "Mr Khumalo_demo",
+      "role": "Social worker (synthetic demo profile, not a real or verified person)",
+      "length": "14 min",
+      "audioMb": 3.1,
+      "videoMb": 31.5,
+      "summary": "How to repair after snapping, stay present for 15 phone-free minutes, and ask for backup.",
+      "transcript": [
+        "Good fatherhood is not about never losing your cool. It is about noticing when your fuse is short, stepping out for five minutes, and repairing honestly afterwards.",
+        "Fifteen minutes of phone-free attention counts more than waiting for a perfect weekend that never arrives."
+      ]
+    }
+  ]
+}

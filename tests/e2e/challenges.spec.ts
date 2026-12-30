@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
 import pg from 'pg';
+import { settled } from './settled';
 
 /**
  * F9 through the real screens: Man Power (PF-03, PF-05, BM-25) and a Fireside challenge from invite to result (MJ-25 to MJ-32).
@@ -14,7 +15,7 @@ const signup = async (page: Page, handle: string) => {
 };
 const clean = async (page: Page) => {
   // a short message fades in: axe reads its real colours, not halfway through (seen on WebKit in CI)
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))).then(() => null));
+  await settled(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${page.url()} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };
@@ -82,6 +83,28 @@ test.describe('with the database', () => {
     await page.getByRole('link', { name: 'The terms' }).click();
     await expect(page.locator('main[data-screen-code="BM-24"]')).toContainText('Draft wording');
     expect(await page.locator('main').innerText()).not.toMatch(/⟦|UNSIGNED|NEEDS-SOURCE|Δ/);
+    await clean(page);
+  });
+
+  test('F87: the line that says what he earned stays when an earlier step\'s answer arrives after the last one', async ({ page }) => {
+    await signup(page, 'mo_' + rnd());
+    expect(await page.evaluate(async () => (await fetch('/api/man-power', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: '{"on":true}' })).status)).toBe(200);
+    await page.goto('/?screen=learn');
+    await expect(page.locator('[data-action="tr.open"]').first()).toContainText('Not started');
+    await page.locator('[data-action="tr.open"]').first().click();
+    // a slow network: the answer to step 3 is held until the answer to the last step has been shown
+    let n = 0, letGo = () => {}; const held = new Promise<void>((ok) => { letGo = ok; });
+    await page.route('**/api/learn/progress', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      n++; if (n !== 3) return route.continue();
+      const answer = await route.fetch(); await held; await route.fulfill({ response: answer });
+    });
+    for (let i = 0; i < 4; i++) await page.locator('[data-action="lessonNext"]').click();
+    await expect(page.locator('[data-earned]')).toContainText('+5 Man Power for learning.');
+    const late = page.waitForResponse((r) => r.url().includes('/api/learn/progress') && r.request().postData()?.includes('"done":3') === true);
+    letGo(); await late;
+    await page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+    await expect(page.locator('[data-earned]')).toContainText('+5 Man Power for learning.');
     await clean(page);
   });
 
@@ -191,6 +214,18 @@ test.describe('with the database', () => {
     await expect(b.getByRole('link', { name: mine.name })).toHaveCount(0);
     await a.goto('/challenges/' + id);
     await expect(a.locator('main')).toHaveAttribute('data-phase', 'invited');
+  });
+
+  test('F221: the side he picked by mistake goes back with Undo: to the side before, and to none at all', async ({ page: a, browser, baseURL }) => {
+    const b = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true })).newPage(), [ha, hb] = ['pa_' + rnd(), 'pb_' + rnd()]; await signup(a, ha); await signup(b, hb);
+    const mine = await fireside(ha), rival = await fireside(hb), { id } = await (await a.request.post('/api/challenges', { data: { from: mine.id, to: rival.id, theme: 'rugby' }, headers: { origin: baseURL! } })).json();
+    await b.goto('/challenges/' + id); await b.locator('[data-action="mj26.accept"]').click(); await expect(main(b, 'MJ-27')).toBeVisible(); await a.goto('/challenges/' + id);
+    const undo = a.locator('[data-kit="toaster"]').getByRole('button', { name: 'Undo' }), stored = async () => (await db.query(`SELECT p.part || ' ' || p.side AS p FROM operational.challenge_parts p JOIN operational.accounts x ON x.id = p.account_id WHERE x.handle = $1 AND p.challenge_id = $2 ORDER BY 1`, [ha, id])).rows.map((r) => r.p);
+    await a.getByRole('button', { name: `Play for ${mine.name}` }).click(); await expect(main(a, 'MJ-28')).toBeVisible(); expect(await stored()).toEqual(['play from']); await clean(a);
+    await undo.click(); await expect(main(a, 'MJ-27')).toBeVisible(); await expect(a.locator('[data-kit="toaster"]')).toContainText('Undone.'); expect(await stored()).toEqual([]);
+    await a.getByRole('button', { name: `Play for ${mine.name}` }).click(); await expect(main(a, 'MJ-28')).toBeVisible(); await a.locator('[data-action="mj28.change"]').click(); await a.getByRole('button', { name: `Cheer for ${mine.name}` }).click();
+    await expect(a.locator('[data-part]')).toContainText(`You're cheering for ${mine.name}.`); await undo.last().click(); await expect(a.locator('[data-part]')).toContainText(`You're playing for ${mine.name}.`); expect(await stored()).toEqual(['play from']);
+    await b.context().close();
   });
 
   test('the server cannot be reached: the page says so and can try again', async ({ page }) => {

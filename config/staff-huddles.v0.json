@@ -1,0 +1,17 @@
+{
+  "_": "F203 (GM-48, PR-53, X-42). One huddle each for moderators, grootmen and professionals, and one for all three. The purpose line is the operator's own words (26 Oct). Everything else is COPY-UNREVIEWED. The round's questions are ⟦CLINICIAN-UNSIGNED⟧. How long words are kept is OPEN (operator + lawyer).",
+  "purpose": "We lift men, so men can lift each other, and South Africa rises with them.",
+  "longest": 1000,
+  "page": 30,
+  "names": {
+    "moderators": { "title": "Moderators' huddle", "who": "Only moderators read this." },
+    "grootmen": { "title": "Grootmen's huddle", "who": "Only men who walk with others as their grootman read this." },
+    "pros": { "title": "Professionals' huddle", "who": "Only professionals a person at MCSA has checked read this." },
+    "all": { "title": "Huddle for everyone who serves", "who": "Moderators, grootmen and professionals read this together." }
+  },
+  "roundQuestions": [
+    "What went well this month in how you were there for someone?",
+    "What sat with you after you put the phone down?",
+    "What would make next month lighter for you?"
+  ]
+}

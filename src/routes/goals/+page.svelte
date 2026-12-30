@@ -1,4 +1,3 @@
-<!-- G114 (docs/design/fire-2026-12-25): open; each goal keeps its card (operator, 26 Dec). -->
 <script lang="ts">
   // L431 — Better Man → My goals (N91 My goals, N92 Set a goal + if-then step; Brotherhood Growth spec §3). Private and
   // encrypted on this phone, works offline, nothing sent. Done / Not today / Change the step; no run counts, no loss;
@@ -6,9 +5,8 @@
   // a specific error; focus never falls to the page body when a button removes itself. Every change is made to the goal
   // as stored NOW (changeGoal), so another tab's answers are never undone (L431 review).
   // L433: a goal stays on this phone UNLESS he explicitly shares it with his grootman (the one network call here).
-  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick as settle } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
@@ -161,7 +159,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="goals lk-open" data-screen-code="N91" data-state={view}>
+<main class="goals" data-screen-code="N91" data-state={view}>
   <h1>My goals</h1>
   <p class="lede">Private. Your goals stay on this phone, stored encrypted — nothing is sent, unless you choose to share one with a man you pick. No points to keep up, nothing to lose.</p>
 
@@ -171,7 +169,7 @@
   {#if view === 'loading'}
     <p>Opening your goals on this phone…</p>
   {:else if view === 'unavailable'}
-    <p><StillClearing stores={['mcsa-goals']}>This browser won't let the app keep anything on the phone (private browsing can do this), so your goals can't open here. Nothing was sent anywhere.</StillClearing></p>
+    <p>This browser won't let the app keep anything on the phone (private browsing can do this), so your goals can't open here. Nothing was sent anywhere.</p>
   {:else}
     {#if rows.length}<p class="showed"><b>{showedUp}</b> {showedUp === 1 ? 'day' : 'days'} you showed up</p>{/if}
     {#if unreadable}<p>{unreadable} {unreadable === 1 ? 'goal' : 'goals'} could not be opened on this phone.</p>{/if}
@@ -181,7 +179,11 @@
       <details>
         <summary>Your earlier look-backs</summary>
         <ul>{#each oldWords as l (l)}<li>{l.day}{#if l.worked}{' · '}What worked: {l.worked}{/if}{#if l.next}{' · '}Next step: {l.next}{/if}</li>{/each}</ul>
-        <button type="button" class="lk-btn ghost sm" disabled={busy} onclick={async () => { await write(forgetOldWords, 'Your earlier look-backs are deleted.', "Your phone didn't finish that. Try again."); await focusId('my-goals'); }}>Delete them</button>
+        {#if confirming === -1}
+          <p id="confirm-q" tabindex="-1">Delete these words? They can't be brought back.</p>
+          <button type="button" class="lk-btn ghost sm" disabled={busy} onclick={async () => { if (await write(forgetOldWords, 'Your earlier look-backs are deleted.', "Your phone didn't finish that. Try again.")) { confirming = null; await focusId('my-goals'); } }}>Yes, delete them</button>
+          <button type="button" class="lk-btn ghost sm" onclick={keep}>Keep them</button>
+        {:else}<button type="button" class="lk-btn ghost sm" id="delete--1" onclick={() => ask(-1)}>Delete them</button>{/if}
       </details>
     {/if}
 
@@ -193,8 +195,8 @@
         <ul>
           {#each rows as r (r.id)}
             {@const answered = r.goal.log.find((l) => l.day === today)}
-            <li class="goal">
-              <p class="meta">{theme(r.goal.theme)?.name}{#if r.goal.status === 'paused'} · paused{/if}</p>
+            <li>
+              <p class="meta">{theme(r.goal.theme)?.name}{#if r.goal.status === 'paused'} · {r.goal.reached ? 'reached' : 'paused'}{/if}</p>
               <h3 id="goal-{r.id}" tabindex="-1">{r.goal.title}</h3>
               <p class="step">{ifThen(r.goal.step)}</p>
               {#if r.goal.status === 'active'}
@@ -232,14 +234,16 @@
               {#if sharedByTitle.has(r.goal.title)}
                 {@const sh = sharedByTitle.get(r.goal.title)!}
                 <div class="shared-note">
-                  <p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{/if}</p>
+                  {#if sh.by === null}<p>You shared this with the grootman you had before.{#if sh.cosignedAt} He co-signed it.{/if} He can't see it now, and nobody else has it.</p>
+                  {:else}<p>Shared with your grootman.{#if sh.cosignedAt} He co-signed it.{:else if sh.declinedAt} He can't co-sign this one. Your goal carries on.{/if}</p>{/if}
                   {#if sh.tweak}<p class="share-tweak">He suggested: {sh.tweak}</p>{/if}
                   <form method="POST" action="?/stopShare" use:enhance={sendShare}>
                     <input type="hidden" name="shareId" value={sh.shareId} />
-                    <button class="lk-btn ghost sm">Stop sharing</button>
+                    <button class="lk-btn ghost sm">{sh.by === null ? 'Delete that copy' : 'Stop sharing'}</button>
                   </form>
                 </div>
-              {:else if r.goal.status === 'active' && copies.state === 'ok'}
+              {/if}
+              {#if r.goal.status === 'active' && copies.state === 'ok' && !sharedByTitle.get(r.goal.title)?.by}
                 <details class="share">
                   <summary>Share with my grootman</summary>
                   <form method="POST" action="?/share" use:enhance={sendShare} class="share-form">
@@ -298,17 +302,16 @@
 </LookPage>
 
 <style>
-  .goal { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  h3 { margin: 0; font: 500 calc(32px * var(--lk-a)) / 1.1 var(--lk-display); overflow-wrap: anywhere; }
+  h3 { margin: 0; font: 500 calc(23px * var(--lk-a)) / 1.15 var(--lk-display); overflow-wrap: anywhere; }
   p { margin: 0; overflow-wrap: anywhere; }
   .meta, .today { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .status { min-height: 1.5em; font-weight: 700; }
   section { display: flex; flex-direction: column; gap: 12px; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-  .add, .lookback { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  li, .add, .lookback { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .row p { flex-basis: 100%; }
-  .goals .row .lk-btn { width: auto; flex: 1 1 130px; padding: 10px 12px; }
+  .goals .row .lk-btn { width: auto; flex: 1 1 130px; padding: 0 12px; }
   form { display: flex; flex-direction: column; gap: 8px; }
   form h2 { margin: 0; }
   fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
@@ -316,12 +319,12 @@
   label { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
   .radio { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 500; }
   input[type='radio'], input[type='checkbox'] { width: 24px; height: 24px; flex: none; accent-color: var(--t-accent); }
-  .add input:not([type='radio']), .lookback input, .edit input { background: var(--t-surface); }
+  .add input:not([type='radio']), .lookback input, .edit input { background: var(--t-page); }
   .lk-chip { text-align: left; background: var(--t-wash); }
   .goals :is(.lk-chip, .lk-btn)[aria-pressed='true'] { background: var(--w-ember); color: var(--w-on-ember); }
   .error { min-height: 1.2em; font-weight: 700; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-  :is(.links, .small, .more) a, .copies { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; }
+  :is(.links, .small, .more) a, .copies { display: inline-flex; align-items: center; min-height: 48px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .share summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
   .share-agree { display: flex; align-items: flex-start; gap: 10px; }

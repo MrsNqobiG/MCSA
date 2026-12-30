@@ -2,6 +2,8 @@
      GET /api/posts/[id]; every action says done only once the server said so. Reaction counts are the author's alone
      (operator, 25 Oct). Replies closed looks the same to a reader whatever the reason (src/lib/server/one-post.ts). -->
 <script lang="ts">
+  import StickerRow from '$lib/look/StickerRow.svelte';
+  import ShareCard from '$lib/look/ShareCard.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -12,12 +14,12 @@
   import PostActionsSheet from '$lib/components/PostActionsSheet.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
-  import { refForContent } from '$lib/client-ref.js';
-  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import WORDS from '../../../../config/wall-words.v0.json';
   import { markHelpful } from '$lib/walls-client';
-  import { loadPost, reply, switchReplies, showCounts, react, save, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
+  import { loadPost, reply, switchReplies, showCounts, putSticker, react, save, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
 
   const copy = POSTS_RALLY_WINS.n8;
   const id = $derived(page.params.id ?? '');
@@ -25,9 +27,9 @@
   const post = $derived(got?.state === 'ok' ? got.post : null);
 
   let value = $state('');
+  let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: an unsent reply stays on his phone, one per post
   let replyError = $state('');
   let sending = $state(false);
-  let refFor = refForContent();
   let busy = $state(''); // the one action waiting for the server, so a double tap sends nothing twice
   let moreBusy = $state(false);
   let open = $state(false);
@@ -60,20 +62,27 @@
     const key = kind === 'respect' ? 'myRespect' : 'mySolidarity', on = !post[key], count = kind === 'respect' ? 'respectN' : 'solidarityN';
     void act(kind, () => react(fetch, post.id, kind, on), () => set({ [key]: on, counts: post.counts && { ...post.counts, [count]: post.counts[count] + (on ? 1 : -1) } }), "That didn't save.");
   }
-  function toggleSaved() {
+  function sticker(word: string) {
+    if (!post) return;
+    const s = post.stickers, now = s.mine === word ? null : word;
+    void act('sticker', () => putSticker(fetch, post.id, now), () => { set({ stickers: { ...s, mine: now } }); toast(now ? `Sent: ${now}.` : 'Taken back.', { kind: 'done' }); }, "That didn't save.");
+  }
+  /** F217 (X-21): the line that says what happened carries the way back; going back says so too, and offers nothing more */
+  const told = (text: string, undoing: boolean, back: () => void) => undoing ? toast('Undone.', { kind: 'done' }) : toast(text, { kind: 'done', action: { label: 'Undo', run: back } });
+  function toggleSaved(undoing = false) {
     if (!post) return;
     const on = !post.mySaved;
-    void act('save', () => save(fetch, post.id, on), () => { set({ mySaved: on }); toast(on ? `Saved. ${copy.savedLine}` : 'Taken out of your saved posts.', { kind: 'done' }); }, "That didn't save.");
+    void act('save', () => save(fetch, post.id, on), () => { set({ mySaved: on }); told(on ? `Saved. ${copy.savedLine}` : 'Taken out of your saved posts.', undoing, () => toggleSaved(true)); }, "That didn't save.");
   }
-  function toggleReplies() {
+  function toggleReplies(undoing = false) {
     if (!post) return;
     const to = post.replies === 'open' ? 'closed' : 'open';
-    void act('replies', () => switchReplies(fetch, post.id, to), () => { set({ replies: to }); toast(to === 'closed' ? 'Replies are off.' : 'Replies are on.', { kind: 'done' }); }, 'Nothing changed.');
+    void act('replies', () => switchReplies(fetch, post.id, to), () => { set({ replies: to }); told(to === 'closed' ? 'Replies are off.' : 'Replies are on.', undoing, () => toggleReplies(true)); }, 'Nothing changed.');
   }
-  function toggleCounts() {
+  function toggleCounts(undoing = false) {
     if (!post?.own) return;
     const own = post.own, on = !own.showCounts;
-    void act('counts', () => showCounts(fetch, post.id, on), () => { set({ own: { ...own, showCounts: on } }); toast(on ? 'Everyone who sees this post now sees the counts.' : 'Only you see the counts now.', { kind: 'done' }); }, 'Nothing changed.');
+    void act('counts', () => showCounts(fetch, post.id, on), () => { set({ own: { ...own, showCounts: on } }); told(on ? 'Everyone who sees this post now sees the counts.' : 'Only you see the counts now.', undoing, () => toggleCounts(true)); }, 'Nothing changed.');
   }
   async function sendReply(event: SubmitEvent) {
     event.preventDefault();
@@ -82,10 +91,11 @@
     const text = value.trim();
     if (!text) { replyError = 'Write a reply first.'; return; }
     sending = true;
-    const r = await reply(fetch, post, text, refFor(post.id, text)); // the same reply sent again after a lost answer lands once
+    const r = await reply(fetch, post, text, await keeper?.refFor(post.id, text)); // the same reply sent again after a lost answer lands once
     if (r.ok) {
-      refFor = refForContent();
+      await keeper?.sent();
       value = '';
+      if (r.body.held === true) { toast(String(r.body.message), { kind: 'info' }); sending = false; return; } // F196: a room rule makes it wait
       toast(copy.replySent, { kind: 'done' });
       // his words exactly as the server holds them, wherever they fall in the thread
       const mine = { id: String(r.body.postId), handle: 'You', body: text, createdAt: new Date().toISOString(), edited: false, mine: true, canEdit: true, canMark: false, helpful: false };
@@ -141,18 +151,22 @@
           <button type="button" class="dots" data-action="n8.more" aria-label={post.mine ? 'Options for your post' : `Options for ${post.handle}'s post`} onclick={() => options({ id: post.id, handle: post.handle, mine: post.mine, isPost: true, canEdit: !!post.own?.canEdit })}><Icon name="ellipsis" size={22}/></button>
         </header>
         <p class="body">{post.body}</p>
+        <ShareCard card={post.card} />
         <div class="bar">
           <button type="button" class="chip" aria-pressed={post.myRespect} data-action="n8.respect" onclick={() => toggleReaction('respect')}><Icon name={post.myRespect ? 'check' : 'flame'} size={16}/> {copy.respectLabel}</button>
           <button type="button" class="chip" aria-pressed={post.mySolidarity} data-action="n8.solidarity" onclick={() => toggleReaction('solidarity')}><Icon name={post.mySolidarity ? 'check' : 'heart-handshake'} size={16}/> {copy.solidarityLabel}</button>
-          <button type="button" class="chip" aria-pressed={post.mySaved} data-action="n8.save" onclick={toggleSaved}><Icon name={post.mySaved ? 'check' : 'bookmark'} size={16}/> {post.mySaved ? copy.savedLabel : copy.saveLabel}</button>
+          <button type="button" class="chip" aria-pressed={post.mySaved} data-action="n8.save" onclick={() => toggleSaved()}><Icon name={post.mySaved ? 'check' : 'bookmark'} size={16}/> {post.mySaved ? copy.savedLabel : copy.saveLabel}</button>
           {#if post.rallyOpen}
-            <a class="chip" href="/?screen=home"><Icon name="megaphone" size={16}/> A rally is open. See it on the feed</a>
+            <a class="chip" href="/?screen=rally&post={post.id}" data-action="n8.openRally"><Icon name="megaphone" size={16}/> A rally is open. Read it, or write a word</a>
           {:else if post.rallyAsk !== 'closed'}
             <a class="chip" href="/rally/request?post={post.id}" data-action="n8.rally"><Icon name={post.rallyAsk === 'asked' ? 'check' : 'megaphone'} size={16}/> {post.rallyAsk === 'asked' ? 'Rally asked' : copy.rallyLabel}</a>
           {/if}
         </div>
+        {#if post.stickers.mine}<p class="meta" data-my-sticker>Your sticker: {post.stickers.mine}</p>{/if}
+        {#if post.stickers.can.length}<StickerRow words={post.stickers.can} mine={post.stickers.mine} note="One on each post. Press yours again to take it back." busy={!mounted || busy === 'sticker'} press={sticker} />{/if}
         {#if post.own?.rally.asked}<a class="lk-btn ghost wide" href="/rally/confirm?post={post.id}" data-action="n8.rallyAnswer">{post.own.rally.answer ? 'Your answer about a rally' : 'Brothers want to back you'}</a>{/if}
-        {#if post.counts}<p class="meta" data-counts={post.own ? 'own' : 'shown'}>{post.counts.respectN} Respect · {post.counts.solidarityN} Solidarity{#if post.own}{post.own.showCounts ? '. You show these to everyone.' : `. ${copy.ownCounts}`}{/if}</p>{/if}
+        {#if post.counts}<p class="meta" data-counts={post.own ? 'own' : 'shown'}>{post.counts.respectN} Respect · {post.counts.solidarityN} Solidarity{#each post.stickers.got as s (s.label)}{' · '}{s.n} “{s.label}”{/each}{#if post.own}{post.own.showCounts ? '. You show these to everyone.' : `. ${copy.ownCounts}`}{/if}</p>{/if}
+        {#if post.askEdits}<a class="lk-btn ghost wide" href="/expert/edits?post={post.id}">Ask for the earlier versions</a>{/if}
       </article>
 
       {#if post.parentId}
@@ -169,7 +183,7 @@
                     <button type="button" class="dots" data-action="n8.replyMore" aria-label={r.mine ? 'Options for your reply' : `Options for ${r.handle}'s reply`} onclick={() => options({ id: r.id, handle: r.handle, mine: r.mine, isPost: false, canEdit: r.canEdit })}><Icon name="ellipsis" size={20}/></button>
                   </div>
                   <p class="rep-body">{r.body}</p>
-                  {#if r.canMark}<button type="button" class="chip" data-action="n8.helpful" aria-pressed={r.helpful} disabled={busy === r.id} onclick={() => { const on = !r.helpful; void act(r.id, () => markHelpful(fetch, r.id, on), () => { r.helpful = on; }, "That didn't save."); }}><Icon name={r.helpful ? 'check' : 'handshake'} size={16}/> {r.helpful ? CREWS_COMMUNITY.n97.helpfulDone : CREWS_COMMUNITY.n97.helpfulLabel}</button>
+                  {#if r.canMark}<button type="button" class="chip" data-action="n8.helpful" aria-pressed={r.helpful} disabled={busy === r.id} onclick={() => { const on = !r.helpful; void act(r.id, () => markHelpful(fetch, r.id, on), () => { r.helpful = on; }, "That didn't save."); }}><Icon name={r.helpful ? 'check' : 'handshake'} size={16}/> {r.helpful ? WORDS.n97.helpfulDone : WORDS.n97.helpfulLabel}</button>
                   {:else if r.mine && r.helpful}<p class="meta">He says this helped him.</p>{/if}
                 </li>
               {/each}
@@ -191,7 +205,7 @@
           {:else}
             <form class="lk-form" onsubmit={sendReply} novalidate>
               <Field bind:value name="replyBody" label={copy.replyLabel} hint={copy.replyHint} multiline maxlength={POSTS_RALLY_WINS.maxPostLength} error={replyError || undefined}/>
-              {#key shown}<HeavyOffer text={value}/>{/key}
+              {#key shown}{#if /^[a-z0-9_-]{1,80}$/i.test(shown ?? '')}<KeptWords bind:this={keeper} bind:value box={`reply:${shown}`} max={POSTS_RALLY_WINS.maxPostLength}/>{/if}<HeavyOffer text={value}/>{/key}
               <button type="submit" class="lk-btn wide" disabled={!mounted || sending}>{sending ? 'Posting…' : copy.replySendLabel}</button>
             </form>
           {/if}
@@ -208,8 +222,8 @@
 {#if post && about && sheet === 'actions'}
   <PostActionsSheet bind:open postId={about.id} authorHandle={about.handle} isOwn={about.mine} isReply={!about.isPost}
     saved={about.isPost && post.mySaved} repliesLocked={!post.own?.canReopen} repliesClosed={post.replies === 'closed'}
-    canEdit={about.canEdit} countsShown={!!post.own?.showCounts} onToggleCounts={about.isPost ? toggleCounts : undefined}
-    onToggleSave={about.isPost ? toggleSaved : undefined} onToggleReplies={about.isPost && !post.parentId && !post.rallyOpen ? toggleReplies : undefined}
+    canEdit={about.canEdit} countsShown={!!post.own?.showCounts} onToggleCounts={about.isPost ? () => toggleCounts() : undefined}
+    onToggleSave={about.isPost ? () => toggleSaved() : undefined} onToggleReplies={about.isPost && !post.parentId && !post.rallyOpen ? () => toggleReplies() : undefined}
     onOpenReport={() => { sheet = 'report'; open = true; }}
     onBlockAuthor={() => { void goto(`/safety/block?handle=${encodeURIComponent(about?.handle ?? '')}`); }} onCopyLink={copyLink}/>
 {:else if about && sheet === 'report'}

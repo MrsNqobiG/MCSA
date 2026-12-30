@@ -4,7 +4,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/state';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
   import { at, end, where, type At } from '$lib/tour';
 

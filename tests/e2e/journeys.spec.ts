@@ -52,7 +52,7 @@ test('signed out: Settings shows no doors, and what is not built is marked, not 
 
 test('a man: Settings → Goals → sets a goal → back to the app', async ({ page, baseURL }) => {
   await signUp(page.context(), baseURL!);
-  expect(await places(page)).toEqual(['/welcome/card', '/tools', '/journal', '/goals', '/firesides', '/welcome/tour', '/welcome/install', '/directory']);
+  expect(await places(page)).toEqual(['/welcome/card', '/tools', '/journal', '/safety-plan', '/goals', '/firesides', '/welcome/tour', '/welcome/install', '/directory']);
   await door(page, 'Goals').click();
   await expect(page).toHaveURL(/\/goals$/);
   await helpIsOneTap(page);
@@ -99,8 +99,9 @@ test('a grootman: Settings → Your men → his man → co-signs the shared goal
     await helpIsOneTap(groot);
     await groot.getByRole('link', { name: new RegExp(manHandle) }).click();
     await expect(groot.getByRole('heading', { name: 'Stretch daily' })).toBeVisible();
-    await groot.getByRole('button', { name: 'Co-sign this goal' }).click();
-    await expect(groot.getByText('Co-signed.')).toBeVisible();
+    await groot.getByRole('link', { name: 'Stretch daily' }).click();
+    await groot.getByRole('button', { name: 'Co-sign', exact: true }).click();
+    await expect(groot.getByText('Co-signed. He will see it.')).toBeVisible();
   } finally {
     await manCtx.close(); await grootCtx.close(); await op.end();
   }

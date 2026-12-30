@@ -55,6 +55,7 @@ test('ST-22: rows say what is true on this phone, and never that it is safe to s
   await page.locator('[data-shared-link]').click();
   await expect(page.locator('[data-row="sound"]')).toContainText('Off.');
   await expect(page.locator('[data-row="pin"]')).toContainText('Off. Anyone who opens MCSA on this phone sees what you see.'); // N4: the PIN works now
+  await expect(page.locator('[data-row="unsent"]')).toContainText('the next person could still see them'); // F147
   await page.evaluate(() => localStorage.setItem('mcsa.sound.v1', 'on'));
   await page.reload();
   await expect(page.locator('[data-row="sound"]')).toContainText('On.');
@@ -89,9 +90,9 @@ test.describe('with the service worker', () => {
   });
 });
 
-test('MS-27: says nothing is sent today and shows only the neutral line', async ({ page }) => {
+test('MS-27: says nothing is sent unless he turned it on, and shows only the neutral line', async ({ page }) => {
   await page.goto('/messages/lock-preview');
-  await expect(page.locator('main')).toContainText('MCSA sends nothing to your lock screen today.');
+  await expect(page.locator('main')).toContainText('MCSA sends nothing to your lock screen unless you turn it on.');
   await expect(page.locator('[data-lock-line]')).toHaveText('You have something waiting in MCSA.');
   await shell(page, 'MS-27');
 });

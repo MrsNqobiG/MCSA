@@ -6,18 +6,23 @@
 <script lang="ts">
   import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { ifThen, daysShowedUp } from '$lib/goals.js';
   import { cosignState } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { WAITING, watchNews } from '$lib/plan-news';
 
-  let { data } = $props();
+  let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
+  onMount(() => watchNews((n) => (data = n)));
+  const left = $derived(page.url.searchParams.has('left'));
   let view = $state<'loading' | 'ready' | 'unavailable'>('loading');
   let rows = $state<PlanRow[]>([]);
 
   const active = $derived(rows.filter((r) => r.goal.status === 'active'));
-  const paused = $derived(rows.filter((r) => r.goal.status === 'paused'));
+  const paused = $derived(rows.filter((r) => r.goal.status === 'paused' && !r.goal.reached));
+  const reached = $derived(rows.filter((r) => r.goal.reached));
   const showedUp = $derived(daysShowedUp(rows.map((r) => r.goal)));
 
   async function load() {
@@ -28,6 +33,7 @@
   onMount(load);
 
   function badge(title: string): string {
+    if (data.waiting || data.sharesFailed) return ''; // not known yet: never "Not co-signed" as a guess
     if (!data.signedIn) return 'Not co-signed';
     const s = cosignState({ title }, data.shares);
     if (s.state === 'cosigned') return 'Co-signed';
@@ -51,6 +57,7 @@
   {:else if view === 'unavailable'}
     <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so your Plans can't load here.</StillClearing> <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else}
+    {#if left}<p class="meta" role="alert">That Plan is deleted from this phone. If you had asked someone to co-sign it, his copy may still be there: look under Co-sign when you have signal.</p>{/if}
     {#if data.sharesFailed}<p class="meta" role="status">The co-sign news can't load right now. Your Plans are fine.</p>{/if}
     {#if rows.length === 0}
       <p class="empty">No Plans yet. Want a small one?</p>
@@ -67,7 +74,7 @@
               <span class="title">{r.goal.title}</span>
               <span class="step">Next tiny step: {ifThen(r.goal.step)}</span>
               {#if r.goal.remind}<span class="badge">Reminder at {r.goal.remind.at}</span>{/if}
-              <span class="badge">{badge(r.goal.title)}</span>
+              {#if badge(r.goal.title)}<span class="badge">{badge(r.goal.title)}</span>{/if}
             </a>
           </li>
         {/each}
@@ -80,6 +87,14 @@
       <ul class="list">
         {#each paused as r (r.id)}
           <li class="open-row"><a class="plan" href="/better-man/plans/{r.id}"><span class="title">{r.goal.title}</span><span class="badge">Paused</span></a></li>
+        {/each}
+      </ul>
+    {/if}
+    {#if reached.length}
+      <h2>Reached</h2>
+      <ul class="list">
+        {#each reached as r (r.id)}
+          <li class="lk-card lk-pad"><a class="plan" href="/better-man/plans/{r.id}"><span class="title">{r.goal.title}</span><span class="badge">{r.goal.reached}</span></a></li>
         {/each}
       </ul>
     {/if}

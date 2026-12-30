@@ -2,6 +2,7 @@ import cfg from '../../../config/plans.v0.json';
 import { auditEvent } from './audit';
 import { getPool } from './db';
 import { decryptField, encryptField } from './crypto';
+import { earn } from './man-power';
 import { lines, notify } from './notifications';
 import { notBlocked } from './post-access';
 
@@ -10,6 +11,7 @@ import { notBlocked } from './post-access';
  * man he picks sees its name, the next step and the days he showed up, and nothing else of his. The backer may co-sign,
  * suggest one line or pass; he can't change or stop a Plan. It lasts while the two are in a crew together and neither has
  * blocked the other: past that the backer sees nothing, and the owner is offered somebody else without being told why.
+ * F402 (BM-32): once he co-signed, the owner may say he did the step, and only this brother can confirm it.
  */
 const c = cfg.cosign;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -71,15 +73,19 @@ export async function askBrother(ownerId: string, p: { ref: string; to: string; 
   return { ok: true, id };
 }
 
-export interface Backing { shareId: string; ref: string; title: string; by: string | null; seen: boolean; cosignedAt: string | null; declined: boolean; tweak: string | null }
+export interface Backing { shareId: string; ref: string; title: string; by: string | null; seen: boolean; cosignedAt: string | null; declined: boolean; tweak: string | null; /** F402: he said he did it; `confirmed` until the day is over, then he may say it again */ did: Did }
+type Did = 'told' | 'confirmed' | null;
+/** a step can be told again once it was confirmed on an earlier South African day: a real-life action counts once a day */
+const EARLIER = `(p.done_confirmed_at AT TIME ZONE 'Africa/Johannesburg')::date < (now() AT TIME ZONE 'Africa/Johannesburg')::date`;
+const DID = `CASE WHEN p.done_confirmed_at IS NULL AND p.done_told_at IS NOT NULL THEN 'told' WHEN p.done_confirmed_at IS NOT NULL AND NOT ${EARLIER} THEN 'confirmed' END AS did`;
 /** BM-07 and BM-08: his own requests. `by` is null once that brother can't answer any more. */
 export async function myBackers(ownerId: string): Promise<Backing[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, a.handle, (${STILL}) AS still
+    `SELECT p.id, p.plan_ref, p.title_enc, p.tweak_enc, p.answer, p.answered_at, p.seen_at, ${DID}, a.handle, (${STILL}) AS still
        FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.backer_id WHERE p.owner_id = $1 ORDER BY p.captured_at`, [ownerId]);
   return rows.map((r) => ({
     shareId: r.id, ref: r.plan_ref, title: decryptField(r.title_enc), by: r.still ? r.handle : null, seen: !!r.seen_at,
-    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null
+    cosignedAt: r.answer === 'cosigned' ? r.answered_at.toISOString() : null, declined: r.answer === 'declined', tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null, did: r.did
   }));
 }
 
@@ -91,12 +97,12 @@ export async function takeBackAsk(ownerId: string, id: string): Promise<boolean>
   return !!r.rowCount;
 }
 
-export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null }
-const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: decryptField(r.title_enc), step: decryptField(r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null });
-const FOR_ME = `SELECT p.*, a.handle FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.owner_id WHERE p.backer_id = $1 AND ${STILL}`;
+export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null; did: Did }
+const asked = (r: Record<string, any>): Asked => ({ id: r.id, handle: r.handle, title: decryptField(r.title_enc), step: decryptField(r.step_enc), days: r.days_showed_up, answer: r.answer, tweak: r.tweak_enc ? decryptField(r.tweak_enc) : null, did: r.did });
+const FOR_ME = `SELECT p.*, ${DID}, a.handle FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.owner_id WHERE p.backer_id = $1 AND ${STILL}`;
 /** N117, all of them: what brothers have asked him to back, the unanswered first. One he passed on is gone from his list. */
 export async function askedOfMe(backerId: string): Promise<Asked[]> {
-  const { rows } = await getPool('operational').query(`${FOR_ME} AND p.answer IS DISTINCT FROM 'declined' ORDER BY (p.answer IS NULL) DESC, p.captured_at DESC LIMIT 100`, [backerId]);
+  const { rows } = await getPool('operational').query(`${FOR_ME} AND p.answer IS DISTINCT FROM 'declined' ORDER BY (p.answer IS NULL OR (p.done_told_at IS NOT NULL AND p.done_confirmed_at IS NULL)) DESC, p.captured_at DESC LIMIT 100`, [backerId]);
   return rows.map(asked);
 }
 /** N117, one of them; opening it is what "Seen" means. */
@@ -125,13 +131,41 @@ export async function answerAsk(backerId: string, id: string, a: Answer): Promis
   return { ok: true };
 }
 
+/** BM-08 → BM-32: he says he did the step this brother co-signed. His own tap each time, and it tells only that; never on its own. */
+export async function tellDone(ownerId: string, id: string): Promise<boolean> {
+  if (!UUID.test(id)) return false;
+  const r = await getPool('operational').query(
+    `UPDATE operational.plan_backers p SET done_told_at = now(), done_confirmed_at = NULL FROM operational.accounts a
+      WHERE p.id = $2 AND p.owner_id = $1 AND a.id = p.backer_id AND p.answer = 'cosigned' AND (p.done_told_at IS NULL OR ${EARLIER}) AND ${STILL}
+      RETURNING p.backer_id, (SELECT handle FROM operational.accounts WHERE id = $1) AS handle`, [ownerId, id]);
+  if (!r.rowCount) return false;
+  await auditEvent(ownerId, 'plan.step_told', {});
+  void notify(r.rows[0].backer_id, 'Mentions', lines.stepDone(r.rows[0].handle), id, 'stepDone', ownerId).catch(() => {});
+  return true;
+}
+/** BM-32: only the brother he told, only once. The owner earns it if his own Man Power is on; the brother is never told whether it is. */
+export async function confirmDone(backerId: string, id: string): Promise<boolean> {
+  if (!UUID.test(id)) return false;
+  const r = await getPool('operational').query(
+    `UPDATE operational.plan_backers p SET done_confirmed_at = now() FROM operational.accounts a
+      WHERE p.id = $2 AND p.backer_id = $1 AND a.id = p.owner_id AND p.done_told_at IS NOT NULL AND p.done_confirmed_at IS NULL AND ${STILL}
+      RETURNING p.owner_id, (SELECT handle FROM operational.accounts WHERE id = $1) AS handle`, [backerId, id]);
+  if (!r.rowCount) return false;
+  await auditEvent(backerId, 'plan.step_confirmed', {});
+  await earn(r.rows[0].owner_id, 'action');
+  void notify(r.rows[0].owner_id, 'Mentions', lines.taskConfirmed(r.rows[0].handle), null, 'stepConfirmed', backerId).catch(() => {});
+  return true;
+}
+/** BM-32's list: steps brothers told him about that he has not confirmed. */
+export const stepsToConfirm = async (backerId: string) => (await askedOfMe(backerId)).filter((x) => x.did === 'told').map(({ id, handle, title, step }) => ({ id, handle, title, step }));
+
 /** s23: both sides of it, his own words and the words sent to him. */
 export async function backersExport(accountId: string) {
   const { rows } = await getPool('operational').query(
     `SELECT p.*, a.handle, (p.owner_id = $1) AS mine FROM operational.plan_backers p JOIN operational.accounts a ON a.id = CASE WHEN p.owner_id = $1 THEN p.backer_id ELSE p.owner_id END
       WHERE $1 IN (p.owner_id, p.backer_id) ORDER BY p.captured_at`, [accountId]);
   return rows.map((r) => ({
-    direction: r.mine ? 'asked' : 'was asked', otherMan: r.handle, at: r.captured_at, answer: r.answer, answeredAt: r.answered_at, suggestion: r.tweak_enc ? decryptField(r.tweak_enc) : null,
+    direction: r.mine ? 'asked' : 'was asked', otherMan: r.handle, at: r.captured_at, answer: r.answer, answeredAt: r.answered_at, suggestion: r.tweak_enc ? decryptField(r.tweak_enc) : null, toldHeDidIt: r.done_told_at, confirmed: r.done_confirmed_at,
     ...(r.mine ? { title: decryptField(r.title_enc), step: decryptField(r.step_enc), daysShowedUp: r.days_showed_up, agreedAt: r.agreed_at, seenAt: r.seen_at, wording: r.wording_version } : {})
   }));
 }

@@ -59,7 +59,7 @@ let cfg = { entries: {} };
 if (fs.existsSync(path.join(ROOT, CONFIG))) cfg = JSON.parse(read(CONFIG));
 const ALLOWED = new Set(['works', 'partly', 'demo', 'stub', 'not-started', 'blocked', 'roadmap', 'closed']); // stub: tools/gemini/scaffold.mjs wrote a hidden skeleton; still to do
 for (const [code, o] of Object.entries(cfg.entries ?? {})) {
-  if (!entries.some((e) => e.code === code)) { console.error(`screens-612: ${CONFIG} names ${code}, which is not in the list.`); process.exit(2); }
+  if (!entries.some((e) => e.code === code || `${e.code} · ${e.name}` === code)) { console.error(`screens-612: ${CONFIG} names ${code}, which is not in the list.`); process.exit(2); }
   if (!ALLOWED.has(o.status)) { console.error(`screens-612: ${CONFIG} ${code} has status "${o.status}"; allowed: ${[...ALLOWED].join(', ')}`); process.exit(2); }
   if (o.status === 'works' && !o.evidence) { console.error(`screens-612: ${CONFIG} ${code} is "works" with no evidence.`); process.exit(2); }
 }
@@ -97,7 +97,7 @@ function filesNamingShort(code, files) {
 // ---- 5. decide each entry ----------------------------------------------------------------------------------
 const INV_MAP = { WORKS: 'works', PARTLY: 'partly', 'DEMO ONLY': 'demo' };
 const rows = entries.map((e) => {
-  const o = cfg.entries?.[e.code];
+  const o = cfg.entries?.[`${e.code} · ${e.name}`] ?? cfg.entries?.[e.code]; // the list uses some codes twice (N106): those are named with their screen
   if (o) return { ...e, status: o.status, how: inv.has(e.code) ? 'mock-up inventory, set by hand' : 'set by hand', evidence: o.evidence ?? '', note: o.note ?? '' };
   if (/^(REMOVED|MERGED)/.test(e.disposition)) return { ...e, status: 'closed', how: 'list disposition', evidence: e.disposition, note: '' };
   if (e.tag === 'R') return { ...e, status: 'roadmap', how: 'list tag [R]', evidence: '', note: '' };

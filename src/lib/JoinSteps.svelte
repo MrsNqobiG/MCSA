@@ -2,7 +2,7 @@
      own; what he typed and the codes live in MockupApp, which keeps them through Help and Back. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import '$lib/look/look.css';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   let { handle = $bindable(''), passphrase = $bindable(''), saved = $bindable(false), error, busy, codes, submit, finish }:
     { handle: string; passphrase: string; saved: boolean; error: string; busy: boolean; codes: string[] | null; submit: (e: SubmitEvent) => void; finish: () => void } = $props();
 
@@ -73,7 +73,7 @@
     </ol>
     <button type="button" class="lk-btn ghost wide" data-action="codes.copy" onclick={copyAll}>Copy all</button>
     <p class="hint" role="status">{copied}</p>
-    <ReadAloud lines={spoken} label="Read my codes aloud" action="codes.readAloud" />
+    <ReadAloud lines={spoken} label="Read my codes aloud" />
     <p class="hint">Anyone near you can hear them too.</p>
     <label class="check">
       <input type="checkbox" bind:checked={saved} />

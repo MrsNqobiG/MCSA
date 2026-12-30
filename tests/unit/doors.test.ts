@@ -14,7 +14,7 @@ const hrefs = (role: string, expertStatus = 'none', mentors = false) =>
 
 describe('doorsFor: one list per role', () => {
   it('a man: his Better Man pages and Firesides, no staff page', () => {
-    expect(hrefs('member')).toEqual(['/tools', '/journal', '/goals', '/firesides', '/welcome/tour', '/welcome/install', '/directory']);
+    expect(hrefs('member')).toEqual(['/tools', '/journal', '/safety-plan', '/goals', '/firesides', '/welcome/tour', '/welcome/install', '/directory']);
     const fresh = (role: string) => doorsFor({ role, expertStatus: 'none' }, { mentors: false, newCard: true }).map((d) => d.href);
     expect(fresh('member')[0]).toBe('/welcome/card'); // F11: a new man is led to it
     expect(fresh('moderator')).not.toContain('/welcome/card');
@@ -22,6 +22,14 @@ describe('doorsFor: one list per role', () => {
   it('a man who mentors someone also gets "Your men"; a man who does not, never', () => {
     expect(hrefs('member', 'none', true)).toContain('/grootman');
     expect(hrefs('member')).not.toContain('/grootman');
+  });
+  it('F467: a grootman who was given a staff role still gets to his men; one with no desk yet gets no extra door', () => {
+    expect([['expert', 'verified'], ['moderator'], ['admin']].map(([r, s]) => hrefs(r, s, true).includes('/grootman'))).toEqual([true, true, true]);
+    expect(hrefs('expert', 'pending', true)).toEqual(['/directory']); expect(hrefs('root', 'none', true)).toEqual(['/directory']);
+  });
+  it('F268: only a man who is a community partner sees the door to his partner page', () => {
+    const has = (role: string, partner?: boolean) => doorsFor({ role, expertStatus: 'verified' }, { mentors: false, partner }).some((d) => d.href === '/partner');
+    expect([has('member', true), has('member'), has('expert', true), has('moderator', true), has('admin', true)]).toEqual([true, false, false, false, false]);
   });
   it('a man with a message thread of his own gets its page first, in words that do not say why; any other man never sees it (M21)', () => {
     const d = doorsFor({ role: 'member', expertStatus: 'none' } as never, { mentors: false, care: true });

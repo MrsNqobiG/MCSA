@@ -9,6 +9,8 @@ import cfg from '../../config/research-workspace.v0.json';
 export const RESEARCH_WORKSPACE = cfg;
 export const MIN_DISCLOSURE_CELL = cfg.disclosureRule.minCell;
 export const ROUNDING_STEP = cfg.disclosureRule.roundTo;
+/** F449: more than this part of all the men in one group, and the table tells the answer of any man known to be in it */
+export const MAX_SHARE = cfg.disclosureRule.maxShare;
 
 /**
  * Statistical disclosure control for one count: a cell below MIN_DISCLOSURE_CELL is suppressed;

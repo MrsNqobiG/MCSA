@@ -35,7 +35,7 @@
       <div class="fire">{#await Fire() then F}<F.default posts={v.posts} waiting={v.feed === 'waiting' || v.feed === 'again'} {rest} />{:catch}<!-- the list below has every post -->{/await}</div>
     </div>
 
-    {#if v.his}{#await Today() then T}<T.default />{:catch}<p class="lk-note">We could not get what is waiting for you. Check your signal.</p>{/await}{/if}
+    {#if v.his}{#await Today() then T}<T.default busy={!!v.after} />{:catch}<p class="lk-note">We could not get what is waiting for you. Check your signal.</p>{/await}{/if}
     <button class="strip today" data-action="openCheckin" onclick={v.openCheckin}>
       <span class="hero" style:--ring={v.mood.color}><img src={v.heroAv} alt="" width="48" height="48" /></span>
       <span class="words">
@@ -47,7 +47,7 @@
       </span>
       {#if v.mood.label}<span class="mood"><Face id={v.mood.id} color={v.mood.color} />{v.mood.label}</span>{/if}
     </button>
-    {#if v.after}{#await After() then A}<A.default fresh={v.fresh} pros={v.goExperts} rooms={v.goRooms} write={v.goComposer} newDay={v.newDay} />{:catch}{/await}{/if}
+    {#if v.after}{#await After() then A}<A.default fresh={v.fresh} pros={v.goExperts} rooms={v.goRooms} write={v.goComposer} words={v.text} say={v.onText} newDay={v.newDay} />{:catch}{/await}{/if}
 
     <button class="strip learn" data-action="goLearn" onclick={v.goLearn}>
       <span class="bk"><Icon name="book" /></span>

@@ -13,16 +13,24 @@ const NO_LIMIT: Record<string, string> = {
   'POST /api/expert/oncall': 'the help path: going on call must always work. Verified professionals only, and every change is audited',
   'POST /api/staff/still-here': 'staff only: puts off their own idle sign-out, and writes one time at most every half minute (X-12)',
   'POST /api/auth/signout': 'he can always log out',
+  'POST /api/reminders/forget': 'part of a log-out: many men share one address on a phone network, and a refusal would go on telling the next man; it can only delete',
   'POST /api/rooms/leave': 'he can always leave; joining is limited',
   'POST /api/firesides/leave': 'he can always leave; joining is limited',
   'DELETE /api/crews/match': 'he can always stop waiting; asking is limited',
   'DELETE /api/crews/[id]/member': 'he can always leave; joining is limited',
   'POST /api/notifications': 'marks his own unread lines as read: the second call changes nothing and stores nothing',
+  'DELETE /api/share-details': 'he can always stop sharing; sharing is limited',
+  'POST /api/share-details/ask': 'nothing may stand between him and a no; each ask is answered once, and a professional may ask once for a booking',
+  'DELETE /api/awards/vote': 'he can always take his vote back; voting is limited',
+  'POST /journal/shared': 'reads nothing and stores nothing: it only sends him back to his journal',
+  'POST /expert/notes/copy': 'every note goes through the decryption guard, which counts them and holds a bulk reader',
   'POST /api/expert/bookings': 'answers one waiting booking of their own, once each',
   'POST /api/passkeys/register/verify': 'needs a fresh question from /options, which is limited, and uses it up'
 };
 /** The same for forms on pages. Staff and admin forms are listed by page: a named person, a second sign-in step, every act audited. */
-const STAFF_PAGES = ['verify', 'review', 'moderate', 'expert', 'expert/care/[id]', 'expert/alerts', 'expert/sessions', 'admin/security', 'admin/goodbyes', 'admin/fund', 'admin/decrypt', 'admin/contact', 'admin/chain', 'admin/invites'];
+const STAFF_PAGES = ['verify', 'review', 'moderate', 'expert', 'expert/care/[id]', 'expert/alerts', 'expert/sessions', 'admin/invite-codes', 'moderate/questions', 'admin/security', 'admin/goodbyes', 'admin/fund', 'admin/decrypt', 'admin/contact', 'admin/chain',
+  // F362
+  'admin/access', 'admin/approvals', 'admin/awards', 'admin/break-glass', 'admin/demo', 'admin/events', 'admin/grootmen', 'admin/grootmen/places', 'admin/grootmen/support', 'admin/incidents', 'admin/incidents/breach', 'admin/invites', 'admin/lessons/[id]', 'admin/lessons/partner', 'admin/lessons/partner/[id]', 'admin/partners', 'admin/partners/[id]', 'admin/power-cuts', 'admin/maintenance', 'admin/rights', 'admin/rota', 'admin/sessions/check-in', 'admin/sponsors', 'admin/sponsors/report', 'admin/studies/[id]', 'admin/studies/request/[id]', 'admin/supervision', 'admin/talks', 'admin/thanks', 'admin/transparency', 'expert/bookings', 'expert/bookings/[id]', 'expert/check-in', 'expert/edits', 'expert/handover', 'expert/handover/note/[id]', 'expert/handover/passed/[id]', 'expert/journal/[id]', 'expert/lessons', 'expert/lessons/[id]', 'expert/lessons/from-paper', 'expert/notes/[id]', 'expert/notes/asked/[id]', 'expert/profile/name', 'expert/questions/[id]', 'expert/rallies', 'expert/referrals', 'expert/reports', 'expert/session/[id]', 'expert/supervision', 'expert/supervision/lead', 'expert/talks', 'expert/tool-use/[id]', 'expert/welcome', 'moderate/bans', 'moderate/burst', 'moderate/edits/[id]', 'moderate/held', 'moderate/report/[id]', 'staff/choices', 'staff/goodbye', 'staff/look-again', 'staff/notice', 'staff/rota', 'staff/shift', 'verify/names'];
 const NO_LIMIT_FORMS: Record<string, string> = {
   'signin default': 'counted in auth.passphraseStep, by name',
   'recover regenerate': 'needs his passphrase, and those tries are counted (confirm.ts whyNotHim)',
@@ -33,10 +41,22 @@ const NO_LIMIT_FORMS: Record<string, string> = {
   'goals stopShare': 'he can always take back what he shared; sharing is limited',
   'cosign takeBack': 'he can always take it back',
   'better-man/plans/cosign/sent cancel': 'he can always take it back',
-  'grootman/[id] cosign': 'answers a goal another man shared with him, which is limited',
-  'grootman/[id] tweak': 'answers a goal another man shared with him, which is limited',
-  'grootman/[id]/cosign/[shareId] cosign': 'answers a goal another man shared with him, which is limited',
-  'grootman/[id]/cosign/[shareId] tweak': 'answers a goal another man shared with him, which is limited',
+  'cosign/mine/[id] hide': 'he can always take it back',
+  'ask-expert/[id] takeBack': 'he can always take it back; asking is limited',
+  'ask-expert/mine stop': 'he can always take his yes back',
+  'better-man/share-tools stop': 'he can always stop it; sending is limited',
+  'events/on/[id]/ask back': 'he can always take his question back; sending is limited',
+  'bookings/handover stop': 'he can always stop it; passing on is limited',
+  'bookings/sessions leave': 'he takes his own name off a list',
+  'bookings/notes agree': 'his no is never refused, and a yes only writes his own choice again',
+  'bookings/pass-on/[id] default': 'answers one question from his professional, once',
+  'journal/send no': 'he can always say no',
+  'journal/send stop': 'he can always stop it; sending is limited',
+  'journal/send again': 'only writes his own choice again',
+  'partner back': 'takes back what is with the team; sending is limited',
+  'partner/lessons/[id] back': 'takes back what is with the team; saving is limited',
+  'partner/lessons/[id] drop': 'deletes a lesson of their own, once; starting one is limited',
+  'privacy/research/[id] leave': 'he can always leave a study',
   'showcase/kit default': 'a page of design samples: the form stores nothing'
 };
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');

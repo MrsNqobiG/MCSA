@@ -11,13 +11,13 @@
   import Icon from '$lib/look/Icon.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
-  import { CREWS_COMMUNITY } from '$lib/crews-community.js';
+  import WORDS from '../../../config/wall-words.v0.json';
   import walls from '../../../config/walls.v0.json';
   import { refForContent } from '$lib/client-ref.js';
   import { reply, whyNot, ago } from '$lib/post-client';
   import { ask, loadQuestions, markHelpful, type Page, type Question } from '$lib/walls-client';
 
-  const copy = CREWS_COMMUNITY.n97;
+  const copy = WORDS.n97;
   let got = $state<Page<Question> | null>(null);
   let value = $state('');
   let askError = $state('');

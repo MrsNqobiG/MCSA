@@ -1,61 +1,52 @@
-<!-- ON-31, the staff side (L1114). Codes are shown once, right after they are made. Who used one is not kept. -->
 <script lang="ts">
-  import { page } from '$app/state';
+  import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
-  import LookPage from '$lib/look/LookPage.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
+  import { FMT_DATE_TIME } from '$lib/sa-time';
   let { data, form } = $props();
-  const codes = $derived(form && 'codes' in form ? (form.codes ?? []) : []);
+  const at = (s: string) => FMT_DATE_TIME.format(new Date(s));
+  const STATE = { open: 'Not used yet', used: 'Used', wrong_person: 'The person who opened it said it was not for them', taken_back: 'Taken back', over: 'Ran out' };
+  const ROLE = { waiting: 'A different admin must decide about the role.', yes: 'He was given the role.', no: 'He was not given the role.' };
 </script>
 
-<svelte:head><title>Invites · Men's Conference SA</title></svelte:head>
-
+<!-- MD-26 Join by invite link: the admin's side (F219). ⟦COPY-UNREVIEWED⟧ Plain (a staff surface). Server-only (csr = false). -->
+<svelte:head><title>Links to join as a moderator</title></svelte:head>
 <HelpLink />
-<LookPage>
-<main class="desk" data-screen-code="AD-INVITES">
-  <h1>Invites</h1>
-  <p class="lede">Each code lets one man in, once. We don't keep who used it. MCSA is open for testing, so nobody needs one yet.</p>
-  {#if form?.message}<p role="status">{form.message}</p>{/if}
-  {#if codes.length}
-    <section aria-labelledby="inv-new">
-      <h2 id="inv-new">Copy these now</h2>
-      <p>We keep no copy, so they can't be shown again. Send each link to one man.</p>
-      <ol>{#each codes as c (c)}<li><b>{c}</b><span>{page.url.origin}/welcome/invite#{c}</span></li>{/each}</ol>
+<PlainForms />
+<main class="plain-page" data-screen-code="MD-26">
+  <h1>Links to join as a moderator</h1>
+  <p>A moderator is screened outside the app first. Then send him a link. It works once, for {data.days} days. The link gives no role: when he says yes, a different admin still has to agree.</p>
+  {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}
+  {#if form && 'link' in form && form.link}
+    <section class="box" role="status">
+      <p><b>The link is ready. You see it only now.</b> Copy it and send it to him yourself.</p>
+      <p class="link" data-link>{form.link}</p>
     </section>
-  {/if}
-  <section aria-labelledby="inv-make">
-    <h2 id="inv-make">Make codes</h2>
-    <form method="POST" action="?/make">
-      <input type="hidden" name="ref" value={data.ref} />
-      <label for="inv-label">Who they are for</label>
-      <input id="inv-label" name="label" maxlength="60" autocomplete="off" required aria-describedby="inv-hint" />
-      <p id="inv-hint" class="lk-meta">A group, for example "Conference attendees". Never one man's name.</p>
-      <label for="inv-count">How many, up to 100</label>
-      <input id="inv-count" name="count" type="number" min="1" max="100" value="10" required />
-      <button class="lk-btn">Make codes</button>
-    </form>
-  </section>
-  <section aria-labelledby="inv-made">
-    <h2 id="inv-made">Made so far</h2>
-    {#if data.batches.length}
-      <ul>{#each data.batches as b (b.batch)}
-        <li><p><b>{b.label}</b></p><p class="lk-meta">{b.made} · {b.used} used, {b.left} left</p>
-          {#if b.left}<form method="POST" action="?/cancel"><input type="hidden" name="batch" value={b.batch} /><button class="lk-btn ghost" aria-label="Take back the unused codes for {b.label}, {b.made}">Take back the unused</button></form>{/if}</li>
-      {/each}</ul>
-    {:else}<p>None yet.</p>{/if}
-  </section>
-  <p><a class="back" href="/admin">Admin home</a></p>
+  {:else if data.back && !form}<p class="box" role="status">The link is closed. Nobody can use it.</p>{/if}
+
+  <h2>Make a link</h2>
+  <form method="POST" action="?/make" class="fields">
+    <label>Why he should have the role (he and the other admins can read this)<input name="reason" required maxlength={data.most} value={form && 'reason' in form ? form.reason : ''} /></label>
+    <p>Don't write his real name or his number.</p>
+    <button>Make a link</button>
+  </form>
+
+  <h2>Links made</h2>
+  {#if !data.list}<p class="box" role="alert">The list could not be loaded. Open this page again in a moment.</p>
+  {:else if data.list.length}<ul class="rows">{#each data.list as i (i.id)}<li data-invite={i.state}>
+    <h3>{STATE[i.state]}{i.who ? ` by ${i.who}` : ''}</h3>
+    {#if i.role}<p>{ROLE[i.role]}</p>{/if}
+    <p>Why: {i.reason}</p>
+    <p>Made by {i.by ?? 'an admin whose account is gone'}, {at(i.at)}.{i.state === 'open' ? ` It runs out ${at(i.until)}.` : ''}</p>
+    {#if i.state === 'open'}<form method="POST" action="?/back"><input type="hidden" name="id" value={i.id} /><button class="ghost" aria-label="Close this link: {i.reason}">Close this link</button></form>{/if}
+  </li>{/each}</ul>{:else}<p>None yet.</p>{/if}
+  <a class="back" href="/admin/approvals">Things that need two admins</a>
+  <a class="back" href="/admin">Back to the admin page</a>
 </main>
-</LookPage>
 
 <style>
-  p { margin: 0; overflow-wrap: anywhere; }
-  section, form { display: flex; flex-direction: column; gap: 10px; }
-  section { margin-top: 24px; }
-  h2, ul, ol { margin: 0; }
-  label { font-weight: 700; }
-  input:not([type='hidden']) { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 12px; border: 1px solid var(--t-text); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font: inherit; }
-  ul, ol { list-style: none; padding: 0; }
-  li { padding: 12px 0; border-top: 1px solid var(--t-line); display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
-  ol b { font-size: 18px; letter-spacing: .06em; }
-  .back { display: inline-flex; align-items: center; min-height: 48px; }
+  .rows { list-style: none; padding: 0; margin: 0; }
+  .rows li { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  section { display: flex; flex-direction: column; gap: 8px; }
+  .link { overflow-wrap: anywhere; user-select: all; }
 </style>

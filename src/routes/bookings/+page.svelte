@@ -3,14 +3,14 @@
      A failure is never shown as "no bookings". Not here: Join (no call provider), a reserved course of sessions, a copy for no signal. -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import copy from '../../../config/my-bookings.v0.json';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import PageState from '$lib/look/PageState.svelte';
-  import { BOOKINGS_FLOW, bookingLine, canCancel, canRate, groupBookings, isPast, loadMyBookings, when, type Booking } from '$lib/bookings-flow.js';
+  import { bookingLine, canCancel, canRate, groupBookings, isPast, loadMyBookings, when, type Booking } from '$lib/bookings-flow.js';
 
   type Loaded = Awaited<ReturnType<typeof loadMyBookings>>;
-  const copy = BOOKINGS_FLOW.n29;
   let result = $state<Loaded | null>(null);
   let now = $state(0);
   const groups = $derived(result?.state === 'ok' ? groupBookings(result.bookings, now) : null);
@@ -33,7 +33,10 @@
         <p class="who">{b.expertHandle}</p>
         <p class="small">{b.mode} · {when(b)}</p>
         <p>{bookingLine(b, now)}</p>
-        <a class="ghost" href="/bookings/confirmation?id={encodeURIComponent(b.id)}">{copy.detailsCta}<span class="vh">{of}</span></a>
+        {#if b.paidBy !== undefined && (b.status === 'requested' || b.status === 'confirmed')}<p class="small" data-paid>Free to you{b.paidBy ? `. Paid by ${b.paidBy}` : ''}.</p>{/if}
+        {#if b.suggests}<p data-suggests>They suggest {b.suggests}. You choose. It can be any professional in the list.</p>{/if}
+        {#if b.passOn}<a class="ghost" href="/bookings/pass-on/{encodeURIComponent(b.passOn)}">Passing you to a colleague<span class="vh">{of}</span></a>{/if}
+        <a class="ghost" href="/bookings/confirmation?id={encodeURIComponent(b.id)}">{b.offered && !isPast(b, now) ? 'Answer' : copy.detailsCta}<span class="vh">{of}</span></a>
         {#if canCancel(b) && !isPast(b, now)}<a class="ghost" href="/bookings/change?id={encodeURIComponent(b.id)}">{copy.changeCta}<span class="vh">{of}</span></a>{/if}
         {#if b.status === 'confirmed' && !isPast(b, now)}<a class="ghost" href="/messages/ask?handle={encodeURIComponent(b.expertHandle)}">Send a message<span class="vh">{of}</span></a>{/if}
         {#if canRate(b, now)}<a class="ghost" href="/bookings/after?id={encodeURIComponent(b.id)}">{b.rating ? 'Change my answer' : 'How was it?'}<span class="vh">{of}</span></a>{/if}
@@ -52,6 +55,9 @@
       {#if result.bookings.length === 0}<EmptyState icon="calendar" text={copy.empty} />{/if}
       {#if groups?.coming.length}<section><h2 id="coming">Coming up</h2>{@render rows(groups.coming, 'coming')}</section>{/if}
       {#if groups?.past.length}<section><h2 id="past">Past and cancelled</h2>{@render rows(groups.past, 'past')}</section>{/if}
+      <a class="ghost" href="/bookings/sessions">Your free sessions</a>
+      <a class="ghost" href="/bookings/notes">Notes about my sessions</a>
+      <a class="ghost" href="/bookings/handover">Notes to pass on</a>
       {#if result.bookings.length >= 20}<p class="small">Your newest 20 are shown. All of them are in your data copy, in Privacy.</p>{/if}
     {:else}<PageState state={result?.state ?? 'loading'} what="your bookings" retry={load} />{/if}
     <!-- G51 -->

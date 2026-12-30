@@ -11,6 +11,9 @@ export const BETTER_MAN_TOOLS = cfg;
 export const HELP_RATINGS = /** @type {const} */ (['Yes', 'A bit', 'Not really']);
 export const TOOL_MINUTES = /** @type {const} */ ([1, 2, 5]); // BM-36: 2 by default (Δ058)
 
+/** These tools end in something to do, so the page offers to make it a Plan (Coping Toolkit spec §3). @param {string} id */
+export const makesPlan = (id) => ['plan-one-thing', 'move-body', 'problem-solving', 'woop'].includes(id);
+
 /** @param {unknown} id @returns {Tool | null} */
 export function toolById(id) {
   return cfg.tools.find((t) => t.id === id) ?? null;
@@ -84,8 +87,10 @@ export function soloStep(c, action, ch, now) {
   return c.left || c.days.includes(today) ? c : { ...c, days: [...c.days, today] };
 }
 
-/** @param {string} id the tool's plain name; the two breathing tools are known by either of their addresses */
-const toolName = (id) => cfg.tools.find((t) => t.id === id || t.player === `/tools/${id}`)?.name ?? null;
+/** the two breathing tools are known by either of their addresses @param {string} id */
+export const toolAt = (id) => cfg.tools.find((t) => t.id === id || t.player === `/tools/${id}`);
+/** @param {string} id the tool's plain name */
+const toolName = (id) => toolAt(id)?.name ?? null;
 
 /** Two answers about the same tool within a minute are one finish (he reloaded or went back): the later answer stands.
  *  @param {ToolUse | undefined} last @param {ToolUse} next */

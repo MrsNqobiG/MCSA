@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from './axe';
+import AxeBuilder from '@axe-core/playwright';
+import { settled } from './settled';
 
 /**
  * Batch 08 part 2 (reviewed 19 Dec 2026): N10 Block (real POST /api/dm, mocked here so each server answer can be
@@ -27,7 +28,7 @@ for (const [url, code] of ROUTES) {
     if (code === 'N10') await expect(page.locator('[data-action="n10.block"]')).toBeEnabled();
     // F127: the same on ON-32. Its Share button is off until the page's code runs, then fades in; Safari on a phone was read mid-fade (CI, 25 Dec).
     if (code === 'ON-32') await expect(page.locator('[data-action="on32.share"]')).toBeEnabled();
-    await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
+    await settled(page);
     const axe = await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes[0]?.target?.join(' ')}`)).toEqual([]);
   });
@@ -93,7 +94,9 @@ test('ON-32 For the people who love him: help link plain, share reports what rea
   const writes: string[] = [];
   page.on('request', (r) => { if (r.method() !== 'GET' || r.url().includes('/api/')) writes.push(`${r.method()} ${r.url()}`); });
   await page.goto('/for-family');
-  await expect(page.locator('main .help-out a')).toHaveAttribute('href', '/help');
+  const help = page.locator('main .help-out a'); // F415: above the advice and again under it
+  await expect(help).toHaveCount(2);
+  for (const a of await help.all()) await expect(a).toHaveAttribute('href', '/help');
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });

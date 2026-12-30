@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
+import { settled } from './settled';
 
 /** F42 (N38): log-out says what goes from this phone, and waits for his yes. It never says he is out when he is not. */
 test.use({ viewport: { width: 320, height: 700 }, serviceWorkers: 'block' });
@@ -8,7 +9,7 @@ const panel = (page: Page) => page.locator('[data-host-screen="delete-logout"]')
 const settings = (page: Page) => Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
 const signedIn = async (page: Page) => (await (await page.request.get('/api/me')).json()).signedIn;
 const clean = async (page: Page) => {
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})))); // a colour half-way through its fade is not what he reads
+  await settled(page); // a colour half-way through its fade is not what he reads
   expect((await panel(page).getByRole('heading').boundingBox())!.x).toBeGreaterThanOrEqual(16); // off the screen's edge
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).include('[data-host-screen="delete-logout"]').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
@@ -196,7 +197,7 @@ test('on a phone two men have used, "Delete your data" says the other man\'s jou
   await page.goto('/?screen=privacy');
   await page.locator('[data-action="deleteData"]').click();
   await expect(page.locator('[data-host-screen="delete-confirm"] [data-others]')).toContainText('Another man has signed in on this phone too.');
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {})))); // a colour half-way through its fade is not the colour he reads
+  await settled(page); // a colour half-way through its fade is not the colour he reads
   expect((await new AxeBuilder({ page }).include('[data-host-screen="delete-confirm"]').options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });

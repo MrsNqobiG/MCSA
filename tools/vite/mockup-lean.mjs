@@ -10,11 +10,11 @@ import path from 'node:path';
 export const NOT_SHOWN = ['showPanels', 'wrapPad', 'wrapMinH', 'wallRows', 'emojis', 'shareBg', 'shareFg', 'onCallFg', 'goPopiaMember', 'reqBg', 'reqTrack', 'reqKnob', 'roles', 'index', 'modFilters', 'goPro', 'goHealth', 'goConsent'];
 const FILE = path.join('src', 'lib', 'mockup', 'logic.js');
 
-/** Every place in our own code that reads one of these from the design's values. @param {string} root @param {string[]} names */
+/** Every place in our own code that reads one of these from the design's values. In a page of its own, `data` is what its server sent. @param {string} root @param {string[]} names */
 export function readBy(root, names) {
   const reads = new RegExp(`\\b\\w+\\??\\.(${names.join('|')})(?![\\w$])(?!\\s*=[^=])`, 'g');
   return fs.globSync('src/**/*.{js,ts,svelte}', { cwd: root }).filter((f) => path.normalize(f) !== FILE)
-    .flatMap((f) => [...fs.readFileSync(path.join(root, f), 'utf8').matchAll(reads)].map((m) => `${f}: ${m[0]}`));
+    .flatMap((f) => [...fs.readFileSync(path.join(root, f), 'utf8').matchAll(reads)].filter((m) => !(m[0].startsWith('data.') && f.includes('routes'))).map((m) => `${f}: ${m[0]}`));
 }
 
 /** @param {string} code @param {(code: string) => any} parse @param {string[]} [names] */

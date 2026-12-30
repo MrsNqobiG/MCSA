@@ -38,6 +38,20 @@ async function askHim(postId: string): Promise<void> {
   if (first.rowCount) void notify(first.rows[0].account_id, 'System', lines.rallyAsk(), postId, 'rally_ask');
 }
 
+/** His ask, stored. True: he had asked for this one already. Null: the day's limit. F456: one at a time per man, so the limit holds when he presses many at once. */
+async function askOnce(accountId: string, postId: string): Promise<boolean | null> {
+  const q = await getPool('operational').connect();
+  try {
+    await q.query('BEGIN');
+    await q.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['rally-ask:' + accountId]);
+    const had = !!(await q.query(`SELECT 1 FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId])).rowCount;
+    const full = !had && (await q.query(`SELECT count(*)::int n FROM operational.rally_requests WHERE account_id = $1 AND created_at > now() - interval '1 day'`, [accountId])).rows[0].n >= rallyCfg.maxRequestsPerDay;
+    if (!had && !full) await q.query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, accountId]);
+    await q.query('COMMIT');
+    return full ? null : had;
+  } catch (e) { await q.query('ROLLBACK').catch(() => {}); throw e; } finally { q.release(); }
+}
+
 type Asked = { ok: true; asked: number; mine: boolean } | { ok: false; reason: string };
 /** F6: the count in the answer is his own ask only; how many asked is the moderator's to know until the rally is open. */
 export async function requestRally(accountId: string, postId: string, on: boolean): Promise<Asked> {
@@ -47,10 +61,8 @@ export async function requestRally(accountId: string, postId: string, on: boolea
   if (post.rally_opened_at) return { ok: false, reason: 'already_open' };
   if (on && post.rally_declined_at) return { ok: false, reason: 'declined' };
   if (on) {
-    const had = (await op.query(`SELECT 1 FROM operational.rally_requests WHERE post_id = $1 AND account_id = $2`, [postId, accountId])).rowCount;
-    const today = (await op.query(`SELECT count(*)::int n FROM operational.rally_requests WHERE account_id = $1 AND created_at > now() - interval '1 day'`, [accountId])).rows[0].n;
-    if (!had && today >= rallyCfg.maxRequestsPerDay) return { ok: false, reason: 'daily_cap' };
-    await op.query(`INSERT INTO operational.rally_requests (post_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [postId, accountId]);
+    const had = await askOnce(accountId, postId);
+    if (had === null) return { ok: false, reason: 'daily_cap' };
     if (!had) await auditEvent(accountId, 'rally.requested', { postId });
     if (post.own) await answerRally(accountId, postId, true); // asking for his own rally is his yes
     else await askHim(postId);
@@ -140,6 +152,18 @@ export async function rallyView(accountId: string, postId: string) {
     return { id: c.id, handle: c.handle, body: c.body, createdAt: c.createdAt, badge, pending, mine: c.mine };
   });
   return { post: { id: post.id, handle: post.handle, room: post.room, roomId: post.roomId, body: post.body, createdAt: post.createdAt, asked: post.asked, byAuthor: post.byAuthor, solidarityN: post.solidarityN, solidarityBy: post.solidarityBy, others: post.solidarityBy.filter((h: string) => h !== post.viewer), stood: post.stood, mine: post.mine }, timing: t, words };
+}
+
+/** F261 (PR-40) — for a verified professional: open rallies he may see that no professional has written on yet, longest open first. No words and no
+ *  name: he opens the rally like every man does. His word there shows at once, with his badge. */
+export async function ralliesWaiting(expertId: string): Promise<{ id: string; room: string; openedAt: Date; words: number }[]> {
+  return (await getPool('operational').query(
+    `SELECT p.id, r.name AS room, p.rally_opened_at AS "openedAt", (SELECT count(*)::int FROM operational.posts c WHERE c.parent_id = p.id AND NOT c.hidden AND c.deleted_at IS NULL) AS words
+       FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id LEFT JOIN operational.room_members m ON m.room_id = p.room_id AND m.account_id = $1
+      WHERE p.rally_opened_at IS NOT NULL AND p.parent_id IS NULL AND NOT p.hidden AND p.deleted_at IS NULL AND NOT p.replies_closed AND NOT p.is_demo AND a.deletion_requested_at IS NULL AND p.account_id <> $1
+        AND NOT r.wall AND r.tier <> 'crew' AND (NOT r.sensitive OR m.account_id IS NOT NULL) AND ${trustedSees('$1')} AND ${notBlocked('$1', 'p.account_id')} AND ${notMuted('$1', 'p.account_id')}
+        AND NOT EXISTS (SELECT 1 FROM operational.posts c JOIN operational.accounts e ON e.id = c.account_id WHERE c.parent_id = p.id AND NOT c.hidden AND c.deleted_at IS NULL AND e.role = 'expert' AND e.expert_status = 'verified')
+      ORDER BY p.rally_opened_at LIMIT 50`, [expertId])).rows;
 }
 
 /** For the moderator: peers' words on open rallies not yet seen. */

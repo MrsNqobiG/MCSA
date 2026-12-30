@@ -154,7 +154,7 @@ test.describe('with the database', () => {
     const id = 'c-' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 16).toString(16)).join(''), name = 'Busy ' + rnd().slice(0, 4);
     await db.query(`INSERT INTO operational.rooms (id, name, description, tier, community) VALUES ($1, $2, 'x', 'open', true)`, [id, name]);
     await db.query(`INSERT INTO operational.posts (account_id, room_id, body, created_at) SELECT a.id, $1, 'message ' || g || ' end', now() - make_interval(mins => 200 - g) FROM operational.accounts a, generate_series(1, 130) g WHERE a.handle = $2`, [id, h]);
-    await expect.poll(async () => (await page.request.get(`/api/rooms/${id}/about`)).status(), { timeout: 8000 }).toBe(200); // a room another process opened is found within 5 seconds (knownRoom)
+    expect((await page.request.get(`/api/rooms/${id}/about`)).status()).toBe(200); // F464: a room another process opened is found at once
     const got = await page.evaluate(async (r) => (await (await fetch(`/api/rooms/${r}/posts`)).json()).posts.map((p: { body: string }) => p.body), id);
     expect(got).toHaveLength(100);
     expect(got.at(-1)).toBe('message 130 end');

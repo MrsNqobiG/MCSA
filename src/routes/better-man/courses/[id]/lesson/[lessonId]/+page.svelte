@@ -6,7 +6,7 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { BETTER_MAN_CORE } from '$lib/better-man-core.js';
 
   let { data } = $props();

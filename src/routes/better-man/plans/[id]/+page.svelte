@@ -1,27 +1,29 @@
 <!-- Batch 12 part 2 · BM-09 Plan detail and progress [D]. Built by the Screens builder, 19 Dec 2026. Goal, its step, Done /
      Not today / Change the step, days you showed up (no loss, no shaming), co-signer and what they see, guided journal
      (BM-30), Pause · Delete. Every change is made to the Plan as stored NOW (changeGoal), as /goals does, so another tab's
-     ticks are never undone. Buttons wait for the page's code (they are never a form that could reload).
-     G112 (docs/design/fire-2026-12-25): open; his next step alone keeps a card (operator, 26 Dec). -->
+     ticks are never undone. Buttons wait for the page's code (they are never a form that could reload). -->
 <script lang="ts">
-  import StillClearing from '$lib/StillClearing.svelte';
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount, tick as settle } from 'svelte';
   import { page } from '$app/state';
-  import { goto } from '$app/navigation';
+  import { goto, preloadCode } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import WeeklyAsk from '$lib/WeeklyAsk.svelte';
   import PlanReminder from '$lib/PlanReminder.svelte';
-  import { THEMES, ifThen, tick, changeStep, setPaused, setReminder, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
+  import { THEMES, ifThen, tick, changeStep, setPaused, reach, setReminder, daysShowedUp, doneOn, MAX_WORDS } from '$lib/goals.js';
   import { changeGoal, loadPlanJournals, deletePlan } from '$lib/goals-store.js';
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { planNews, WAITING, watchNews } from '$lib/plan-news';
   import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
   import { signedInHint } from '$lib/offline-queue.js';
 
-  import walls from '../../../../../config/walls.v0.json';
+  import { winFrom } from '$lib/win-words';
 
-  let { data } = $props();
+  let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
+  onMount(() => watchNews((n) => (data = n)));
   const id = $derived(planIdOf(page.params.id));
   let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
   let row = $state<PlanRow | null>(null);
@@ -32,6 +34,10 @@
   let edit = $state({ when: '', will: '' });
   let editError = $state('');
   let confirmDelete = $state(false);
+  /** where he goes once it is deleted; set the moment the delete is done, so he is told before the next page's code has come */
+  let gone = $state(''), deleted = $state(false);
+  /** the next page's code is fetched while he reads the question: on a weak signal the move after "Yes" then waits for nothing */
+  const askDelete = () => { confirmDelete = true; for (const to of ['/better-man/plans', '/cosign'] as const) void preloadCode(to).catch(() => {}); };
   const started = $derived(page.url.searchParams.get('started') === '1');
 
   const cs = $derived(row && data.signedIn ? cosignState(row.goal, data.shares) : { state: 'none' as const });
@@ -73,8 +79,16 @@
     try { setReminder(row!.goal, r); } catch (e) { return (e as Error).message; }
     return (await change((g) => setReminder(g, r), r ? 'Reminder saved.' : 'Reminder off.', true)) ? '' : 'That did not save. Try again.';
   }
+  /** F435: the number that ties this Plan to what is sent; kept with the Plan first */
+  async function keepRef(): Promise<string | null> {
+    if (row?.goal.ref) return row.goal.ref;
+    const ref = crypto.randomUUID();
+    try { await changeGoal(id!, (g) => ({ ...g, ref: g.ref ?? ref })); await load(); } catch { return null; }
+    return row?.goal.ref ?? null;
+  }
+  async function reached() { if (await change((g) => reach(g), 'Goal reached.')) await goto(`/better-man/plans/done?plan=${id}`); }
   /** his own words, for him to change or leave: nothing is posted until he taps Post there */
-  const shareWin = () => { const t = row!.goal.title, max = walls.wins.maxLength; return goto('/wins/new', { state: { winText: t.length > max ? t.slice(0, max - 1) + '…' : t } }); };
+  const shareWin = () => goto('/wins/new', { state: { winText: winFrom(row!.goal.title) } });
   async function saveEdit(e: SubmitEvent) {
     e.preventDefault();
     try { changeStep(row!.goal, edit); } catch (err) { editError = (err as Error).message; return; }
@@ -90,13 +104,17 @@
     try {
       const all = await loadPlans(), others = all.state === 'ready' ? all.rows.filter((r) => r.id !== id).map((r) => r.goal) : [];
       await deletePlan(id);
-      // the copies other men have go too. F131: asked every time, also when this page thinks he is signed out (it may be wrong, or late)
+      deleted = true; await settle(); document.getElementById('bm09-gone')?.focus(); // told now, whatever the copies and the next page take
+      let left = false; // the copies other men have go too
+      let unknown = false; // no answer at all (no signal): the page that lists his copies would not open either
+      // F131: asked every time, also when this page thinks he is signed out (it may be wrong, or late)
       const c = await loadCopies();
-      // signed out on a phone where no man ever signed in: there is no copy to speak of
-      const left = c.state === 'signed_out' ? !!(await signedInHint().catch(() => null)) : c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c)));
-      await goto(left ? '/cosign?left=1' : '/better-man/plans');
+      if (c.state === 'signed_out') left = !!(await signedInHint().catch(() => null)); // on a phone where no man ever signed in there is no copy to speak of
+      else { unknown = c.state === 'error'; left = c.state !== 'ok' || !(await takeBackCopies(copiesOf(g, others, c))); }
+      gone = unknown ? '/better-man/plans?left=1' : left ? '/cosign?left=1' : '/better-man/plans';
+      await goto(gone);
     }
-    catch { await say('That did not delete. Try again.'); }
+    catch { if (deleted) gone = '/better-man/plans?left=1'; else await say('That did not delete. Try again.'); }
     finally { busy = false; }
   }
 </script>
@@ -105,12 +123,17 @@
 
 <HelpLink />
 <LookPage>
-<main class="plan lk-open" data-screen-code="BM-09">
+<main class="plan" data-screen-code="BM-09">
   <p class="sr" role="status" aria-live="polite">{said}</p>
   {#if view === 'loading'}
     <h1>Plan</h1><p role="status">Loading…</p>
   {:else if view === 'unavailable'}
-    <h1>Plan</h1><p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing> <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
+    <h1>Plan</h1><p role="alert">This phone's browser won't open its private storage, so the Plan can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
+  {:else if deleted}
+    <!-- F68: the Plan is gone from this phone already. He is told now; the list opens when its code is here (Safari in CI: 5 s on the deleted Plan, no word). -->
+    <h1 id="bm09-gone" tabindex="-1">Plan deleted</h1>
+    <p role="status">It is off this phone. {gone ? 'Taking you to your Plans…' : 'Taking back any copy you shared…'}</p>
+    {#if gone}<a class="lk-btn ghost wide" href={gone} data-sveltekit-reload>Go to my Plans</a>{/if}
   {:else if view === 'missing' || !row}
     <h1>Plan not found</h1><p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else}
@@ -120,11 +143,11 @@
     {#if started}<p class="note">Your Plan has started.</p>{/if}
     {#if said}<p class="note" aria-hidden="true">{said}</p>{/if}
 
-    <section class="now" aria-labelledby="bm09-step">
+    <section class="lk-card lk-pad" aria-labelledby="bm09-step">
       <h2 id="bm09-step">Next tiny step</h2>
       <p class="step">{ifThen(g.step)}</p>
       {#if g.status === 'paused'}
-        <p class="meta">Paused. Nothing breaks.</p>
+        <p class="meta">{g.reached ? `You reached this goal on ${g.reached}.` : 'Paused. Nothing breaks.'}</p>
         <button type="button" class="lk-btn wide" disabled={busy} onclick={() => change((x) => setPaused(x, false), 'Picked up again.')}>Pick it up again</button>
       {:else}
         {#if doneToday}<p class="meta">Done today. Respect.</p>{/if}
@@ -166,10 +189,12 @@
 
     {#if g.status === 'active'}<PlanReminder remind={g.remind} {busy} save={remind} />{/if}
 
-    <section class="open-row" aria-labelledby="bm09-cosign">
+    <section class="lk-card lk-pad" aria-labelledby="bm09-cosign">
       <h2 id="bm09-cosign">Co-signer</h2>
       {#if !data.signedIn}
         <p>Sign in to ask someone to co-sign. Your Plan works without one.</p>
+      {:else if data.waiting}
+        <p role="status">Checking the co-sign news…<Slow /></p>
       {:else if data.sharesFailed}
         <p role="status">The co-sign news can't load right now.</p>
       {:else if cs.state === 'none'}
@@ -188,39 +213,41 @@
       <p class="meta">{PLANS_COPY.cosign.whatTheySee}</p>
     </section>
 
-    <section class="open-row" aria-labelledby="bm09-journal">
+    <WeeklyAsk news={data} plan={g} days={daysShowedUp([g])} {keepRef} again={async () => { data = await planNews(); }} />
+
+    <section class="lk-card lk-pad" aria-labelledby="bm09-journal">
       <h2 id="bm09-journal">Guided journal</h2>
       <p class="meta">{journals === 0 ? 'No entries yet.' : `${journals} ${journals === 1 ? 'entry' : 'entries'}, private on this phone.`}</p>
       <a class="lk-btn ghost wide" href="/better-man/plans/{row.id}/journal">Open the guided journal</a>
     </section>
 
     <section class="manage" aria-label="Manage this Plan">
-      <a class="lk-btn ghost wide" href="/better-man/plans/done?plan={row.id}">I reached this goal</a>
+      {#if !g.reached}<button type="button" class="lk-btn ghost wide" disabled={busy} onclick={reached}>I reached this goal</button>{/if}
       {#if daysShowedUp([g])}<button type="button" class="lk-btn ghost wide" onclick={shareWin}>Share this as a win</button>{/if}
       {#if g.status === 'active'}
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>
       {/if}
       {#if confirmDelete}
-        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn || data.sharesFailed ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
+        <p role="alert">Delete this Plan and its journal from this phone?{!data.signedIn && !data.waiting ? ' We can\'t see now whether you shared it. If you did, your grootman or the crew brother you shared it with keeps his copy until you sign in and take it back under Plans to back.' : data.waiting || data.sharesFailed ? ' If you shared a copy, we try to take it back too, and tell you if that did not work.' : cs.state === 'none' ? '' : ' The copy you shared goes too.'} This can't be undone.</p>
         <div class="row">
           <button type="button" class="lk-btn" disabled={busy} onclick={remove}>Yes, delete it</button>
           <button type="button" class="lk-btn ghost" onclick={() => (confirmDelete = false)}>Keep it</button>
         </div>
       {:else}
-        <button type="button" class="lk-btn ghost wide" onclick={() => (confirmDelete = true)}>Delete</button>
+        <button type="button" class="lk-btn ghost wide" onclick={askDelete}>Delete</button>
       {/if}
     </section>
   {/if}
-  <p><a class="back" href="/better-man/plans">Back to My plans</a></p>
+  <p><a href="/better-man/plans">Back to My plans</a></p>
 </main>
 </LookPage>
 
 <style>
   .plan { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
-  .plan > * { margin-left: 16px; margin-right: 16px; }
+  .plan > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
   h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; overflow-wrap: anywhere; }
   h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
-  .step { margin: 0 0 16px; font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); color: var(--t-ink); overflow-wrap: anywhere; }
+  .step { margin: 0 0 12px; font-size: calc(16px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
   .note { margin: 0; font-weight: 700; }
   .meta { margin: 8px 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .ways { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -232,7 +259,4 @@
   .manage { display: flex; flex-direction: column; gap: 8px; }
   .err { margin: 0; font-weight: 700; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .now { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
-  .open-row { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
-  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

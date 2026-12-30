@@ -21,7 +21,8 @@ const Subscription = z.object({
   endpoint: z.string().max(1000).refine(pushHostAllowed),
   keys: z.object({ p256dh: z.string().regex(/^[\w-]{87}=?$/), auth: z.string().regex(/^[\w-]{22}={0,2}$/) })
 });
-type Sub = z.infer<typeof Subscription>;
+export type Sub = z.infer<typeof Subscription>;
+export const readSubscription = (v: unknown): Sub | null => Subscription.safeParse(v).data ?? null;
 type Row = { id: string; sub_enc: Buffer };
 
 export function pushHostAllowed(endpoint: string): boolean {
@@ -41,8 +42,8 @@ export const pushPublicKey = () => (mode() === 'none' ? null : vapid()?.publicKe
 const breakers = new Map<string, { fails: number; until: number }>();
 export const _resetBreakers = () => breakers.clear();
 
-export type AlertKind = 'alert' | 'reply'; // M21: a reply never replaces a waiting "someone is waiting" alert
-async function post(sub: Sub, payload: string, kind: AlertKind = 'alert'): Promise<'accepted' | 'gone' | 'failed'> {
+export type AlertKind = 'alert' | 'reply' | 'mine'; // F392: 'mine' is a man's own reminder (my-reminders.ts); M21: a reply never replaces a waiting "someone is waiting" alert
+export async function post(sub: Sub, payload: string, kind: AlertKind = 'alert'): Promise<'accepted' | 'gone' | 'failed'> {
   if (mode() === 'fake') return 'accepted';
   const keys = vapid();
   if (mode() !== 'push' || !keys || !pushHostAllowed(sub.endpoint)) return 'failed';
@@ -52,7 +53,7 @@ async function post(sub: Sub, payload: string, kind: AlertKind = 'alert'): Promi
   let status = 0;
   try {
     // kept by the service until the next reminder is due, so a phone that was off a few minutes is still told, and one off longer gets the next reminder; the topic keeps only the newest
-    const d = generateRequestDetails(sub, payload, { vapidDetails: keys, TTL: cfg.remindEverySeconds, urgency: 'high', topic: kind === 'reply' ? 'staff-reply' : 'staff-alert' });
+    const d = generateRequestDetails(sub, payload, { vapidDetails: keys, TTL: kind === 'mine' ? 4 * 3600 : cfg.remindEverySeconds, urgency: kind === 'mine' ? 'normal' : 'high', topic: { reply: 'staff-reply', alert: 'staff-alert', mine: 'mine' }[kind] });
     const headers = Object.fromEntries(Object.entries(d.headers).filter(([k]) => k.toLowerCase() !== 'content-length').map(([k, v]) => [k, String(v)]));
     const res = await fetch(d.endpoint, { method: 'POST', headers, body: new Uint8Array(d.body), redirect: 'manual', signal: AbortSignal.timeout(cfg.sendTimeoutMs) });
     status = res.status;
@@ -83,8 +84,8 @@ export async function pushTo(accountId: string, text: string, kind: AlertKind = 
   return (await Promise.all((rows as Row[]).map((d) => toDevice(d, text, kind).catch(() => false)))).includes(true); // one bad phone never stops the others
 }
 
-const hashOf = (endpoint: string) => createHash('sha256').update(endpoint).digest();
-const labelOf = (ua: string) => (/iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android phone' : 'Computer');
+export const hashOf = (endpoint: string) => createHash('sha256').update(endpoint).digest();
+export const labelOf = (ua: string) => (/iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android phone' : 'Computer');
 
 /** Add this phone. `old` is the address the same browser held before, which it has just given up. */
 export async function addDevice(accountId: string, input: { subscription: unknown; old?: unknown; userAgent: string }): Promise<'added' | 'bad' | 'too_many'> {

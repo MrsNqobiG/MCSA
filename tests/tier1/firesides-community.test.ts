@@ -45,6 +45,8 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const name = 'New Dads ' + randomBytes(2).toString('hex');
     const r = await fc.requestFireside(a.accountId, { name, purpose: 'For men with a baby under one.', language: 'English' });
     if (!r.ok) throw new Error('request failed: ' + r.reason);
+    // F215: the same words again (his phone never got the answer): the same request, not a second one
+    expect(await fc.requestFireside(a.accountId, { name, purpose: 'For men with a baby under one.', language: 'English' })).toEqual(r);
     expect(await fc.myRequests(a.accountId)).toEqual([expect.objectContaining({ name, status: 'requested', reason: null })]);
     expect((await fc.openRequests({ accountId: mod.accountId, role: 'moderator' })).some((x) => x.id === r.id)).toBe(true);
     const ok = await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, r.id, { decision: 'approved', moderatorHandle: mod.handle, note: 'Good name, clear purpose.', description: 'A room for this part of life.' });
@@ -59,6 +61,29 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     expect((await posts.createPost({ accountId: a.accountId, roomId: mine.roomId!, body: 'Howzit' })).ok).toBe(true);
     expect((await fc.communityRooms()).some((x) => x.id === mine.roomId && x.name === name)).toBe(true);
     expect((await fc.communityRooms()).some((x) => x.id.startsWith('fs-') || x.id === 'bmj')).toBe(false); // never a Fireside or the sensitive room
+  });
+
+  it('N60: staff ask for changes; it leaves the queue, he reads what to change and sends the same request again; only his own, only once asked, never a second one', async () => {
+    const a = await join(), other = await join(), mod = await moderator(), staff = { accountId: mod.accountId, role: 'moderator' };
+    const tag = randomBytes(2).toString('hex'), first = { name: 'Dads ' + tag, purpose: 'For dads who are new to this.', language: 'English' };
+    const r = await fc.requestFireside(a.accountId, first); if (!r.ok) throw new Error(r.reason);
+    const better = { name: 'New Dads ' + tag, purpose: 'For men with a baby under one.', language: 'isiZulu' };
+    expect(await fc.changeRequest(a.accountId, r.id, better)).toEqual({ ok: false, reason: 'not_found' }); // nobody asked: he can't swap the words while somebody reads them
+    expect(await fc.decideRequest(staff, r.id, { decision: 'changes', note: ' ' })).toEqual({ ok: false, reason: 'note_required' });
+    expect(await fc.decideRequest({ accountId: other.accountId, role: 'member' }, r.id, { decision: 'changes', note: 'x' })).toEqual({ ok: false, reason: 'forbidden' });
+    expect(await fc.decideRequest(staff, r.id, { decision: 'changes', note: 'Say how old the babies are.' })).toEqual({ ok: true });
+    expect((await fc.myRequests(a.accountId))[0]).toMatchObject({ id: r.id, status: 'changes', reason: 'Say how old the babies are.' });
+    expect((await fc.openRequests(staff)).some((x) => x.id === r.id)).toBe(false);
+    expect(await fc.decideRequest(staff, r.id, { decision: 'declined', note: 'no' })).toEqual({ ok: false, reason: 'not_found' }); // it is with him now
+    expect(await fc.changeRequest(other.accountId, r.id, better)).toEqual({ ok: false, reason: 'not_found' });
+    expect(await fc.changeRequest(a.accountId, r.id, { ...better, name: '<b>' })).toEqual({ ok: false, reason: 'bad_name' });
+    expect(await Promise.all([fc.changeRequest(a.accountId, r.id, better), fc.changeRequest(a.accountId, r.id, better)])).toEqual([{ ok: true, id: r.id }, { ok: true, id: r.id }]); // pressed twice: once
+    expect(await fc.myRequests(a.accountId)).toEqual([expect.objectContaining({ id: r.id, ...better, status: 'requested' })]);
+    expect((await fc.openRequests(staff)).find((x) => x.id === r.id)).toMatchObject({ ...better, asked: 'Say how old the babies are.' });
+    expect((await owner.query(`SELECT text FROM operational.notifications WHERE account_id = $1 AND why = 'fireside_request'`, [a.accountId])).rows).toEqual([{ text: 'The team asks you to change something in your Fireside request. Their note is on it.' }]);
+    const events = (await owner.query(`SELECT event_type, meta FROM audit.log WHERE meta->>'requestId' = $1 ORDER BY id`, [r.id])).rows;
+    expect(events.map((e) => e.event_type)).toEqual(['fireside.requested', 'fireside.request_decided', 'fireside.request_changed']);
+    expect(JSON.stringify(events)).not.toMatch(/babies|baby/); // ids only
   });
 
   it('N7: declined with a reason he can read; a member can never decide; approval needs a real moderator to hold it', async () => {
@@ -111,6 +136,12 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const pins = (await fc.rulesAndPins('father')).pins;
     expect(pins.map((x) => x.title)).toEqual(expect.arrayContaining(['A good one to keep.', 'Talking to your kids about money']));
     const one = pins.find((x) => x.title === 'Talking to your kids about money')!;
+    // F255: one place up; not by a member or an expert, not past the top; two presses at once end in a whole list
+    const names = async () => (await fc.rulesAndPins('father')).pins.map((x) => x.id), m = { accountId: mod.accountId, role: 'moderator' }, was = await names(), top = was.filter((x) => x !== one.id);
+    for (const who of [{ accountId: a.accountId, role: 'member' }, { accountId: ex.accountId, role: 'expert' }]) expect(await fc.pinUp(who, one.id)).toEqual({ ok: false, reason: 'forbidden' });
+    expect(was.at(-1)).toBe(one.id); expect(await fc.pinUp(m, one.id)).toEqual({ ok: true }); expect((await names()).indexOf(one.id)).toBe(was.length - 2); while ((await fc.pinUp(m, one.id)).ok); expect(await names()).toEqual([one.id, ...top]); expect(await fc.pinUp(m, one.id)).toEqual({ ok: false, reason: 'first' });
+    await Promise.all([fc.pinUp(m, top[0]), fc.pinUp(m, one.id), fc.pinUp(m, top[0])]); expect((await names()).sort()).toEqual([...was].sort()); expect(await fc.pinUp(m, '00000000-0000-4000-8000-000000000000')).toEqual({ ok: false, reason: 'not_found' });
+    expect((await owner.query('SELECT count(*)::int n FROM operational.room_pins WHERE room_id = $1 AND captured_at > now() - interval \'1 hour\'', ['father'])).rows[0].n).toBeGreaterThan(1);
     expect(await fc.unpin({ accountId: a.accountId, role: 'member' }, one.id)).toEqual({ ok: false, reason: 'forbidden' });
     expect(await fc.unpin({ accountId: mod.accountId, role: 'moderator' }, one.id)).toEqual({ ok: true });
     expect(await fc.pin({ accountId: mod.accountId, role: 'moderator' }, 'bmj', { title: 'x' })).toEqual({ ok: false, reason: 'forbidden' }); // he does not hold it
@@ -222,7 +253,7 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     const roomId = (await fc.myRequests(a.accountId))[0].roomId!;
     await posts.joinRoom(a.accountId, roomId);
     expect(await prefs.getPrefs(a.accountId, roomId)).toMatchObject({ showOnProfile: false });
-    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: [], blockedByMe: false, province: null, languages: [], scene: null, towards: '' });
+    expect(await prefs.profileRooms(viewer.accountId, a.handle)).toEqual({ ok: true, rooms: [], blockedByMe: false, province: null, languages: [], scene: null, aims: [] });
     expect((await prefs.setPref(a.accountId, roomId, 'showOnProfile', true)).ok).toBe(true); // his choice
     expect((await prefs.profileRooms(viewer.accountId, a.handle) as { rooms: string[] }).rooms).toEqual([roomId]);
     expect(notif.roomForLine({ id: roomId, name: 'After the Loss', sensitive: false })).toBeNull();

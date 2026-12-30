@@ -1,3 +1,4 @@
+import { knownCard } from '$lib/share-card.js';
 import lexicon from '../../../config/lexicon.v2.json';
 import gbv from '../../../config/gbv.v0.json';
 import wallsCfg from '../../../config/walls.v0.json';
@@ -6,12 +7,11 @@ import { getPool } from './db';
 import { hasConsent } from './identity';
 import { auditEvent } from './audit';
 import { log } from './log';
-import { notify, lines, roomForLine } from './notifications';
 import { FIRESIDES, isFireside, firesideRoomsOnce } from './firesides';
 import { ROOMS } from '../mockup/logic.js';
-import { notifyAllowed } from './room-prefs';
 import { trustedSees } from './post-access';
 import { pausedIn } from './notices';
+import { autoRules, tellAuthor, tellHeld, waitsFor, whyHeld, type HoldKind } from './post-holds';
 
 /**
  * Posts + the human-review queue (NODE A6; GBV addendum G1–G2).
@@ -59,8 +59,9 @@ async function loadCommunity(): Promise<void> {
 export function rememberCommunityRoom(r: { id: string; name: string; desc: string }): void { COMMUNITY.set(r.id, { ...r }); }
 
 /**
- * L613: roomConfig, but a room opened by another process since this one last looked is found too. A miss re-reads the
- * community rooms at most once every 5 seconds, so made-up room ids cannot turn into a query each.
+ * L613: roomConfig, but a room opened by another process since this one last looked is found too. A miss re-reads all the
+ * community rooms at most once every 5 seconds; in between it looks up that one room by its id (F464), so a man is never told a
+ * room is not here when it is. A made-up id costs one look at the primary key, as a crew's id does.
  */
 export async function knownRoom(roomId: string): Promise<RoomCfg | null> {
   if (/^k-[0-9a-f]{10}$/.test(roomId)) { // F7: a crew's own room; never named to anyone outside it (sensitive)
@@ -68,8 +69,12 @@ export async function knownRoom(roomId: string): Promise<RoomCfg | null> {
     return rows[0] ? { id: rows[0].id, name: rows[0].name, desc: '', minors: false, sensitive: true, stickers: null } : null;
   }
   const hit = roomConfig(roomId);
-  if (hit || !/^c-[0-9a-f]{10}$/.test(roomId) || Date.now() - communityAt < 5000) return hit;
-  await loadCommunity();
+  if (hit || !/^c-[0-9a-f]{10}$/.test(roomId)) return hit;
+  if (Date.now() - communityAt >= 5000) await loadCommunity();
+  else {
+    const r = (await getPool('operational').query(`SELECT id, name, description FROM operational.rooms WHERE id = $1 AND community AND tier = 'open'`, [roomId])).rows[0];
+    if (r) COMMUNITY.set(r.id, { id: r.id, name: r.name, desc: r.description });
+  }
   return roomConfig(roomId);
 }
 
@@ -125,13 +130,13 @@ export async function myRooms(accountId: string): Promise<string[]> {
   return rows.map((r) => r.room_id as string);
 }
 
-export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' | 'replies_closed' | 'paused' };
+export type CreatePostResult = { ok: true; postId: string; offeredHelp: boolean; /** F196: a room rule makes it wait for a person */ held?: HoldKind } | { ok: false; reason: 'bad_room' | 'empty' | 'bad_visibility' | 'replies_closed' | 'paused' };
 
 /** L609 (A5): the composer's three picks; none sent = public, as every post was before */
 export const VISIBILITIES: readonly string[] = ['room', 'public', 'trusted'];
 export type Visibility = 'room' | 'public' | 'trusted';
 
-export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility; repliesClosed?: boolean; clientRef?: string; /** F2: posted through walls.ts */ wall?: { theme?: string; othersCanTry?: boolean } }): Promise<CreatePostResult> {
+export async function createPost(input: { accountId: string; roomId: string; body: string; parentId?: string; isDemo?: boolean; rally?: boolean; visibility?: Visibility; repliesClosed?: boolean; clientRef?: string; /** F446: when his crew's link-up starts (crew-linkups.ts) */ linkup?: Date; /** F108: 'help' or 'tool:<id>', on his own post only, never a reply */ card?: string; /** F2: posted through walls.ts */ wall?: { theme?: string; othersCanTry?: boolean } }): Promise<CreatePostResult> {
   const body = input.body.trim();
   if (!body) return { ok: false, reason: 'empty' };
   if (input.visibility !== undefined && !VISIBILITIES.includes(input.visibility)) return { ok: false, reason: 'bad_visibility' };
@@ -141,7 +146,7 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   // F32: the same post, sent again after a lost answer. It is asked first: a pause or closed replies since then must not make it "not posted"
   if (input.clientRef) {
     const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);
-    if (first.rowCount) return { ok: true, postId: first.rows[0].id, offeredHelp: false };
+    if (first.rowCount) return again(first.rows[0].id);
   }
   // F5 (MJ-06): paused in this ONE room by a moderator; the answer carries the help link like every other (api/posts)
   if (!input.isDemo && (await pausedIn(input.accountId, input.roomId))) return { ok: false, reason: 'paused' };
@@ -167,22 +172,26 @@ export async function createPost(input: { accountId: string; roomId: string; bod
     if (!member.rowCount) return { ok: false, reason: 'bad_room' };
   }
 
+  // F196 (MD-04): the room's own fixed rule can make it wait for a person. It is saved either way, and step 2 below runs either way.
+  const held = input.isDemo ? null : input.linkup ? 'linkup' : whyHeld(await autoRules(input.roomId), body);
   // 1. publish — always, first.
   const { rows } = await getPool('operational').query(
     `WITH p AS (
-       INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, presort_due, show_counts)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true,
+       INSERT INTO operational.posts (account_id, room_id, parent_id, body, is_demo, visibility, replies_closed, client_ref, card, presort_due, hidden, show_counts)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $11, true, $12::text IS NOT NULL,
                  $3::uuid IS NULL AND $2 NOT LIKE 'k-%' AND COALESCE((SELECT show_counts FROM operational.message_settings WHERE account_id = $1), false)) -- F19, ST-06: a post, not a reply or a crew's own talk
        ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id),
+     h AS (INSERT INTO operational.post_holds (post_id, kind) SELECT id, $12 FROM p WHERE $12::text IS NOT NULL),
+     l AS (INSERT INTO operational.crew_linkups (post_id, crew_id, starts_at) SELECT id, $2, $13 FROM p WHERE $13::timestamptz IS NOT NULL), -- F446
      w AS (INSERT INTO operational.post_wins (post_id, theme, others_can_try) SELECT id, $9, $10 FROM p WHERE $9::text IS NOT NULL)
      SELECT id FROM p`,
     [input.accountId, input.roomId, input.parentId ?? null, body.slice(0, 5000), input.isDemo === true, input.parentId ? 'public' : (input.visibility ?? 'public'),
       !input.parentId && input.repliesClosed === true, input.clientRef ?? null,
-      input.wall?.theme ?? null, input.wall?.othersCanTry === true]
+      input.wall?.theme ?? null, input.wall?.othersCanTry === true, !input.parentId && knownCard(input.card) ? input.card : null, held, input.linkup ?? null]
   );
   if (!rows.length) { // the same post, sent again after a lost answer: it is already here, once
     const first = await getPool('operational').query(`SELECT id FROM operational.posts WHERE account_id = $1 AND client_ref = $2`, [input.accountId, input.clientRef]);
-    return { ok: true, postId: first.rows[0].id, offeredHelp: false };
+    return again(first.rows[0].id);
   }
   const postId: string = rows[0].id;
   await auditEvent(input.accountId, 'post.created', { postId }); // no body, no room
@@ -192,16 +201,8 @@ export async function createPost(input: { accountId: string; roomId: string; bod
     await getPool('operational').query(`UPDATE operational.posts SET rally_answer = 'yes', rally_answered_at = now() WHERE id = $1`, [postId]); // F6: asking for his own is his yes
     await auditEvent(input.accountId, 'rally.requested', { postId });
   }
-  // M5.1: a reply tells the parent's author — handle and room, never the text
-  if (input.parentId) {
-    void (async () => {
-      const p = (await getPool('operational').query(
-        `SELECT p.account_id, a.handle AS author, r.id AS room_id, r.name AS room, r.sensitive, (SELECT handle FROM operational.accounts WHERE id = $2) AS replier
-           FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [input.parentId, input.accountId])).rows[0];
-      if (p && p.account_id !== input.accountId && (await notifyAllowed(p.account_id, p.room_id))) await notify( // L607: his "Notify me"
-        p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId, 'your_post', input.accountId);
-    })().catch(() => {});
-  }
+  // M5.1: a reply tells the parent's author; a held one only when a person lets it through (F196)
+  if (held) void tellHeld(input.accountId, postId); else if (input.parentId) void tellAuthor(postId).catch(() => {});
   // the design has no join button: posting in a room is what makes it one of "his" rooms (never a private Fireside)
   if (!fireside && !known.wall) await getPool('operational').query(
     `INSERT INTO operational.room_members (room_id, account_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
@@ -210,7 +211,12 @@ export async function createPost(input: { accountId: string; roomId: string; bod
 
   // 2. pre-sort only with consent; 3. a hit → one human-review item, nothing else.
   const offeredHelp = await presortSafely(input.accountId, postId, body, body.slice(0, 5000));
-  return { ok: true, postId, offeredHelp };
+  return { ok: true, postId, offeredHelp, ...(held ? { held } : {}) };
+}
+/** the same post, sent again after a lost answer: it is already here, once */
+async function again(postId: string): Promise<CreatePostResult> {
+  const held = await waitsFor(postId);
+  return { ok: true, postId, offeredHelp: false, ...(held ? { held } : {}) };
 }
 
 /** The post is already live, so a pre-sort that fails never undoes it or tells him it failed: it stays due (retryPresort). */

@@ -56,14 +56,13 @@ test('removed and paused: he is told why, asks for a second look, and another mo
   expect(await signInAsDemoModerator(first, { fresh: true })).toBe(true);
   await first.goto('/moderate?why=e2e');
   const item = first.locator('article.item', { hasText: words });
-  // MD-03, MD-09, MD-11 (L1144): what waits at the top, and what he will read, before the decision
-  await expect(first.getByRole('navigation', { name: 'What is waiting' }).getByRole('link', { name: /reports?$/ }).first()).toHaveAttribute('href', '#q-reports');
-  await item.getByText('What he reads if you remove it').click(); await expect(item.locator('.reads')).toContainText('It insulted or shamed another man.'); await expect(item.locator('.reads')).toContainText('Help always stays open to him');
-  await first.setViewportSize({ width: 320, height: 640 }); await clean(first);
+  const preview = item.locator('[data-notice-preview]'); await expect(preview).toContainText('Pick the rule to see it.'); // F193 (MD-09)
   await item.locator('input[name="note"]').fill('staff only words');
   await item.locator('select[name="rule"]').selectOption('shaming');
   await item.locator('input[name="toHim"]').fill('You can write it again without the insult.');
   await item.locator('select[name="timeout"]').selectOption('72');
+  await expect(preview).toContainText("A moderator removed your post in "); await expect(preview).toContainText('It insulted or shamed another man. You can write it again without the insult. It ends after 3 days.'); await expect(preview).not.toContainText('staff only words');
+  await first.setViewportSize({ width: 320, height: 640 }); expect(await first.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true); const [told, paused] = await preview.locator('.his').allTextContents();
   await item.locator('button[value="removed"]').click();
   await expect(first.locator('body')).toContainText('Recorded: removed');
 
@@ -82,6 +81,8 @@ test('removed and paused: he is told why, asks for a second look, and another mo
   const one = a.page.locator('main[data-screen-code="MS-19"]');
   await expect(one).toContainText(words);
   await expect(one).toContainText('It insulted or shamed another man. You can write it again without the insult.');
+  // F193: word for word what the moderator was shown
+  const said = (await one.locator('dd').allTextContents()).map((x) => x.trim()); expect(told).toBe(`${said[0]} ${said[2]}`); expect(paused).toContain(said[2]);
   await expect(one).not.toContainText(/staff only words|Mod_demo/);
   await clean(a.page);
   // another man can't open it

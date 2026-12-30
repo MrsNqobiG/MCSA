@@ -112,9 +112,19 @@
     <p class="empty">No open tickets.</p>
   {/if}
 
+  <p class="alerts-link"><a href="/expert/welcome" data-sveltekit-reload>Welcome to the team</a></p>
+  <p class="alerts-link">{#if data.signDue}<b>Please read and sign this again. </b>{/if}<a href="/expert/agreement" data-sveltekit-reload>How professionals work here</a></p>
+  <p class="alerts-link"><a href="/expert/profile" data-sveltekit-reload>What men read about you</a></p>
+  <p class="alerts-link"><a href="/expert/huddle" data-sveltekit-reload>Professionals' huddle</a></p>
+  <p class="alerts-link"><a href="/staff/rota" data-sveltekit-reload>Your planned shifts</a></p>
+  <p class="alerts-link"><a href="/expert/supervision" data-sveltekit-reload>Supervision, and support for you</a></p>
+  <p class="alerts-link"><a href="/expert/registration" data-sveltekit-reload>Your registration check</a></p>
+  <p class="alerts-link"><a href="/expert/breaks" data-sveltekit-reload>Your day, and a break</a></p>
+  <p class="alerts-link"><a href="/expert/pause" data-sveltekit-reload>Pause for a while, or come back</a></p>
+  <p class="alerts-link"><a href="/staff/record" data-sveltekit-reload>My record: what is written down about your work</a></p>
   <!-- M3.6: session requests from members (handle, slot, mode — nothing else is stored) -->
   <h2 class="section">Session requests</h2>
-  <p class="sessions-link"><a href="/expert/sessions" data-sveltekit-reload>All your sessions and open times</a></p>
+  <p><a class="shared" href="/expert/bookings" data-sveltekit-reload>All your sessions: requests, coming up, past</a></p>
   {#if data.bookings.length === 0}<p class="empty">No session requests.</p>{/if}
   <ul class="tickets">
   {#each data.bookings as b (b.id)}
@@ -128,6 +138,7 @@
           <button name="decision" value="declined" class="ghost">Decline {b.memberHandle}</button>
         </form>
       {/if}
+      {#if b.shared}<a class="shared" href="/expert/bookings/{b.id}" data-sveltekit-reload>{b.memberHandle} shared his name and area: open it</a>{/if}
     </li>
   {/each}
   </ul>
@@ -178,9 +189,8 @@
   .tickets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .ticket h2 { font-size: 16px; margin: 0; }
   h2.section { font-size: 18px; margin: 8px 0 0; }
-  .sessions-link { margin: 0; }
-  .sessions-link a { color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; }
   .booking { background: var(--white); border: 1px solid var(--wash); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .shared { min-height: 48px; display: inline-flex; align-items: center; color: inherit; overflow-wrap: anywhere; }
   .booking h3 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
   .ticket.mine h3 { font-size: 15px; margin: 0; }
   .oncall { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

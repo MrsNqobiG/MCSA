@@ -3,14 +3,13 @@
      A brother who was named is told only of a yes, and never that he was named. Works without JavaScript. -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
-  import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
+  import copy from '../../../../config/brothers-fund.v0.json';
   import type { SubmitFunction } from './$types';
 
-  const copy = BETTER_MAN_MORE.brothersFund;
   const WHAT = { ticket: 'A ticket', course: 'A course' };
   let { data, form } = $props();
   let busy = $state(false), lost = $state(false);

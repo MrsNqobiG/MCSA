@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
 
@@ -52,7 +52,7 @@
       <p class="why">{copy.whyLine}</p>
 
       <div class="acts">
-        <ReadAloud {lines} label="Read steps aloud" action="on02.readAloud"/>
+        <ReadAloud {lines} label="Read steps aloud"/>
         <a class="lk-btn wide" href="/" data-sveltekit-reload onclick={gotIt}>{copy.gotItLabel}</a>
       </div>
     {/if}

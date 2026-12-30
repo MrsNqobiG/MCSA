@@ -8,13 +8,13 @@
   import PageState from '$lib/look/PageState.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { Toggle } from '$lib/look/kit/index.js';
-  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import CARD from '../../../../config/welcome-card.v0.json';
   import { stockAvatar } from '$lib/avatar-describe.js';
   import { send } from '$lib/recovered-client';
   import { whyNot } from '$lib/post-client';
   import { loadWelcome, type Welcome } from '$lib/welcome-client';
 
-  const copy = ONBOARDING_P2.n100;
+  const copy = CARD;
   let got = $state<Welcome | null>(null), rooms = $state(false), busy = $state(false), error = $state(''), outsideStatus = $state('');
   let unsure = $state(false); // the server never answered and can't be asked: say neither yes nor no
   const card = $derived(got?.state === 'ok' ? got.card : null);

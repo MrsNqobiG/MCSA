@@ -5,10 +5,12 @@ import { getPool } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
+import { openableBookings } from '$lib/server/share-details';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
 import { devicesOf, pushPublicKey } from '$lib/server/staff-push';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
+import { agreementDue } from '$lib/server/pro-agreement';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 
 /**
@@ -67,7 +69,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // M3.6/M3.7: his session requests and his on-call switch (plain forms; work without JS)
   const booked = await expertBookingsWithMembers(me.accountId);
   await recordStaffRead(me, booked.map((b) => b.memberId), 'booking'); // L350: N33; the id stays on the server
-  const bookings = booked.map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
+  const openable = await openableBookings(me.accountId).catch(() => new Set<string>()); // F155: never in the way of the tickets
+  const bookings = booked.map(({ memberId: _m, ...b }) => ({ ...b, shared: openable.has(b.id), createdAt: new Date(b.createdAt).toISOString() }));
   const onCall = await onCallState(me.accountId);
   // ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted.
   // L812: never cut, Tier 1 first: one that is not listed cannot be read or kept
@@ -77,6 +80,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
       WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId])).rows;
   const returned = await returnedFor(me.accountId);
   return {
+    signDue: await agreementDue(me.accountId).catch(() => false), // N42: never stands between him and his tickets
     mark,
     tickets: rows.map((r: Record<string, any>) => ({ ...r, created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
     mine: mine.map((r: Record<string, any>) => ({ id: r.id as string, care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),

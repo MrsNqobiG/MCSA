@@ -1,29 +1,29 @@
-<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- N102 Send a shoutout. F2 (22 Dec 2026): real, POST /api/shoutouts. He picks from the men he may thank; a grootman can also
      type a handle. No reason is picked for him (Δ083). A "no" never says why, so nothing about the other man leaks. -->
 <script lang="ts">
-  import copy from '../../../../config/shoutout-copy.v0.json';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
+  import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toaster, toast } from '$lib/look/kit/index.js';
+  import WORDS from '../../../../config/wall-words.v0.json';
   import walls from '../../../../config/walls.v0.json';
-  import { refForContent } from '$lib/client-ref.js';
   import { whyNot } from '$lib/post-client';
   import { loadShoutouts, sendShoutout, type Shoutouts } from '$lib/walls-client';
 
+  const copy = WORDS.n102;
   let got = $state<Shoutouts | null>(null);
   let to = $state('');
   let value = $state('');
+  let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: his unfinished line stays on his phone
   let reason = $state('');
   let toError = $state('');
   let error = $state('');
   let sending = $state(false);
-  const refFor = refForContent();
 
   async function load() {
     got = null;
@@ -43,8 +43,8 @@
     if (toError || error) return;
     sending = true;
     const what = { to: to.trim(), line, reason: reason || null };
-    const r = await sendShoutout(fetch, { ...what, clientRef: refFor(what) }); // sent again after a lost answer, it lands once
-    if (r.ok) { carryHelp(line); await goto('/shoutouts'); toast('Sent. Only he can see it, unless he shows it.', { kind: 'done' }); return; }
+    const r = await sendShoutout(fetch, { ...what, clientRef: await keeper?.refFor(what) }); // sent again after a lost answer, it lands once
+    if (r.ok) { await keeper?.sent(); carryHelp(line); await goto('/shoutouts'); toast('Sent. Only he can see it, unless he shows it.', { kind: 'done' }); return; }
     if (r.reason === 'not_allowed' || r.reason === 'bad_request') toError = `You can't send a shoutout to ${to.trim()}. Check the handle.`;
     else error = r.reason === 'daily_cap' ? copy.capReachedNotice : whyNot('Your shoutout was not sent. It is still here.', r.reason);
     sending = false;
@@ -62,7 +62,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="shout-new lk-open" data-screen-code="N102" data-state={got?.state ?? 'loading'}>
+  <main class="shout-new" data-screen-code="N102" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     {#if got?.state !== 'ok'}
@@ -80,6 +80,7 @@
         {#if got.anyone}<Field bind:value={to} name="to" label={got.people.length ? 'Or any man, by handle' : 'His handle'} maxlength={24} error={toError || undefined}/>
         {:else if toError}<p class="err" role="alert">{toError}</p>{/if}
         <Field bind:value name="shoutoutLine" label={copy.lineLabel} hint={copy.lineHint} multiline maxlength={walls.shoutouts.maxLength} error={error || undefined}/>
+        <KeptWords bind:this={keeper} bind:value box="shoutout" max={walls.shoutouts.maxLength}/>
         <HeavyOffer text={value}/>
         <fieldset>
           <legend>Reason (optional)</legend>
@@ -95,7 +96,7 @@
 
 <style>
   .shout-new { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 14px; }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }

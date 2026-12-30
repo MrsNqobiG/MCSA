@@ -1,4 +1,3 @@
-<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- Batch 05 · N7 Start a Fireside (request) [B as button; flow P].
      Built with LookPage and the kit (kitForm, Field, Picker, SubmitButton, Toaster, toast, Icon).
      Drops "Who would hold it?" (Δ077: staff assign a room moderator). Enforces life-and-interest names (Δ138).
@@ -12,6 +11,7 @@
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { Field, Picker, SubmitButton, Toaster } from '$lib/look/kit/index.js';
+  import { NO_ANSWER } from '$lib/enhance';
   import { kitForm } from '$lib/look/kit/form.js';
   import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
   import i18nCfg from '../../../../config/i18n.v0.json';
@@ -23,10 +23,10 @@
 
   // Superforms owns the form store after initial hydration (matches showcase/kit pattern).
   // svelte-ignore state_referenced_locally
-  const { form, errors, enhance, submitting } = kitForm(data.form);
+  const { form, errors, enhance, submitting, lost } = kitForm(data.form);
   const errs = $derived($errors as Record<string, string[] | undefined>);
   const sent = $derived((action as { sent?: boolean } | null)?.sent === true);
-  const failure = $derived((action as { message?: string } | null)?.message ?? '');
+  const failure = $derived($lost ? NO_ANSWER : ((action as { message?: string } | null)?.message ?? ''));
   const btnState = $derived($submitting ? 'waiting' : sent ? 'done' : 'idle');
   type Req = { id: string; name: string; status: string; reason: string | null; roomId: string | null };
   const requests = $derived((data.requests ?? null) as Req[] | null);
@@ -40,16 +40,17 @@
     offline = navigator.onLine === false;
   });
 
-  const statusWords = (s: string) => (s === 'requested' ? 'Waiting for an answer' : s === 'approved' ? 'Approved: it is open' : s === 'declined' ? 'Not opened this time' : s);
+  const statusWords = (s: string) => (s === 'requested' ? 'Waiting for an answer' : s === 'approved' ? 'Approved: it is open' : s === 'changes' ? 'Change something first' : s === 'declined' ? 'Not opened this time' : s);
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="req lk-open" data-screen-code="N7">
-    <h1>{copy.title}</h1>
-    <p class="lede">{copy.lead}</p>
+  <main class="req" data-screen-code="N7">
+    <h1>{data.change ? 'Change your request' : copy.title}</h1>
+    {#if data.change}<p class="notice" role="note">The team wrote: {data.change.asked}</p>{:else}<p class="lede">{copy.lead}</p>{/if}
+    {#if data.gone && !sent}<p class="notice" role="status">That request is not waiting for changes. You can start a new one here.</p>{/if}
 
     <p class="notice" role="note">
       <span class="ni" aria-hidden="true"><Icon name="info" size={18}/></span>
@@ -83,7 +84,7 @@
 
         <Picker bind:value={$form.language} error={errs.language?.[0]} items={languageItems} label={copy.languageLabel} name="language" required={true}/>
 
-        <SubmitButton done="Sent" label={copy.submitLabel} state={btnState} waiting={copy.submittingLabel}/>
+        <SubmitButton done="Sent" label={data.change ? 'Send it again' : copy.submitLabel} state={btnState} waiting={copy.submittingLabel}/>
       </form>
     {/if}
 
@@ -95,6 +96,7 @@
             <li data-request-id={r.id}>
               {#if r.status === 'approved' && r.roomId}<a href="/?screen=room&room={r.roomId}">{r.name}</a>{:else}<strong>{r.name}</strong>{/if} · {statusWords(r.status)}
               {#if r.status === 'declined' && r.reason}<span class="meta"> · Reason: {r.reason}</span>{/if}
+              {#if r.status === 'changes'}<span class="meta"> · The team wrote: {r.reason}</span><br /><a href="/firesides/request?change={r.id}" data-sveltekit-reload>Change {r.name}</a>{/if}
             </li>
           {/each}
         </ul>
@@ -112,9 +114,9 @@
   .req { display: flex; flex-direction: column; gap: var(--rel-md); }
   .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
-  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .mine { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); }
   .meta { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
   :is(.small, .mine) a { display: inline-flex; align-items: center; min-height: 48px; }

@@ -3,9 +3,10 @@ import { read, send, type Failed, type Sent } from './recovered-client';
 import type { CrewCard, CrewPage as Page, Picks, myCrews } from './server/crews';
 import type { Awards, Huddle } from './server/crew-huddles';
 import { whyNot } from './post-client';
+import { WEEKDAY_WHEN } from './sa-time';
 
 export type { Awards, CrewCard, Huddle, Picks };
-export type CrewPage = Page & { huddle: Pick<Huddle, 'state' | 'startsAt' | 'opener'> | null; smallCrew: boolean; /** F131: his heavy words are pre-sorted (he gave the crisis consent) */ heavyRead: boolean };
+export type CrewPage = Page & { huddle: Pick<Huddle, 'state' | 'startsAt' | 'opener'> | null; /** F446 */ linkup: { startsAt: string; where: string; coming: boolean } | null; smallCrew: boolean; /** F131: his heavy words are pre-sorted (he gave the crisis consent) */ heavyRead: boolean };
 export type Mine = Awaited<ReturnType<typeof myCrews>> & { membersOnly?: true };
 const at = (id: string, part = '') => `/api/crews/${encodeURIComponent(id)}${part}`;
 const has = (c: unknown): c is CrewCard => typeof (c as CrewCard | undefined)?.id === 'string';
@@ -15,10 +16,10 @@ export async function loadMine(f: typeof fetch): Promise<({ state: 'ok' } & Mine
   if (r.state !== 'ok') return r;
   return Array.isArray(r.body.crews) ? { state: 'ok', ...(r.body as unknown as Mine) } : { state: 'error' };
 }
-export async function loadOpen(f: typeof fetch): Promise<{ state: 'ok'; crews: CrewCard[] } | Failed> {
-  const r = await read(f, '/api/crews/open');
+export async function loadOpen(f: typeof fetch, pages = 1): Promise<{ state: 'ok'; crews: CrewCard[]; more: boolean } | Failed> {
+  const r = await read(f, '/api/crews/open?pages=' + pages);
   if (r.state !== 'ok') return r;
-  return Array.isArray(r.body.crews) ? { state: 'ok', crews: r.body.crews as CrewCard[] } : { state: 'error' };
+  return Array.isArray(r.body.crews) ? { state: 'ok', crews: r.body.crews as CrewCard[], more: r.body.more === true } : { state: 'error' };
 }
 export async function loadCharter(f: typeof fetch, id: string): Promise<{ state: 'ok'; crew: CrewCard } | Failed> {
   const r = await read(f, at(id, '/charter'));
@@ -44,7 +45,7 @@ export const askForCrew = (f: typeof fetch, p: Picks & { name: string; extraLine
 export const join = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'POST', at(id, '/member'), { agreed: true });
 export const leave = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'DELETE', at(id, '/member'));
 export const move = (f: typeof fetch, id: string, on: boolean): Promise<Sent> => send(f, 'PATCH', at(id, '/member'), { move: on });
-export const say = (f: typeof fetch, id: string, body: string, clientRef?: string): Promise<Sent> => send(f, 'POST', at(id, '/messages'), { body, clientRef });
+export const say = (f: typeof fetch, id: string, body: string, clientRef?: string, card?: string): Promise<Sent> => send(f, 'POST', at(id, '/messages'), { body, clientRef, ...(card ? { card } : {}) });
 export const setMine = (f: typeof fetch, id: string, s: { hideRow?: boolean; muteNudges?: boolean; suggestionDone?: true }): Promise<Sent> => send(f, 'PATCH', at(id), s);
 export const goal = (f: typeof fetch, id: string, g: { goal: string } | { done: boolean }): Promise<Sent> => send(f, 'POST', at(id, '/goal'), g);
 export const missedYou = (f: typeof fetch, id: string, handle: string): Promise<Sent> => send(f, 'POST', at(id, '/nudge'), { handle });
@@ -66,7 +67,7 @@ export async function loadOffer(f: typeof fetch, id: string, not: string[] = [])
 }
 export const answerOffer = (f: typeof fetch, id: string, a: { stay: true } | { to: string; agreed: true }): Promise<Sent> => send(f, 'POST', at(id, '/merge'), a);
 /** "Sunday 27 December, 16:00", always South African time */
-export const whenSA = (iso: string): string => new Intl.DateTimeFormat('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Johannesburg' }).format(new Date(iso));
+export const whenSA = (iso: string): string => WEEKDAY_WHEN.format(new Date(iso));
 
 const WHY: Record<string, string> = {
   members_only: 'Crews are for members.',

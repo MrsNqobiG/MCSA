@@ -1,14 +1,29 @@
 // G34 (MS-05, N32, N14): reads and one switch for recovered pages. A failure is an 'error' state, never an empty
 // answer, and a switch counts as saved only when the server sends the saved value back.
+import { noteSignal } from './dead-zone';
+
 const TIMEOUT_MS = 12_000;
+/**
+ * ST-17: whether MCSA answered, noted on the phone for its dead-zone forecast (nothing is sent). JSON is our answer, also when it
+ * is an error: a busy server is not a lost signal (F154). A page that is not ours (a data-bundle wall) is no signal to him. Any
+ * other 5xx (a gateway's) says nothing about his signal, so nothing is noted. The request's own outcome is untouched.
+ */
+const asked = async (job: Promise<Response>): Promise<Response> => {
+  let r: Response;
+  try { r = await job; } catch (e) { noteSignal(false); throw e; }
+  const ours = (r.headers.get('content-type') ?? '').includes('json');
+  if (ours || r.status < 500) noteSignal(ours);
+  return r;
+};
 export type Failed = { state: 'signed_out' } | { state: 'not_found' } | { state: 'error' };
 
 export async function read(fetchFn: typeof fetch, url: string): Promise<{ state: 'ok'; body: Record<string, unknown> } | Failed> {
   try {
-    const r = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const r = await asked(fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) }));
     if (r.status === 401) return { state: 'signed_out' };
     if (r.status === 404) return { state: 'not_found' };
     const body = await r.json();
+    if (body?.reason === 'banned') location.assign('/banned'); // F200: he reads why, not "could not load"
     if (r.ok && body?.reason === 'signed_out') return { state: 'signed_out' }; // L769
     return r.ok && body?.ok === true ? { state: 'ok', body } : { state: 'error' };
   } catch {
@@ -17,17 +32,17 @@ export async function read(fetchFn: typeof fetch, url: string): Promise<{ state:
 }
 
 /** A change sent to the server: ok only when it says ok; 'offline' when it never answered, so nothing is known to have changed. */
-export type Sent = { ok: true; body: Record<string, unknown> } | { ok: false; reason: string; message?: string };
+export type Sent = { ok: true; body: Record<string, unknown> } | { ok: false; reason: string; message?: string; /** F260: what stands on the server, when he changed it on another phone */ now?: unknown };
 export async function send(fetchFn: typeof fetch, method: 'POST' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<Sent> {
   try {
-    const r = await fetchFn(url, {
+    const r = await asked(fetchFn(url, {
       method,
       ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(TIMEOUT_MS)
-    });
+    }));
     const j = (await r.json().catch(() => null)) as Record<string, unknown> | null;
     if (r.ok && j?.ok === true) return { ok: true, body: j };
-    return { ok: false, reason: typeof j?.reason === 'string' ? j.reason : 'error', ...(typeof j?.message === 'string' ? { message: j.message } : {}) };
+    return { ok: false, reason: typeof j?.reason === 'string' ? j.reason : 'error', ...(typeof j?.message === 'string' ? { message: j.message } : {}), ...(j?.now === undefined ? {} : { now: j.now }) };
   } catch {
     return { ok: false, reason: 'offline' };
   }

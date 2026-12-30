@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
 import { openGate } from './gate';
+import tools from '../../config/better-man-tools.v0.json' with { type: 'json' };
 
 /** F44: N113 the modes do what they say, ST-01 the sheet before a switch, ST-02 his own mix, ST-03 the low-battery offer. */
 test.use({ viewport: { width: 320, height: 640 }, serviceWorkers: 'allow' }); // the WebKit projects block the worker unless asked, and Offline-ready is the worker's job
-const TOOLS = 11; // every tool in config/better-man-tools.v0.json, the two breathing ones among them
+const TOOLS = tools.tools.length; // F424: counted from the list itself, the two breathing ones among them
 const mark = (page: Page) => page.locator('html').getAttribute('data-mode');
 const pick = (page: Page, id: string) => page.locator(`[data-mode-pick="${id}"]`).click();
 const go = (page: Page) => page.locator('[data-action="mode.switch"]').click();

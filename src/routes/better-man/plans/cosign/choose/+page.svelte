@@ -2,19 +2,22 @@
      what the co-signer sees → his yes → Send / Skip. The Plan has already started and never waits. The form appears only once his
      Plan has loaded from this phone, so it can't be sent empty. A pro is never a choice. Moderators and "myself" are not offered. -->
 <script lang="ts">
-  import StillClearing from '$lib/StillClearing.svelte';
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { ifThen, daysShowedUp } from '$lib/goals.js';
   import { planIdOf, cosignState, stillAsked, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { WAITING, watchNews } from '$lib/plan-news';
   import { changeGoal } from '$lib/goals-store.js';
   import grootman from '../../../../../../config/grootman.v0.json';
 
-  let { data, form } = $props();
+  let { form } = $props();
+  let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
+  onMount(() => watchNews((n) => (data = n)));
   const id = $derived(planIdOf(page.url.searchParams.get('plan')));
   let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
   let row = $state<PlanRow | null>(null);
@@ -22,7 +25,9 @@
   const live = $derived(!!row && stillAsked(cosignState(row.goal, data.shares)));
   const GROOTMAN = ' grootman'; // a leading space: never a handle
   let picked = $state<string | null>(null), busy = $state(false);
-  const to = $derived(picked ?? (data.grootman ? GROOTMAN : ''));
+  // a grootman who passed on this one is not asked again (the server refuses it too)
+  const groot = $derived(row && data.shares.some((s) => !s.brother && s.declined && s.title === row!.goal.title) ? null : data.grootman);
+  const to = $derived(picked ?? (groot ? GROOTMAN : ''));
 
   onMount(async () => {
     if (id === null) { view = 'missing'; return; }
@@ -49,12 +54,14 @@
 
   {#if !data.signedIn}
     <p>Sign in to ask someone to co-sign. Your Plan works without one. <a href="/signin">Sign in</a></p>
+  {:else if data.waiting}
+    <p role="status">Checking the co-sign news…<Slow /></p>
   {:else if data.sharesFailed}
-    <p role="alert">No connection to the server right now, so a co-signer can't be asked. Your Plan carries on.</p>
+    <p role="alert">The co-sign news can't load right now, so a co-signer can't be asked. Your Plan carries on.</p>
   {:else if view === 'loading'}
     <p role="status">Loading your Plan…</p>
   {:else if view === 'unavailable'}
-    <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing></p>
+    <p role="alert">This phone's browser won't open its private storage, so the Plan can't load here.</p>
   {:else if view === 'missing' || !row}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else if live}
@@ -62,11 +69,11 @@
     <a class="lk-btn wide" href="/better-man/plans/cosign/{already === 'waiting' ? 'sent' : 'answer'}?plan={row.id}">See where it stands</a>
   {:else}
     <p class="lede">Plan: <strong>{row.goal.title}</strong>. It has already started; a co-signer is a bonus, never a gate.</p>
-    {#if data.grootman || data.brothers.length}
+    {#if groot || data.brothers.length}
       <form method="POST" action="?/{to === GROOTMAN ? 'share' : 'brother'}&plan={row.id}" class="send" use:enhance={() => { busy = true; return async ({ update }) => { await update({ reset: false }); busy = false; }; }}>
         <fieldset class="who">
           <legend>Co-signer</legend>
-          {#if data.grootman}<label class="pick"><input type="radio" name="who" checked={to === GROOTMAN} onchange={() => (picked = GROOTMAN)} /> <span>Your grootman, <strong>{data.grootman}</strong></span></label>{/if}
+          {#if groot}<label class="pick"><input type="radio" name="who" checked={to === GROOTMAN} onchange={() => (picked = GROOTMAN)} /> <span>Your grootman, <strong>{groot}</strong>{#if data.grootmanAway}<small>He is on a break, so his answer can wait a while.</small>{/if}</span></label>{/if}
           {#each data.brothers as b (b)}<label class="pick"><input type="radio" name="who" checked={to === b} onchange={() => (picked = b)} /> <span>{b}<small>From your crew</small></span></label>{/each}
         </fieldset>
         <p class="meta">{PLANS_COPY.cosign.whatTheySee} {PLANS_COPY.cosign.brother.note}</p>

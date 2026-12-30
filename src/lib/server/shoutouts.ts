@@ -85,12 +85,14 @@ export async function whoCanIThank(accountId: string): Promise<{ people: string[
 const SHAPE = `s.id, a.handle AS "from", s.line, s.reason, s.shown_on AS "shownOn", s.created_at AS at`;
 const shape = (r: Record<string, any>): Shoutout => ({ id: r.id, from: r.from, line: r.line, reason: r.reason, shownOn: r.shownOn, at: r.at.toISOString() });
 
-/** N103: his own, newest first. */
-export async function myShoutouts(accountId: string): Promise<Shoutout[]> {
+/** N103, F487: this many of a list at a time. One row more than he sees is read, so the page knows that there are older ones. */
+export const SHOUTS_PAGE = 50;
+/** his own, newest first */
+export async function myShoutouts(accountId: string, limit = SHOUTS_PAGE): Promise<Shoutout[]> {
   const { rows } = await getPool('operational').query(
     `SELECT ${SHAPE} FROM operational.shoutouts s JOIN operational.accounts a ON a.id = s.from_id
       WHERE s.to_id = $1 AND NOT s.removed AND s.deleted_at IS NULL AND a.deletion_requested_at IS NULL AND ${BETWEEN('s.from_id', '$1')}
-      ORDER BY s.created_at DESC LIMIT 100`, [accountId]);
+      ORDER BY s.created_at DESC, s.id LIMIT $2`, [accountId, limit]);
   return rows.map(shape);
 }
 
@@ -122,10 +124,10 @@ export async function sweepShoutouts(only: string | null = null): Promise<number
 }
 
 /** The ones he sent, so he can take his words back. */
-export async function sentShoutouts(accountId: string): Promise<{ id: string; to: string; line: string; at: string }[]> {
+export async function sentShoutouts(accountId: string, limit = SHOUTS_PAGE): Promise<{ id: string; to: string; line: string; at: string }[]> {
   const { rows } = await getPool('operational').query(
     `SELECT s.id, a.handle AS "to", s.line, s.created_at AS at FROM operational.shoutouts s JOIN operational.accounts a ON a.id = s.to_id
-      WHERE s.from_id = $1 AND NOT s.removed AND s.deleted_at IS NULL AND a.deletion_requested_at IS NULL ORDER BY s.created_at DESC LIMIT 50`, [accountId]);
+      WHERE s.from_id = $1 AND NOT s.removed AND s.deleted_at IS NULL AND a.deletion_requested_at IS NULL ORDER BY s.created_at DESC, s.id LIMIT $2`, [accountId, limit]);
   return rows.map((r) => ({ ...r, at: r.at.toISOString() }));
 }
 

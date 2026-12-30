@@ -1,10 +1,9 @@
 <!-- ON-06 Here for someone else (Gemini batch 03, reviewed 19 Dec 2026). No account, nothing stored, never asks for
-     the other man's name or details. The numbers are only on /help (one plain link here; nothing typed). The "how to
-     talk to him" advice is shown as a draft until a clinician signs it (L1105; the operator's order of 27 Dec). -->
+     the other man's name or details. The numbers are only on /help (one plain link here; nothing typed). F415: how to
+     talk to him is on /for-family, one press away (list Δ192), so the advice is in one place only. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import FamilyGuidance from '$lib/look/FamilyGuidance.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
 
   const copy = ONBOARDING_CONFIG.on06;
@@ -22,8 +21,6 @@
       <h2 id="on06-danger-h">{copy.dangerHeading}</h2>
       <p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>
     </section>
-
-    <FamilyGuidance parts={['urgent', 'talk']} />
 
     <nav class="acts" aria-label="More support">
       <a class="lk-btn wide" href="/for-family" data-action="on06.forFamily">{copy.forFamilyCta}</a>

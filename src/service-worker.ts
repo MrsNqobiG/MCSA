@@ -10,6 +10,7 @@ import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
 import { offlineFallbackPage } from '$lib/offline-fallback';
 import { palette } from '$lib/generated/tokens';
+import { SHARE_IN_URL, TAKE, sharedWords, shareShelf } from '$lib/share-in.js';
 import savedFiles, { first, write } from 'virtual:saved-files';
 
 declare const self: ServiceWorkerGlobalScope;
@@ -37,9 +38,11 @@ const APP_URL = '/';
 // F30: block, mute, unblock and report too: a man must be able to protect himself with no signal.
 // F38: and Contact us, which holds nothing of his: what he writes with no signal waits in the encrypted store.
 // F82 (N23): and the page for writing instead of calling: an SMS needs no data, so the page must not either.
-// Never one Better Man tool's or challenge's page: that would say it.
-const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/goals', '/better-man', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery', '/majita/week/check-ins', '/settings/download-data', '/help/write'];
-const KEPT_PAGE = /^\/(help\/write|access|tools|journal|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools))?|safety\/(block|mute)|settings\/(blocked(\/unblock)?|contact|waiting|low-battery|download-data|phone-mode(\/mix)?)|posts\/report|majita\/week\/check-ins)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
+// F54: his Plans list and the page for a new one, which hold nothing of his when served (the Plans are in the phone's store).
+// F66: the dead-zone forecast, which reads only this phone.
+// Never one Better Man tool's, challenge's or Plan's page: that would say it.
+const PRECACHED_PAGES = ['/access', '/tools', '/journal', '/safety-plan', '/goals', '/better-man', '/better-man/plans', '/better-man/plans/new', '/better-man/lookback', '/better-man/challenges', '/better-man/tools', '/messages', '/welcome/story', '/welcome/about', '/welcome/someone-else', '/welcome/under-18', '/safety/block', '/safety/mute', '/settings/blocked', '/settings/blocked/unblock', '/posts/report', '/settings/contact', '/settings/waiting', '/settings/phone-mode', '/settings/phone-mode/mix', '/settings/low-battery', '/majita/week/check-ins', '/settings/download-data', '/settings/dead-zone', '/help/write'];
+const KEPT_PAGE = /^\/(help\/write|access|tools|journal|safety-plan|goals|tools\/[a-z]{1,16}|messages|welcome\/(story|about|someone-else|under-18)|better-man(\/(lookback|challenges|tools|plans(\/new)?))?|safety\/(block|mute)|settings\/(blocked(\/unblock)?|contact|waiting|low-battery|download-data|dead-zone|phone-mode(\/mix)?)|posts\/report|majita\/week\/check-ins)$/; // never /firesides: even an empty page kept would tell the next person on a shared phone (L414 review)
 
 // Avatar art (~6.5 MB) is NEVER pre-downloaded — prepaid data. It is cached on demand below.
 /**
@@ -221,8 +224,27 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// BM-42 (F145): words another app shares into his journal. Answered here, so they never reach the server; held in memory
+// only, and given once, to the journal page alone. A worker the phone stopped in between has lost them, and the page says so.
+const shelf = shareShelf();
+async function shareIn(request: Request): Promise<Response> {
+  shelf.put('');
+  try {
+    const f = await request.formData();
+    shelf.put(sharedWords(['title', 'text', 'url'].map((k) => { const v = f.get(k); return typeof v === 'string' ? v : null; })));
+  } catch { /* unreadable: the page says nothing arrived */ }
+  return Response.redirect(new URL('/journal?shared', location.origin).href, 303);
+}
+self.addEventListener('message', (event) => {
+  if ((event.data as { type?: unknown } | null)?.type !== TAKE || !event.ports[0]) return;
+  const from = event.source as WindowClient | null;
+  event.ports[0].postMessage(from && new URL(from.url).pathname === '/journal' ? shelf.take() : null);
+});
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+  if (event.request.method === 'POST' && url.origin === location.origin && url.pathname === SHARE_IN_URL) { event.respondWith(shareIn(event.request)); return; }
+  if (event.request.method === 'POST' && url.origin === location.origin && url.pathname === '/api/auth/signout') event.waitUntil(letGo()); // the log-out itself goes on as it was
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
   if (!allSaved) event.waitUntil(saveRest()); // G63: goes on if the phone stopped the worker part-way; no answer waits for it
 
@@ -324,16 +346,26 @@ self.addEventListener('fetch', (event) => {
 
 // SG4: alerts to on-call staff who turned them on (/expert/alerts). Nobody else is ever subscribed. The line is fixed and
 // content-free; the token only lets this phone say "shown" and "opened". Help never depends on any of this.
+// F392: a man who asked for it gets one neutral line (k: 'mine'). It sends no receipt, does not stay on the screen, and opens his notifications.
 type StaffAlert = { t?: unknown; b?: unknown; k?: unknown };
 const receipt = (t: unknown, what: 'shown' | 'opened') =>
   fetch('/api/alerts/receipt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, what }), signal: AbortSignal.timeout(10_000) }).catch(() => {});
+/** F392: somebody logs out here. The server forgets this phone for his reminders, and the browser lets the address go unless staff alerts use it. */
+const letGo = async () => {
+  const s = await self.registration.pushManager?.getSubscription().catch(() => null);
+  if (!s) return;
+  const r = await fetch('/api/reminders/forget', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ e: s.endpoint }), signal: AbortSignal.timeout(10_000) }).then((x) => x.json()).catch(() => null);
+  if (r?.alone === true) await s.unsubscribe().catch(() => false);
+};
 self.addEventListener('push', (event) => {
   let d: StaffAlert = {};
   try { d = (event.data?.json() as StaffAlert | null) ?? {}; } catch { /* unreadable: still show a line, as browsers require */ }
+  if (d.k === 'mine') { event.waitUntil(self.registration.showNotification('MCSA', { body: 'You have something waiting in MCSA.', tag: 'mcsa-mine', data: { k: 'mine' } })); return; }
   const options = { body: typeof d.b === 'string' && d.b ? d.b.slice(0, 120) : 'You have something waiting in MCSA.', tag: d.k === 'reply' ? 'mcsa-staff-reply' : 'mcsa-staff-alert', renotify: true, requireInteraction: true, data: { t: d.t } };
   event.waitUntil(self.registration.showNotification('MCSA', options as NotificationOptions).then(() => receipt(d.t, 'shown')));
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  if ((event.notification.data as StaffAlert | null)?.k === 'mine') { event.waitUntil(self.clients.openWindow('/?screen=notifs')); return; }
   event.waitUntil(Promise.all([receipt((event.notification.data as StaffAlert | null)?.t, 'opened'), self.clients.openWindow('/signin/next')])); // his own desk, or sign-in
 });

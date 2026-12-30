@@ -6,7 +6,7 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { BETTER_MAN_TOOLS, toolById, toolHref, isSafeSourceUrl } from '$lib/better-man-tools.js';
 
   const tool = $derived(toolById(page.params.id));
@@ -39,7 +39,7 @@
       <p class="meta">{BETTER_MAN_TOOLS.notHelpLine}</p>
       <p class="meta">No clinician has signed off these steps or this evidence yet.</p>
     </section>
-    <ReadAloud lines={[tool.name, tool.how, `Evidence: ${tool.evidenceLevel}. ${tool.evidenceText}`, BETTER_MAN_TOOLS.notHelpLine]} label="Read aloud"/>
+    <ReadAloud lines={[tool.name, tool.how, `Evidence: ${tool.evidenceLevel}. ${tool.evidenceText}`, BETTER_MAN_TOOLS.notHelpLine]} />
     <a class="lk-btn wide" href={toolHref(tool) + from}>Open the tool</a>
     <p class="links"><a href="/better-man/tools">All tools</a></p>
   {/if}

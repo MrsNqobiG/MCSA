@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { requestBooking, myBookings, cancelBooking, moveBooking, MODES } from '$lib/server/bookings';
+import { requestBooking, myBookings, acceptOffer, cancelBooking, moveBooking, MODES } from '$lib/server/bookings';
 import { bookedPros, CHIPS, firstQuestions, rate, RATINGS, setReminders, STOPPED } from '$lib/server/booking-followups';
 import { limited } from '$lib/server/ratelimit';
 
@@ -10,6 +10,7 @@ const Body = z.union([
   z.object({ expertHandle: z.string().min(3).max(24), mode: z.enum(MODES), day: z.string().min(1).max(12), time: z.string().min(1).max(8) }),
   z.object({ cancel: z.string().uuid() }),
   z.object({ move: z.string().uuid(), day: z.string().min(1).max(12), time: z.string().min(1).max(8), at: z.iso.datetime() }), // F21 · HP-28
+  z.object({ accept: z.string().uuid(), at: z.iso.datetime() }), // L841 · PR-22: yes to the time the professional put forward
   z.object({ remind: z.string().uuid(), day: z.boolean(), hour: z.boolean() }), // HP-27
   z.object({ rate: z.string().uuid(), rating: z.enum(RATINGS).nullable(), chips: z.array(z.string().refine((c) => CHIPS.includes(c))).max(CHIPS.length) }), // HP-29
   z.object({ first: z.boolean().nullable(), stopped: z.string().refine((s) => STOPPED.includes(s)).nullable(), skip: z.boolean() }) // HP-31
@@ -34,6 +35,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
   const me = locals.session.accountId, d = parsed.data;
   if ('move' in d) { const r = await moveBooking(me, d.move, d); return json(r, { status: r.ok ? 200 : 409 }); }
+  if ('accept' in d) { const r = await acceptOffer(me, d.accept, d.at); return json(r, { status: r.ok ? 200 : 409 }); }
   if ('remind' in d) { const r = await setReminders(me, d.remind, d.day, d.hour); return json(r, { status: r.ok ? 200 : 409 }); }
   if ('rate' in d) { const r = await rate(me, d.rate, d.rating, d.chips); return json(r, { status: r.ok ? 200 : 409 }); }
   if ('skip' in d) { const r = await firstQuestions(me, d.skip ? null : d); return json(r, { status: r.ok ? 200 : 409 }); }

@@ -4,5 +4,5 @@
   "roomsNeverNamed": ["mind", "faith"],
   "roomsNeverNamedNote": "Beyond rooms marked sensitive. 'Mental Health' and 'Faith' are not walled rooms, but on a shared phone their names state health or religious belief, both special personal information under POPIA (CLAUDE.md §2: support-room membership can imply health status). The line drops the name; the room itself is unchanged.",
   "lockScreenLine": "You have something waiting in MCSA.",
-  "lockScreenLineNote": "Wording from the Permission Layer spec's lock-screen rule (S-051), which binds the first push or SMS sender. No sender exists today. A sender for members sends this line and nothing from a notification row."
+  "lockScreenLineNote": "Wording from the Permission Layer spec's lock-screen rule (S-051), which binds every push or SMS sender. F392: my-reminders.ts sends this line and nothing from a notification row."
 }

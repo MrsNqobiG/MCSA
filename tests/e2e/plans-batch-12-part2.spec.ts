@@ -103,6 +103,32 @@ test('BM-09 pause and delete; a missing Plan says so', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Plan not found' })).toBeVisible();
 });
 
+test('F68: the list page\'s code is slow to come: he is told the Plan is deleted at once, and the list opens when it is here', async ({ page, browserName }) => {
+  // Safari in CI (PRs 43 and 47): 5 s on the deleted Plan with no word, because the move waited for one script file
+  await startPlan(page, 'Slow signal');
+  await page.waitForLoadState('networkidle');
+  // held until he has been checked on, not for a fixed time: on a busy machine 3 s ran out before the last check (Firefox, 25 Dec)
+  const asked: number[] = []; let arrive = () => {}; const here = new Promise<void>((f) => { arrive = f; });
+  await page.route('**/_app/immutable/nodes/*.js', async (r) => { asked.push(Date.now()); await here; await r.continue(); });
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect.poll(() => asked.length).toBeGreaterThan(0); // fetched while he reads the question, not after his answer
+  await page.getByRole('button', { name: 'Yes, delete it' }).click();
+  // Chromium already holds the list's code by now (measured: it moves at once), so there the wait cannot be made to happen this way.
+  // Wherever the move does wait, he must have been told; Safari's engine, where CI saw the fault, must be one of those.
+  // F181: all of it in one look. Firefox sometimes holds the code too, and then the words are gone again between two checks (25 Dec).
+  const told = () => {
+    const h = [...document.querySelectorAll('h1, h2')].map((x) => x.textContent?.trim());
+    return document.activeElement?.textContent?.trim() === 'Plan deleted' && !h.includes('Slow signal') && !!document.body.textContent?.includes('It is off this phone.')
+      && [...document.querySelectorAll('a')].some((l) => l.textContent?.trim() === 'Go to my Plans' && l.getAttribute('href') === '/better-man/plans');
+  };
+  const first = await Promise.race([page.waitForFunction(told, undefined, { timeout: 1500 }).then(() => 'told', () => 'neither'), page.waitForURL(/\/better-man\/plans$/, { timeout: 1500 }).then(() => 'moved', () => 'neither')]);
+  expect(first).not.toBe('neither');
+  if (browserName === 'webkit') expect(first).toBe('told');
+  arrive();
+  await expect(page).toHaveURL(/\/better-man\/plans$/, { timeout: 8000 });
+  await expect(page.getByText('No Plans yet. Want a small one?')).toBeVisible();
+});
+
 test('co-sign pages signed out ask for a sign-in and never send; BM-31 real build shows the empty state', async ({ page }) => {
   const sent = writes(page);
   const id = await startPlan(page, 'One honest conversation');
@@ -115,7 +141,7 @@ test('co-sign pages signed out ask for a sign-in and never send; BM-31 real buil
   await page.goto('/better-man/tasks/offer');
   await helpFirst(page);
   await expect(page.locator('main[data-screen-code="BM-31"]')).toBeVisible();
-  await expect(page.getByText(/No tasks waiting/)).toBeVisible();
+  await expect(page.getByText(/it shows here once you're signed in/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Accept' })).toHaveCount(0);
   expect(sent).toEqual([]);
 });
@@ -175,11 +201,11 @@ test('N116 send → BM-07 waiting → N117 tweak + co-sign → BM-08 Use it; the
     await groot.goto(`${origin}/grootman/${mentorship}`);
     await groot.getByRole('link', { name: 'Call my father' }).click();
     await expect(groot.locator('main[data-screen-code="N117"]')).toBeVisible();
-    await expect(groot.getByRole('heading', { name: `@${manHandle} asked you to back a goal` })).toBeVisible();
+    await expect(groot.getByRole('heading', { name: `${manHandle} asked you to co-sign a goal` })).toBeVisible();
     await expect(groot.getByText("You can't change or stop his goal.", { exact: false })).toBeVisible();
     await groot.getByLabel('Suggest a tweak (one line)').fill('call him on Sunday afternoon');
     await groot.getByRole('button', { name: 'Send the suggestion' }).click();
-    await expect(groot.getByText('Your suggestion is saved. He decides.')).toBeVisible();
+    await expect(groot.getByText('Sent. He decides whether to use it.')).toBeVisible();
 
     await man.goto(`${origin}/better-man/plans/cosign/answer?plan=${id}`);
     await expect(man.getByText('call him on Sunday afternoon')).toBeVisible();
@@ -188,7 +214,7 @@ test('N116 send → BM-07 waiting → N117 tweak + co-sign → BM-08 Use it; the
     await expect(man.getByText('When before work, I will call him on Sunday afternoon.')).toBeVisible();
 
     await groot.reload();
-    await groot.getByRole('button', { name: 'Co-sign' }).click();
+    await groot.getByRole('button', { name: 'Co-sign', exact: true }).click();
     await expect(groot.getByText('Co-signed. He will see it.')).toBeVisible();
     await man.goto(`${origin}/better-man/plans/cosign/answer?plan=${id}`);
     await expect(man.getByText(`Co-signed by ${grootHandle}. Respect.`)).toBeVisible();

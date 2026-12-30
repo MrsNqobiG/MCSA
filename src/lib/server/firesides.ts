@@ -54,10 +54,13 @@ export function discover(o: { adult: boolean; accessibilityReady: boolean; held:
     .map((f) => ({ id: f.id, name: f.name, desc: f.desc, rules: [...HOUSE_RULES, ...f.extraRules], welcome: f.welcome }));
 }
 
+/** F458: the man who holds this room is a moderator now, not only once. `r` is the room's row. */
+export const HAS_MODERATOR = `EXISTS (SELECT 1 FROM operational.accounts h WHERE h.id = r.held_by AND h.role IN ('moderator', 'admin') AND h.deletion_requested_at IS NULL)`;
+
 /** Rooms whose moderator holds them (Δ077): only these open. */
 export async function heldFiresides(): Promise<string[]> {
   await rooms();
-  const r = await getPool('operational').query(`SELECT id FROM operational.rooms WHERE tier = 'private' AND held_by IS NOT NULL`);
+  const r = await getPool('operational').query(`SELECT r.id FROM operational.rooms r WHERE r.tier = 'private' AND ${HAS_MODERATOR}`);
   return r.rows.map((x: { id: string }) => x.id);
 }
 

@@ -2,7 +2,7 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { MAN_POWER as M } from '$lib/challenges-client';
 
   const lines = [M.what, ...M.kinds.map((k) => `${k.how}. ${k.points}.`), `Each counts once a day, so ${M.dayMax} a day at most.`, M.notYet, M.never, M.keeps];
@@ -15,7 +15,7 @@
   <main class="f9" data-screen-code="PF-05">
     <h1>How Man Power works</h1>
     <p class="lede">{M.what}</p>
-    <ReadAloud {lines} label="Read it to me"/>
+    <ReadAloud {lines} label="Read it to me" />
     <section class="panel" aria-labelledby="pf5-e"><h2 id="pf5-e">How you earn it</h2>
       <ul class="rules">{#each M.kinds as k (k.id)}<li>{k.how}: <strong>{k.points}</strong></li>{/each}</ul>
       <p>Each counts once a day, so {M.dayMax} a day at most.</p><p>{M.notYet}</p>

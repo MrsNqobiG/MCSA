@@ -45,6 +45,7 @@ describe('bookings client (N29, HP-26, HP-28)', () => {
     expect(bookingLine(b, before)).toBe(BOOKINGS_FLOW.statusLabels.requested);
     expect(bookingLine(b, after)).toBe(BOOKINGS_FLOW.past.requested);
     expect(bookingLine({ ...b, status: 'confirmed' }, after)).toBe(BOOKINGS_FLOW.past.confirmed);
+    expect([bookingLine({ ...b, offered: true }, before), bookingLine({ ...b, offered: true }, after)]).toEqual([BOOKINGS_FLOW.statusLabels.offered, BOOKINGS_FLOW.past.offered]); // L841
     expect(canRate({ ...b, status: 'confirmed' }, before)).toBe(false);
     expect(canRate({ ...b, status: 'confirmed' }, after)).toBe(true);
     expect(canRate(b, after)).toBe(false);

@@ -1,0 +1,10 @@
+{
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ MJ-16, a man says yes or no to a rally, from posts-rally-wins.v0.json (F420): the page needs signal, so a phone no longer saves its words.",
+  "title": "Brothers want to back you. Open a rally?",
+  "lead": "A brother asked us for a rally on this post, so more majita can back you with a few words. Only you decide.",
+  "yesLabel": "Yes",
+  "noLabel": "Not now",
+  "saidYes": "You said yes. A moderator decides now. If he opens it, you get a notification.",
+  "saidNo": "You said not now. Nothing happens and nobody is told.",
+  "change": "You can change your answer until a moderator has decided."
+}

@@ -1,4 +1,4 @@
-import cfg from '../../../config/onboarding-part2.v0.json';
+import cfg from '../../../config/welcome-card.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
@@ -10,7 +10,7 @@ import { shownRooms } from './room-prefs';
  * F11 — the welcome card (N100). OPERATIONAL store. He sees it first; nothing shows to anyone without his own tap (operator,
  * 25 Oct), and he may take it back. The strip holds only cards men chose to share. No counts: not to him, not to anyone.
  */
-const { offerDays, stripDays, stripMax } = cfg.n100.limits;
+const { offerDays, stripDays, stripMax } = cfg.limits;
 const HERE = `a.deletion_requested_at IS NULL AND a.role = 'member'`;
 const RUNNING = `c.shared_at > now() - make_interval(days => ${Number(stripDays)})`;
 const SHOWN = `${RUNNING} AND c.taken_back_at IS NULL AND ${HERE} AND ${notBlocked('$1', 'c.account_id')}`;

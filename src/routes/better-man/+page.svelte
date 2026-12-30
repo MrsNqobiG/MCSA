@@ -9,10 +9,14 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import WorkNote from '$lib/look/WorkNote.svelte';
+  import PowerCutNote from '$lib/look/PowerCutNote.svelte';
+  import { AREA_STORAGE_KEY, areaFromStorage } from '$lib/profile-settings.js';
   import { BETTER_MAN_PARTS, BETTER_MAN_SUBTITLE, BETTER_MAN_TITLE } from '$lib/better-man.js';
-  import { tick, doneOn, daysShowedUp, ifThen, type Goal } from '$lib/goals.js';
+  import { tick, doneOn, daysShowedUp, ifThen, lookBackDue, type Goal } from '$lib/goals.js';
   import { loadGoals, changeGoal } from '$lib/goals-store.js';
-  import { BM01_SEEN_KEY } from '$lib/better-man-core.js';
+  import { BM01_SEEN_KEY, courseById, lessonOf } from '$lib/better-man-core.js';
+  import { loadDone, dueAgain } from '$lib/courses-store.js';
 
   type Row = { id: number; goal: Goal };
   let view = $state<'loading' | 'ready' | 'unavailable'>('loading');
@@ -25,16 +29,30 @@
 
   async function load() {
     try {
-      rows = (await loadGoals()).goals;
+      const g = await loadGoals();
+      rows = g.goals;
+      lookBack = lookBackDue(g.lastLookBack);
       view = 'ready';
     } catch {
       view = 'unavailable';
     }
   }
+  // F421: a lesson he asked to see again, once its day has come, and the look-back on its day; both read on this phone
+  let lookBack = $state(false);
+  let again = $state<{ href: string; title: string } | null>(null);
+  async function lessonDue() {
+    for (const d of dueAgain(await loadDone(), Date.now())) {
+      const c = courseById(d.course), l = c && lessonOf(c, d.lesson);
+      if (c && l) { again = { href: `/better-man/courses/${c.id}/lesson/${l.id}`, title: l.title }; return; }
+    }
+  }
+  let area = $state('');
   let firstVisit = $state(false);
   onMount(() => {
+    try { area = areaFromStorage(localStorage.getItem(AREA_STORAGE_KEY)); } catch { /* no private storage: no area, no note */ }
     try { firstVisit = localStorage.getItem(BM01_SEEN_KEY) !== '1'; } catch { firstVisit = false; }
     load();
+    lessonDue().catch(() => { /* no private storage: no lesson to show, and the Plans say why */ });
   });
 
   async function done(r: Row) {
@@ -103,25 +121,39 @@
   {#if view === 'ready'}
     <section class="panel" aria-labelledby="days-h">
       <h2 id="days-h">Days you showed up</h2>
-      <p class="body"><strong>{days} {days === 1 ? 'day' : 'days'}</strong>. Missing a day never takes any away.</p>
+      <p class="body"><strong>{days} {days === 1 ? 'day' : 'days'}</strong> on your Plans. Missing a day never takes any away.</p>
+      <a class="inline-link" href="/profile/days">Every day you were here</a>
+    </section>
+  {/if}
+
+  {#if again}
+    <section class="panel" aria-labelledby="again-h">
+      <h2 id="again-h">Come back to this</h2>
+      <p class="body">You asked to see this lesson again.</p>
+      <a class="lk-btn wide" href={again.href}>{again.title}</a>
     </section>
   {/if}
 
   <section class="panel" aria-labelledby="more-h">
     <h2 id="more-h">Look back and go further</h2>
-    <a class="inline-link" href="/better-man/lookback">Weekly look-back</a>
+    {#if lookBack}<p class="body">It's your look-back day.</p><a class="lk-btn wide" href="/better-man/lookback">Look back at your week</a>
+    {:else}<a class="inline-link" href="/better-man/lookback">Weekly look-back</a>{/if}
     <a class="inline-link" href="/better-man/challenges">Solo challenges</a>
   </section>
 
   <section class="panel" aria-labelledby="stuck-h">
     <h2 id="stuck-h">Stuck?</h2>
     <div class="row">
-      <a class="lk-btn sm ghost" href="/?screen=rooms">Ask the brothers</a>
+      <a class="lk-btn sm ghost" href="/crews">Ask my crew</a>
+      <a class="lk-btn sm ghost" href="/?screen=bigbro" data-sveltekit-reload>Ask a grootman</a>
       <a class="lk-btn sm ghost" href="/better-man/courses">Find a lesson</a>
     </div>
   </section>
 
   <p class="meta">Your Plans and journal work offline: they live on this phone.</p>
+  <!-- last, so nothing moves under his thumb when it comes in -->
+  <PowerCutNote {area} />
+  <WorkNote />
 </main>
 </LookPage>
 

@@ -235,3 +235,14 @@ html[data-theme="dark"]:has(.phone.lk.lk-page) {
   background: var(--t-surface);
   color: var(--t-text);
 }
+[data-theme="dark"]:has(.plain-page:not([data-care])) {
+  --ink: #f7f0e6;
+  --white: #2a1f17;
+  --paper: #0c0806;
+  --muted: #cdbcaa;
+  --line: #cdbcaa;
+  --accent: #e2b78f;
+  --tint: #7d5136;
+  --wash: #38281d;
+  color-scheme: dark;
+}

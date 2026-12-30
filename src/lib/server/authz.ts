@@ -37,3 +37,10 @@ export function requireStaff(locals: App.Locals, roles: readonly StaffRole[], wh
   if (needsMfaEnrolment(locals.session)) throw redirect(303, '/mfa/enrol');
   return locals.session;
 }
+
+/** His own pages while he asks to join as a professional, and after he is checked. */
+export function requireApplicant(locals: App.Locals): Session {
+  if (!locals.session) throw error(401, 'Sign in first.');
+  if (!isPendingExpert(locals.session) && !isStaff(locals.session, ['expert'])) throw error(403, 'This page is for professionals who asked to join.');
+  return locals.session;
+}

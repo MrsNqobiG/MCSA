@@ -5,7 +5,7 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
 
   const copy = ONBOARDING_CONFIG.on05;
@@ -24,7 +24,7 @@
 
       <p class="meta">{copy.mediaPendingNote}</p>
 
-      <ReadAloud lines={copy.transcript} label="Read it aloud" action="on05.readAloud"/>
+      <ReadAloud lines={copy.transcript} label="Read it aloud"/>
     </section>
 
     <section class="panel" aria-labelledby="on05-tx-h">

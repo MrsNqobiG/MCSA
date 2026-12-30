@@ -1,6 +1,6 @@
 <!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- HP-27 Reminders (F21, 22 Dec 2026): a line in his Notifications the day before and in the last hour, only if he asks. No SMS and
-     no phone number (operator), and no push until the push build lands. The line says nothing about what is booked. -->
+     no phone number (operator). F392: also on his phone, once he turned that on in Notifications. The line says nothing about what is booked. -->
 <script lang="ts">
   import OneBooking from '$lib/components/OneBooking.svelte';
   import { Toggle } from '$lib/look/kit/index.js';
@@ -34,7 +34,8 @@
         <Toggle bind:checked={day} label="The day before" detail={late ? 'Too late for this one now' : undefined} disabled={late} />
         <Toggle bind:checked={hour} label="In the last hour" />
       </div>
-      <p class="small">{b.status === 'requested' ? 'They start once the professional confirms. ' : ''}If the session is less than a day away, the first one comes straight away. You see them when you open MCSA. We never ask for your phone number.</p>
+      {#if day || hour}<p><a class="lk-btn ghost" href="/settings/reminders" data-to-phone>Tell me on my phone too</a></p>{/if}
+      <p class="small">{b.offered ? 'They start once you say yes to the time. ' : b.status === 'requested' ? 'They start once the professional confirms. ' : ''}If the session is less than a day away, the first one comes straight away. You see them when you open MCSA. We never ask for your phone number.</p>
     {:else}<p>There is nothing to be reminded of for this booking.</p>{/if}
   {/snippet}
 </OneBooking>

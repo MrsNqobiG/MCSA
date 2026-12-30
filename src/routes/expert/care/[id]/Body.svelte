@@ -8,7 +8,7 @@
 <!-- M21 ⟦COPY-UNREVIEWED⟧ -->
 <svelte:head><title>Messages with him</title></svelte:head>
 <HelpLink />
-<main class="plain-page">
+<main class="plain-page" data-care>
   <h1>Messages with him</h1>
   <p>He asked for help himself, so you may write first. He sees "On-call professional", never your name. His phone does not tell him about a reply: he has to open his messages.</p>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}

@@ -5,6 +5,10 @@ import copyDefaults from '../mockup/copy-defaults.json';
 import firesides from '../../../config/firesides.v0.json';
 import grootman from '../../../config/grootman.v0.json';
 import majitaMap from '../../../config/majita-map.v0.json';
+import shareDetails from '../../../config/share-details.v0.json';
+import sessionNotes from '../../../config/session-notes.v0.json';
+import journalShare from '../../../config/journal-share.v0.json';
+import toolShare from '../../../config/tool-share.v0.json';
 import askExpert from '../../../config/ask-expert.v0.json';
 
 /**
@@ -26,8 +30,14 @@ const MENTOR_PURPOSES = ['grootman_share'] as const;
 const QUESTION_PURPOSES = ['ask_expert'] as const;
 /** The Majita map (operator, 23 Dec: counted only if he opts in). That he checked in may say something about his health. */
 const MAP_PURPOSES = ['majita_map'] as const;
-export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number] | (typeof MENTOR_PURPOSES)[number] | (typeof QUESTION_PURPOSES)[number] | (typeof MAP_PURPOSES)[number];
-export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES, ...MENTOR_PURPOSES, ...QUESTION_PURPOSES, ...MAP_PURPOSES];
+/** F155: his real name and area to one professional. Generic: the words never name the professional or hold his. */
+const DETAILS_PURPOSES = ['share_details'] as const;
+/** F352: notes a professional keeps about a session. Generic: the words never name the professional. */
+const NOTES_PURPOSES = ['session_notes'] as const;
+/** F361: journal entries he sends a professional who asks. Generic: the words never name the professional. */
+const JOURNAL_PURPOSES = ['journal_share', 'tool_share'] as const; // F364: and his tool count
+export type Purpose = (typeof ACK_PURPOSES)[number] | (typeof SWITCH_PURPOSES)[number] | (typeof ONCE_PURPOSES)[number] | (typeof FIRESIDE_PURPOSES)[number] | (typeof MENTOR_PURPOSES)[number] | (typeof QUESTION_PURPOSES)[number] | (typeof MAP_PURPOSES)[number] | (typeof DETAILS_PURPOSES)[number] | (typeof NOTES_PURPOSES)[number] | (typeof JOURNAL_PURPOSES)[number];
+export const ALL_PURPOSES: readonly Purpose[] = [...ACK_PURPOSES, ...SWITCH_PURPOSES, ...ONCE_PURPOSES, ...FIRESIDE_PURPOSES, ...MENTOR_PURPOSES, ...QUESTION_PURPOSES, ...MAP_PURPOSES, ...DETAILS_PURPOSES, ...NOTES_PURPOSES, ...JOURNAL_PURPOSES];
 
 export interface Wording { purpose: Purpose; wording: string; version: string }
 
@@ -60,6 +70,14 @@ ${grootman.consent.yes}`);
 ${askExpert.consent.yes}`);
   add('majita_map', `${majitaMap.consent.wording}
 ${majitaMap.consent.yes}`);
+  add('share_details', `${shareDetails.consent.wording}
+${shareDetails.consent.yes}`);
+  add('journal_share', `${journalShare.consent.wording}
+${journalShare.consent.yes}`);
+  add('tool_share', `${toolShare.consent.wording}
+${toolShare.consent.yes}`);
+  add('session_notes', `${sessionNotes.consent.wording}
+${sessionNotes.consent.yes}`);
   cache = out;
   return out;
 }

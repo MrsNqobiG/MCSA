@@ -13,7 +13,7 @@
 
 {#if import.meta.env.SSR}
 <main class="w" data-plain="" data-screen-code="N23">
-  <a class="b" href="/help">{copy.numbers}</a>
+  <a class="b" href="/help" data-sveltekit-reload>{copy.numbers}</a>
   <h1>{copy.title}</h1>
   <p>{copy.lead}</p>
   <h2>{copy.lineHeading}</h2>

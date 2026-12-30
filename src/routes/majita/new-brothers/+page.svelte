@@ -6,7 +6,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { Toaster, toast } from '$lib/look/kit/index.js';
-  import { ONBOARDING_P2 } from '$lib/onboarding-part2.js';
+  import CARD from '../../../../config/welcome-card.v0.json';
   import { stockAvatar } from '$lib/avatar-describe.js';
   import { send } from '$lib/recovered-client';
   import { whyNot } from '$lib/post-client';
@@ -49,7 +49,7 @@
         <ul class="list" aria-label="New majita">
           {#each got.strip as m (m.handle)}
             <li class="panel">
-              <p class="big">{ONBOARDING_P2.n100.cardTitle}</p>
+              <p class="big">{CARD.cardTitle}</p>
               <div class="man"><img src={stockAvatar(m.handle)} alt="" width="56" height="56"/><div><p class="who" id="man-{m.handle}" tabindex="-1">{#if m.mine}You{:else}<a class="open" href="/?screen=member&man={m.handle}" data-sveltekit-reload>{m.handle}</a>{/if}</p>{#if m.rooms.length}<p class="meta">{m.rooms.join(' · ')}</p>{/if}</div></div>
               {#if m.mine}<a class="lk-btn ghost wide" href="/welcome/card">Your card</a>
               {:else}<button type="button" class="lk-btn wide" class:ghost={m.welcomed} data-action="n100.welcome" aria-disabled={m.welcomed || busy === m.handle} aria-label="{m.welcomed ? 'You welcomed him' : 'Aweh, welcome'}, {m.handle}" onclick={() => welcome(m.handle)}>{m.welcomed ? 'You welcomed him' : 'Aweh, welcome'}</button>{/if}

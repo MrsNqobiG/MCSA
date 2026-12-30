@@ -10,7 +10,7 @@ const ROUTES = [
   ['/challenges/walkthrough', 'MJ-32'],
   ['/firesides/ritual', 'N11'],
   ['/firesides/timeout', 'MJ-06'],
-  ['/posts/held?kind=anger_home', 'MJ-09']
+  ['/posts/held', 'MJ-09']
 ] as const;
 
 for (const [url, code] of ROUTES) {
@@ -30,8 +30,8 @@ for (const [url, code] of ROUTES) {
   });
 }
 
-test('MJ-09 Held post: interactive states hold cleanly', async ({ page }) => {
+test("MJ-09: signed out, it says so and shows nobody's post (the real path is held-posts.spec.ts)", async ({ page }) => {
   await page.goto('/posts/held?kind=link&state=removed&reason=Spam+link');
-  await page.locator('[data-action="mj09.secondLook"]').click();
-  await expect(page.locator('main')).toContainText('Demo only: the second-look request was not sent');
+  await expect(page.locator('main[data-screen-code="MJ-09"]')).toHaveAttribute('data-state', 'signed_out');
+  await expect(page.locator('main')).not.toContainText('Spam link');
 });

@@ -22,6 +22,12 @@ const clean = async (page: Page) => {
 };
 const row = (page: Page) => page.locator('[data-screen-code="MJ-22"]'), asked = (page: Page) => row(page).getByRole('link', { name: 'Write it in my journal' });
 
+test('ON-18: from his check-in to the map, on a day too quiet to show any province', async ({ page }) => {
+  await join(page); await tap(page, 2); await expect(asked(page)).toBeVisible();
+  await row(page).getByText('More', { exact: true }).click(); await row(page).getByRole('link', { name: 'See the map' }).click();
+  const map = page.locator('.phone[data-screen="map"]'); await expect(map).toBeVisible(); await expect(map.locator('a[href="/help"], .help-badge, [data-action="goHelp"]').first()).toBeAttached();
+});
+
 test('an ordinary face: how many men, then his journal with a start he can use or clear; nothing is kept or sent by itself', async ({ page }) => {
   const sql = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await sql.connect();
   for (let i = 0; i < 12; i++) await sql.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source, at) VALUES ($1, '\\x00', 'app', date_trunc('day', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg')`, [randomUUID()]);
@@ -33,8 +39,10 @@ test('an ordinary face: how many men, then his journal with a start he can use o
   await expect(asked(page)).toBeVisible();
   await expect(row(page).getByRole('status')).toHaveText(/^You're one of \d*[05] majita who checked in today\.$/, { timeout: 15_000 });
   await expect(row(page)).not.toContainText(/streak|man power/i);
+  await expect(row(page).locator('[data-grootman-link]')).toHaveCount(0); // F103: he has no grootman, so none is offered
   await row(page).getByText('More', { exact: true }).click();
   await expect(row(page).getByRole('button', { name: 'Go to a Fireside' })).toBeVisible();
+  await expect(row(page).getByRole('link', { name: 'See the map' })).toHaveAttribute('href', '/?screen=map'); // ON-18
   await clean(page);
   await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark')); await clean(page);
   await asked(page).click();
@@ -183,4 +191,53 @@ test('words he takes out of the journal start are not kept on his phone', async 
   await box.fill('What is on my mind today:'); await page.waitForTimeout(900);
   await page.goto('/journal'); await expect(box).toBeEnabled(); await page.waitForTimeout(500);
   await expect(box).toHaveValue('');
+});
+
+test('F103: a man with a grootman is offered him by name; the link opens My grootman with help on it, and nothing about his check-in goes to him', async ({ page }) => {
+  const sql = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await sql.connect();
+  try {
+    const him = await join(page);
+    await page.context().clearCookies();
+    const me = await join(page);
+    const posted: string[] = [];
+    page.on('request', (r) => { if (r.method() !== 'GET') posted.push(`${r.method()} ${new URL(r.url()).pathname}`); });
+
+    await sql.query(`INSERT INTO operational.mentorship (member_id, grootman_id) SELECT m.id, g.id FROM operational.accounts m, operational.accounts g WHERE m.handle = $1 AND g.handle = $2`, [me, him]);
+    const before = (await sql.query(`SELECT count(*)::int AS n FROM operational.dm_messages`).catch(() => ({ rows: [{ n: -1 }] }))).rows[0].n;
+    await tap(page, 2);
+    const link = row(page).locator('[data-grootman-link]');
+    await expect(link).toHaveText(`My grootman: @${him}`);
+    await clean(page);
+    await page.evaluate(() => localStorage.setItem('mcsa.theme.v1', 'dark')); await clean(page);
+    await link.click();
+    const a25 = page.locator('[data-screen-label="A25 My grootman"]');
+    await expect(a25).toHaveAttribute('data-grootman', 'has');
+    await expect(a25.getByRole('heading', { name: `@${him}` })).toBeVisible();
+    await expect(a25.getByRole('button', { name: 'Get help now' })).toBeVisible();
+    await expect(a25).toContainText('He does not handle a crisis alone.');
+    // only his own check-in was sent; nothing went to the grootman, and no message was made for him
+    expect(posted.filter((p) => !/\/api\/checkin/.test(p))).toEqual([]);
+    const after = (await sql.query(`SELECT count(*)::int AS n FROM operational.dm_messages`).catch(() => ({ rows: [{ n: -1 }] }))).rows[0].n;
+    expect(after).toBe(before);
+    expect((await sql.query(`SELECT count(*)::int AS n FROM operational.notifications n JOIN operational.accounts a ON a.id = n.account_id WHERE a.handle = $1`, [him]).catch(() => ({ rows: [{ n: 0 }] }))).rows[0].n).toBe(0);
+  } finally { await sql.end(); }
+});
+
+test('F391: a start waits in the majita\'s box; left unused it is gone, his own words are never replaced, and it goes only when he sends it', async ({ page }) => {
+  const me = await join(page), START = "I'd like to talk today, if someone has time.", posted: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/posts')) posted.push(r.url()); });
+  const box = page.locator('.phone[data-screen="composer"] textarea'), back = () => page.locator('.phone[data-screen="composer"] [data-action="back"]').click();
+  const toBox = async () => {
+    if (!(await row(page).getByText('More', { exact: true }).isVisible())) await row(page).getByText('Want to talk about it?').click();
+    const go = row(page).getByRole('button', { name: 'Say it to the majita' }); if (!(await go.isVisible())) await row(page).getByText('More', { exact: true }).click();
+    await go.click();
+  };
+  await tap(page, 2); await expect(asked(page)).toBeVisible();
+  await toBox(); await expect(box).toHaveValue(START); await back();
+  await expect(row(page)).toBeVisible(); await page.locator('[data-action="goComposer"]').click(); await expect(box).toHaveValue(''); // left unused: gone
+  await box.fill('made up: my own words'); await back(); await toBox(); await expect(box).toHaveValue('made up: my own words');
+  await box.fill(''); await back(); await toBox(); await expect(box).toHaveValue(START); expect(posted).toEqual([]);
+  await page.locator('[data-action="r.pick"]', { hasText: 'Fatherhood' }).click(); await page.locator('[data-action="share"]').click();
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try { await expect.poll(async () => (await db.query('SELECT p.body FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id WHERE a.handle = $1', [me])).rows.map((r) => r.body)).toEqual([START]); } finally { await db.end(); }
 });

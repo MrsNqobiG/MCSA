@@ -253,6 +253,18 @@ export function speakLines(texts, prefs, opts = {}) {
   return first;
 }
 
+/** F156: a browser may list its voices only a moment after it is first asked, so an empty list is no answer yet. Waits for one,
+ *  for at most `ms`. false: he left the page meanwhile, and nothing may be read any more.
+ *  @param {number} [ms] @param {any} [synth] @returns {Promise<boolean>} */
+export const voicesKnown = (ms = 2000, synth = globalThis.speechSynthesis) => new Promise((ok) => {
+  if (!synth || voicesOf(synth)?.length) { ok(true); return; }
+  /** @param {boolean} here */
+  const end = (here) => { clearTimeout(t); synth.removeEventListener?.('voiceschanged', look); globalThis.removeEventListener?.('pagehide', gone); ok(here); };
+  const look = () => { if (voicesOf(synth)?.length) end(true); }, gone = () => end(false);
+  const t = setTimeout(() => end(true), ms);
+  synth.addEventListener?.('voiceschanged', look); globalThis.addEventListener?.('pagehide', gone);
+});
+
 export function stopSpeaking(synth = globalThis.speechSynthesis) {
   try { synth?.cancel(); } catch { /* nothing to stop */ }
 }

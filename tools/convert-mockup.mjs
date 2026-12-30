@@ -865,7 +865,7 @@ const SCREENS = [
   { cond: 'v.is.learn', label: 'L1 Learn', component: 'LearnScreen', later: true },
   { cond: 'v.is.lesson', label: 'L2 Lesson', component: 'LessonScreen', later: true },
   { cond: 'v.is.bigbro', label: 'A25 My grootman', component: 'BigBroScreen', later: true },
-  { cond: 'v.is.experts', label: 'A22 Find an expert', component: 'ExpertsScreen' },
+  { cond: 'v.is.experts', label: 'A22 Find an expert', component: 'ExpertsScreen', later: true },
   { cond: 'v.is.expertProfile', label: 'A23 Expert profile', component: 'ExpertProfileScreen', later: true },
   { cond: 'v.is.book', label: 'A24 Book a session', component: 'BookScreen', later: true },
   { cond: 'v.is.composer', label: 'A5 Composer + routing', component: 'ComposerScreen' },

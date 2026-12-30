@@ -3,6 +3,7 @@
      it from his own inbox is F18. Mute is F19.
      G110 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
@@ -63,7 +64,7 @@
     {:else}
       <h1>Conversation info</h1>
       <div role="status" aria-live="polite">
-        {#if info === null}<p>Getting the details…</p>
+        {#if info === null}<p>Getting the details…<Slow /></p>
         {:else if info.state === 'signed_out'}<p>Sign in to see your conversations. Help never needs an account.</p>
         {:else if info.state === 'not_found'}<p>We can't find that conversation.</p>
         {:else}<p>Couldn't get the details just now. Check your signal and try again.</p>{/if}

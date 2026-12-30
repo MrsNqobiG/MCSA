@@ -34,7 +34,7 @@ export interface Win {
 export const postWin = (accountId: string, w: { body: string; theme: string; othersCanTry: boolean; clientRef?: string }): Promise<CreatePostResult> =>
   createPost({ accountId, roomId: cfg.wins.id, body: w.body, clientRef: w.clientRef, wall: { theme: w.theme, othersCanTry: w.othersCanTry } });
 
-export async function winsWall(viewer: string, opts: { theme?: string | null; after?: string | null } = {}): Promise<{ items: Win[]; more: string | null }> {
+export async function winsWall(viewer: string, opts: { theme?: string | null; after?: string | null; /** one man's only (N53) */ by?: string } = {}): Promise<{ items: Win[]; more: string | null }> {
   const [at, lastId] = cursor(opts.after);
   const { rows } = await getPool('operational').query(
     `SELECT p.id, a.handle, p.body, w.theme, p.created_at, p.edited_at, p.show_counts, (p.account_id = $1) AS mine, w.others_can_try,
@@ -46,10 +46,10 @@ export async function winsWall(viewer: string, opts: { theme?: string | null; af
             CASE WHEN p.account_id = $1 THEN (SELECT count(*)::int FROM operational.win_tries t WHERE t.post_id = p.id) END AS tried_n,
             ${CURSOR('p.created_at', 'p.id')} AS cursor
        ${FROM} JOIN operational.post_wins w ON w.post_id = p.id
-      WHERE p.room_id = $2 AND p.parent_id IS NULL AND ${SEEN} AND ${QUIET} AND ($3::text IS NULL OR w.theme = $3)
+      WHERE p.room_id = $2 AND p.parent_id IS NULL AND ${SEEN} AND ${QUIET} AND ($3::text IS NULL OR w.theme = $3) AND ($7::uuid IS NULL OR p.account_id = $7)
         AND ($4::timestamptz IS NULL OR (p.created_at, p.id) < ($4::timestamptz, $5::uuid))
       ORDER BY p.created_at DESC, p.id DESC LIMIT $6`,
-    [viewer, cfg.wins.id, opts.theme && cfg.wins.themes.includes(opts.theme) ? opts.theme : null, at, lastId, cfg.perPage + 1]);
+    [viewer, cfg.wins.id, opts.theme && cfg.wins.themes.includes(opts.theme) ? opts.theme : null, at, lastId, cfg.perPage + 1, opts.by ?? null]);
   const page = rows.slice(0, cfg.perPage);
   return {
     items: page.map((r) => ({

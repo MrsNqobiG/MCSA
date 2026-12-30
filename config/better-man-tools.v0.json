@@ -4,7 +4,7 @@
   },
   "version": "v0",
   "source": "handoff/docs/claude/MCSA_Coping_Toolkit_Spec_v1.md (24 Oct 2026) §1 T1–T8, T10, §2, §2b, §7; Screens List §3 BM-35..BM-39, N94, N95",
-  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ every step, wording and evidence line waits for a clinician (Coping Toolkit spec §0: no clinician has reviewed it). Evidence lines and levels are copied from the spec's table; the spec says each figure must be checked against its source before public use. Wellbeing skills only, never treatment; 'evidence-based' or 'common practice', never 'proven'. Left out on review (19 Dec 2026): sleep wind-down (spec T11: not specified yet; sleep tips alone are advised against, §7), anger time-out (§7: documented misuse to control partners; needs GBV-aware wording and sign-off), and the alcohol-free challenge (alcohol wording clinician-UNSIGNED; its progress would be health data in plain phone storage).",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ every step, wording and evidence line waits for a clinician (Coping Toolkit spec §0: no clinician has reviewed it). Evidence lines and levels are copied from the spec's table; the spec says each figure must be checked against its source before public use. Wellbeing skills only, never treatment; 'evidence-based' or 'common practice', never 'proven'. Sleep wind-down (F420): only the comfort skill of spec Appendix A, S6; no sleep window and no rules about getting up, which some men must not follow. Left out on review (19 Dec 2026): anger time-out (§7: documented misuse to control partners; needs GBV-aware wording and sign-off), and the alcohol-free challenge (alcohol wording clinician-UNSIGNED; its progress would be health data in plain phone storage).",
   "dizzinessLine": "If you feel dizzy, stop and breathe normally.",
   "notHelpLine": "This is a skill to steady yourself. It is not a replacement for help.",
   "tools": [
@@ -63,8 +63,14 @@
       "player": "",
       "evidenceLevel": "Common practice",
       "how": "Notice 5 things you see, 4 you can touch, 3 you hear, 2 you smell, and take 1 slow breath.",
-      "steps": ["5 things you see", "4 things you can touch", "3 sounds you hear", "2 smells around you", "1 slow breath"],
-      "evidenceText": "No trial found in the search we did (only practice articles). Included as common practice, with clinician sign-off before release.",
+      "steps": [
+        "5 things you see",
+        "4 things you can touch",
+        "3 sounds you hear",
+        "2 smells around you",
+        "1 slow breath"
+      ],
+      "evidenceText": "No trial found in the search we did (only practice articles). Included as common practice.",
       "sources": []
     },
     {
@@ -203,9 +209,18 @@
       "player": "",
       "evidenceLevel": "Early",
       "how": "Shift from how your body looks to what it does: name two things your body let you do today.",
-      "steps": ["Put the comparison feed down for now", "Name two things your body did for you today", "Choose one kind habit: water, rest or a walk"],
-      "evidenceText": "Writing about what your body can do: early evidence for men. Body dysmorphia needs a professional: the app informs and refers.",
-      "sources": []
+      "steps": [
+        "Put the comparison feed down for now",
+        "Name two things your body did for you today",
+        "Choose one kind habit: water, rest or a walk"
+      ],
+      "evidenceText": "Not shown in men. One RCT, 261 women aged 18 to 30: writing about what the body can do gave small gains in how they saw their bodies, still there after a month (Alleva 2018). If how you look takes over your days, see a professional.",
+      "sources": [
+        {
+          "label": "Alleva 2018",
+          "url": "https://uwe-repository.worktribe.com/OutputFile/872974"
+        }
+      ]
     },
     {
       "id": "gratitude-prompt",
@@ -224,6 +239,54 @@
         {
           "label": "RCT, Journal of Happiness Studies",
           "url": "https://link.springer.com/article/10.1007/s10902-020-00261-5"
+        }
+      ]
+    },
+    {
+      "id": "woop",
+      "name": "Wish, snag, plan",
+      "needGroup": "When you want to change something",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Moderate",
+      "how": "Name what you want, see what gets in the way, and decide now what you'll do when it does.",
+      "steps": [
+        "Wish: one thing you want in the next few weeks",
+        "Outcome: picture the best thing about getting there",
+        "Obstacle: what in you gets in the way?",
+        "Plan: \"If that happens, then I will…\""
+      ],
+      "evidenceText": "The whole method: g = 0.34, and the authors warn that weaker results may have gone unpublished (Wang 2021). If-then plans alone: d = .65 across 94 studies (Gollwitzer & Sheeran 2006).",
+      "sources": [
+        {
+          "label": "Wang 2021",
+          "url": "https://www.frontiersin.org/articles/10.3389/fpsyg.2021.565202/full"
+        },
+        {
+          "label": "Gollwitzer & Sheeran 2006",
+          "url": "https://cancercontrol.cancer.gov/brp/constructs/implementation_intentions/goal_intent_attain.pdf"
+        }
+      ]
+    },
+    {
+      "id": "sleep-wind-down",
+      "name": "Sleep wind-down",
+      "needGroup": "When you can't sleep",
+      "breathing": false,
+      "player": "",
+      "evidenceLevel": "Early",
+      "how": "Ten quiet minutes before bed. It won't fix weeks of bad sleep; a professional can help with that.",
+      "steps": [
+        "Put the phone face down and the lights low",
+        "Write down one thing for tomorrow, then leave it there",
+        "Loosen your jaw, shoulders, hands and legs, one at a time",
+        "Breathe slowly, at your own pace"
+      ],
+      "evidenceText": "Mixed. The evidence for relaxing before bed on its own is low quality. Added to a full sleep course it didn't clearly help, and may have made the course work less well (Furukawa 2024).",
+      "sources": [
+        {
+          "label": "Furukawa 2024",
+          "url": "https://boris.unibe.ch/191753/8/Furukawa_JAMAPsychiatry_2024.pdf"
         }
       ]
     }
@@ -285,5 +348,9 @@
     "_note": "STAND-IN for the operator and a clinician: how many answers before a tool gets a line, and how many uses before a time of day does.",
     "minAnswers": 3,
     "minUses": 5
+  },
+  "drinkCard": {
+    "title": "Drinking or drugs on your mind?",
+    "body": "You don't have to call it a problem to talk about it."
   }
 }

@@ -17,7 +17,9 @@
   <p class="lede">Seeing a professional is part of growing, not only for a bad day.</p>
   <div class="acts">
     <a class="lk-btn wide" href="/?screen=experts">Find a pro</a>
+    <a class="lk-btn ghost wide" href="/ask-expert">Ask a professional a question</a>
     <a class="lk-btn ghost wide" href="/?screen=book">Book a session</a>
+    <a class="lk-btn ghost wide" href="/bookings">My bookings</a>
   </div>
   <p class="links"><a href="/better-man">Better Man</a></p>
 </main>

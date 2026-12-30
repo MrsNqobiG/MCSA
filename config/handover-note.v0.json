@@ -1,0 +1,11 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧",
+  "note": "F357 (PR-46). What a professional is asked to put in a handover note is our recommendation, for the clinician. The words a man says yes to before it is passed on are for the lawyer.",
+  "maxLetters": 1500,
+  "hint": "What you worked on together, what has helped, and what he wants next. Write it so that he can read it: he reads it first. If you worry about his safety, don't leave it to this note: speak to your colleague and to the on-call desk today.",
+  "consent": {
+    "wording": "Only the professional named here can open it, and only while you have a booking with them. It can say things about your health. Each time they open it is written down where you can see it. You can stop this at any time, but what they have already read, they have read.",
+    "yes": "Yes, pass it on"
+  }
+}

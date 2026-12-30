@@ -39,6 +39,30 @@ describe.skipIf(!HAVE_DB)('majita rally (Tier 1)', () => {
     return { handle: h, accountId: s.accountId };
   }
 
+  it('F261 (PR-40): a professional is shown an open rally until one of them has written on it; never his own, a closed one, or one he may not see', async () => {
+    const [author, expert, other, peer] = [await account(), await account('expert', true), await account('expert', true), await account()], mod = (await owner.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];
+    const make = async (by: string, open = true, roomId = 'father') => { const p = await posts.createPost({ accountId: by, roomId, body: 'synthetic ' + randomBytes(3).toString('hex'), rally: true }) as { postId: string }; if (open) expect(await rally.decideRally({ accountId: mod.id, role: 'moderator' }, p.postId, 'opened')).toEqual({ ok: true }); return p.postId; };
+    const waits = async (who = expert) => (await rally.ralliesWaiting(who.accountId)).map((r) => r.id);
+    const [a, b, own, unopened] = [await make(author.accountId), await make(author.accountId), await make(expert.accountId), await make(author.accountId, false)];
+    await owner.query(`UPDATE operational.posts SET rally_opened_at = now() - interval '400 days' + (id = $1)::int * interval '1 hour' WHERE id = ANY($2)`, [a, [a, b]]); // oldest first, whatever else is in this database
+    const list = await rally.ralliesWaiting(expert.accountId); expect(list.map((r) => r.id).filter((x) => x === a || x === b)).toEqual([b, a]); expect(Object.keys(list[0]).sort()).toEqual(['id', 'openedAt', 'room', 'words']);
+    expect(list.map((r) => r.id)).not.toContain(own); expect(list.map((r) => r.id)).not.toContain(unopened);
+    await posts.createPost({ accountId: peer.accountId, roomId: 'father', body: 'with you', parentId: a }); expect((await rally.ralliesWaiting(expert.accountId)).find((r) => r.id === a)?.words).toBe(1); // a brother's word does not end the wait
+    expect((await posts.createPost({ accountId: other.accountId, roomId: 'father', body: 'one step for tonight', parentId: a })).ok).toBe(true); expect(await waits()).not.toContain(a); expect(await waits()).toContain(b);
+    await owner.query('INSERT INTO operational.dm_blocks (blocker_id, blocked_id) VALUES ($1, $2)', [author.accountId, expert.accountId]); expect(await waits()).not.toContain(b); expect(await waits(other)).toContain(b);
+    await owner.query('UPDATE operational.posts SET hidden = true WHERE id = $1', [b]); expect(await waits(other)).not.toContain(b);
+  });
+
+  it('F261 (PR-40): he pins in an open Fireside and takes off only his own', async () => {
+    const community = await import('../../src/lib/server/fireside-community'), [one, two, man] = [await account('expert', true), await account('expert', true), await account()], as = (a: { accountId: string }, role = 'expert') => ({ accountId: a.accountId, role });
+    const { rooms } = await community.pinsOf(one.accountId); expect(rooms.map((r) => r.id)).toContain('father');
+    const shut = (await owner.query(`SELECT id FROM operational.rooms WHERE sensitive OR tier <> 'open' OR wall`)).rows.map((r) => r.id); expect(rooms.filter((r) => shut.includes(r.id))).toEqual([]);
+    const title = 'Synthetic ' + randomBytes(3).toString('hex'), p = await community.pin(as(one) as never, 'father', { title, url: 'https://example.org/a' }) as { ok: true; id: string }; expect(p.ok).toBe(true);
+    expect((await community.pinsOf(one.accountId)).mine).toEqual([{ id: p.id, title, url: 'https://example.org/a', room: 'Fatherhood' }]); expect((await community.pinsOf(two.accountId)).mine).toEqual([]);
+    for (const no of [as(two), as(man, 'member')]) expect(await community.unpin(no as never, p.id)).toEqual({ ok: false, reason: 'forbidden' });
+    expect(await community.unpin(as(one) as never, p.id)).toEqual({ ok: true }); expect((await community.pinsOf(one.accountId)).mine).toEqual([]);
+  });
+
   it('ask → a moderator opens → words: peer in review until revealed, expert at once; a member cannot decide', async () => {
     const author = await account();
     const peer = await account();

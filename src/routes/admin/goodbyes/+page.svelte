@@ -1,6 +1,7 @@
 <!-- F34: the staff side of N104. Who wrote it is not known here or anywhere. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   let { data, form } = $props();
 </script>
@@ -8,6 +9,7 @@
 <svelte:head><title>What men said when they left · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
 <main class="desk" data-screen-code="AD-GOODBYES">
   <h1>What men said when they left</h1>

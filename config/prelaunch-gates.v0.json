@@ -155,12 +155,184 @@
       "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "Before any real man uses the app, it needs a privacy email and a notice page that the operator controls." }
     },
     {
+      "id": "ask-expert-danger",
+      "title": "What happens when a question to a professional (Ask an expert) shows danger: a clinician decides, then it is built",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "BUILD_LEDGER.md", "quote": "a clinician must decide what happens when a question shows danger" }
+    },
+    {
+      "id": "tool-share-regulator",
+      "title": "A professional who sees how often a man uses each tool may count as clinical monitoring: a regulatory adviser must look at it before real men use it",
+      "owner": "Regulatory adviser",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "handoff/docs/claude/MCSA_Screens_List_v1.md",
+        "quote": "the regulatory adviser must review it before real users"
+      }
+    },
+    {
+      "id": "talk-question-help-clinician",
+      "title": "A question for a live talk that sounds like distress only brings the man a help offer. It must reach the distress queue, and a clinician must sign the words, before real use",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/clinician/MD-28.md",
+        "quote": "It does not reach the distress queue yet"
+      }
+    },
+    {
+      "id": "phone-reminders-lawyer",
+      "title": "A man can let MCSA show one neutral line on his phone. Google, Apple or Mozilla carries it, outside South Africa. A lawyer must agree before the switch goes on, and it must be tried on real phones",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/lawyer/MS-26.md",
+        "quote": "enough for sending this outside the country"
+      }
+    },
+    {
+      "id": "refer-a-brother-lawyer",
+      "title": "A man can send a professional's card to a brother. A lawyer must say that this is not touting on the professional's behalf, before real use",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/lawyer/N110.md",
+        "quote": "Does this count as touting for the professional"
+      }
+    },
+    {
+      "id": "session-pool-clinician",
+      "title": "When the free sessions run out a man can't book. A clinician must sign what he is told, and how many sessions are kept for a man who has started, before the general pool is set up",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/clinician/HP-25.md",
+        "quote": "Then other men can use them. He can still book if any are free"
+      }
+    },
+    {
+      "id": "sponsor-report-lawyer",
+      "title": "A sponsor can be a man's employer. A lawyer must say whether it may read how many of its men had a session, before a real sponsor gets a link",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/lawyer/SP-05.md",
+        "quote": "Is it lawful to give an employer this total on his notice alone"
+      }
+    },
+    {
+      "id": "open-indicators-lawyer",
+      "title": "Totals about what men did, public to anybody: a lawyer must say whether the words beside the Research switch cover them, above all the two lines about sessions",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": {
+        "file": "docs/quality/signoff/items/lawyer/N74.md",
+        "quote": "clear enough for a total that anybody can read"
+      }
+    },
+    {
+      "id": "share-details-lawyer",
+      "title": "A man sharing his real name and area with a professional: the consent wording, the privacy notice (it says MCSA takes no real name) and how long the copy is kept",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "a lawyer must approve the consent wording and how long the details are kept" }
+    },
+    {
+      "id": "session-notes-lawyer",
+      "title": "Notes a professional keeps about a session, and the handover note a man passes on: the consent wording, how long they are kept, when an answer to a man who asks for them is due, and what may be held back",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "Retention periods are set with the lawyer." }
+    },
+    {
+      "id": "papers-second-server",
+      "title": "Before a second server is ever run: a deleted professional's papers must go from every server's disk, not only the one that runs the clean-up",
+      "owner": "Operator",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "BUILD_LEDGER.md", "quote": "each server has its own disk, so with two servers only the papers on the one that runs the clean-up go" }
+    },
+    {
+      "id": "research-sign-off",
+      "title": "Studies: a lawyer and an ethics committee approve what a man reads before he joins, and somebody is named to hold the link between a man and his research number",
+      "owner": "Operator + lawyer + ethics committee",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "BUILD_LEDGER.md", "quote": "No lawyer and no ethics committee has read the page where a man joins a study, and nobody is named to hold the link" }
+    },
+    {
+      "id": "partner-sign-off",
+      "title": "Community partners: a lawyer approves what they sign, a clinician approves what they read about a man who is not well, and the operator says who checks them",
+      "owner": "Operator + lawyer + clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "BUILD_LEDGER.md", "quote": "no lawyer has read what a partner signs, and no clinician has read what he is told to do when a man is not well" }
+    },
+    {
+      "id": "supervision-sign-off",
+      "title": "Supervision of the professionals: a clinical lead is named, a lawyer confirms a man's consent covers the clinical lead reading a flagged conversation, and the clinical lead agrees how it works",
+      "owner": "Operator + lawyer + clinical lead",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "operator/OPERATOR_DECISIONS_2026-10-19.md", "quote": "a lawyer must say that a man's consent covers this reading, and the clinical lead must agree how it works" }
+    },
+    {
       "id": "clinician-suicide-words",
       "title": "A clinician consult on the words about suicide and self-harm: a clinician reads the one list, live and proposed, changes it and signs it, and the live list is made to match",
       "owner": "Clinician",
       "blockingForProduction": true,
       "signedOff": false,
       "source": { "file": "docs/quality/signoff/clinician-suicide-words.md", "quote": "Part 1 is live in the app today, marked as not signed by a clinician" }
-    }
-  ]
+    },
+    {
+      "id": "for-family-words",
+      "title": "A clinician must sign the advice for family and friends, and a GBV-sector reviewer the part for somebody who is afraid of him",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/clinician/ON-32.md", "quote": "No clinician has checked this advice yet" }
+    },
+    {
+      "id": "tool-steps-evidence",
+      "title": "A clinician must sign the steps of every tool, and somebody must check every evidence figure against its study",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/clinician/BM-37.md", "quote": "Nobody has opened the studies again to check them" }
+    },
+    {
+      "id": "is-this-normal-cards",
+      "title": "A clinician must sign the Is this normal cards, and a native speaker must read them",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/clinician/BM-39.md", "quote": "No clinician has signed off these cards yet" }
+    },
+    {
+      "id": "journal-duty-to-act-words",
+      "title": "A lawyer must check what a man is told about a professional who may need to act on his journal",
+      "owner": "Lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/lawyer/BM-13.md", "quote": "they may need to act" }
+    },
+    {
+      "id": "drink-card-words",
+      "title": "A clinician must check the drinking and drugs card, and decide whether it must warn a man who drinks every day",
+      "owner": "Clinician",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/items/clinician/BM-35.md", "quote": "Must the card warn a man who drinks every day" }
+    }  ]
 }

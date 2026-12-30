@@ -1,0 +1,14 @@
+{
+  "_note": "X-41 (F439), operator 24 to 26 Oct: Flexes are for care actions, on team boards only, opt-in, never speed or volume, never one person against another, and nobody is shown who has not joined. 'weeks' and 'fewestJoined' are stand-ins a person must confirm. A care action counts once a week for the whole team however often it is done, so more work never makes a bigger number. 'second readings' (look_agains) never count (Δ028). No prize is decided. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧",
+  "weeks": 4,
+  "fewestJoined": 4,
+  "actions": {
+    "moderator": [
+      { "id": "handover", "name": "A shift ended with a note for the next person" },
+      { "id": "appeal", "name": "A second look was answered, with a reason" }
+    ],
+    "grootman": [
+      { "id": "support", "name": "A grootman had a support talk with the team" }
+    ]
+  }
+}

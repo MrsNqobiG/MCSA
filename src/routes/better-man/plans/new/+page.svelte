@@ -14,7 +14,12 @@
   import { addGoal } from '$lib/goals-store.js';
 
   let mounted = $state(false);
-  onMount(() => { mounted = true; if (page.state.planTitle) form.title = page.state.planTitle.slice(0, MAX_WORDS); });
+  let from = $state(''), blank = $state(false);
+  onMount(() => { mounted = true; from = page.state.planFrom ?? ''; if (page.state.planTitle) form.title = page.state.planTitle.slice(0, MAX_WORDS);
+    // F172: a starter of ours, by its place in the list; never words from the address
+    const [id, i] = (page.url.searchParams.get('start') ?? '').split('.'), t = THEMES.find((x) => x.id === id), s = t?.starters[Number(i)]; if (t && s) { form.theme = t.id; form.title = s; }
+    // F447 (N98): offered when he comes with no goal. F450: his Plans are not read to decide it, because this page must not open his store before he saves
+    blank = !form.title && !from; });
   let form = $state({ theme: '', title: '', when: '', will: '' });
   let error = $state('');
   let saving = $state(false);
@@ -46,6 +51,8 @@
   <h1>Start a Plan</h1>
   <p class="lede">One goal, one tiny next step. It stays on this phone, encrypted. Only you see it unless you choose to share it.</p>
 
+  {#if from}<p>From the lesson <strong>{from}</strong>.</p>{/if}
+  {#if blank}<p>No goal in mind yet? <a href="/profile/aims">Pick what you are working towards</a>, and we suggest one.</p>{/if}
   <form onsubmit={start} novalidate>
     <fieldset>
       <legend>Theme</legend>

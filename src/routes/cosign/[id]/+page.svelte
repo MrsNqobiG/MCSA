@@ -3,7 +3,7 @@
      to the server, so they work with JavaScript off. A grootman's own view stays at /grootman/[id]/cosign (§12.6). -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
@@ -37,6 +37,11 @@
   {:else if form?.message}<p id="n117-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}</p>{/if}
 
   {#if a.answer === 'cosigned'}<p class="said">You co-signed this Plan. Respect.</p>
+    {#if a.did === 'told'}
+      <section data-screen-code="BM-32" aria-labelledby="bm32-said"><h2 id="bm32-said">{a.handle} says he did this step</h2>
+        <form method="POST" action="?/confirm" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Confirm he did it</button></form>
+        <p class="meta">Not sure? Leave it and ask him yourself. Nobody is told that you left it.</p></section>
+    {:else if a.did && !form?.message}<p>You confirmed that he did it.</p>{/if}
   {:else if a.answer === 'declined'}<p class="said">You passed on this one. His Plan carries on.</p>
   {:else}
     <form method="POST" action="?/cosign" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Co-sign</button></form>

@@ -25,7 +25,7 @@
     </div>
     <p class="lk-meta note">Only the verification team sees these. Nothing here ever reaches a room.</p>
   </div>
-  <div class="foot"><button class="lk-btn wide" style:background={v.pro2Bg} style:color={v.pro2Fg} data-action="goPro3" onclick={v.goPro3}>Submit for review</button></div>
+  <div class="foot"><p class="said" role="alert" data-pro-line>{v.proLine ?? ''}</p><button class="lk-btn wide" style:background={v.pro2Bg} style:color={v.pro2Fg} data-action="goPro3" onclick={v.goPro3}>Submit for review</button></div>
 </div>
 
 <style>
@@ -40,5 +40,7 @@
   .tx small { color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
   .state { font-weight: 700; font-size: calc(13px * var(--lk-a)); flex: none; }
   .note { line-height: 1.45; }
+  .said { margin: 0 0 10px; font-size: calc(15px * var(--lk-a)); line-height: 1.4; }
+  .said:empty { margin: 0; }
   .foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px calc(28px + env(safe-area-inset-bottom, 0px)); background: var(--t-page); border-top: 1px solid var(--t-wash); }
 </style>

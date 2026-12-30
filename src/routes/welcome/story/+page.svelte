@@ -5,7 +5,7 @@
   import { tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
 
   const copy = ONBOARDING_CONFIG.on28;
@@ -58,7 +58,7 @@
       {#if index > 0}
         <button type="button" class="lk-btn ghost wide" data-action="on28.back" onclick={() => step(-1)}>{copy.backLabel}</button>
       {/if}
-      {#key index}<ReadAloud lines={[current.kicker, current.heading, current.body]} label="Read aloud" action="on28.readAloud"/>{/key}
+      {#key index}<ReadAloud lines={[current.kicker, current.heading, current.body]} label="Read aloud"/>{/key}
     </div>
   </main>
 </LookPage>

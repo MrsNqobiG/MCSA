@@ -41,6 +41,7 @@ Counts after session C's loops (unit-tested; browser specs run in the end regres
 - **To PARTLY (4):** D1, D2, D3 (their controls open the real /moderate and /review for staff; the in-phone figures stay the design's; L612) · E5 (reached through E4's real "Session"; its own screen is the design's sample; L612).
 - **Still PARTLY:** A4 (demo posts below real ones), A5 (visibility real, L609; the feeling pick waits for the operator), A15 (WORKS since U11, 8 Dec), A16.
 - **Still DEMO ONLY (3):** A13 map (design in `roles-walkthrough-2026-11-10.md`), A17 Saved (W8: a proposal for the operator), A25 grootman (§12.6).
+  - Later: A17 Saved works since U9, and A25 My grootman since F96 (24 Dec 2026).
 - Check: WORKS 21 + 8 = 29; PARTLY 11 − 7 + 4 = 8; DEMO ONLY 8 − 5 = 3; 29 + 8 + 3 = 40.
 
 ## Summary counts (9 Nov, before session C)
@@ -160,8 +161,8 @@ Legend for each control: **S** = server call (route → table), **L** = local on
 - Send (S: `POST /api/dm/:id` → `operational.dm_messages`). Block (S: `POST /api/dm` → `operational.dm_blocks`). Report (S: `/api/reports`).
 - Talk to someone now → A7 (L). Back (L). Demo thread: Block and Report show the demo notice.
 
-**A25 My grootman** · new look · DEMO ONLY · class A (CLAUDE.md §12.6: the design needs the operator's approval)
-- Back (L). Message James → demo DM (L). Route/table: none.
+**A25 My grootman** · new look · WORKS (signed in) · class A (the operator approved the grootman design on three terms; F96, 24 Dec 2026)
+- Back (L). Signed in: his own grootman and the day they were paired, or "No grootman yet" (S: `GET /api/cosign` → `operational.mentorship`, `operational.goal_shares`). Message him → `/messages/ask`. Goals you share → `/cosign`. Get help now (L). Signed out: the design's sample mentor, labelled demo data.
 
 **A26 Notifications** · new look · WORKS (signed in) · class B (A if a line names help)
 - Mark all read (S: `POST /api/notifications` → `operational.notifications`). Filter (L). Back (L).

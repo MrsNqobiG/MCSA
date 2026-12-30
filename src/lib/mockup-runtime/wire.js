@@ -224,6 +224,7 @@ export function wire(logic, host) {
     const hit = presortWith(lexicon, s.text ?? '');
     const gbvHit = hit.categories.some((c) => c.startsWith('gbv_'));
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
+    v.proLine = s.x_proLine ?? ''; // F232
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
     for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
@@ -258,23 +259,22 @@ export function wire(logic, host) {
         : x.status === 'declined' ? copyOverrides.additions.e3Declined.value
         : !x.submittedAt ? copyOverrides.additions.e3Unsubmitted.value
         : copyDefaults.e3Status;
-      if (x && host && Array.isArray(v.verifDocs)) {
+      if (host && Array.isArray(v.verifDocs)) { // F232: also before his status is here; the design's own switch said "Attached" with nothing attached
         // the three rows show what is really attached, and each opens the host's file picker
         const KINDS = ['certificate', 'id_document', 'proof_of_practice'];
         // (the design's own 'Attached' labels and button colours follow s.verif, which the host syncs from the server)
         v.verifDocs = v.verifDocs.map((d, i) => ({ ...d, toggle: () => host.pickCredential(KINDS[i]) }));
-        const all = KINDS.every((k) => x.attached.includes(k));
-        v.goPro3 = () => { if (all) host.submitExpert(() => logic.go('pro3')); };
-        if (Array.isArray(v.verifSteps)) {
+        v.goPro3 = () => host.submitExpert(() => logic.go('pro3')); // the server says what is still missing
+        if (x && Array.isArray(v.verifSteps)) {
           const step = x.status === 'verified' || x.status === 'declined' ? 4 : x.submittedAt ? 2 : x.attached.length ? 1 : 0;
           v.verifSteps = v.verifSteps.map((st, i) => ({ ...st, done: i < step || (i === step && step === 4), current: i === step - 1 }));
         }
         // "Preview the expert view": only a verified expert has one — and it is the real claim view
-        v.goExpert = () => { if (x.status === 'verified') host.openExpertView(); else logic.go('pro3'); };
+        v.goExpert = () => { if (x?.status === 'verified') host.openExpertView(); else logic.go('pro3'); };
       }
     }
     // A22/A23 (M3.6): REAL verified experts replace the design's demo people when any exist. Only what
-    // members may see: handle, profession, languages, the outlined badge — never a name or registration.
+    // members may see: handle, profession, languages, the outlined badge; name, council and number after his yes and a check (F346).
     // L829: the list is fetched when he opens this page or Search. Until it is here nobody is shown, the design's sample people least of all.
     // Nor when the list came and is empty: it says so ("none"), beside a way to the help numbers.
     if (host && (s.screen === 'experts' || s.screen === 'search') && !(s.x_expertsAt === 'ok' && s.x_experts?.length)) {
@@ -284,16 +284,20 @@ export function wire(logic, host) {
     }
     if (host && Array.isArray(s.x_experts) && s.x_experts.length && Array.isArray(v.expertList)) {
       const demo = v.expertList[0] ?? {};
-      const real = s.x_experts.map((e) => ({
-        id: 'real:' + e.handle, name: e.handle, av: demo.av, role: e.profession, langs: (e.languages ?? []).join(', '), next: '',
-        bio: copyOverrides.additions.expertRealBio.value,
+      const real = s.x_experts.map((/** @type {{ handle: string, profession: string, languages?: string[], bio?: string, modes?: string[], how?: string }} */ e) => ({
+        ...e, id: 'real:' + e.handle, name: e.handle, av: demo.av, role: e.profession, langs: (e.languages ?? []).join(', '), next: '',
+        bio: e.bio || copyOverrides.additions.expertRealBio.value, modes: e.modes ?? ['Call', 'Video', 'Text'],
         facts: [{ label: 'Speaks', value: (e.languages ?? []).join(', ') || '—' }, { label: 'Verified', value: 'by a person' }],
-        how: copyOverrides.additions.expertRealHow.value, real: true
+        how: e.how || copyOverrides.additions.expertRealHow.value
       }));
-      const by = expertFilters(s.x_experts, s.expertFilter), shown = new Set(by.shown.map((e) => 'real:' + e.handle));
+      const by = expertFilters(s.x_experts, s.expertFilter), shown = new Set(by.shown.map((/** @type {{ handle: string }} */ e) => 'real:' + e.handle));
       v.expertFilters = by.pills.map((p) => ({ label: p.label, bg: p.on ? 'var(--t-text)' : 'var(--t-surface)', pick: () => logic.setState({ expertFilter: p.label }) }));
-      v.expertList = real.filter((e) => shown.has(e.id)).map((e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e }) }));
-      if (typeof s.expertId === 'string' && s.expertId.startsWith('real:')) v.expert = real.find((e) => e.id === s.expertId) ?? v.expert;
+      v.expertList = real.filter((/** @type {any} */ e) => shown.has(e.id)).map((/** @type {any} */ e) => ({ ...e, open: () => logic.go('expertProfile', { expertId: e.id, x_expertReal: e, ...(e.modes.includes(s.bookMode) ? {} : { bookMode: e.modes[0] }) }) }));
+      if (typeof s.expertId === 'string' && s.expertId.startsWith('real:')) {
+        const one = real.find((/** @type {any} */ e) => e.id === s.expertId);
+        v.expert = one ?? v.expert;
+        if (one && Array.isArray(v.bookModes)) v.bookModes = v.bookModes.filter((/** @type {{ label: string }} */ m) => one.modes.includes(m.label)); // F167 (N49): only the ways he holds sessions
+      }
     }
     // A26 (M5.1): the man's real notifications replace the demo list once signed in; the design's
     // filter pills and dot rule stay. "Mark all read" goes to the server.
@@ -319,10 +323,17 @@ export function wire(logic, host) {
     }
     // A12 (M5.3): a REAL rally is read from the server — its words with badges and review state
     if (host && typeof s.rallyId === 'string' && s.rallyId.startsWith('r:')) {
-      const postId = s.rallyId.slice(2);
-      if (s.x_rallyFor !== postId && pendingRally !== postId) { pendingRally = postId; queueMicrotask(() => host.openRally(postId)); } // once per rally; the host writes x_rally + x_rallyFor
-      const x = s.x_rally;
+      const postId = s.rallyId.slice(2), open = () => host.openRally(postId);
+      if (s.x_rallyFor !== postId && pendingRally !== postId) { pendingRally = postId; queueMicrotask(open); } // once per rally; the host writes x_rally + x_rallyFor
+      const x = s.x_rally?.post ? s.x_rally : null;
       if (v.rallyPost) v.rallyPost = { ...v.rallyPost, solN: null }; // F4: no number until the server says he may see it
+      if (!x || s.x_rallyFor !== postId) { // F261: until the real rally is here, none of the design's sample words, names or post stand in for it
+        const why = s.x_rallyFor === postId ? s.x_rally?.why : undefined;
+        v.rallyWaits = !why ? 'Loading…' : why === 'signed_out' ? 'Sign in to read this rally.' : why === 'not_found' ? 'This rally is not open, or its post is gone.' : "The rally didn't load. Check your signal and try again.";
+        v.rallyAgain = why && why !== 'signed_out' && why !== 'not_found' ? open : null;
+        v.rallyOrigin = ''; v.rallyComments = []; v.rallyCluster = [];
+        if (v.rallyPost?.id !== s.rallyId) v.rallyPost = null;
+      }
       if (x && s.x_rallyFor === postId) {
         v.rallyOrigin = x.post.byAuthor ? (v.rallyPost?.who === 'me' ? 'You asked for this rally' : `${x.post.handle} asked for this rally`) : x.post.asked ? `${x.post.asked} majita asked for this rally` : 'Opened by a moderator';
         v.rallyCluster = (x.post.solidarityBy ?? []).map(stockAvatar).slice(0, 8);

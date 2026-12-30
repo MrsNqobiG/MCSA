@@ -3,7 +3,7 @@ import cfg from '../../config/onboarding-part2.v0.json';
 import { validateReturnTarget } from './onboarding.js';
 
 /**
- * @typedef {'expired' | 'elsewhere' | 'idle'} SessionExpiredReason
+ * @typedef {'expired' | 'elsewhere' | 'idle' | 'ended'} SessionExpiredReason
  */
 
 /**
@@ -15,6 +15,8 @@ export function resolveSessionExpiredReason(raw) {
   if (raw === 'elsewhere') {
     return { reason: 'elsewhere', message: cfg.n6.elsewhereReason };
   }
+  // F123: what the phone can honestly say when it only knows that he WAS signed in and the server now says no
+  if (raw === 'ended') return { reason: 'ended', message: cfg.n6.endedReason };
   if (raw === 'idle') return { reason: 'idle', message: cfg.n6.idleReason };
   return { reason: 'expired', message: cfg.n6.expiredReason };
 }

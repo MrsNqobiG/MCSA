@@ -1,0 +1,72 @@
+{
+  "_note": "MD-01 (F180). What MCSA writes down about staff, each line checked against the code on 25 Dec 2026. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ all of it: the lawful basis for each is a lawyer's, and how long each is kept is not decided ⟦OPEN-OPERATOR⟧. A change to `items` or `rights` needs a higher `version`, its new `wording` hash and one plain line for it in `changed`; everybody is then asked to read again. tests/tier1/staff-notice.test.ts holds the words to their version.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md MD-01",
+  "version": 4,
+  "wording": "2e317eafc451f35c61fcf2dbf3e9941a457056630452cf4f9ff6350ebd00b819",
+  "changed": {
+    "1": "",
+    "2": "Your choices are new on the list: what you said yes to, and who can see it.",
+    "3": "Second readings are new on the list: a colleague may read one of your decisions again and say what they would do. Only you see it.",
+    "4": "Corrected: moderators can also check a professional's file, not only admins. It also says that we keep when a professional signed the agreement. And that admins see each other's names on the record of something that went wrong. And your planned shifts."
+  },
+  "items": [
+    {
+      "what": "Your account",
+      "kept": "The name you use here, your role, when your account was opened, and if the second step is set up.",
+      "who": "You. Admins, in the list of who has access. Your name is also beside your decisions and your shift notes.",
+      "long": "Not decided yet."
+    },
+    {
+      "what": "A professional's file",
+      "kept": "If you are a professional: your profession, your years, your languages, your registration number, your documents, each check of them, and when you signed the agreement.",
+      "who": "You. Moderators and admins who check professionals: they type a reason before they open the list, and every number or paper they open is written down. Men see only what is on your page in the list.",
+      "long": "Not decided yet."
+    },
+    {
+      "what": "What you do at work",
+      "kept": "Each time you sign in, open a queue or a private thing, and decide something, with the time. The lines can't be changed or taken out, not even by us.",
+      "who": "You, in My record. Admins, in the log: your role and a short mark, not your name. If MCSA must prove what happened, an admin can export the whole log. That file has the id of your account in it, and every reason typed.",
+      "long": "Not decided yet."
+    },
+    {
+      "what": "When something goes wrong, and data requests",
+      "kept": "If you are an admin: what you wrote down about it, when, and if you took it on, led it or mended it.",
+      "who": "Admins, with your name.",
+      "long": "Not decided yet. The words are scrambled where they are stored."
+    },
+    {
+      "what": "The reasons and notes you type",
+      "kept": "The reason you give before you open something, and the note you write with a decision. Never write a man's name or his words in them.",
+      "who": "You. Admins see reasons in the log, but not one typed to open a man's own words. All reasons are in the file an admin can export. Moderators and admins see your notes on reports, with your name.",
+      "long": "Not decided yet."
+    },
+    {
+      "what": "Your shifts",
+      "kept": "The shifts planned for you, and your yes or no. If you are a moderator: when you start and end a shift, and the note you leave.",
+      "who": "Admins see your planned shifts and your answers. Moderators and admins see that you are on, and your note with your name.",
+      "long": "Not decided yet. Your notes are scrambled where they are stored."
+    },
+    {
+      "what": "The checks that run",
+      "kept": "Counts of how much was opened, and when. They never read what a man wrote.",
+      "who": "Admins, when a check goes off. A person looks at it. No computer decides about you.",
+      "long": "Not decided yet."
+    },
+    {
+      "what": "Second readings of decisions",
+      "kept": "If you are a moderator: what a colleague would do about a post you decided on, and why. And what you say about a colleague's.",
+      "who": "The one who made the decision, without the name of the one who read it again. The team sees one number for everybody together. It gives nobody a score.",
+      "long": "Not decided yet."
+    },
+    {
+      "what": "Your choices",
+      "kept": "What you said yes or no to on Your choices, and when.",
+      "who": "You. Admins see who says yes today. They are not shown who said no, or who has not answered.",
+      "long": "Not decided yet."
+    }
+  ],
+  "rights": [
+    "You may see what is kept about you, and ask us to correct it. My record shows it, and you can write to us.",
+    "You may complain to the Information Regulator. The privacy centre in the app says how."
+  ]
+}

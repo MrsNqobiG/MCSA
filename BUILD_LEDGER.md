@@ -7489,6 +7489,29 @@ GUARD: `tests/unit/saved-pages.test.ts`, `tests/e2e/saved-pages.spec.ts`
 - **Checks:** the four specs in Chromium: 24 of 24. Type ratchet and the no-JavaScript guard pass.
 GUARD: `tests/e2e/phone-mode.spec.ts`, `tests/e2e/week-checkins.spec.ts`, `tests/e2e/saved-pages.spec.ts`, `tests/e2e/targets.ts`
 
+### F54 — His Plans open and work with no signal (N91, N92, BM-09) (23 Dec 2026)
+- **Limitation first:** the count does not change: these three entries already worked with signal. With no signal he can't ask for a co-signer, see an answer or take a request back; the pages say the co-sign news can't load. One Plan's own page is not kept for a cold open (that would show the next man on the phone that there is a Plan 1): it opens from the list. The signed-in answer of the new address is tested only where there is a database. Firefox and WebKit: CI only.
+- **The fault:** his Plans are on his phone, but every Plans page asked the server for co-sign news before it opened, so with no signal none opened unless he was already on one.
+- **What works now:** the pages open first and ask after (`GET /api/cosign/news`, his own only, never stored). Until the answer comes they say "Checking the co-sign news…", and nothing says "sign in", "nobody co-signs" or "not co-signed" as a guess. The list and the page for a new Plan are kept on every phone at install; as served they hold nothing of his, signed in or not. The news is asked for again when signal returns or the browser brings the page back.
+- **Deleting a Plan with no signal** keeps him in his Plans and says a copy he shared may still be with the other man. Before, it sent him to a page that could not open.
+- **Fixed after review (6 findings):** a signed-out man who deleted a Plan before the news answered was sent to the sign-in page; the delete question left out that a shared copy goes too while the news was unknown; nothing asked again on a page left open; three lines blamed "no connection" for any failure; two tests could pass with the waiting state broken. Not done: a test of the signed-in answer without a database.
+- **A fault of mine caught by the size check:** a validation library in the new browser code added 23 kB to every phone. Replaced with plain checks; the saved total is 464 of 520 kB.
+- **Checks:** Chromium: the Plans, co-sign, goals, Better Man, kept-pages, accessibility, crisis-path, look and text-spacing specs, 312 tests: all pass but the five help-wording failures (F51). Unit and database tests 2,810 passed, 2 skipped, on the version before the review fixes; the changed unit tests ran again after. 27 of 27 audits, before the review fixes. First visit 131.91 of 132 kB. No full Chromium run for this unit.
+GUARD: `tests/e2e/plans-offline.spec.ts`, `tests/unit/plan-news.test.ts`, `tests/unit/sw-kept-pages.test.ts`
+
+### F55 — Course awards: he votes, and sees the result (BM-27, BM-28) (23 Dec 2026)
+- **Limitation first:** the only courses to vote for are the build's two demo courses; no expert has signed a real one. No reason line (it needs the post pre-sort: `docs/plan/needs-crisis.md`). A vote made with no signal is not queued: the page says it can't tell if it was saved and keeps his pick. Who may vote, the dates and the 5-voter floor are stand-ins for the operator. An expert or staff member who opens the page is told it could not load, not that it is for members. Firefox and WebKit: CI only. No mutation, coverage or Semgrep run.
+- **What works now:** an admin opens a voting period on a new desk (`/admin/awards`), naming at least two courses, and may close it. A member has one vote and can change it until the close. Courses are listed A to Z, never by votes. After the close the course with the most votes is named, both on a tie.
+- **Secret by construction:** no man is ever shown a count. The audit log says that he voted, never for which course. His vote is in his data download and goes with his account.
+- **Fewer than 5 voters:** no course is named, to men or to the desk, and the desk shows no number. With a handful of votes the result would say who voted for what.
+- **One address for both screens:** a second page would have put the first visit over its limit (see below).
+- **The first-visit limit is now a blocker for new pages.** Every new page adds about 40 bytes to the first visit of "/", because the app's list of pages is loaded there. This unit ends at 131.99 of 132 kB, and only because it sits on top of the Plans unit, which freed 44 bytes. The next new page will not fit. An operator decision.
+- **Fixed after review (8 findings):** a single voter's choice could be read off the result; the vote was missing from his data download; a vote refused because voting had just closed said nothing; a saved vote could show an error if the next read failed; "not sent" was claimed when it might have been saved; a course taken out of the catalogue made the result say "no votes"; focus was lost on "Change my vote" with no way back; tests that could pass with the rules broken (order after votes, members only, one period at a time, the raw answer's fields).
+- **Checks:** server tests 5 of 5 on a real database; Chromium, the vote spec with the accessibility, staff-access, help-path, kept-pages and look specs: 271 passed, the five help-wording failures (F51) aside. Unit and database tests and the audits: run again after the review fixes, see the pull request. First visit 131.99 of 132 kB.
+GUARD: `tests/tier1/course-votes.test.ts`, `tests/e2e/course-votes.spec.ts`
+
+
+
 ### F56 — What CI said about `c6f8696` in Firefox and Safari, and the test faults it showed (23 Dec 2026)
 - **Limitation first:** nothing here could be run in Firefox or Safari on this machine. Three faults stay open with their cause unknown: the log-out panel's code does not load in Safari (every run), the messages database is still listed after log-out in Firefox (one run), and the Safari browser crashed twice in two of four runs, on different tests each time.
 - **Firefox ran to the end for the first time:** 1,182 passed, 6 failed (the five help-wording failures of F51 and the log-out one above). The F49 Firefox fixes hold.
@@ -7507,6 +7530,22 @@ GUARD: `tests/e2e/a11y.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/waiti
 - **Checks:** Chromium `a11y` and `look-modes` 193 passed (the five help-wording failures aside); `sync-honest-states` 3 of 3; type ratchet and dead-code pass.
 GUARD: `.size-limit.cjs`, `tests/e2e/targets.ts`, `tests/e2e/a11y.spec.ts`, `tests/e2e/look-modes.spec.ts`, `tests/e2e/sync-honest-states.spec.ts`
 
+### F65 — Sponsor code: he types it, and that sponsor is saved for him (ST-20) (23 Dec 2026)
+- **Limitation first:** booking does not draw on a sponsor's pool yet, so "sessions left" is the number an admin last typed, and "sessions this year" counts his confirmed bookings by the day they were made. Sessions a man a year is typed per sponsor (per contract, OPEN). Men already in stay in when a code runs out or is taken back (OPEN). The wording is unreviewed. Checked in Chromium only.
+- **What is real:** an admin adds a sponsor and issues a code (`/admin/sponsors`); the code is shown once and kept only as a keyed hash. A member types it at `/settings/sponsor-code` (linked from Settings and from My pros and bookings); the server saves one sponsor for him, and he can remove it. Wrong and taken-back codes answer the same; a code past its date says so; an empty pool still takes his code and points to the free services directory. It is in his download (s23) and goes with his account (s24).
+- **Privacy:** no sponsor-facing read. The desk shows men joined only from 10 up, rounded down to the ten, never who. The audit log records a join or a leave under `system`, with neither the man nor the sponsor.
+- **Review (one independent reviewer):** 8 findings. Fixed: a join under his own name in the audit log would have said whose it was; exact counts let men be counted one by one; the same code sent again after a lost answer read as "you already have one"; an answer that was not ours was said as "did not save"; the desk said "can't say" for a refusal; plain hash; weak tests (year boundary, real deletion path, rate limit, same man twice, expired and "already" on screen, back under ten). Recorded, not fixed: sessions counted by booking day.
+- **Checks:** `tests/tier1/sponsor-codes.test.ts` 8 of 8; `tests/e2e/sponsor-code.spec.ts` 2 of 2; unit and database 2,833 passed, 2 skipped, 1 todo; Chromium `sponsor-code a11y staff-authz scan-steps crisis-path recovered-batch-1 look-modes text-spacing` 255 passed, 5 failed (the help-wording five, not ours). 27 of 27 audits passed before the review fixes; ratchet, dead-code and type ratchet run again after. First visit 132.18 kB of 140. Not run: mutation, coverage, Semgrep, Firefox, Safari.
+- **Count:** 153 of 612 work; men 138 of 298.
+GUARD: `tests/tier1/sponsor-codes.test.ts`, `tests/e2e/sponsor-code.spec.ts`
+
+### F66 — Dead-zone forecast: the phone says when his signal usually drops (ST-17) (23 Dec 2026)
+- **Limitation first:** forecast only, by the operator's decision of 23 Dec ("Forecast only"): it does not save anything ahead, and X-09 stays not built. It learns only while the app is open and only from pages that ask MCSA through the shared read and send helpers, so a quiet day teaches it nothing. A server outage is noted the same as no signal. What stays on a shared phone after log-out: today's hours and a count of days for each hour of the day, with no dates (OPEN: clear it at log-out as well?). The wording is unreviewed. Checked in Chromium only.
+- **What is real:** `/settings/dead-zone`, linked from Settings and kept for no-signal use. A switch (on unless he turns it off), "Forget what it learned", and after 7 days of notes the hours in which MCSA usually went unanswered. An hour counts only when nothing was answered in it on at least half of three or more days. Nothing is sent; no location.
+- **Review (one independent reviewer):** 13 findings. Fixed: the store was a dated record of when the app was opened (now counts per hour only); "your signal has usually held" could be false; one time-out named a whole hour; a gateway error or a data-bundle page counted as an answer; "over 28 days" was untrue; focus left the switch; the switch could undo another page's notes; it showed "On" before the phone was read; the promise about writing with no signal was too broad; a write on every request; midnight spans; a phone that refuses storage said "0 of 7 days" for ever; thin tests.
+- **Checks:** `tests/unit/dead-zone.test.ts` 14 of 14, `tests/unit/dead-zone-hook.test.ts` 4 of 4, `tests/e2e/dead-zone.spec.ts` 4 of 4 (one with signal really cut). The wider run is recorded with the merge of `main` that follows (F60).
+- **Count:** 154 of 612 work; men 139 of 298.
+GUARD: `tests/unit/dead-zone.test.ts`, `tests/unit/dead-zone-hook.test.ts`, `tests/e2e/dead-zone.spec.ts`
 ## L732 — two reports of the same kind gave a moderator two regions with one name; CI prints the page at a failure (23 Dec 2026)
 **DEFECT:** on `/moderate`, each report's AI-suggestion region was named "AI suggestion for: Report about a post". With two reported posts waiting, a moderator who moves by landmark heard the same name twice. L722, L727 and L730 put this down to a long queue; that was wrong. Two reports of one kind are enough, and CI's fresh database seldom had them during the sweep.
 - Fix: the hidden name now carries the place in the queue ("AI suggestion for number 2 of 5: Report about a post"). Nothing on screen changes. ⟦COPY-UNREVIEWED⟧
@@ -7664,6 +7703,28 @@ GUARD: `tests/e2e/waiting.spec.ts`, `tests/unit/phone-mode.test.ts`
 - **Not ours, seen in the same CI job:** the container scan reports a HIGH finding in the base image's `libc6` with no fixed version yet. That is for the Integration & CI builder.
 GUARD: `tests/unit/late-styles.test.ts`, `tests/e2e/first-paint.spec.ts`
 
+### F67 — Free sessions left, on My pros and bookings (PF-07, still partly) (23 Dec 2026)
+- **Limitation first:** PF-07 stays "partly works": Ask an expert on that page is still demo (its store is the Crisis builder's PR 51, not merged) and "refer a brother" is not built. The count is his sessions a year less his confirmed bookings since 1 January; booking does not draw on the sponsor's pool yet. The wording is unreviewed. Chromium only.
+- **What is real:** a "Free sessions" part on `/profile/pros`, from his saved sponsor (ST-20): how many are left and who pays; his year used up; the sponsor out for now (no number he cannot use); no code saved, with the way to add one; no answer, with Try again. Signed out, nothing is asked. An account that is not a member's, or a session that ended in between, gets no part at all.
+- **Review (one independent reviewer), six findings fixed:** staff saw a "try again" that could never work; a missing answer read as "no code saved"; Try again lost his place; "you have used all 6" could be untrue and promised January for a sponsor who is out; two loads could cross; the test named a state it did not reach.
+- **Checks:** `tests/unit/sponsor-sessions.test.ts` 5 of 5; `tests/e2e/pros-free-sessions.spec.ts` and `tests/e2e/recovered-batch-1.spec.ts` 6 of 6; 27 of 27 audits; first visit 131.24 kB of 140, saved on the phone 479.21 kB of 520.
+- **Count:** unchanged, 154 of 612.
+GUARD: `tests/unit/sponsor-sessions.test.ts`, `tests/e2e/pros-free-sessions.spec.ts`
+
+### F68 — A deleted Plan stayed on screen with no word while the next page's code came (23 Dec 2026)
+- **Limitation first:** the mechanism is proven, the reason CI's Safari was slow at that moment is not. On a real phone I have not seen it; a weak signal would produce it.
+- **The fault (CI, Safari, twice: `plans-offline.spec.ts:71` on PR 43 and `plans-batch-12-part2.spec.ts:80` on PR 47):** after "Yes, delete it" the page was still on the Plan 5 s later. Measured in the Safari engine (installed in this session with the operator's yes, 23 Dec): the move to the Plans list waits for one script file, the list page's code. Held for 6 s, the page showed the deleted Plan for 6.4 s, its button off, saying nothing. Holding the server's data or the API made no difference (0.15 s).
+- **Fix:** the moment the Plan is deleted the page says "Plan deleted. It is off this phone." with focus on that heading, and a plain link to his Plans once it knows where he goes. The next page's code is fetched while he reads the question, not after his answer. A failure after the delete no longer says "That did not delete".
+- **Checks:** `tests/e2e/plans-batch-12-part2.spec.ts` (new test: code held 3 s, told within 1.5 s) and `tests/e2e/plans-offline.spec.ts` pass in the Safari engine, 11 of 11; a wider Safari run of this session's fixes (waiting, log-out, contrast, scene, dead-zone, sponsor code, first paint, free sessions, a11y) passed 229 with the five builder-note pages failing and one course vote test failing once (a link tap that did not move the page; 8 of 8 on its own, cause not found).
+GUARD: `tests/e2e/plans-batch-12-part2.spec.ts`
+
+### F69 — ST-16: his Plans can be exported to a file he keeps (23 Dec 2026)
+- **Limitation first:** ST-16 stays "partly works": there is still no backup, only a file he makes himself. Not tried on a real iPhone or an installed app, where a download can behave differently; the text is made before he says "Yes" so the download starts inside his tap. Who he asked to back a Plan is kept by MCSA, not on the phone, and is not in the file (the page and the file both say so). The labels and lines are new copy, ⟦COPY-UNREVIEWED⟧.
+- **What it does:** `/settings/backup` said "Goals can't be exported yet". It now reads his Plans from the phone (one read), warns that the file is not locked, and downloads `my-plans.txt`: each Plan's goal, theme, step, reminder, the days he showed up or said "not today", its journal, and look-back words kept from before F16. Nothing is asked of the server and nothing is sent.
+- **Honest states:** looking; none; storage refused (with Try again); ready. If the phone cannot open a saved item, the page says how many, the file says NOT COMPLETE at its top, and the success line repeats it. If his Plans were deleted elsewhere before he asks, no file is made and he is told.
+- **One reviewer, six findings, all fixed:** silent gaps when a record cannot be opened; the status line was hidden from screen readers when empty; "Not now" could still download; the download came after long work (now before the question); reminder and old look-backs left out; a multi-line answer could pass for a heading.
+- **Checks:** `tests/unit/plans-export.test.ts` 9; `tests/e2e/recovered-batch-2.spec.ts` 7 of 7 in Chromium and in the Safari engine (reads the downloaded file; counts every request made); 27 of 27 audits; types 235; first visit 131.25 kB of 140, saved JS 481.94 of 520.
+GUARD: `tests/e2e/recovered-batch-2.spec.ts`
 ### F70 — `main` (83717f9: PRs 31, 34, 41, 49 to 53) merged in (23 Dec 2026)
 - **Limitation first:** Chromium only before the push; Firefox, Safari and the phone sizes are for CI. Three things here touch the Crisis builder's files and are written up for that builder in `docs/plan/needs-crisis.md` (below). Entries F63 and F64 were F60 and F61 until this merge; main had taken those numbers. This entry is numbered after the ones waiting on the branches stacked above (F65 to F69).
 - **Fifteen files conflicted. How each was settled:**
@@ -7715,6 +7776,119 @@ GUARD: `tests/e2e/app-notice.spec.ts`
 - **Fix:** the test's check waits for the panel to finish easing in (`settled()`), as the other contrast checks do. 24 of 24 on the Chrome phone size.
 GUARD: `tests/e2e/passphrase-step.spec.ts`
 
+### F76 — DEFECT: the shared pick-list forgot a choice made before the page's code arrived (24 Dec 2026)
+- **Limitation first:** fixed in the shared control (`src/lib/look/kit/Picker.svelte`), which the Screens builder first wrote; no change to it is waiting on `gemini/screens-build`. Proven on the two pages that draw it on the server (partners, Start a Fireside); the profile's province list is drawn only after the code has come, so it was never at risk. Not tried on a real phone.
+- **The fault:** the same one as F72, found by looking for it. On a slow line a man can use the list before the code arrives. When the code took the page over it put the list back to "Choose one". On the partners page his filter vanished; on Start a Fireside his language was lost and the form then refused to send.
+- **Fix:** when the code arrives, the control reads what the list already shows and keeps it.
+- **Other lists checked:** the raw lists in the help directory and the moderators' page post as plain forms and are not touched by the code; the one on Share a booking is drawn only after the code has come.
+- **Checks:** `tests/e2e/early-pick.spec.ts` (new, 2): both failed before the fix ("Received: ''"), pass after; Safari's engine 6 of 6. Chromium on the pages that use the control and the access checks: 241 passed. Before this change the whole Chromium suite on the branch below passed 1,305 of 1,305.
+GUARD: `tests/e2e/early-pick.spec.ts`
+### F77 — DEFECT: what a man did in a phone's first moment with no signal was not kept (24 Dec 2026)
+- **Limitation first:** found from three Firefox failures on CI (`protect-offline.spec.ts:134` and `:207`, `today-card.spec.ts:89`). Firefox is not installed here, so the proof is in Chromium, where the same moment is held open on purpose. For `today-card` the cause is inferred, not proven: its fix is a wait in the test only. The same one line was added for messages (`act`), which has no test of its own.
+- **The fault:** the first time a man opens the app on a phone (or after a log-out), the phone asks the server who he is and records it. Until that record is written, nothing can be kept. A report, block, mute or post made in that moment with no signal was answered "we can't say if it was sent" or "Not posted", when waiting a few hundredths of a second would have kept it. Slow Firefox on CI stretched the moment enough to hit it.
+- **Fix:** `src/lib/message-store.ts` `namedSoon`: a report, block, mute, message or post waits for that record, for at most 1.5 seconds, before it is kept. If the record never comes it is told as before; nothing is claimed.
+- **Checks:** two new tests hold the server's "who he is" answer back until after he has pressed: `protect-offline.spec.ts` (report) and `post-offline.spec.ts` (post). Both fail without the fix, with CI's exact words, and pass with it. `today-card.spec.ts` now waits until the saved posts can be found with no signal before it goes on.
+GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
+
+### F78 — DEFECT: links under "My awards" moved as the list loaded, so a tap could land on nothing (24 Dec 2026)
+- **Limitation first:** fixed on My awards only. At least 18 other pages have a "Back to…" link under a part that loads and so can move in the same way; they are not changed here. It belongs with the shared loading states, as one rule for all pages.
+- **The fault (CI, Safari and Safari phone size, three times: `course-votes.spec.ts:27`):** the links at the foot of My awards were drawn under the "loading" line. When his awards arrived they jumped down, and a tap aimed at "Course awards" landed on plain text. The page stayed where it was.
+- **Fix:** those links are drawn only once the list has been read (also when it fails or he is signed out). The help link is not one of them and is always there.
+- **Checks:** `tests/e2e/crew-huddles.spec.ts` (new test: the list is held; no link while it loads, help still there; links after).
+GUARD: `tests/e2e/crew-huddles.spec.ts`
+
+### F79 — Two contrast checks of ours read a screen mid-fade on Safari; Firefox's lost presses traced and handed over (24 Dec 2026)
+- **Limitation first:** the Firefox failures are not fixed. Their cause is in the test driver, the test setup is the CI builder's, and the one setting tried did not help. Until that is settled a Firefox run can still fail on one to three tests by chance. A wrong lead cost time first: an explicit close of a cancelled storage connection made no difference and was taken out again.
+- **Safari (CI, `delete-reply-lost.spec.ts:33` three times, `profile-details.spec.ts:21` once):** "color-contrast" on a panel or button just after it appeared. The same mid-fade reading as F75. Both checks now wait for the screen to settle. Safari's engine here: 39 of 39.
+- **Firefox (CI, `goals.spec.ts:50` and `:99`, `week-checkins.spec.ts:100`):** reproduced here, 2 to 4 failures in 180 under load. A listener on the page showed the failed press arrived as a finger-up with no finger-down, 25 to 80 ms after the driver scrolled the button into view. The app was ready and its storage answered at once. Written up with the numbers in `docs/plan/needs-ci.md`.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/e2e/profile-details.spec.ts`; for the Firefox presses: none possible — the fault is in the test driver, not in code this session may change (`docs/plan/needs-ci.md`)
+
+### F80 — Two no-signal tests cut the signal before the phone had asked who he is (24 Dec 2026)
+- **Limitation first:** this corrects F77. F77 closed a real gap (proven in Chromium), but it was not what CI's Firefox was hitting: `protect-offline.spec.ts:134` failed again with F77 in place (`135a164`). The same early cut may sit in other no-signal tests that have not failed yet; only the two that failed on CI are changed.
+- **Cause, measured in Firefox on two CPU cores (1 failure in about 45 runs):** a probe in the app showed the test cut the signal 250 ms after the phone began asking the server who he is, and the answer came back as an error. The tests waited for "network quiet", which on a slow machine arrives before that question is sent. With no answer the phone cannot keep anything for him, by design, and it said so honestly.
+- **For a real man:** this needs the signal to drop within about a second of his first ever Home on a phone. He is told "we can't say if it was sent. Check your signal and try again." Nothing is lost or claimed. No app change.
+- **Fix (tests only):** the two tests wait for the server's answer itself before cutting the signal. Firefox on two cores: 120 of 120 after, in four rounds.
+GUARD: `tests/e2e/protect-offline.spec.ts`
+
+### F81 — Two more tests of ours raced the app on CI's Firefox (24 Dec 2026)
+- **Limitation first:** each was seen once on CI and neither was reproduced here; the causes are read from the code and CI's output, not measured. Other tests open a phone store the same unguarded way (about fifteen places) and are unchanged.
+- **`delete-reply-lost.spec.ts:43` (waited 120 s for "Check again"):** the checking panel shows while the app is still looking. The test gave the signal back at that moment, so the look itself got the server's answer and the panel moved on with no button left. The test now waits for the look to end first. No app fault: the app found out the truth sooner.
+- **`dm.spec.ts:337` ("'entries' is not a known object store name"):** the test's helper opened the message store just after the app's own look-without-making had ended, so the helper created an empty store itself and then could not read it. The helper now refuses to create one and reports nothing kept.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`, `tests/e2e/dm.spec.ts`
+
+### F82 — The scene test signed him out before the page knew he was signed in (24 Dec 2026)
+- **Limitation first:** seen once (Chromium on CI, `e3c9bdb`) and not reproduced here; the cause is read from CI's page snapshot and the code. Two other failures in that run are not fixed: `today-card.spec.ts:20` got "too many sign-ups" (429) from the test server, which waits on the operator's answer about the test-only sign-up limit, and Safari read a heading's size unchanged after large text was set (`native-look.spec.ts:31`, not this session's test, seen once).
+- **`profile-scene.spec.ts:92`:** the page asks the server who he is as it opens. The test cleared his cookies while that question was still on its way, so the answer was "signed out" and the page kept his pick on the phone and moved on, which is right for a signed-out man. The test now waits until the page knows he is signed in.
+GUARD: `tests/e2e/profile-scene.spec.ts`
+
+### F83 — The post tests cut the signal before the phone knew who he is, as F80 (24 Dec 2026)
+- **Limitation first:** seen once (Firefox on CI, PR 60 `7700013`, `post-offline.spec.ts:291`) and not reproduced here; the cause is taken from F80, where the same thing was measured. Only a first Home through this file's `toHome` helper is covered; the few tests that open Home directly are unchanged.
+- **What happened:** the post was refused honestly ("Not posted. Your words are still here.") instead of kept, because the signal was cut before the server had told the phone who he is. No app change.
+- **Fix (tests only):** on a first Home after joining, `toHome` waits for that answer. A first try that waited on every Home broke eight tests, because later visits do not ask again; it was narrowed before anything was pushed. Firefox on two cores: 26 of 26. Chromium with the two sister files: 23 of 23.
+GUARD: `tests/e2e/post-offline.spec.ts`
+
+### F84 — "Leave now" in the journal can lose the last words on a slow phone; said plainly, and the test no longer asks for more than is promised (24 Dec 2026)
+- **Limitation first, and a decision for the operator:** "Leave now" is the quick way out of the journal. By design it waits at most 200 ms for his unsaved words to reach the phone, then leaves. Words typed more than about a third of a second before are already kept. Words typed in the last moment before the press can be lost on a slow phone, with no message, because he has already left. This was true before today; the test hid it by passing on fast machines. Waiting longer would keep the words and make the quick way out slower. Recommended: leave it as it is.
+- **What CI showed (mobile Safari, PR 47 `95df1f5`, `journal.spec.ts:214`):** the test typed and pressed "Leave now" in the same instant, and on that machine the encrypted write took longer than 200 ms, so the draft was not there on return.
+- **Change:** the journal marks, for tests only and not shown, whether the words in the box are on the phone yet (`data-draft`). The test waits for that before pressing "Leave now", so it proves what is promised: words on the phone survive the quick way out. No change to what a man sees or to the 200 ms.
+- Safari's engine: 22 of 22. Chromium with the accessibility run: 196 of 196. Types unchanged at 233.
+GUARD: `tests/e2e/journal.spec.ts`
+
+### F85 — The Goals tests no longer lose a press in Firefox (24 Dec 2026)
+- **Limitation first:** this covers only the presses in `goals.spec.ts` and the "Save my goal" press in four other test files. Every other test can still lose a press in Firefox the same way; a fix for all of them belongs in the test setup (`docs/plan/needs-ci.md`). `week-checkins.spec.ts:101` still failed once in 180 here, at a page load inside a poll (line 103), which is a different fault and stays open.
+- **Cause (measured, F79):** when the driver scrolls a button into view and presses in one step, Firefox can deliver the finger-up with no finger-down, and nothing is pressed. CI hit it again on the Goals form (`goals.spec.ts:109` on PR 43 `e9073c1`, `journeys.spec.ts:53` on PR 59).
+- **Fix (tests only):** a helper, `pressInView`, scrolls the button into view, lets two frames pass, then presses once. No retry and no longer timeout.
+- **Measured in Firefox, the same mix that failed 2 to 4 times in 180 before:** with only "Save my goal" covered, 1 in 180 (a different, uncovered press in the same file); with every press in the Goals file covered, 0 lost presses in 180.
+GUARD: `tests/e2e/targets.ts` (`pressInView`), `tests/e2e/goals.spec.ts`
+
+### F86 — The journal test waits for the page "Leave now" sends him to before opening the next one (24 Dec 2026)
+- **Limitation first:** not reproduced here; the fix follows from where the fault sits, and the fault is rare (once on CI: Firefox 2/3, PR 58 commit `743b8c2`, `journal.spec.ts:216`). Other tests that open a page straight after the app itself has sent the browser somewhere can still hit it.
+- **What failed:** `page.goto: <unknown error>` in Firefox. Until now every sighting was the first page opened after the sign-in form (seven times). This one was the first page opened after "Leave now", which also sends the browser to another page (`location.replace('/')`). So the common cause is wider than sign-in: Firefox refuses a goto that arrives while an earlier move to another page is still under way. The test had only checked that the address had changed, not that the page had arrived.
+- **Fix (test only):** wait for that page to load, then open the next. No retry, no longer timeout. The same reading is passed to the CI builder for the sign-in helper (`docs/plan/needs-ci.md`).
+GUARD: `tests/e2e/journal.spec.ts`
+
+### F87 — The "what you earned" line no longer disappears when a man taps through a lesson quickly (24 Dec 2026)
+- **Limitation first:** shown by a test that holds one answer back on purpose; the real-world case (a slow or uneven connection) was seen once on CI and not on a real phone. The points themselves were never lost: only the line that tells him.
+- **What failed on CI:** `challenges.spec.ts:88` (BM-25), mobile Chrome, PR 57 commit `7d1b730`: he finished a track and no "+5 Man Power for learning." line appeared.
+- **Cause (in the app, F9):** each lesson step sends its own save. The answer to every step but the last says "nothing earned". The page copied every answer into the line, so when the answer to step 3 arrived after the answer to the last step, it wiped the line he had just been shown.
+- **Fix:** an answer that earned nothing no longer touches the line (`src/lib/MockupApp.svelte`, `saveLessonProgress`).
+- **Test first:** a new test holds the answer to step 3 back until the line is on screen, then lets it through and checks the line is still there. It failed before the fix and passes after. Chromium `challenges learn a11y`: 194 of 194. Types unchanged at 233.
+GUARD: `tests/e2e/challenges.spec.ts` (F87)
+
+### F88 — The no-signal Home test no longer breaks the phone store it is about to test (24 Dec 2026)
+- **Limitation first:** the cause is read from the code and from the same fault measured in F81, not reproduced for this test (it needs the test's look to land before the app's first save, which happened on CI's Firefox and not here). 16 other places in the tests still open a phone store with nothing to stop the browser making one; each can do the same harm if it runs early. F77's fix for this test was aimed at the wrong cause and is superseded.
+- **What failed on CI:** `today-card.spec.ts:90`, Firefox 3/3, PR 46 commit `9308b97`: with no signal, Home said "We could not get the posts" for 15 s and never showed the posts the phone had last seen.
+- **Cause (the test):** before going offline the test opens the phone's message store to check that nothing readable is in it. Its open had nothing to stop the browser creating the store. When it ran before the app had made its own, it left an empty store with no shelves; the app then found a store already there, could put nothing in it, and so had no posts to show.
+- **Fix (test only):** wait until the app's store is there, and make the test's own open create nothing. No retry, no longer timeout.
+- **Checked:** Firefox on 2 cores, `today-card` ×4: 16 of 16.
+GUARD: `tests/e2e/today-card.spec.ts`
+
+### F89 — Two "post with no signal" tests no longer act before the app has got there (24 Dec 2026)
+- **Limitation first:** neither failure was reproduced here; both fixes follow from reading the test against the app, on a CI run where the machine was unusually slow (other jobs of that hour stalled for 28 minutes). My first try for the second test (wait for the "who is here" answer on the second man's Home) was wrong: that question is not asked there, the test hung here, and it was never pushed.
+- **What failed on CI (Firefox 3/3, PR 57 commit `039e9ce`):** `post-offline.spec.ts:243`, the refusal notice never showed; `post-offline.spec.ts:133`, the "something waits" mark was still set for the second man.
+- **Cause of :243 (the test):** it holds the post at the server's door and lets it go by calling `answer()`. On a slow machine `answer()` was called before the post had been sent; it did nothing, and the post then waited for ever. Now the test waits until the post is at the door.
+- **Cause of :133 (the test):** the mark is worked out again for the man now here when the phone next tries to send, behind the page. The test read it at once. Nothing of the first man's is shown or sent to the second man (the test checks both before this line); the mark itself shows him nothing. Now the test waits for the mark to go.
+- **Checked:** Firefox on 2 cores, `post-offline` ×3: 39 of 39.
+GUARD: `tests/e2e/post-offline.spec.ts`
+
+### F90 — The test-only sign-up limit is doubled, by the operator's decision (24 Dec 2026)
+- **Limitation first:** this buys room, it does not remove the cause. The Chromium job signs up a new synthetic man in most of its ~1,300 tests from one address; at the present growth it will reach the new ceiling too. The lasting answer (tests sharing a signed-in man where the test does not need a new one, or the job split in two) is the Integration & CI builder's to choose. The two files changed here are theirs; the change was made on the operator's direct yes and is listed for them in `docs/plan/needs-ci.md`.
+- **Decision:** operator, 24 Dec 2026, in answer to "May the test-only sign-up multiplier go from 10 to 20, with the live app's limit unchanged?": "Raise test limit".
+- **What changed:** `RATE_LIMIT_MULTIPLIER` from 10 to 20 in `.github/workflows/ci.yml` and `playwright.config.ts`. Tests now get 1,200 sign-ups an hour from one address instead of 600.
+- **What did not change:** the live limit (60 an hour per address, `src/routes/api/auth/signup/+server.ts`), and the rule that a production server refuses to start with any multiplier (`src/lib/server/env.ts`), which its test still proves. No test reads the multiplier's value to expect a refusal (checked by search: the e2e tests that expect a 429 stub the answer themselves).
+- **Why:** measured on 24 Dec: the Chromium job (about 1,300 tests, 21 minutes, one address) passed 600 sign-ups and one test failed on a 429 in five runs that day, a different test each time.
+GUARD: `tests/tier1/shared-limits.test.ts` (production refuses the multiplier)
+
+### F91 — The sponsor-code test checked a page that was not there yet (24 Dec 2026)
+- **Limitation first:** a fault in my test, not in the app. Seen once (mobile Chrome, PR 58 commit `b9afbbb`, 1 failed of 1,289); not reproduced here, so the fix rests on reading the code, and passing runs afterwards do not prove it.
+- **What happened:** `tests/e2e/sponsor-code.spec.ts` pressed the "Sponsors" link on the admins' desk and at once measured the page's width. The browser was between the two pages, had no document, and the measure threw `Cannot read properties of null (reading 'scrollWidth')`. Every other width-and-axe check in the file already follows a check that its own page is showing; this one did not.
+- **Fix:** the test now waits for the Sponsors page's own first field before it measures.
+GUARD: `tests/e2e/sponsor-code.spec.ts` (the wait before the first check of the Sponsors page)
+### F92 — Seven more of my tests can no longer make an empty phone store (24 Dec 2026)
+- **Limitation first:** a guard on tests, not a fix to the app, and no failure was traced to these seven places. The help queue's store (`mcsa-queue`) is opened the same unguarded way in six of the Crisis builder's tests; those are theirs and are unchanged.
+- **Why:** F81 and F88 showed that a test which opens one of the app's phone stores before the app has made it creates an empty one, after which the app can save nothing there. The same open stood in `contact`, `courses`, `goals`, `journal` (twice), `post-offline` and `week-checkins` specs.
+- **What changed:** each of those opens now refuses to create the store (`onupgradeneeded` aborts) and fails at once with "the app has not made this store" where it could only have hung before.
+GUARD: `tests/e2e/journal.spec.ts` (and the five other specs named: the open that refuses to create)
 ### F64 — The page-load failure report names the sent form and anything left unanswered (23 Dec; PR 31, Firefox, asked by the supervisor)
 - **What happened:** `tests/e2e/expert-refresh.spec.ts` stopped once in CI after a verifier pressed "Verify": no "load" in 30 seconds. Firefox's lines show the new `/verify` page had arrived and was waiting for its seven script files, so the server had answered. **Why those files did not come is not known.** 240 presses under load here did not repeat it. Nothing in the app was changed for it.
 - **DEFECT in the report:** it printed the last 60 server lines, about two seconds on a busy run, so the press itself could not be seen. It now also prints every form sent to a page and every request with no answer when the test gave up.
@@ -7764,6 +7938,29 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` (F67: two tests failed first; a third
 - **The two early-press features together (asked by the Crisis builder):** this branch replays the last button tapped before the code ran; main keeps an early "I'm not safe right now" and asks him. They cannot both act: the replay never records a button that belongs to a form, and that button belongs to the help form. New test below proves it; main's own tests of the question (asked once, sent only on Yes) pass on the merged code, 32 of 32 over two rounds.
 GUARD: `tests/e2e/early-tap-counts.spec.ts` (F93: an early "I'm not safe right now" is never kept to be pressed again)
 
+### F94 — The messages test scanned a sheet that was still fading in (24 Dec 2026)
+- **Limitation first:** a fault in my test, seen once (mobile Safari, PR 47 commit `ea60280`, 1 failed of 676); not reproduced here. Two other contrast readings on Safari's engine the same day (the composer's button in `look-modes.spec.ts`, a button on /for-family) are NOT explained by this: neither has a fade, and they stay open.
+- **What happened:** `tests/e2e/dm.spec.ts` waited a fixed 0.4 s for a sheet to finish coming in, then ran the contrast scan. On a slow CI machine the sheet (which fades in, `src/lib/look/look.css`) was not finished, and the scan read `color-contrast` on it.
+- **Fix:** the test waits until nothing on the page is still moving (`settled`, `tests/e2e/targets.ts`), not for a fixed time.
+GUARD: `tests/e2e/dm.spec.ts` (`clean` waits with `settled` before the scan)
+
+### F95 — Ask an expert is real: HP-20 to HP-23 for him, PR-20 and PR-21 for the professional (24 Dec 2026)
+- **Limitations first:** all wording is ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER-UNSIGNED⟧. Not built, because nobody has decided them: what a professional does when a question shows danger (the answer page only tells him to point the man to the help numbers), how long an answer may take (no page promises a time), how long questions are kept. Not built, because the store has none: "first professional available", "I'd prefer a man", an answer withdrawn by staff, a question kept on the phone to send later (with no signal the form says so and keeps his words; a phone that wrongly thinks it has signal gets the browser's own error page). The notice he gets has no link to the answer (the store sends none). The on-call desk (`/expert`, the Crisis builder's) has no link to the new pages; the in-phone professional's screen has one. Not run: mutation, coverage, Semgrep, a real phone, TalkBack.
+- **What changed:** the four demo pages under `/ask-expert` are now server pages on the Crisis builder's store (`src/lib/server/ask-expert.ts`, unchanged): he picks one verified professional of the four kinds, ticks his yes (the store's own consent words, shown exactly), and sends; sent, waiting and answered are read from the store; he can take back a question with no answer, and take his yes back. New `/expert/questions` and `/expert/questions/[id]` for the professional: staff-only on the server, plain, no browser code; the list has no words; loading a page opens nothing, his press on Open does, and the store counts and logs it. Every form is a plain form, so it works before the page's code runs. The demo module `src/lib/ask-expert.js` and `config/ask-expert-screens.v0.json` are removed.
+- **A double send:** two sends of one form at the same moment can get "one waiting" for the second (the race written up for the Crisis builder on 24 Dec). The ask page sends the same question once more when it gets that answer, which finds the first by its reference; his question is never reported as not sent when it was.
+- **DEFECT found by the large-text check and fixed:** a text box on any website-look page kept its own width (about 20 letters), so at twice the text size it ran off a 320 px screen. `src/lib/look/look.css` now gives it the page's width. 19 pages have such a box.
+- **A false label removed (PF-07, My pros):** it still said "Demo data · not connected" over the Ask an expert links. Gone; `tests/e2e/recovered-batch-1.spec.ts` now follows the link to his real list. PF-07 stays "partly": refer a brother is not built.
+- **Evidence:** `tests/e2e/ask-expert.spec.ts` 2 of 2 on Chromium (three runs), Firefox and mobile Safari: the whole path with each step read from the database (sealed words, the yes recorded and taken back, the opening in the audit log and no words there, another man and a member shut out, 320 px, dark, text at twice the size, axe with target size). `tests/unit/batch-02-part1.test.ts` 4 of 4. 241 of 241 related Chromium tests. 27 of 27 audits.
+GUARD: `tests/e2e/ask-expert.spec.ts` (the path end to end; the dark, twice-the-size pass is the guard for the text box)
+
+### F96 — My grootman (A25) shows his real grootman, not the design's sample (24 Dec 2026)
+- **Limitations first:** wording ⟦COPY-UNREVIEWED⟧. A man cannot ask for a grootman or change one in the app: who mentors whom is still set outside it (an operations task, `config/grootman.v0.json`), so every real man sees "No grootman yet" until someone pairs him, and the test pairs two synthetic men straight in the database. The grootman's training and supervision are not built and the screen claims neither. No picture of him. Not run: mutation, coverage, Semgrep, a real phone, TalkBack.
+- **DEFECT (a made-up person shown as his):** signed in, A25 still showed the design's sample mentor "James", with a made-up last message and a call on Thursday, under an "On the fire" tag; his profile row said "Not set up yet" even for a man who had a grootman. Now the screen asks the server (`GET /api/cosign`, which gains `grootman: { handle, since }` and `inboxOpen`) and shows one of: checking, could not check (with Try again), no grootman, or his grootman with the day they were paired, how many goals he shares and how many are co-signed, and what the grootman can never see. Signed out, the sample stays, under the shell's DEMO DATA label.
+- **The operator's three terms, on the screen:** "He is not a counsellor", "He does not handle a crisis alone", and a "Get help now" button (`form="help-now"`).
+- **Found by the test, and kept as the rule is:** a man with a grootman but a new account cannot message him, because the inbox is earned first (LOCKED: DMs are earned). The screen no longer offers a Message button that would only refuse him: it says "You can message him once your inbox opens" and links to the inbox, and shows Message once it is open. The operator decided on 24 Dec: "Keep inbox rule" (recorded in `operator/OPERATOR_DECISIONS_2026-10-19.md`); nothing changed in `src/lib/server/dm.ts`.
+- **Inventory:** `docs/plan/screen-inventory-2026-11-09.md` and `tests/unit/website-components.test.ts` move A25 from DEMO ONLY to WORKS (33 of the 40 mock-up screens).
+- **Evidence:** `tests/e2e/my-grootman.spec.ts` 2 of 2 on Chromium, Firefox and mobile Safari, at 320 px with axe and target size: none, could-not-check and retry, paired (date, counts after a real share and a co-sign), inbox closed then open, the pairing is one way, ended. 295 of 295 related Chromium tests. 27 of 27 audits. First-load JS 133.22 of 140 kB.
+GUARD: `tests/e2e/my-grootman.spec.ts` (a signed-in man never sees "James"; no Message button while the inbox is closed)
 ### F97 — My F93 test could not press the button on Safari's engine (24 Dec 2026)
 - **Limitation first:** I ran F93's new test in Chromium only before pushing it. It failed on CI in WebKit and mobile Safari (PR 5, `f392bbb`), and fails the same way here.
 - **DEFECT (test):** `tests/e2e/early-tap-counts.spec.ts` "F93: an early I'm not safe right now…" timed out at its click. Cause, measured: while the page's code is held back, Safari's engine gives the crisis screen no animation frame (none in 6 s; Settings, Home, Help and the landing page each get one at once), and Playwright's click waits for a frame. The crisis screen has 144 letters of text; the others have 383 or more. The test now sends the press straight to the button. What it proves is unchanged: the button belongs to the `help-now` form and the early press is not kept to be pressed again.
@@ -7771,6 +7968,11 @@ GUARD: `tests/e2e/early-tap-counts.spec.ts` (F93: an early "I'm not safe right n
 - **Evidence:** the test fails on WebKit before the change (same call log as CI) and the file passes 6 of 6 after it on WebKit, mobile Safari, Firefox and Chromium.
 GUARD: `tests/e2e/early-tap-counts.spec.ts` (runs on all four engines in CI)
 
+### F98 — The journal's quiet help card carries the help numbers itself (BM-12, 24 Dec 2026)
+- **Limitations first:** BM-12 stays "partly works": "Call my net" (N17) and "My safety plan" (N24) are in its layout and do not exist. The card's words are ⟦CLINICIAN-UNSIGNED⟧, and so is the working assumption that he cannot turn the card off. Every number still carries its "not yet checked" note (§12.4). Not run: mutation, coverage, Semgrep, a real phone, TalkBack.
+- **What changed:** when his entry matches the heavy-words list, the card on `/journal` now shows the help numbers on the card (the app's own list through `PlainNumbersBlock`; no number is typed), one tap to call, where it only linked to the help card before. They are part of the page, so they show with no signal. "Not now" closes the card and puts focus on his list; his entry is already saved. Nothing is sent, flagged or logged, as before.
+- **Evidence:** `tests/e2e/journal.spec.ts` "a heavy word…" on Chromium, Firefox and mobile Safari: the links on the card are exactly the app's list, in order; they still show offline; Not now; no request was made; 320 px and axe with target size. Journal spec 11 of 11 on Chromium. 27 of 27 audits. Saved-on-his-phone JS 485.86 of 520 kB.
+GUARD: `tests/e2e/journal.spec.ts` (the card's links equal the app's own list)
 ### G57 — main merged (PRs 48, 54, 55, 56, 61), and the first visit trimmed back under its limit (24 Dec 2026)
 - **Limits first:** the first visit has 32 bytes to spare (131.968 of 132 kB), so the next page or crisis change will pass it. The operator's "Raise to 140 kB" (23 Dec) is recorded on PR 5 and is not used here. Only Chromium runs here.
 - **Service worker:** `main`'s new version (F65: no wait on the phone's store without a limit) as it is, plus the saved-files filter from G56. Nothing else in it is ours. The only conflict was this ledger; both sides are kept.
@@ -7791,6 +7993,24 @@ Limits first: 40 files conflicted and were settled by hand, not by a tool. Check
 - Checks: unit 2,138 passed, 2 skipped; audits 27 of 27; Chromium 417 of 417 (early-tap, wins, look-kit, settings, notifications, a11y); first visit 132.38 of 140 kB.
 GUARD: `tests/e2e/early-tap-held.spec.ts`, `tests/unit/no-builder-notes.test.ts`
 
+### F100 — The journal reads an entry aloud, with the phone's own voice only (BM-11, 24 Dec 2026)
+Limits first: not heard on a real phone; the tests use a stand-in voice, so how it sounds, and whether a given phone has an English voice of its own, is unproven. BM-11 stays "partly works": there is no voice input, on purpose. On most phones speech-to-text sends his voice to a company's servers, and the journal's promise is that nothing is sent. That is the operator's call to change, not the build's.
+- Each saved entry has "Read it to me". The same button becomes "Stop reading". One entry at a time; when the voice finishes, the button goes back by itself.
+- Only a voice that lives on the phone is used (`userContent: true` in `src/lib/access-prefs.js`). Where the phone has none, the page says so and reads nothing: "We don't send your words away to be read."
+- A line above the list says it plays through the speaker or earphones and people nearby can hear it.
+- The voice stops on "Leave now" (before anything else), when he deletes the entry he is hearing, when he deletes the journal, and when he leaves the page.
+- His speed and voice choices from Settings are used. His words are cut into sentences so Android does not cut a long entry short; nothing is added or dropped (`spokenParts`).
+- `speakLines` gained an optional `onEnd`. Pages that do not pass it behave as before.
+- Checks: `journal.spec.ts` 13 of 13 on Chromium, mobile Safari and Firefox; Chromium journal, a11y, better-man, access, native-look 264 of 264; unit 2,199 passed, 2 skipped; audits 27 of 27; first visit 133.02 of 140 kB.
+GUARD: `tests/e2e/journal.spec.ts`, `tests/unit/journal.test.ts`, `tests/unit/access-prefs.test.ts`
+
+### F103 — After a check-in, a man is offered his own grootman by name (MJ-22, 24 Dec 2026)
+Limits first: MJ-22 stays "partly works": "Say it to the majita" still opens an empty box. Who mentors whom is still set outside the app, so the test makes the pairing in the database. Wording unreviewed.
+- "Want to talk about it?" now lists "My grootman: @handle" when he has one, under his crew. A man with none sees no such line.
+- It is a link to My grootman (A25), which carries "Get help now", "He is not a counsellor" and "He does not handle a crisis alone". The operator's three terms hold: nothing about his check-in or mood goes to the grootman, no message or notification is made for him, and help is on the screen he lands on. Messaging still follows the earned inbox (operator, 24 Dec).
+- Asked for only when he opens the row, like his crews: no data spent on a closed row.
+- Checks: `after-checkin.spec.ts` 8 of 8 on Chromium, mobile Safari and Firefox; Chromium after-checkin, my-grootman, home, a11y, scan-steps, crisis-path 257 of 257.
+GUARD: `tests/e2e/after-checkin.spec.ts`
 ### F101 — The Goals fix for Firefox (F85) brought down to PR 5 (24 Dec 2026)
 Limits first: this is the same test change as F85 on PR 43, copied here; nothing in the app changed. It was on PR 43 only, so PR 5's own Firefox run still lost the press.
 **DEFECT (CI, PR 5 `1e3c15f`, Firefox):** `tests/e2e/goals.spec.ts:99` pressed "Save my goal" and no "saved" line came. Seen here too: 1 of 32 on Firefox before the change, in the same file.
@@ -7826,12 +8046,50 @@ Limits first: no screen uses the map count yet; A13 still shows demo numbers wit
 - Checks: full unit and tier-1 run 2,985 passed, 2 skipped, 1 todo; audits 27 of 27; Chromium profile, progress, a11y, crisis-path, privacy, map, after-checkin 274 of 274.
 GUARD: `tests/tier1/profile-and-map-province.test.ts`, `tests/tier1/map-count.test.ts`
 
+### F105 — The Majita map shows the real count, and he can say yes, give a province, or stop (A13, 24 Dec 2026)
+Limits first: wording unreviewed, and the words of the yes are lawyer-unsigned (they come from the server's config). No moods on the map: whether other men may see moods is still the operator's open question, so ST-15 is not built. ON-18 (the first reveal) is not built. The phone-shell sample map (`/?screen=map`) is still the design's demo; signed in, his profile row now opens the real page instead. Not seen on a real phone.
+- `/majita/map` reads `GET /api/map` (the Crisis builder's, main PR 63). Numbers are shown as they arrive, already hidden under 10 and rounded to 5; the page never works on them. "Too few to show" is never a zero. The demo label and the sample numbers are gone.
+- He sees today's numbers after he has checked in, or after "Not today" (operator, 19 Oct). The server does not enforce that; the page does.
+- "Count me on the map": off by default. The words of the yes are shown exactly as the server gives them. A province is his choice and can be left out. Each save sends the whole setting, so his province is never cleared by accident. "Stop counting me" erases his province. A link goes to his receipts.
+- States: loading, signed out, error with another try, saving, saved, too many changes, and no signal ("nothing changed", focus on the line).
+**DEFECT (found by the new test before push):** at double text size on a 320 px screen the province table ran off the side. Fixed in the page (fixed table layout, words may break).
+- Checks: `majita-map.spec.ts` and `majita-batch-05-part1.spec.ts` 6 of 6 on Chromium, mobile Safari and Firefox; Chromium majita, a11y, scan-steps, crisis-path, profile, native-look, early-tap, privacy 512 of 512; unit 2,205 passed, 2 skipped.
+GUARD: `tests/e2e/majita-map.spec.ts`
 ### F106 — The look test could read a screen before the app had started, then catch it easing in (24 Dec 2026)
 Limits first: a test change only. Not reproduced here; the cause is read from the code, and it is the same kind as F102. If the reading comes back, the failure line now says what was on screen (colours, any see-through layer, anything moving), so it can be settled from the log.
 **DEFECT (CI, PR 5 `bd2b21b`, mobile Safari; the fourth such contrast reading on Safari's engine):** `tests/e2e/look-modes.spec.ts:30` read one accent button on the composer as under 4.5:1. The test waited for the screen to stop moving, but before the app's code runs nothing moves, so that wait ended at once. The code then put the screen in with its 180 ms ease-in, and the scan read it part-faded.
 - The test now waits until the app's code is running (`html[data-ready]`), then for the screen to stop moving. No time limit was changed and nothing is retried.
 GUARD: `tests/e2e/look-modes.spec.ts`
 
+### F107 — Download my data and Delete my account: the passphrase step is there, so both are marked working (N35, N36, 24 Dec 2026)
+Limits first: no code changed here. The passphrase step was built by the Crisis builder (SG3, on main) and came in with F104; this entry only checks it and updates the list. A passkey is not offered, only the passphrase. Wording unreviewed; the lawyer still sets how long a deletion waits.
+- N35: with no passphrase or a wrong one he gets nothing and is told why; with the right one his real file downloads and the box is cleared.
+- N36: a wrong passphrase deletes nothing and he stays signed in; the right one deletes; he can come back within the 30 days.
+- Checks: `settings-batch-11-part1`, `passphrase-step` 12 of 12 and `leaving`, `privacy-checkin` 9 of 9, each on Chromium, mobile Safari and Firefox; `confirm-himself` and `goodbye` tier-1 14 of 14.
+- `docs/plan/needs-crisis.md`: that request is marked done.
+GUARD: `tests/e2e/passphrase-step.spec.ts`
+
+### F108 — "Share how it went" now carries one link, to Help or to the tool he used (HP-30, 24 Dec 2026)
+Limits first: HP-30 stays "partly". With no signal only a message to a brother waits on the phone; a share to a Fireside, a crew or the wall does not (his words stay in the box and the page says so). Naming the professional to one brother still waits for the lawyer. In the Home feed and room lists the link shows only once the post is opened. Wording unreviewed ("Help is here", "Try it: …"). Not seen on a real phone.
+- The server keeps a fixed mark with the words, never an address: `help`, or `tool:<id>`. A rule in the database holds the same pattern (`0084_share_card.sql`, on posts and messages). The page turns the mark into the link; a tool this build does not have, or anything else, shows nothing. A reply never carries one.
+- Shown under the words on the post page, in a crew's messages and huddle, and in a message thread. The link to Help opens with a full page load, like every road to Help. A deleted message shows no link.
+- The share page says before he shares which link goes under his words. A message that waits with no signal keeps its link.
+**DEFECT (mine, caught by the test before any commit):** the message insert named five values and was given four, so every message would have failed to save. Fixed in `src/lib/server/dm.ts`.
+- Checks: `bookings-native.spec.ts` 5 of 5 on Chromium, mobile Safari and Firefox (link saved, shown to his brother in light and dark at 320 px, an address refused with 400, an unknown tool dropped, a reply's mark dropped); Chromium dm, crews, messages, posts, bookings, better-man, a11y, crisis-path and more 344 of 344; full unit and database tests 1,939 + 1,128 passed.
+GUARD: `tests/e2e/bookings-native.spec.ts`
+
+### F109 — A share to a Fireside or the wall waits on the phone with no signal; the operator's mood-dots decision recorded (HP-30, A13, 24 Dec 2026)
+Limits first: HP-30 stays "partly": a share to a crew still does not wait (his words stay in the box and the page says so), and naming the professional waits for the lawyer. The mood dots are recorded, not built: they need a server change that is the Crisis builder's, new consent words for the lawyer, and two answers from the operator. Not seen on a real phone.
+- A share to a Fireside or the wall is now kept on this phone first and then sent, by the same road as a post from Home (`post-store.ts`). With no signal he is told "Not shared yet. It is kept on this phone and goes when you open MCSA with signal." and it goes by itself, once, link included. If the answer is lost on the way back it is still there once. If the server says no he is told why, his words stay in the box and nothing is left waiting.
+- Operator, 24 Dec: "No, i want it populated with individual mood dots" (the map). Written into `operator/OPERATOR_DECISIONS_2026-10-19.md` with what it changes and what is open, and into `docs/plan/needs-crisis.md` with what the server needs. The map stays as F105 until then.
+- Checks: `bookings-native.spec.ts` 5 of 5 on Chromium, mobile Safari and Firefox; Chromium bookings, post-offline, own-post, home-real, log-out, a11y, dm, messages 259 of 259; unit 2,213 passed, 2 skipped.
+GUARD: `tests/e2e/bookings-native.spec.ts`
+
+### F110 — A share to his crew waits on the phone too; "Share how it went" marked working (HP-30, 24 Dec 2026)
+Limits first: naming the professional to one brother is not built; it waits for the lawyer. In the Home feed and room lists the link under shared words shows only once the post is opened. A share that waits shows on Home with its room or crew name, like any post of his that waits. Wording unreviewed. Not seen on a real phone.
+- A crew's talk is a post in its own room, so a share to his crew now goes by the same road as F109: kept on the phone, sent when there is signal, once, link included. "See it" opens his crew.
+- Checks: `bookings-native.spec.ts` 6 of 6 on Chromium, mobile Safari and Firefox (the new test reads the saved post and its link from the database); Chromium bookings, crews, post-offline, home-real, a11y, after-checkin 226 of 226; unit 2,213 passed, 2 skipped.
+GUARD: `tests/e2e/bookings-native.spec.ts`
 ### F111 — A message notice could be written just after he removed the conversation (24 Dec 2026)
 Limits first: the timing was not reproduced here; it showed once in CI. The fix closes it by rule, and the new test plays the late notice by hand.
 **DEFECT (CI, PR 68 `build-audit-test`, `tests/tier1/dm.test.ts` MS-25):** the notice for a new message is written after the message is saved and is not waited for. If he removed the conversation in that moment, the removal cleared his notices first and the late one landed after it: a notice for a conversation he had just removed. The same could happen when the message was deleted or he had already read it.
@@ -7859,6 +8117,13 @@ Limits first: a test change only. It also shows a small gap in the product that 
 - 16 of 16 three times in a row, and 16 of 16 with every count held back 600 ms.
 GUARD: `tests/tier1/map-count.test.ts`
 
+### F115 — N3 Your spare keys: Copy all and Read them aloud (24 Dec 2026)
+Limits first: the clipboard and the voice are stood in for in the tests, so what is proved is exactly what the page hands the phone; one Chromium test reads the real clipboard back. Not tried on a real phone, with TalkBack, or with a real phone voice. The new words are unreviewed copy. Copying puts the codes on the phone's clipboard, where another app could read them: the page says to paste them somewhere only he can open, and that is all it can do. No server change; the codes are still shown once and never kept by the page.
+- `src/lib/spare-keys.js`: what is copied (one code a line, nothing that says what they open) and what is said ("Code 1 of 5.", then one character at a time in fours; a dash is a pause, never a word).
+- `src/lib/SpareKeysTools.svelte`, under the codes in the phone shell: Copy all (told "Copied…" or, when the phone refuses, to write them down); Read them aloud / Stop reading (a pressed button), only with a voice that lives on the phone, so the codes are never sent away to be spoken; a phone with no such voice is told so. The voice stops when he moves on. A line warns that anyone near will hear.
+- Fetched only when his codes show, so no other visit pays for it (first load 133.68 kB of 140).
+- Tests: `tests/unit/spare-keys.test.ts` (3), `tests/e2e/spare-keys.spec.ts` (6: copy, copy refused, read/stop/move on, no voice and nothing sent, 320 px at double text light and dark with axe and 48 px, real clipboard on Chromium). 5 of 5 on mobile Safari and Firefox, 6 of 6 on Chromium; Chromium onboarding/a11y/crisis-path/scan-steps/passphrase-step/early-tap 482 of 482; full unit and tier-1 green; 27 of 27 audits. N3: partly → works.
+GUARD: `tests/e2e/spare-keys.spec.ts`
 ### F116 — A page that only looks for a private store no longer opens one the browser says is not there (24 Dec 2026)
 Limits first: the fault this is aimed at has only ever happened on GitHub's Firefox runners and could not be made to happen here (about 150 tries of look, delete and leave in Firefox, and 24 runs of the failing test). So this is a change that removes the only path able to cause it, not a fix proved against a failing run. The CI diagnostic in `tests/e2e/dm.spec.ts` stays, and the item stays open until CI has run clean on Firefox several times.
 **DEFECT (CI Firefox, PR 46 `tests/e2e/dm.spec.ts:410` and PR 65 `tests/e2e/week-checkins.spec.ts:100`):** five seconds after log-out the browser still listed `mcsa-messages` / `mcsa-week`. The diagnostic added earlier answered what was in it: "version 1, no stores". So nothing of his was left behind: it was an empty shell with the store's name. The only code that can make a store with nothing in it is a look (`make` false), which opens it and gives the new store up again.
@@ -8085,6 +8350,69 @@ Limits first: PR 5 had no CI run since 17:46 UTC, because it clashed with its ba
 GUARD: `tests/e2e/honest-pages.spec.ts`
 GUARD: `tests/unit/honest-pages.test.ts`
 
+### F123 — N6 "You're signed out" is reached for real (25 Dec 2026)
+Limits first: the page cannot tell why his sign-in ended (a time-out, a sign-out from another phone, a changed passphrase), so it names all three. Signing in again lands him on the home screen, not the page he was on: that is the sign-in code, which is the Crisis builder's (`docs/plan/needs-crisis.md`). The home screen itself still shows its usual sign-in with no "ended" words, on purpose: nothing is put in front of the help button at start-up. Checked on Chromium only.
+
+**WHAT:** N6 existed but nothing linked to it. Now every page that uses the shared "signed out" state (59 pages) asks one thing: was a man signed in on this phone? The phone already keeps a tag while he is signed in (L309, never his handle; cleared by Log out). If yes: "Your sign-in on this phone has ended. Sign in again to see …" and the button goes to `/session-expired?reason=ended&next=<this page>`. If no: the plain "Sign in to see …", as before.
+**ON THE PAGE:** a third reason, `ended`, with honest words; "pick up right where you were" is gone because it was not true. The `next` link stays checked to this site only.
+**NO NEW STORAGE:** nothing new is kept on the phone; the existing tag is read.
+**CAUGHT ON THE WAY:** the first version read the tag through `offline-queue.js`, so `tests/unit/saved-pages.test.ts` counted 44 more pages as keeping his words. The read now lives in `src/lib/was-signed-in.js`, which only reads and never makes the store; a unit test holds its three names equal to the queue's.
+**CHECKS:** RED first (the ended words were missing). `tests/e2e/signed-out.spec.ts` 3/3; with every spec that reads the signed-out state, a11y, scan-steps and the N6 batch spec: 390/390 Chromium. Unit 2,230 passed. First load 133.67 kB of 140.
+GUARD: `tests/e2e/signed-out.spec.ts`
+GUARD: `tests/unit/was-signed-in.test.ts`
+
+### F124 — X-02: a win, a shoutout and a reply he was writing are kept on his phone (25 Dec 2026)
+Limits first: X-02 stays "partly". Five boxes still lose his words if he leaves: a rally request, a question to an expert, a crew charter, a report note, and the edit boxes. The test was written first, but its first run came after the build, so there is no recorded failing run for it. Kept only where a man is signed in on the phone. Checked on Chromium only. One store more on the phone (`mcsa-drafts`): OPERATOR, this follows the rule already used for an unfinished post and journal words (encrypted, his alone, wiped at Log out); say if these three should not be kept.
+
+**WHAT:** `src/lib/box-drafts.js` keeps the words of one named box, encrypted, in the private store `mcsa-drafts`. `src/lib/look/KeptWords.svelte` sits next to a box: it keeps what he writes a moment after he stops and when he leaves, puts it back on the next visit and tells him ("Your unfinished words were still on this phone."). The page calls `sent()` once the server has his words, so they are never offered again. A reply is kept per post.
+**WHERE:** Post a win (MJ-17), Send a shoutout (N102), the reply box on a post (N8).
+**SAFE SIDES:** a visitor's words are never written down (they could turn up as the next man's); the store is on the Log out and Delete-my-data wipe list; nothing in the file can send; a box name is a plain name only.
+**SAVED PAGES:** the two "new" pages now keep something on the phone, so the saved-pages rule put them on the list the phone saves (`config/saved-pages.v0.json`); saved scripts 493.96 kB of 520.
+**TESTS THAT WERE WRONG AT FIRST:** under load both new specs looked for the phone's "signed in" store, which exists a moment before the tag is written. They now wait for the tag itself (`tests/e2e/signed-in-noted.ts`); run twice each under load with four other specs: 442/442.
+**CHECKS:** `tests/e2e/kept-words.spec.ts` 3/3; 49 specs that touch these pages, Log out, saved pages, a11y, early-tap, scan-steps: 538 passed, the 2 failures were the two new specs above, then fixed. Unit 2,239 passed. First load 133.77 kB of 140.
+GUARD: `tests/e2e/kept-words.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`
+
+### F125 — Firefox: the empty store left after log-out, cause found and fixed (25 Dec 2026)
+Limits first: the fix is on the top branch only (`build/men-kept-words`), so pull requests below it can still show this Firefox failure until the next merge from the base carries it down; I held it there because CI for eighteen pull requests was still queued and a push to all would have cancelled every run. Shown in Firefox here, not yet in CI. `week-checkins.spec.ts:100` (the same fault on `mcsa-week`) passed here before and after, so it is covered by reasoning and by the shared code, not by a failing run of its own.
+
+**THE FAULT (open since F116):** after log-out Firefox sometimes still listed `mcsa-messages`: version 1, no tables, no rows. Nothing of his was left, but the check "the store is gone" failed. F116 guessed at it and did not cure it (CI, pull request 59, 25 Dec).
+**SHOWN HERE:** `dm.spec.ts:410` on Firefox, six runs at once: 2 failed with exactly CI's words.
+**CAUSE:** a page that only looks for a store opens it and gives the new one up when it turns out not to exist. Chromium and Safari then keep nothing. Firefox can keep the empty shell. Just after log-out the browser may still list the old store while it is being deleted, so the F116 "not listed: do not open" check lets the look through, and the shell is what is left.
+**FIX:** `src/lib/private-store.js`: after a look gives a new store up, it looks once more; a store with no tables is nobody's (a real one gets its tables in the step that makes it) and is deleted; one with tables was made by another tab meanwhile and is left alone.
+**CHECKS:** Firefox `dm.spec.ts:410` 12 of 12 at once (before: 2 of 6 failed). Firefox, every spec that uses these stores, twice: 116/116. Chromium 63/63. Safari 38/38.
+GUARD: `tests/e2e/dm.spec.ts`
+
+### F126 — X-02: a report note is kept too; what is left out is left out on purpose (25 Dec 2026)
+Limits first: X-02 stays "partly", by choice. A question to a professional is not kept on the phone: it is health information, and the storage rule keeps none of that beyond the queue. An edit to a post is not kept: its time window closes, and old words would wait on the phone for nothing. F124's list of "boxes still to do" was wrong about two: a rally request and a crew charter have no free text. Chromium only.
+
+**WHAT:** the note on Report a post (N9) is kept per post with the same piece as F124, and forgotten once the report has gone or waits in the queue.
+**CHECKS:** `tests/e2e/kept-words.spec.ts` 4/4; unit test holds that Ask an expert does not use the kept-words piece.
+GUARD: `tests/e2e/kept-words.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`
+
+### F127 — Safari contrast reading on For family: the cause, and the test now waits for the real page (25 Dec 2026)
+Limits first: on the top branch only, like F125, so lower pull requests can still show it until the next merge from the base. Two other Safari contrast readings stay open (`look-modes.spec.ts:30`, `passphrase-step.spec.ts:32`): not looked at here. The CI failure could not be made to happen here, so the proof is the cause in the code plus 40 of 40 passing runs on mobile Safari here.
+
+**THE FAILURE:** CI, pull request 57, mobile Safari: `messages-batch-08-part2.spec.ts:15` on `/for-family` (ON-32) read `color-contrast: button`.
+**CAUSE:** the page's one button, "Share MCSA with him", is off until the page's code runs (the early-tap guard) and then fades to its real colours. The test waited for running animations to end and then scanned; when the code ran just after that wait, the scan read the button mid-fade. The same thing was found and fixed for N10 in this file (G30).
+**FIX:** the test waits for that button to be on, then for animations, then scans. Nothing is skipped and no limit changed: it now measures the colours a man reads.
+GUARD: `tests/e2e/messages-batch-08-part2.spec.ts`
+
+### F128 — N14: picks he could not save stay on his phone and go when the signal is back (25 Dec 2026)
+Limits first: N14 stays "partly". Only province and languages wait; the "Rooms on your profile" switches still need signal, on purpose (room names on the phone can say something about his health). Edit profile still cannot open for the first time with no signal: it needs the lists from the server. After he leaves and comes back, the picks are put back but he taps Save himself; they go by themselves only while the page stays open. This keeps one more thing on the phone (his unsaved province and languages, encrypted, in the same store as unfinished words, wiped at log-out): the operator has been told about that store and has not objected, but has not said yes either. Like the journal, it is not removed when a sign-in simply times out. Chromium only.
+
+**WHAT:** when MCSA gives no answer to Save, the picks are kept (`src/lib/box-drafts.js`, box "profile-picks") and the page says so; when the phone says the signal is back they are sent once; on a later visit they are put back with "Not saved yet: tap Save". A saved change, or picks put back to what MCSA holds, forgets them. A refusal from the server keeps nothing.
+**CHECKS:** red first: `tests/e2e/profile-picks-kept.spec.ts` 2 of 2 failed before the change, 2 of 2 pass after; the saved result is read straight from the database.
+GUARD: `tests/e2e/profile-picks-kept.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`
+### F129 — A skipped test failed Safari on CI: the clipboard read-back now has its own Chromium-only file (25 Dec 2026)
+Limits first: my fault, from F115, and it was not caught locally because the spare-keys tests were run here on Chromium only. Every pull request from Spare keys upward failed on Firefox, Safari and both phone browsers for this one reason until this lands.
+
+**THE FAILURE:** CI, pull request 80, mobile Safari 2 of 2: 633 passed, and the gate failed on "1 of 634 tests did not pass": `spare-keys.spec.ts`, "N3 (Chromium): Copy all really puts the codes on the clipboard", skipped. The gate is right: a skip is not a pass.
+**FIX:** that test moved, unchanged, to `tests/e2e/spare-keys-clipboard.spec.ts`, listed for Chromium alone in `playwright.config.ts` with the reason (only Chromium lets a test read the clipboard). The other engines still run the rest of the spare-keys tests with a stand-in clipboard. No `test.skip` on a browser name is left in the e2e tests.
+GUARD: `tests/e2e/spare-keys-clipboard.spec.ts`
+GUARD: `tests/unit/no-browser-skips.test.ts`
 ### F125 — Firefox: the empty store left after log-out, cause found and fixed (25 Dec 2026)
 Limits first: the fix is on the top branch only (`build/men-kept-words`), so pull requests below it can still show this Firefox failure until the next merge from the base carries it down; I held it there because CI for eighteen pull requests was still queued and a push to all would have cancelled every run. Shown in Firefox here, not yet in CI. `week-checkins.spec.ts:100` (the same fault on `mcsa-week`) passed here before and after, so it is covered by reasoning and by the shared code, not by a failing run of its own.
 
@@ -8399,6 +8727,998 @@ GUARD: `tests/unit/e2e-axe-waits.test.ts` (shared check in every file), `tests/t
 - **Rules kept:** no Man Power for research; at most three questions a day, quiet hours, one tap to skip; no rows leave MCSA; a partner never handles a crisis; groups under 10 are hidden.
 - **Left out:** the "I'm worried about him" button on a partner's page (Crisis builder). Which body gives a group its papers is not decided, and the page says so.
 GUARD: `tests/unit/demo-pages.test.ts`, `tests/tier1/demo-pages-gate.test.ts`, `tests/e2e/demo-pages.spec.ts` (each reads every page in the config)
+### F136 — The sponsor code page says only what is true (25 Dec 2026)
+Limits first: using a sponsor's sessions for a booking is still not built; no booking records who paid for it. Found by the supervisor's review of PR 47 and confirmed in the code.
+`mySponsor` counted every confirmed booking he had made since 1 January as a sponsor's session, whoever paid, also those from before he entered the code. A man with 6 bookings who entered a 6-a-year code read "Paid by [sponsor]" and "6 of 6". The count and the "pool empty" line are gone. The page says whose code is on, how many sessions a year that sponsor offers each man, and that a booking made now is not paid for by the sponsor. The admins' desk says the same.
+Open, for the operator: (1) one code per employee would let an employer's list and our database together name a man (`sponsor_members.code_id`); the desk now asks for one code per group, but nothing enforces it. (2) Codes are keyed with `SESSION_SECRET`: changing that secret silently ends every code not used yet; new ones must then be issued. The words are ours and not reviewed.
+GUARD: `tests/tier1/sponsor-codes.test.ts`
+GUARD: `tests/e2e/sponsor-code.spec.ts`
+
+### F137 — My pros and bookings no longer counts free sessions (25 Dec 2026)
+Limits first: "free sessions left" is not built. It needs a booking to record that a sponsor covers it, and the professional to be told. Found by the supervisor's review of PR 58; the same fault as F136.
+The page told a man with earlier bookings of his own "You have used the sessions [sponsor] covers this year", and others "4 of 6 free sessions left this year, paid by [sponsor]". Neither was true. It now shows whose code is on, what that sponsor offers, and that a booking made now is not paid for by them. The old test asserted the first line from a booking no sponsor covered; it now has six such bookings and an empty pool, and the page must not change.
+GUARD: `tests/unit/sponsor-sessions.test.ts`
+GUARD: `tests/e2e/pros-free-sessions.spec.ts`
+
+### F139 — A question or an answer that was not sent always comes back (25 Dec 2026)
+Limits first: what happens when a question shows danger is still undecided. Found by the supervisor's review of PR 64 and confirmed: 7 new tests failed first.
+- He sent a question, the clinical store failed, and the page said "Your words are still in the box" with no box: the page's own load had failed too. The same where nobody could be asked any more, and on the professional's answer page. The box now stays in every state, with his words; the button to send is there only when there is somebody to send to.
+- "Not sent" was not certain after a lost answer: the page now says it can't say, and the same send carries the same reference, so it counts once.
+- "Open the question" after a failed answer lost the draft: it now goes along and comes back.
+- He took his yes back and later agreed again, for a new question: professionals he had asked before could open the old, answered ones again. A yes now covers only what he asks from then on (`stillAgreed`). The store file is the Crisis builder's to know about: `docs/plan/needs-crisis.md`.
+Needed before real men use Ask an expert: a clinician must decide what happens when a question shows danger.
+GUARD: `tests/unit/ask-expert-words.test.ts`
+GUARD: `tests/tier1/ask-expert.test.ts`
+
+### F140 — Sharing how it went leaves his unfinished post on Home alone (25 Dec 2026)
+Limits first: a post he takes back from Home's list still goes into the Home box, as before (only when that box is empty). Found by the supervisor's review of PR 73; the new test failed first.
+- He began a post on Home, went to "Share how it went" without a full page load, and shared: the one Home draft was deleted, whoever's share it was. A refused share wrote its own words over the draft. The draft now changes only when the post came from the Home box.
+- The link under words he shared (`card`: Help, or a tool) says he got help. It was missing from his data copy, and stayed in the row after he deleted the post or message. It is in the copy now, and goes with the words. A post under an open report keeps both until the review ends, as before.
+GUARD: `tests/e2e/bookings-native.spec.ts`
+GUARD: `tests/tier1/own-post.test.ts`
+GUARD: `tests/tier1/dm.test.ts`
+
+### F141 — A man's unsent words are shown and kept only when he is the man here (25 Dec 2026)
+Limits first. With no signal the phone can only go by the last real answer: where his sign-in has ended and no page has heard it yet, the next person with no signal still sees the words in that box. The words he types before the phone knows who he is are not kept if he leaves in that moment. After signing in straight to a page with a box, his words show with no signal only once Home has opened online. Found by the supervisor's review of PR 81; four new tests failed first.
+- **The fault:** a kept win, shoutout, reply or report note was shown to whoever opened the page, also signed out; and a visitor's words went into the last man's store until a session check answered. Now the page asks the server first (`src/lib/his-phone.js`). Signed in: his own set is opened. Nobody: nothing is shown or written, and the phone forgets that somebody was signed in. No answer: only where the last real answer was that he is.
+- **Twice on the wall:** the reference a post goes with is now kept beside his words before they go. Words that landed while the answer was lost, and are posted again on a later visit, land once. A changed theme or changed words are a new post, as before. The same for a shoutout and a reply.
+- **Joined words:** a milestone's words opened in Post a win were joined to a win he had not finished. They are now alone in the box; his own stays kept, he is told, and it is there the next time. In that one visit, changes to the milestone's words are not kept.
+GUARD: `tests/e2e/kept-words.spec.ts`
+GUARD: `tests/unit/box-drafts.test.ts`
+
+### F142 — Picks for his profile: the page promises only what it does (25 Dec 2026)
+Limits first: picks with no answer are not sent from any other page, so a province he cleared with no signal stays visible to other men until he comes back and taps Save. The page now says so. Sending them from every page was not built: picks kept for days could overwrite a newer choice made on another phone. Found by the supervisor's review of PR 83.
+- The page said the picks "go when the signal is back". They went only while it was open. It now says: "If you leave this page, they are not saved until you come back here and tap Save."
+- When he came back, a later signal sent the old picks without his tap, although the page said "tap Save". Now only picks he tapped Save on in this visit go by themselves, and never a change made after that tap.
+- The kept picks follow F141: shown and kept only for the man who is here.
+GUARD: `tests/e2e/profile-picks-kept.spec.ts`
+
+### F144 — A grootman can say "Not me this time" (25 Dec 2026)
+Limits first: who is a grootman, and for whom, is still set outside the app, so only made-up pairs exist. The days on a goal he co-signed are the ones from the day it was shared; newer days would need the man's own yes, so GM-22 stays "partly". Goals are matched by name: a new goal with the same name as one he passed on is refused too, until the man takes the old one back. The wording is not reviewed. Not tried on a real phone or with TalkBack.
+- **Before:** a grootman could co-sign or suggest, never step aside, so a man could wait for ever; and the man was told nothing in his notifications, though the page said "He will see it".
+- **Now (GM-19 to GM-22, N117):** `/grootman/requests` lists every goal his men shared, the unanswered first. On the goal's own page he co-signs, suggests one line or passes. A co-sign or a pass is final; the database refuses both on one goal (migration 0085). Each man is told by handle only, never a word of the goal. The request also waits on the grootman's Today card, unless he muted that man.
+- **The man's side:** "He can't co-sign this one. Your Plan carries on", and the same grootman is not offered again for it. If the pairing ends, the old answer never carries the new grootman's name, and the new one can be asked.
+- **One place to answer:** the older forms on `/grootman/[id]` had no word for a lost answer and are gone; that page now lists the goals and opens each one. A lost answer says so and keeps his line.
+- His copy of his data (s23) now holds the pass, and the grootman's holds the answers he gave, without the goal.
+GUARD: `tests/tier1/grootman.test.ts`
+GUARD: `tests/tier1/today.test.ts`
+GUARD: `tests/e2e/grootman-requests.spec.ts`
+
+### F145 — He can share words or a link into his journal from another app (25 Dec 2026)
+Limits first: tried by posting the same form a phone's share sheet posts, never from a real Android share sheet, so BM-42 stays "partly". The app must be installed; as far as we know iPhones do not offer web apps there. No pictures. If the phone stops the app's helper between the share and the page, the words are gone and the page says to share again. On a phone where the helper is not running yet, the words travel to MCSA's server, which never reads or keeps them. Another website could also post words into the box; they are only shown, and nothing is an entry until he taps Save. Wording not reviewed.
+- The phone's own helper (the service worker) answers the share, holds the words in memory, and hands them once, within five minutes, to the journal page alone. They are never in an address, and it all works with no signal.
+- They land in the box below anything he had not saved. "Leave it out" gives his own words back as they were.
+- Like any unsaved journal words, they are then kept encrypted on the phone until he saves or clears them.
+- **An older fault, found by this test:** in Firefox a reload puts his unsaved words back in the box by itself, and the journal then added the kept copy, so they stood there twice. They stand once now.
+- The Safari project in the tests blocks the helper, so the share itself is tested in Chromium and Firefox only.
+GUARD: `tests/unit/share-in.test.ts`
+GUARD: `tests/e2e/journal-share-in.spec.ts`
+
+### F146 — One read-aloud control: pause, carry on, speed, and only the phone's own voice (25 Dec 2026)
+Limits first: the tests stand in for the voice; nobody has heard it on a real phone, so X-17 is "partly". English only. The journal and the spare keys keep their own simpler read-and-stop button, with no pause. Reading aloud needs a voice installed on the phone; where there is none, the page says so. The words read are still demo or clinician-unsigned.
+- **A promise that was not kept:** the lesson button says "uses your phone's voice, no data", but these pages also accepted a voice that runs on a company's servers. The text was ours, not his, but it told that company which page he had open. Only voices on the phone are used now.
+- **Buttons that went dead:** on three pages a phone with no voice did nothing and said nothing when he tapped. On five pages the button still said "Stop" after the reading had ended.
+- **Now (X-17, C21):** `src/lib/look/ReadAloud.svelte` on eight pages: the Better Man welcome, a course, a lesson, a tool, its evidence, "Is this normal?", the Man Power terms and how it works. Pause, carry on from the same sentence, stop, and slower or faster; his speed is kept on the phone with his other reading settings. Starting a second reading ends the first. Leaving the page ends it.
+- Pause does not use the browser's own pause, which is known to end the reading on Android; the place is kept by the app instead.
+- Seen in a picture and fixed: at 320 px the speed buttons stacked as wide bars. They stand on one row, and a test checks it.
+GUARD: `tests/unit/read-aloud.test.ts`
+GUARD: `tests/e2e/read-aloud.spec.ts`
+### F147 — What his phone keeps of unsent words is approved, listed and said (25 Dec 2026)
+Limits first: the risk stays. If his sign-in ended and the phone has had no signal since, the next person on it could still see his unsent words. The page says so. Wording not reviewed.
+- The operator said yes on 25 Dec ("Keep them encrypted"). It is in the decisions file with that risk, and in the device storage policy, where this store was missing.
+- Settings → Shared phone check-up did not say it. It does now, and the log-out line there names unsent words.
+- A test holds the list of boxes that may keep words. A new one fails it until the operator has said yes to it.
+GUARD: `tests/unit/box-drafts.test.ts`
+GUARD: `tests/e2e/recovered-batch-3.spec.ts`
+
+### F148 — A grootman can take a break, and his men are not left guessing (25 Dec 2026)
+Limits first: who is a grootman, and for whom, is still set outside the app, so only made-up pairs exist. The team can see which men have nobody, but the app can't give a man another grootman yet. When a break ends on its day, his man's page changes by itself but he gets no notice. The wording is not reviewed. Longest break, 180 days, is a stand-in for the operator. How long an ended break is kept is OPEN (lawyer).
+- **GM-34, `/grootman/break`:** until he comes back, or until a day. No reason is asked or kept. One tap to come back. He can change the day; that is the same break, and his men are not told twice.
+- **His man (A25):** "He is on a break until …. It is not about you", with two places to turn: write to the team, or his crew. The co-signer page says an answer can wait.
+- **While he rests** Home does not ask him to co-sign. The goals wait on his own page.
+- **The team, `/admin/grootmen` (first part of GM-45):** who is resting, since when, and which men that leaves. Handles and days only. Everyone named sees the read in his own log.
+- **N52 and GM-11, `/grootman`:** rebuilt in today's look: his men, together since when, what waits, and the start limit of 3.
+- Migration `0086_grootman_breaks.sql`, operational store. In his copy of his data; gone with his account.
+GUARD: `tests/tier1/grootman-break.test.ts`
+GUARD: `tests/e2e/grootman-break.spec.ts`
+GUARD: `tests/unit/plan-news-away.test.ts`
+
+### F149 — A man can ask for a grootman, or for another one (25 Dec 2026)
+Limits first: the app can't make a NEW grootman (references, checks, training): only a man who already walked with someone can be suggested, and those first pairs are made up. Three places per grootman is fixed for everyone. If one of the two never answers, an admin takes the suggestion back by hand; nothing reminds anyone. The wording is not reviewed. How long a closed ask is kept is OPEN (lawyer).
+- **He asks** (`/grootman/ask`, from A25): a language if he wants, no reason, no promise of when. Asking for another ends the old pairing at once, and the page says so before he presses. The old grootman hears that it ended, not why, and no longer sees what was shared.
+- **A person suggests** (`/admin/grootmen`, GM-40): the longest wait first, with the grootmen who have a place. No score. Never a man on a break, one either has blocked, one he had before, or one who is full.
+- **Both say yes** (`/grootman/match`, GM-10), or nothing starts. A no is not explained, and who said it is not kept.
+- Everyone named on the admin page sees the read in his own log. Asks and answers are in each man's copy of his data and go with his account.
+- F148's full unit run found that two break notices did not say why in the man's own terms; fixed.
+- Migration `0087_grootman_asks.sql`, operational store.
+GUARD: `tests/tier1/grootman-match.test.ts`
+GUARD: `tests/e2e/grootman-match.spec.ts`
+GUARD: `tests/unit/batch-08-part3.test.ts`
+### F150 — "Leave now" hides the journal at once, and no longer loses his words (25 Dec 2026)
+- **Limits first:** if the phone needs more than 2 seconds to save, he still leaves and the last words can still be lost. The address stays /journal until he has left. The 2 seconds is a stand-in for the operator. Tested with slowed saves, not on a real slow phone.
+- **The fault (on main; found by the Screens builder on PR 91, reproduced here first):** the button waited at most 200 ms for the save, then left and stopped it. If the typing timer's save was already running it did not wait at all. **Worse, found while testing: pressing Save and then "Leave now" lost the entry itself.**
+- **The fix:** the page is hidden the moment he presses (words, title and keyboard; the help route stays). Only then does it wait, for the entry and for his unsaved words, 2 seconds at most.
+- This replaces F84, which left the limit alone because waiting meant showing his words for longer. Hiding first removes that choice. F84's test had been told to let the words land first; that is taken out again.
+GUARD: `tests/e2e/journal.spec.ts`
+
+### F151 — A grootman can step back for good, and his men are looked after (25 Dec 2026)
+Limits first: the undo window, 24 hours, is a stand-in for the operator. The app shows the team who is going and which men that leaves; speaking to them first is done by a person, and nothing checks that it was. Two men who messaged each other can still do so: only the pairing ends. The wording is not reviewed; how long the record is kept is OPEN (lawyer).
+- **`/grootman/step-back` (GM-35):** what happens to his men comes first, then one tap. No reason is asked. He can undo it until the window ends, and later he can say he is open to walking with men again (he starts with nobody).
+- **At once:** the team sees it; nobody new is suggested to him; a man he was only asked about goes back in the line.
+- **When the window ends** (a timed job, once however many servers run it): the pairings end, and each man is told it is not about him and how to ask for another (GM-32).
+- Migration `0088_grootman_step_back.sql`, operational store. In his copy of his data; gone with his account; staff reads are in both men's logs.
+GUARD: `tests/tier1/grootman-step-back.test.ts`
+GUARD: `tests/e2e/grootman-step-back.spec.ts`
+
+### F152 — My safety plan (25 Dec 2026)
+Limits first: every title and prompt is our own wording and ⟦CLINICIAN-UNSIGNED⟧; no clinician has seen the page. Nobody is alerted by what he writes, and the page says so. There is no backup and no file copy: a lost phone or a log-out is the end of the plan. If his sign-in ends by itself, the plan stays on the phone, as his journal does. Not tried on a real phone. "People I can ask" is his own words, not a contact list (N15 not built); no voice input.
+- **Kept on his phone, encrypted, never sent** (operator, 25 Dec: "YEP"). `/safety-plan` makes no request with his words, by test. A visit alone leaves nothing on the phone.
+- **N24:** six steps, blank ones say so, read aloud by the phone's own voice, change, delete all (asked first). The help lines are always on the page, from the list kept with the app, also when the phone can keep nothing.
+- **HP-19:** one step at a time, "Save, then the next step", unsaved words kept and named, "Leave now" as in the journal (hidden first, then kept, 2 seconds at most).
+- **Log-out and "Delete your data" name the plan** and take it with the other private stores.
+- Opened from Settings and from the journal's heavy-day card. The help pages do not link to it yet: they are the crisis builder's (`docs/plan/needs-crisis.md`).
+- Found by its own test: the page opened with no signal but never showed the plan, because its script was not in the list saved on the phone. Fixed.
+GUARD: `tests/e2e/safety-plan.spec.ts`
+GUARD: `tests/unit/saved-pages.test.ts`
+GUARD: `tests/unit/journal.test.ts`
+
+### F153 — A grootman and his man plan a time to talk (25 Dec 2026)
+Limits first: it needs signal: a suggestion made without it is not kept, and the page says it may not have been saved. The hours to pick (07:00 to 20:00), 28 days ahead and the reminder 60 minutes before are stand-ins for the operator. The reminder is a line in the app: nothing reaches a closed phone. There are no voice calls. The wording is not reviewed.
+- **`/grootman/check-in/[id]` (GM-13):** one suggests a day and a time, the other says yes or picks another, either calls it off with no reason. On screen it is "a time to talk": "check-in" already means a man's mood check-in, which a grootman never sees.
+- **It opens nothing new:** only the two men of the pair can see it, and only a pair that may write to each other can plan. The earned inbox and blocks keep their rules; the page never says which of the two it is.
+- **A yes is only to the time he saw:** a new suggestion has a new id, so an old page can't agree to it.
+- **Little is kept:** the time and two reminder marks, one plan for each pair, gone the day after. A missed time is not counted. A break calls it off.
+- Shown on "My grootman", on "Your men" and on the man's page (N53). In both men's copies of their data; gone with either account.
+- Also fixed: "My grootman" told a man his inbox was shut when the two already had a conversation.
+- Migration `0089_grootman_check_ins.sql`, operational store.
+GUARD: `tests/tier1/grootman-check-in.test.ts`
+GUARD: `tests/e2e/grootman-check-in.spec.ts`
+### F154 — The smaller points from the review of the 18 pull requests (25 Dec 2026)
+Limits first. No code can prove a copied code is gone: many keyboards keep their own list, and the page says so. A phone whose request simply never comes back is still noted as no signal: a slow server and a lost signal look the same from the phone. The courses are still demo courses, now labelled. No wording here is reviewed. Found by the supervisor's review; each new test failed on the old code first.
+- **71, consent:** "Save my province" sent his yes again. If he had stopped being counted on another page or phone, the old page switched it back on. A new province is now its own request and is never read as a yes; when his yes no longer stands, nothing is kept and he is told. His no and an old page's province are decided in order, under one lock.
+- **46:** the vote page and its admin desk now say the courses are demo courses. The audit log no longer says that he voted: staff read that log by name. He can take his vote back until voting closes, and the row is deleted.
+- **57:** an error from MCSA itself (a busy server) was noted as a lost signal. It is an answer now. A gateway's error is noted as nothing.
+- **65:** James carries "Demo data. James is not a real man." on the screen itself: the shell's label was missing when a man's sign-in ended while the app was open. My grootman counts only the goals this grootman has, not an earlier one's. Found on the way: sharing the same goal again with a new grootman said it was shared, but the new one never got it.
+- **68, 75:** opening the help page (a full page load) could leave the voice reading his journal or his recovery codes. Any way out of a page now stops it, and Back does not say "Stop reading". The webinar page had the same fault.
+- **75:** after "Copy all" he is told that anybody using the phone can paste the codes, and "Clear the copy" clears them.
+- **80:** "Your sign-in on this phone has ended" was shown to whoever held the phone. The page now says the same to everybody, with one link, "Were you signed in here before?", to the reason, which says "if".
+- **60:** the operator approved the test-only sign-up limit on 24 Dec ("Raise test limit"): F90. The live limit is unchanged.
+GUARD: `tests/tier1/map-count.test.ts`
+GUARD: `tests/e2e/majita-map.spec.ts`
+GUARD: `tests/tier1/course-votes.test.ts`
+GUARD: `tests/e2e/course-votes.spec.ts`
+GUARD: `tests/unit/dead-zone-hook.test.ts`
+GUARD: `tests/tier1/grootman.test.ts`
+GUARD: `tests/e2e/my-grootman.spec.ts`
+GUARD: `tests/e2e/journal.spec.ts`
+GUARD: `tests/e2e/spare-keys.spec.ts`
+GUARD: `tests/e2e/signed-out.spec.ts`
+
+### F155 — A man may share his real name and area with one professional he booked (25 Dec 2026)
+Limits first. The consent wording is ours and ⟦LAWYER-UNSIGNED⟧, how long a copy stays after the session is OPEN, and a launch gate holds both: made-up names only until a lawyer has signed. MCSA can't take back what a professional has read, or stop them writing it down; the pages say so. The privacy notice still says "No real name" (noted for its owner). The professional can't ask for the details in the app. Nothing tells them it was shared: they see it on their desk. Not checked on a real phone or with TalkBack.
+- **The decision:** operator, 25 Dec, "Build it that way", with its limits, in the decisions file.
+- **`/bookings/details` (N28):** his real name and his area, nothing else. "Skip" is the same size as "Share" and changes nothing. What he types is never kept on the phone.
+- **The professional:** on their desk, only for a confirmed booking of theirs and only while they are verified. One deliberate tap opens it; it is logged before a word is shown, and he sees it in "Who has seen your record". Too many in an hour pauses these only, never help requests.
+- **`/privacy/details` (ST-18):** who has a copy and since when, never the words themselves. "Stop sharing" deletes our copy and records his no, together.
+- **It can't outlive the booking:** when his last live booking with that professional is cancelled or declined, the database takes the copy away itself, also when a share and a cancel land at the same moment.
+- Sealed (AES-256-GCM, bound to its row) in the operational store: migration `0090_shared_details.sql`. In his copy of his data, not in the professional's; gone with either account; no word in a log or a notice.
+GUARD: `tests/tier1/share-details.test.ts`
+GUARD: `tests/e2e/share-details.spec.ts`
+
+### F156 — A page left open can't write after a log-out in another tab, and four smaller points (25 Dec 2026)
+Limits first. This was a real fault in F124, F128 and F141, found by the supervisor's review, not by our tests. The same fault is on main for his journal, goals, courses and growth: they use the same store file, which was unchanged. Until this lands there, a journal page left open can still write one entry back after a log-out. The queue of unsent check-ins (`mcsa-queue`) is not changed: a page left open can still put a check-in there after a log-out, but it carries his name inside the encryption, is never shown, and is deleted unsent when another man signs in. A page that hears of the log-out loads again, so words he had typed there and not sent are lost: that is what logging out means here. Not tried on a real phone.
+- **The fault:** the open page asked once whose phone it was and believed that for as long as it was open. After a log-out in another tab, typing, Post or leaving made the store again, in the place the next man gets.
+- **Now, at the one place every private store goes through** (`private-store.js`): a page belongs to one signed-in life. Before each read or write it checks that the marker log-out clears is still the same and that the man is still the same. If not, it writes nothing. If the log-out comes while a write is under way, that one record is taken out again and nothing else.
+- An answer from the server that was asked for before the log-out names nobody after it.
+- An open page notices the log-out and starts again, so his words also leave the screen. Its boxes are emptied first: Firefox puts typed words back into a page that loads again, and our first run there caught it. The app's own page goes on as a phone nobody has used.
+- The week and the messages: the messages have had their own check since F20, and an old answer no longer names a man there either; the week writes nothing unless it is still switched on, and goes through the same check now.
+- **Red first:** on the old code all six two-tab tests failed (typing, Post, leaving, the journal, the picks, and noticing the log-out).
+- The store's part is a commit of its own with its own test, so it can go to main sooner if the operator wants that.
+- **65:** a goal he shared with an earlier grootman was still shown with the new one's name on his Plans and his co-sign list, and his goals page said "Shared with your grootman" and hid the share form. It now says that he shared it with the grootman he had before, and he can share it again.
+- **68, 75:** "This phone has no voice" could be said before the browser had listed its voices. Both pages now wait for them, for 2 seconds at most; the same button stops the wait.
+- **57:** the comment in `dead-zone.ts` said log-out leaves the forecast's notes. The code has always cleared them; the comment now says so.
+- The webinar page's voice also stops when he leaves by a link inside the app, and both ways out have a test.
+GUARD: `tests/e2e/logout-other-tab.spec.ts`
+GUARD: `tests/e2e/logout-other-tab-words.spec.ts`
+GUARD: `tests/e2e/late-voices.spec.ts`
+GUARD: `tests/e2e/grootman.spec.ts`
+GUARD: `tests/unit/plans.test.ts`
+
+### F157 — A grootman sets his man a task; the man decides (GM-47, BM-31, BM-32) (25 Dec 2026)
+Limits first. It needs signal: setting and answering don't wait on the phone. The list of five kinds of task, 3 at once and 160 letters are stand-ins for the operator. Nothing reads the line for health words: the page says what may not go in it, and he can report the man who wrote it; the moderator then sees the report, not the task's words. Only the grootman can confirm: no co-signer or staff, and it earns no Man Power. Professionals can't set tasks. The words are not reviewed. The task in My plans and the task on this page are two things: finishing one does not finish the other.
+- **The inbox rule stays:** a task's line is free text from one man to another, so he can set one only if he may already write to that man. A block or his break stops it.
+- **The man decides:** accept, or "Not for me", at the same weight. A yes also makes it one of his Plans, on his phone. He can drop it any time; nobody is told and no reason is asked.
+- **Done is his to tell:** "Let him know I did it" is not ticked. Without it, his grootman's page and his grootman's copy of his data still say only that he said yes.
+- The line is sealed in the database. It goes when either man takes it off, when the pair ends, or with either account.
+- Tasks shown before F157 were a labelled made-up one; a signed-out demo build still shows that.
+GUARD: `tests/tier1/grootman-task.test.ts`
+GUARD: `tests/e2e/grootman-task.spec.ts`
+
+### F158 — Grootman rules, and what is recorded about him (GM-27, GM-31) (25 Dec 2026)
+Limits first. The words are ours: no clinician, lawyer or copy reviewer has read them. Reading the rules is asked for, not forced: he can walk with his men without it, and whether it should block is the operator's call. Pay, background checks, training, writing hours and the task list are listed as not settled. Both pages need signal. There is no team board part. A yes or no to a pairing uses one line in the log for both sides, so a man who also has a grootman sees that line for either.
+- **`/grootman/rules`:** only what is decided and true in the app today. "I've read the rules" keeps the version and the date. When the version goes up he is asked again and told what changed; a test holds the words to their version.
+- An old page can't say yes to new rules: it sends the version that was on his screen.
+- **`/grootman/record`:** what is kept, who can see it, and what he did and when, 50 at a time, from the tamper-proof log. No man is named in it and nothing a man wrote.
+- **Red first, a real fault:** the log was sorted by its number as text, so "Earlier" repeated lines once a man had more than 50. The paging test caught it before it was committed.
+- In his copy of his data; gone with his account. Migration `0092_grootman_rules_read.sql`.
+GUARD: `tests/tier1/grootman-rules.test.ts`
+GUARD: `tests/unit/grootman-rules.test.ts`
+GUARD: `tests/e2e/grootman-rules.spec.ts`
+
+### F159 — A grootman sees his man, as that man shows himself (N53, GM-11) (25 Dec 2026)
+Limits first. Both pages need signal. His mood colour is not shown: that needs his Net and its own yes. "I'm worried about him" is the help options here; the screen for it belongs to the Crisis builder. The list does not show a weekly check-in a man asked for when he started a course.
+- **One man (N53):** together since, the province and languages on his profile, his three newest wins from the Wins wall, the next time to talk, tasks he is busy with, and "Message him" only when their messages are open.
+- Nothing here is new to see: the profile and the wall already show it. No check-in, mood, journal line or Fireside post, and nothing about how active he is.
+- A block either way leaves the handle and what is between them. When the pair ends the page is gone.
+- **His list (GM-11):** when the two last wrote (not who, not what) and the tasks. The next talk comes first. A task the man finished without telling him still counts as busy, so the count gives nothing away.
+GUARD: `tests/tier1/grootman-man.test.ts`
+GUARD: `tests/e2e/grootman-man.spec.ts`
+
+### F160 — A report about a grootman pauses his role while a person looks at it (GM-33, GM-44) (25 Dec 2026)
+Limits first. This is the operator's decision (Q41), and the decision itself says that safeguarding practice still has to confirm it. Any member's report pauses him, so a false one does too, until a moderator decides. The role opens again by itself when the last open report is decided, unless an admin has ended it first (F162). With three men at most, he may guess who reported him; the page says nothing about who, and asks him not to ask. Messages between the two stay open, as between any two men; block still works. His men get no notice, only the words on their page.
+- **What stops:** his men's goals, answers to them, times to talk, tasks, new pairings and being suggested, all on the server. His men's own things stay theirs.
+- **Nothing is stored for it:** he is paused exactly while a report about him or his messages is open, so it can't be left on or off by mistake. A report about a post pauses nothing.
+- **He is told** when it starts and when it opens again. **His man** reads "He can't walk with you right now. It is not about you", and can ask for another.
+- **Staff:** reports about grootmen come first in the queue (operator, Q42). An admin sees who is paused and which men that leaves; the men's own log says only that he is "away for now".
+- **Found by the test:** "Who has seen my record" kept a hand-written list of kinds of read, and a kind not in it was left out in silence. It now shows every kind that has words.
+GUARD: `tests/tier1/grootman-pause.test.ts`
+GUARD: `tests/e2e/grootman-pause.spec.ts`
+
+### F161 — A grootman's goodbye and his own support page (N106, GM-30) (25 Dec 2026)
+Limits first. The outside support line is not chosen and the grootman huddle is not built; the page says both are not set up yet. Which hours he may write in waits on the operator. The words are not reviewed.
+- **Goodbye:** once he has stepped back, he reads how many men he walked with, goals he co-signed and tasks he stood by for. His own numbers, seen only by him, next to nobody else's. They are not shown while he is still deciding, so they can't hold him back. He may tell the team something, and the door stays open.
+- **Support for you:** write to the team, the help options, ask a professional, take a break. It opens while his role is paused too. His note is marked "Walking with a man" and an admin sees those first. Migration 0093 adds that topic; other men are not offered it.
+- **Tracker:** the list uses the code N106 twice (grootman and moderator). An entry can now be named with its screen, so one does not mark the other as done.
+GUARD: `tests/e2e/grootman-goodbye.spec.ts`
+GUARD: `tests/tier1/grootman-rules.test.ts`
+GUARD: `tests/tier1/contact.test.ts`
+
+### F162 — After a report, a person can end a grootman's role (GM-44) (25 Dec 2026)
+Limits first. Two steps by two people: an admin ends the role, a moderator decides the report; if the report is decided first, the role opens again and an admin can no longer end it. There is no "warn". Nobody reads the men's messages here: the design allows it for a report, but who may is OPEN. An appeal is a note to the team, not a promise that a different person looks. How long the note is kept is OPEN (lawyer).
+- **Ending it** is for an admin only, never the man it is about, only while a report about him is open, and only with a note. It happens at once: his pairings end, offers with him close, he is suggested to nobody, and he can't undo it. An admin can give it back.
+- **What each man reads:** he is told that a person decided it, with a way to write to the team and the help route on the page. His men read that they no longer walk together, that it is not about them, and that they can ask for another.
+- **The note** is encrypted, never in the log, and is in his own data copy. Migration 0094.
+GUARD: `tests/tier1/grootman-pause.test.ts`
+GUARD: `tests/e2e/grootman-pause.spec.ts`
+
+### F163 — A professional sees all his sessions and can call one off (N46, PR-22, PR-23) (25 Dec 2026)
+Limits first. He can't suggest another time himself, mark a man who did not come, or see if a session is paid for by a sponsor. The past list says what was agreed, never that a session happened, and shows the latest 50. The words are not reviewed.
+- **Your sessions:** requests, coming up and past, with a filter for call, video or text. Handles and times only. Each man on the page has the read in his own log.
+- **He can't make it any more:** until the start, he can call off a session he confirmed. The man is told at once that it is not about him and that he can pick another time, and that time is free again. If the man moved the time first, nothing happens until the professional has seen the new one.
+- **His calendar:** one file per confirmed session. It says "MCSA appointment" and the start, never a name.
+GUARD: `tests/tier1/booking-expert.test.ts`
+GUARD: `tests/e2e/expert-bookings.spec.ts`
+
+### F164 — Staff can read what is written down about their own work (PR-42, MD-22) (25 Dec 2026)
+Limits first. The team board (Flexes) waits on the lawyer. The words are not reviewed. A correction is a note to the team: the log itself can't be changed.
+- **My record**, one page for professionals, moderators and admins, linked from each desk. His own entries only, newest first, 50 at a time, in plain words, with the reason he gave when he opened something private. No man is named, no id is shown, and there is no score.
+- **When his reading was stopped** by the check on many private reads: from when, to when, and what the admin wrote.
+- An entry with no words yet is still shown, by the name it is recorded under, so nothing is kept from him. A test fails when the code writes a new kind of staff entry that has no words.
+GUARD: `tests/unit/staff-record-words.test.ts`
+GUARD: `tests/tier1/staff-record.test.ts`
+GUARD: `tests/e2e/staff-record.spec.ts`
+
+### F165 — What the system watches (MD-21) (25 Dec 2026)
+Limits first. The numbers are first settings, tried on made-up data only; a security reviewer still has to check them, and the page says so. There is no saved copy for no signal. Grootmen keep their own page (GM-31).
+- One page for all staff: each check, what it reads, when it goes off, and what happens then. The numbers are read from the config the checks run on. It says plainly that one check is a computer model that learned from made-up days and never acts, and that one thing does happen by itself: reading stops after many private reads in an hour.
+- A test fails when a check is added that the page leaves out.
+GUARD: `tests/unit/staff-watch.test.ts`
+GUARD: `tests/e2e/staff-record.spec.ts`
+
+### F166 — A professional pauses for a while (PR-45) (25 Dec 2026)
+Limits first. Stepping back for good is not built: it needs the handover of open work, and who keeps the clinical record is a lawyer's question. There is no day to come back on; he comes back himself. The words are not reviewed.
+- One press, no reason asked. Men no longer see him in the list and can't ask him for a session or a question. What was already agreed stands, and the page says what is still with him. One press brings him back.
+- It never changes the on-call switch or a ticket he holds, so nobody drops off the crisis roster by pausing. The page says if he is on call. Migration 0095.
+GUARD: `tests/tier1/booking-expert.test.ts`
+GUARD: `tests/e2e/expert-bookings.spec.ts`
+
+### F167 — A professional writes what men read about him (N49), and a check that could be got round (25 Dec 2026)
+Limits first. Not built: his real name and council on the member's page, focus areas, an in-person area, and gender for the men's filter (a lawyer's question). The words he may not write are caught by a simple pattern; a person can still find a way round it. Nobody reads his words before men do. The page's own words are not reviewed.
+- `/expert/profile`: about him, how he works, his languages, and how he holds sessions, with a preview as a man sees it. Men see only the session types he picked, and the server refuses the others. Phone numbers, links and other apps are refused. Migration 0096.
+- Found and fixed: a professional could change his profession or swap a paper after a person had checked him, and still show as verified. Both are now refused once he is approved.
+- Found and fixed: he could also change them between a moderator reading his file and approving it. The approval now goes through only for the file as the moderator read it; otherwise nothing is decided and the moderator is asked to look again.
+GUARD: `tests/tier1/experts.test.ts`
+GUARD: `tests/e2e/expert-bookings.spec.ts`
+
+### F168 — Your shift, and a note for the next moderator (MD-03, MD-18) (25 Dec 2026)
+Limits first. No count yet of how much distress one moderator has read, and no pause offered: the clinical lead sets that number. The outside support line is an open question for the operator. A shift nobody ends counts as over after 12 hours; that number is a stand-in. How long shifts are kept is not decided. The name check finds only a handle written out, not a man described. The words are not reviewed.
+- `/staff/shift`: start and end a shift, what is waiting in each queue (counts only, no man's name or words), which moderators are on, whether a professional is on call, and the last three notes.
+- A note that holds a man's handle is refused, and what was typed stays on the page. The note is encrypted and never in a log. His shifts and notes are in his own data copy. Migration 0097.
+GUARD: `tests/tier1/shifts.test.ts`
+GUARD: `tests/e2e/staff-shift.spec.ts`
+
+### F169 — One report, read in its thread (MD-08, MD-15) (25 Dec 2026)
+Limits first. It is for reading: he still decides on the reports page. There is no panel yet to act on a man (MD-10), no claiming of a report, and no way to send earlier versions to a professional (MD-16). The words are not reviewed.
+- From the queue, a moderator opens one report and sees the post it answers, the nearest replies, the earlier versions with their times, that Fireside's rules, and what was decided about it before.
+- Never shown: who reported it, anything else the man wrote, a private message, or a post shared only with trusted men. He must have given a reason first, the opening is logged, and every man whose words were on the page can see that a moderator read them.
+GUARD: `tests/tier1/report-detail.test.ts`
+GUARD: `tests/e2e/report-detail.spec.ts`
+
+### F170 — Rules, guidance and practice for moderators (MD-19, MD-20) (25 Dec 2026)
+Limits first. All of it is a draft: the operator signs the guidance, the moderation lead confirms the practice answers, and a clinician looks at the one about a man who is not coping. There is no safe-messaging guidance yet. Both pages need signal. Practice keeps no log.
+- `/staff/guide`: the house rules, the words a man reads for each rule, and the draft guidance, with a search.
+- `/staff/practice`: six made-up reports in turn, each with what the guidance says and why. Nothing is stored and no real queue is read, so practice and real work can't mix.
+GUARD: `tests/unit/moderator-guide.test.ts`
+GUARD: `tests/e2e/staff-shift.spec.ts`
+
+### F171 — Who has access, and registrations looked up again (AD-03, AD-05) (25 Dec 2026)
+Limits first. A role can't be taken away here: that should need two admins (AD-02), which is not built. If a professional is no longer on the register, nothing happens by itself; what should happen is a question for the operator. "Not used in 90 days" is a stand-in number. No reminder is sent when a check falls due. The words are not reviewed.
+- `/admin/access`: every admin, moderator and checked professional, when each last did something, and whether the second step is on.
+- Six months after the last check a professional is due again. An admin shows his number with a reason (the same guard and log as the first check), looks him up on the council's register, and saves what it says. The result is in the professional's own data copy. Migration 0098.
+GUARD: `tests/tier1/staff-access.test.ts`
+GUARD: `tests/e2e/admin-access.spec.ts`
+
+### F172 — What are you working towards? (N98) (25 Dec 2026)
+Limits first. "A healthier body" and "closer to my faith" are left out: they need their own consent, a lawyer's question. "Something else" in his own words is not built. He is not asked when he joins; he finds it under Edit profile. It needs signal to save. The ten picks are a first draft.
+- `/profile/aims`: up to three picks from two equal lists. Nobody sees them until he says who may: nobody, men in his crews, or any man. Each pick leads to a Plan he can start and a crew theme, already filled in.
+- What others see comes from one place, for his public profile and for his own preview. His picks are in his data copy. Migration 0099.
+GUARD: `tests/tier1/aims.test.ts`
+GUARD: `tests/e2e/aims.spec.ts`
+
+### F173 — Events that are real (N12) (25 Dec 2026)
+Limits first. No event is posted, so men still see the samples, now under a line that says so; the samples go the moment staff post one. Crew link-ups are still samples. Events need signal. There is no check-in on the day. Keeping the names for a week after an event is our stand-in until the lawyer decides. The staff page is for admins only. "Before you go" is our own wording.
+- `/admin/events`: an admin posts an event or calls it off with a reason. He sees how many men are coming, never who.
+- `/events` and `/events/on/[id]`: anyone may read. "I'm coming" is private to the man; the calendar file has nothing about him in it. If it is called off he is told, and it stays on the list so nobody travels for nothing.
+- What he said yes to is in his data copy and goes with his account. Migration 0100.
+GUARD: `tests/tier1/events.test.ts`
+GUARD: `tests/e2e/events.spec.ts`
+
+### F174 — Checking in at an event (BM-19) (25 Dec 2026)
+Limits first. It needs signal; a code typed with no signal is not kept to send later. The code proves he saw it, not that he stayed: it works only from 15 minutes after the start, so a man has to be there by then or be told it. Crew link-ups have no code.
+- Each event gets a six-letter code. Only an admin reads it, on `/admin/events`, with how many men checked in. A man types it on the event's page: once per event, 10 tries an hour, no location. It counts as showing up if his Man Power is on.
+- Whether he was there goes with his yes a week after the event. Migration 0101.
+GUARD: `tests/tier1/events.test.ts`
+GUARD: `tests/e2e/events.spec.ts`
+
+### F175 — The support log for grootmen (GM-43) (25 Dec 2026)
+Limits first. A grootman can't ask for support on this page yet, and nobody is reminded of a late talk: an admin has to open the page. How often to talk, how many grootmen one person can look after, and how long notes are kept are not decided. A grootman who walks with nobody any more is off the list; what was written about him stays in his data copy.
+- `/admin/grootmen/support`, admins only: each grootman who walks with a man, the last talk and its note, and the next day. Late first, then today, then nothing planned.
+- A note is encrypted, is about him and never his men, and he can ask for a copy. He sees in his own log that it was read. Migration 0102.
+GUARD: `tests/tier1/grootman-support.test.ts`
+GUARD: `tests/e2e/grootman-support.spec.ts`
+
+### F176 — Welcome to the team (N107) (25 Dec 2026)
+Limits first. The "Working with men" module is not written: the clinical lead owns it, so nothing points at it. The page doesn't open by itself; it is a link on his own page. 30 days is a stand-in. No message goes to men about a new professional: they see two words beside his name.
+- `/expert/welcome`: a checked professional says whether men see "New here" beside his name in the list. Nothing shows until he says yes; no takes it away at once. The days run from his first yes.
+- Found on the way: his data copy left out what he writes about himself (F167) and his pause (F166). Both are in it now, with this choice. Migration 0103.
+GUARD: `tests/tier1/expert-welcome.test.ts`
+GUARD: `tests/e2e/expert-welcome.spec.ts`
+
+### F177 — The log, for admins (AD-07) (25 Dec 2026)
+Limits first. It shows staff and system entries only. A man's own entries are left out, and the page says so: side by side they could show that he asked for help. A staff member is a role and a short mark, not a name; turning a mark into a name needs two people (AD-02), which is not built. A small team can guess who a mark is.
+- `/admin/log`: a reason first, written down before anything is read. Then what happened, when, by which role, and the reason that was given, by kind, role and day, 50 at a time.
+- A reason typed to open a man's own words is not shown here: it can be about his health. Nothing can be changed from the page; "Check the log" is one press away.
+GUARD: `tests/tier1/log-viewer.test.ts`
+GUARD: `tests/e2e/admin-log.spec.ts`
+
+### F178 — A map test that could fail on a busy machine (25 Dec 2026)
+Limits first. This changes a test, not the app. "The first check-in of the day is the counted one" is what usually happens; if two are stored at the same moment, either can be the one that counts, never both.
+- The test stored two check-ins back to back, and each is counted in the background. In a full run the second count was over first, so the test saw the second one as counted. Shown by making the first count slow: the old test fails the same way, and it passes when the first count is waited for.
+GUARD: `tests/tier1/map-count.test.ts`
+
+### F179 — The decision log says what happened after (MD-23) (25 Dec 2026)
+Limits first. It is read from the reports and notices, not from the hash-chained log, because that log never holds a moderator's note. A room whose post was deleted before the decision, with no notice, can't be named.
+- `/moderate/decisions` now shows the room, the pause that came with a removal, and how a second look ended: by whom, when and why. It can be read one room at a time. What the man wrote when he asked for the second look is not shown.
+- His access log now also shows this page was opened when his post is gone but the notice stands.
+GUARD: `tests/tier1/notices.test.ts`
+GUARD: `tests/e2e/moderate-decisions.spec.ts`
+
+### F180 — What is written down about staff (MD-01) (25 Dec 2026)
+Limits first. The wording waits for a lawyer, and how long each thing is kept is not decided, so the page says that. Nobody is made to read it: nothing is closed until he does. It is a link, not a step, because the way a moderator is invited (MD-26) isn't built.
+- `/staff/notice`: what is kept about staff, who sees each thing, and their rights. Checked against the code: it says that an admin can export the whole log with account ids and every reason.
+- "I have read this" is written down with the hash of the exact words. When the words change he sees what changed and is asked again; words that changed while his page was open are not taken as read. In his data copy. Migration 0104.
+GUARD: `tests/tier1/staff-notice.test.ts`
+GUARD: `tests/e2e/staff-notice.spec.ts`
+
+### F181 — A test that read four things one by one while the page moved on (25 Dec 2026)
+Limits first. This changes a test, not the app. On Firefox and Chromium the list's code can already be on the phone, so there the words "Plan deleted" may show for a moment only; Safari's engine is where the wait is really made to happen, and there the words are still required.
+- On Firefox the list opened between the check for the heading and the check for the link. The heading, the focus, the words and the link are now read in one look.
+GUARD: `tests/e2e/plans-batch-12-part2.spec.ts`
+
+### F182 — Letting men know when he can't be there (PR-46) (25 Dec 2026)
+Limits first. Sessions only. Tickets, care conversations and questions are not handed over here, there is no handover note, and the colleague isn't asked by the app: the page says to ask him first. Who holds a man's record when a professional leaves is for the lawyer.
+- `/expert/handover`: he ticks the sessions he can't make, may name one colleague men can book now, and every man is told once. A session the man has moved since is left alone, and he is told that it was.
+- Nobody is moved to someone he did not choose. The man reads the name in his notification and beside the session in My bookings; if the colleague pauses or leaves, the name is no longer shown there. The colleague learns nothing about him. Migration 0105.
+GUARD: `tests/tier1/expert-handover.test.ts`
+GUARD: `tests/e2e/expert-handover.spec.ts`
+
+### F183 — An admin takes a staff role away (N72, AD-03, MD-25) (25 Dec 2026)
+Limits first. One admin is enough (operator, 25 Dec, passed on by the supervisor). One stolen admin account can still remove all the others; they are told, but by then they can't undo it in the app, because a role can't be given in the app. A ticket he held goes back to the queue when its time runs out, not at once: that is the Crisis builder's code. A question he had not answered stays unanswered, and the man is not told.
+- `/admin/access`: a reason, then at once: signed out everywhere, off call, off shift, no more staff alerts (his phones and number for alerts are deleted), and men with a session are told. His account stays, as a man's.
+- Nobody can take his own role away, and two admins who remove each other at the same moment can't both succeed, so one admin is always left.
+- `/staff/ended`: he reads what changed and the reason, and can write to the team. In his data copy. Migration 0106.
+GUARD: `tests/tier1/role-removal.test.ts`
+GUARD: `tests/e2e/role-removal.spec.ts`
+
+### F184 — No line down one side of quoted words (25 Dec 2026)
+Limits first. My own slip on two pages (F170 and F175): the full unit run caught it, not the runs of single tests before each commit. So the quick unit tests about looks now run before every commit too.
+- `/staff/practice` and `/admin/grootmen/support` drew a 3 px line on the left of quoted words, which the operator ruled out on 23 Dec (G43). Both have a thin full outline now.
+GUARD: `tests/unit/no-accent-strips.test.ts`
+
+### F185 — A button with two names (25 Dec 2026)
+Limits first. Found by the first browser run of F175's page; the page had not been run in a browser before it was committed.
+- "Write down a talk, or plan one" was read out as something else by a screen reader, so a man who steers by voice could not have opened it by its words. It now starts with the words on the screen.
+- One line in the log's list of what happened did not read as English.
+GUARD: `tests/e2e/grootman-support.spec.ts`
+
+### F186 — Dark works on the plain pages too (25 Dec 2026)
+Limits first. Phones with a browser older than 2023 (no `:has()` in CSS) still show these pages light. The care conversation stays light on purpose: it is a crisis surface with its own plain look. The new test was written with the fix and had not run in a browser when this was committed; pictures of eight pages were looked at by hand.
+- 23 plain pages, two of them for men ("What are you working towards?" and an event), stayed light when a man had chosen dark. They now follow his choice, with colours from the tokens file.
+GUARD: `tests/e2e/plain-dark.spec.ts`
+
+### F187 — What each role can see (25 Dec 2026)
+Limits first. AD-01 counts as partly: the table is read only, there is no copy for when there is no signal, and changing it with two admins waits for AD-02. The test proves who can open a page, not what the page then shows. The names of the kinds and the words are a draft.
+- `/admin/roles`, linked from Who has access: 17 kinds of information, and for each whether a professional, a moderator or an admin can open it, with or without writing why, and what men see. Roles the app does not have are named.
+- The table cannot drift: a test opens every staff page as each role (and as a professional not checked yet) and compares, and a new staff page that is not on the table fails the build.
+- Three older tests list the exact fields a page may return and were not updated in F176 and F179: "new here", and a decided report's Fireside, pause and second looks. All four are meant to be there. The lists stay exact. They were red from F176 until now because only the new tests were run before each commit; the full unit run found them.
+GUARD: `tests/tier1/staff-doors.test.ts`
+GUARD: `tests/tier1/experts.test.ts`
+GUARD: `tests/tier1/report-decisions.test.ts`
+
+### F188 — Things that need two admins (25 Dec 2026)
+Limits first. AD-02 counts as partly: the evidence file (a bulk export) and key operations still need one admin. A staff member is not told when two admins look up the name behind his mark, and his copy of his data does not say so: a question for the lawyer. With one admin on the team nothing here can be approved, which is the point. Seven days and 24 hours are stand-ins. The words are a draft. The browser test had not run when this was committed.
+- `/admin/approvals`: one admin asks for a moderator or admin role for a man, or for the name behind a mark in the log, and writes why. A different admin says yes, or no with a reason. The one who asked can take it back.
+- Nobody decides his own request or one about himself. The database refuses the asker's own yes as well as the code.
+- Everything is checked again at the yes: a request dies when it is seven days old, when the asker is no longer an admin, or when the man has a role already or is deleting his account.
+- On a yes to a role he is signed out, told, and must set up a second step before any staff page opens. On a yes to a name, only the admin who asked sees it, for a day; the one who said yes sees the mark only.
+- The operator's decision of 25 Dec covers only taking a role away (one admin). Giving a role stays with two, as the 612 list says.
+GUARD: `tests/tier1/approvals.test.ts`
+GUARD: `tests/e2e/admin-approvals.spec.ts`
+
+### F189 — A second look at a role that was taken away (25 Dec 2026)
+Limits first. PR-47 counts as partly: only "removed" exists. Suspended, a lapsed registration and a rating threshold wait for decisions. With only one admin nobody can answer, and the page does not say so. He can ask once, at any time: no limit in days is decided. There is no promise of when he hears. The words are a draft.
+- `/staff/ended`: he writes what they should know, once. His words are encrypted, are in his copy of his data, and go with his account. They are never in the log.
+- `/admin/access`: an admin who did not take the role away reads them and answers with a reason he can read. The database refuses the first admin too.
+- "It changes" gives nothing back by itself. A moderator or admin role becomes a request that yet another admin must agree to. A professional goes back to the list where a person checks his papers, and opens nothing until then.
+GUARD: `tests/tier1/role-removal.test.ts`
+GUARD: `tests/e2e/role-removal.spec.ts`
+
+### F190 — Stepping back from the team (25 Dec 2026)
+Limits first. PR-45, N105 and N106 count as partly. The undo window is 24 hours, the same stand-in as for a grootman. A ticket he holds is not handed over at once: it goes back when its time runs out, as for anybody who goes silent. No letter, no hours on call (they are not kept), no 30 days of support and no outside line. Coming back needs a person to give the role again. The browser test ends the window in the database itself; the sweep that does it for real is proven in the tier-1 test.
+- `/staff/goodbye`, linked from his shift page and the pause page: one tap, no reason asked, 24 hours to undo it. Nothing changes until then. The admins are told, and Who has access shows the day.
+- When the window closes the role ends the way it does when an admin ends it, through the same code: signed out, off call, off shift, no staff alerts, sessions called off and those men told.
+- Then a thank-you and what he did here in whole numbers, for him alone, never beside anybody else's.
+- The last admin who stays can't step back, checked at the tap and again when the window closes.
+- The first version of the last-admin test took the admin role from every other account in the test database for a moment, which could have broken tests running beside it. It now runs inside a transaction that is rolled back.
+GUARD: `tests/tier1/staff-step-back.test.ts`
+GUARD: `tests/e2e/staff-goodbye.spec.ts`
+
+### F191 — The browser keeps no copy of a staff page (25 Dec 2026)
+Limits first. No private page was found that a browser kept; what was missing was the rule for two answers of the app (a professional's bookings, and if he is on call), which hold details about men. The sign-in steps are not under this rule.
+- Found by the dark-mode test in Safari's engine: `/staff/guide` came back from the browser's own copy. The pages under `/staff` and the answers under `/api/expert` and `/api/verify` are now never kept, by the one rule in `hooks.server.ts`. A new staff page outside the rule fails the build.
+GUARD: `tests/tier1/staff-doors.test.ts`
+
+### F192 — When something normally closed was opened (25 Dec 2026)
+Limits first. AD-04 counts as partly. There is no sealed emergency account: it has not been designed. The clinical lead is not told, because no such account exists. Somebody reading a ticket in a lockdown is not asked to type why (that page belongs to the Crisis builder). Only admins who are admins now are counted, so visits by somebody whose role ended are read in the log instead. The page looks at the newest 5,000 entries. The 24 hours come from the screens list.
+- `/admin/break-glass`, linked from the admin page with a count: each admin's visits to the distress queue with the reason he typed, and tickets read during a lockdown. A role and a mark, never a name, a man or a ticket.
+- Checked every few minutes: the other admins are told once, and not again until somebody has looked. He is never told about himself.
+- A different admin writes what he found. His own is refused by the page, the server and the database. A visit that came after the page was opened is not marked as looked at.
+- Found by the test, before anything was committed: the list was sorted by the entry number as text, so entry 10 came before entry 9 and an old visit could pass as the newest. No other query has this.
+- Tracker: MD-09, MD-11 and MD-12 were listed as not found. They exist in part on the moderator desk, so they now say partly, with what is missing.
+GUARD: `tests/tier1/break-glass.test.ts`
+GUARD: `tests/e2e/break-glass.spec.ts`
+
+### F193 — A moderator reads the man's notice before he sends it (25 Dec 2026)
+Limits first. MD-09 stays partly: with no signal the press still ends on the browser's own error page, and what he typed is not kept there. Without JavaScript the preview only says "Pick the rule to see it". The rules' words are still a draft for the moderation lead. The browser test has not run yet.
+- Under the choices on a report: the removal and the pause in the words the man will read, the line under them, and that he never sees who decided or the private note. "Another rule" asks for a line to him first.
+- The words come from the same function as the man's own page. The browser test compares the two word for word.
+- It says so when nobody is told: demo content, or a post that is already down because of another report.
+GUARD: `tests/e2e/notices.spec.ts`
+GUARD: `tests/tier1/reports.test.ts`
+
+### F194 — Warn or pause a man while his post stays up, and nobody judges himself (25 Dec 2026)
+Limits first. MD-10 and MD-11 stay partly. There is no ban and no way to ask for one: who may ban, for what and for how long is not decided. A warning can only come from a report about something he wrote, never from his name alone. The lengths of a pause and the rules' words are drafts for the moderation lead. The page shows his last 20 notices, for every room, to every moderator. The browser test has not run yet. If an AI suggestion was asked for, whether a warning matched it is not counted: only the reports page may touch the AI folder, and the audit refused this page.
+- On one report: what he was told before (removed, paused, warned, taken back), and a form to warn him or pause him in this one room. It closes the report and tells him why, in the rule's words and a line to him. What the moderator picked is kept when something is missing.
+- A warning is a staff notice like the others, so the second look works for it, answered by somebody else who can read the first moderator's note. The decision log says he was warned.
+- **A hole closed:** a moderator could decide a report about his own post, his own shoutout, or himself, and close it. Now the server refuses, and the queue says a different moderator decides.
+GUARD: `tests/tier1/notices.test.ts`
+GUARD: `tests/e2e/report-detail.spec.ts`
+
+### F195 — A professional is told why, and somebody else looks again (25 Dec 2026)
+Limits first. PR-03 and PR-04 count as partly: the wording is a draft, and a question goes to the team, not to the person checking him. He can ask for a second look once. The browser test has not run yet. The old wall in the app (E3) keeps its words and links to the new page.
+- `/expert/check`: what is missing, in the checker's own words to him; or why it was a no, with "Ask for a second look" and "Close my account". Never who decided, never the staff note.
+- On the checking page a third answer, "Ask for more". He stays signed in and leaves the list until he sends his file in again. A no and "more" both need words to him. The list shows what was decided before.
+- A second look is never answered by the person who said no; the server refuses it.
+- **Found and fixed:** a professional who was declined stayed in the list, marked "resubmitted after a decline", though he had sent nothing. He was also never told why.
+- **A hole closed:** a moderator could still send "decline" for a professional who was already verified, and so take his role away without an admin, a reason to him or a second look. Now only somebody who waits for an answer can get one; taking a role away is `/admin/access`.
+GUARD: `tests/tier1/verification-answers.test.ts`
+GUARD: `tests/e2e/expert-check.spec.ts`
+
+### F196 — A room rule can make a post wait for a person (MD-04 auto-rules, MD-07, MJ-09) (25 Dec 2026)
+Limits first. Two rules exist: a web link, and a phrase the room's moderator listed. Rules for brand-new accounts and near-copies are not built: the moderation lead has set no numbers. Holding posts about anger or harm at home is the Crisis builder's and is not built. A post let through keeps its first time, so it can stand below newer ones. An edit that still has the link waits again. A phrase spelled another way is not caught. Any moderator can decide any held post; two can have the same one open, and the second is told it was decided. The composer's own line about waiting is only checked through the server's answer, not by typing on Home. The words are drafts.
+- Off in every room until the moderator who holds it turns it on. Never in a private Fireside or a crew. The room's rules page tells every man what waits, never which phrases.
+- The man is told at once, sees his post on `/posts/held`, and can change or delete it. Nobody is told about a reply that waits until it is let through.
+- A person decides: let it through, or remove it with a rule, a notice and a second look by somebody else. Nobody decides his own. Words changed since the moderator read them are read again first.
+- The distress check runs on a held post as on any other, and `/review` still shows it.
+- **Found and fixed on the way:** a held post taken down on a report would have gone without a word to him, because the code took "hidden" for "already removed".
+- **Found, not mine to fix:** the distress word list has no match for "I want to kill myself", "I want to die", "suicide" or "end my life". Written up in `docs/plan/needs-crisis.md`.
+GUARD: `tests/tier1/held-posts.test.ts`
+GUARD: `tests/e2e/held-posts.spec.ts`
+
+### F197 — The lost-delete test: the race is forced, not guessed (25 Dec 2026)
+Limits first: forced in Chromium and Firefox, not in Safari's engine. F81 read this cause from the code; it is now shown. With the signal back while the app was still looking, the old order of steps failed in both: the app had already reached "Done" by itself, and the test then looked for a button that was gone. The app was right and the test was wrong. The corrected file passes 8 of 8 in both.
+- A new test holds the app's look open, gives the signal back, and checks the app: it reaches "Done" with nothing to press, the phone is cleared, and the deletion is planned on the server.
+GUARD: `tests/e2e/delete-reply-lost.spec.ts`
+
+### F198 — Two tabs clearing an empty store no longer get in each other's way (25 Dec 2026)
+Limits first. Asked for by the Crisis builder from reading the code: "the second tab could wipe what the first has just kept". Measured, not guessed: three tabs saving at once on an empty leftover store, 200 rounds in each of Chromium, Firefox and WebKit. **No saved words were lost in any of the 600 rounds.** The browsers keep one tab's close and delete together. But **64 of about 1,600 saves were refused** ("the database connection is closing"): one tab's delete closed the store another had just made. He keeps his words in the box then and is told; a tab that is slow to send its delete could still have taken saved words away. A browser without tab locks (old Safari) keeps the old behaviour between tabs. Real phones were not tried.
+- **FIX (`src/lib/private-store.js`):** one tab clears at a time, and each looks again when its turn comes; a store with tables is left alone. After the fix: 900 rounds, 2,400 saves, none lost, none refused, in all three.
+- Not the Crisis builder's way (adding the missing tables): that needs a new version number for eight stores, and a page still open from before the update could then not open them. Taking turns needs no new version.
+GUARD: `tests/e2e/empty-store.spec.ts`
+
+### F200 — A ban: a moderator asks, one admin agrees, and he gets a second look (MD-10) (25 Dec 2026)
+Operator, 25 Dec 2026: "one admin must agree" (his later answer; the first was two).
+Limits first. **The reasons and the length are the moderation lead's and still open:** the house rules' own words are used, and a ban has no end date until an admin ends it. What he wrote before stays up; a moderator removes a post on its own report. Men who write to him are not told that he can't read it. A man who deletes his account can join again under a new name: accounts are not tied to a phone or a person, by design. Only from an open report, not from a handle. A page already open in his app stays on the screen until its next request. With one admin only, a second look waits until there is another. The words are drafts.
+- Never by the one who asked, and the second look never by the one who asked or agreed: checked in the code and, for the yes and the look, by the database too.
+- Closed by default: a banned man reaches only what is named in `bans.ts`, so a new community page or endpoint is closed from its first day. **Help is decided before anything is looked up**, so a database fault can't close it.
+- He is signed out everywhere. He can sign in, and lands on `/banned`: the rule, the line to him, what stays open, and one second look (encrypted). Who asked, who agreed and the staff note are never sent to him, nor put in his data copy.
+- A banned grootman is paused, the same way as one with a report open about him.
+GUARD: `tests/tier1/bans.test.ts`
+GUARD: `tests/e2e/ban.spec.ts`
+
+### F201 — Crews I guide: a grootman can be his crew's backup (GM-15, part of GM-16; 25 Dec 2026)
+- **Limits first:** he can guide only a crew he is in himself. If a guide who is not in the crew is wanted, that is a new decision: he would read the messages of men who never let him in. The guide's own view of a huddle (GM-16) still lacks a low turnout line and the reports. The words are unreviewed.
+- **Built:** `/grootman/crews`: his crews, the next huddle, who opens it, and one button to be the backup or stop. One backup a crew; the database keeps it to one (migration 0116). As the backup he takes no turn. When the man whose turn it is can't, he opens, before the next man (Δ086). The crew sees who he is before the huddle, unless he hid his row.
+- **He sees nothing more than any man in the crew.** Being the backup counts only while he walks with a man, is on no break and is not paused. It ends when he leaves the crew. It is in the copy of his data and in his own record.
+- **Test note:** my first version of the test said a man on a break never opens. That was wrong: on a break he is an ordinary man in the crew, so the turn can come to him.
+GUARD: `tests/tier1/crew-huddles.test.ts`, `tests/e2e/crew-huddles.spec.ts`
+
+### F203 — The staff huddles: moderators, grootmen, professionals, and one for all three (GM-48, PR-53, N59, X-42; 25 Dec 2026)
+- **Limits first:** words written with no signal stay in the box and are not kept on the phone, so none of the four counts as fully working. How long the words are kept is OPEN. The monthly questions are ⟦CLINICIAN-UNSIGNED⟧ and the other words unreviewed, except the purpose line, which is the operator's. The outside support line is not set up and the page says so. Pinned guidance and supervision times for moderators are not built. The professionals' page has no browser test of its own; it is the same page as the others.
+- **Built:** one shared page (`src/lib/look/StaffHuddle.svelte`) and one server file (`src/lib/server/staff-huddle.ts`), migration 0117. Who may enter is worked out on every read and write. A grootman on a break may enter; one whose role is paused may not. An admin is in none of them: the operator named three groups.
+- **No names that could point to a man:** anyone in the huddle can take words down. They are erased from the store; the log keeps only that it was done, and the writer is not told who did it.
+- **The monthly question:** optional. A skip is his own: no log, no count, nobody told (operator, 26 Oct).
+GUARD: `tests/tier1/staff-huddle.test.ts`, `tests/e2e/staff-huddle.spec.ts`
+
+### F204 — Grootman settings: what is decided, a stand-in, or open (GM-46, partly; 25 Dec 2026)
+- **Limits first:** to read only. A number changes in the settings file when the operator decides it. Applications (GM-37) and training (GM-39) are not built: who may apply and what the training is are the operator's.
+- **Built:** `/admin/grootmen/settings`, admins only. One number is decided (3 men to start), six are stand-ins the build picked, four are OPEN and show no number. It reads the values from where the app reads them.
+GUARD: `tests/unit/grootman-settings.test.ts`, `tests/e2e/grootman-break.spec.ts`
+
+### F205 — What the browser tests found in the bans work (25 Dec 2026)
+- **DEFECT:** two buttons on the bans page were read out with other words than they show ("Yes, ban him", "End this ban"). They now start with the words on the button.
+- **DEFECT:** the table of who can open what said the bans page asks for a reason first. It does not: a moderator sees only the bans he asked for, an admin sees all, and each opening is written down. The table says that now.
+- **DEFECT:** four type errors since F196: the page where he edits a post, and the kept posts, did not name "held" as an answer. Nothing broke on screen.
+- **Tests only:** `held-posts.spec.ts` made up a room id in a shape the app never gives, so it passed only when something else had just loaded the rooms. It uses a real shape now. `report-detail.spec.ts` names which of two "The rule" lists it means, now that the ban form is there too.
+GUARD: `tests/e2e/ban.spec.ts`, `tests/tier1/staff-doors.test.ts`, `scripts/audit/type-ratchet.mjs`, `tests/e2e/held-posts.spec.ts`
+
+### F207 — A spam burst: many posts that say almost the same, held with one press (MD-27) (25 Dec 2026)
+- **Limits first:** every number is a stand-in, because the moderation lead has set none: 5 posts, 24 hours, 40 letters, how alike (0.6), and the 24-hour flag (`config/spam-burst.v0.json`). Only the newest 2,000 posts are compared. A burst in a sensitive room, a private Fireside or a crew is not pointed out, and nor are words kept to his majita. A text reworded by hand is not caught. "Hold all" also takes posts that came in after he opened the page; "Remove all" takes only the ones on the page he read. Any staff moderator can do it; a room moderator limited to his own room is not built. The words are drafts.
+- The app counts and points out. It holds nothing by itself, and it uses no AI and no score about a man.
+- One press holds them all. Each man is told once, still sees his words, and can change or delete them (`/posts/held`).
+- Then a person lets one through, or removes the rest with one rule, one line and a tick. Every removed post keeps its own notice and its own second look. Words changed since he read them are left waiting. Nobody holds or removes his own.
+- The distress check has already run on each post as it came in. Holding does not take a post off `/review`.
+GUARD: `tests/tier1/spam-burst.test.ts`, `tests/unit/spam-burst.test.ts`, `tests/e2e/spam-burst.spec.ts`
+
+### F208 — Seven type errors in the huddles (25 Dec 2026)
+Limits first: nothing broke on screen; the type check caught them, not a man. The huddle page took a type from the wrong package (five errors), and a check of who he is read his role after the staff checks had ruled every role out (two). Both are put right with no change in what the page does.
+GUARD: `scripts/audit/type-ratchet.mjs`
+
+### F209 — A professional's day, and a break (PR-43) (25 Dec 2026)
+- **Limits first:** no number is set for when MCSA offers a break, so it never offers one yet; the page says so. The clinical lead and the operator set `config/expert-breaks.v0.json`. "Today" starts at midnight, South African time. A break is the pause that was already there (PR-45): new men can't ask him for a session or a question. The `/review` queue is shared, so what he leaves there waits for any colleague; nothing is passed on by name. If going on call was never written down, the page says only that he is on call. The words are drafts.
+- He sees posts reviewed, help requests opened, tickets taken and questions answered today, counted from his own record as he opens the page. Nothing new is stored, and there is no page where anybody else sees it.
+- A break never takes him off call and never touches a ticket he holds. The page says so before he presses it.
+GUARD: `tests/tier1/expert-breaks.test.ts`, `tests/e2e/expert-breaks.spec.ts`
+
+### F210 — The About page says what kind of company runs MCSA (X-27) (25 Dec 2026)
+- **Limits first:** the registered name and number are still unknown and are not made up. The privacy notice says "company registration in progress", as it did.
+- **DEFECT:** the operator decided the company is a (Pty) Ltd, and that the "NPC" line is wrong. The wrong line had been replaced where men read it, but the About page never said (Pty) Ltd. It does now, and says it is still being registered. A unit test from 19 Dec refused the words "(Pty) Ltd" because they had no source then; it now asks for them, and refuses "NPC" or a company number. A test opens seven pages and looks for "NPC" on each.
+GUARD: `tests/e2e/who-runs-it.spec.ts` (failed before)
+
+### F211 — Connected, but nothing gets through (X-05) (25 Dec 2026)
+- **Limits first:** tried by holding answers back in the browser, not on a real stuck network or phone. The line shows on every page that loads through the shared waiting state (`PageState`). Pages with a waiting line of their own, the first page among them, do not have it. A Fireside conversation is still not kept on the phone when nothing gets through: his words stay in the box while the page is open.
+- He waits five seconds, then reads that the connection is slow or stuck, and that Help opens without it. The page gives up by itself after its own limit and offers "Try again", as before.
+- **DEFECT:** joining, leaving and writing in a private Fireside had no time limit. On a stuck connection the buttons stayed off for ever. They now stop after 12 seconds.
+- **DEFECT:** when an answer got lost there, he was told "Not sent" or "Nothing was sent", which could be wrong, and pressing Send again put his words up twice. He is now told that nobody knows, and the same words land once.
+GUARD: `tests/e2e/stuck-connection.spec.ts`, `tests/e2e/firesides.spec.ts` (both failed before)
+
+### F213 — An admin reads the numbers the app runs on, and how men earn Man Power (AD-13; AD-14 partly) (25 Dec 2026)
+- **Limits first:** to read only. The list wants an admin to change these numbers here, with a second admin for the sensitive ones. That is not built: a number is changed in the settings files, where who and when is kept. Most of the numbers are the build's stand-ins, and the page says so ("For now"). Four are open and show OPEN. The words are not reviewed.
+- `/admin/settings` reads each number from where the app reads it, so the page cannot drift. It says whether AI is on, and that the rules for help requests are not set there.
+- `/admin/man-power` shows what earns points, what never does, and the most a man can earn in a day. It says plainly that a real-life action earns nothing yet, because the app cannot confirm one. A test holds that line to the code: the day it starts to pay, the test fails until the page changes.
+- N112 checked: ratings already show to admins in full groups of ten on `/admin/sessions` (F21). The line below which a professional cannot go on is still not decided, so there is no alert.
+GUARD: `tests/unit/app-settings.test.ts`, `tests/e2e/admin-settings.spec.ts`, `tests/tier1/staff-doors.test.ts`
+
+### F214 — No list leaves a new man with nothing to do (N85) (25 Dec 2026)
+- **Limits first:** 27 of his lists are checked, as a new man, by one test. Staff lists have their own tests and are not in it. The help directory is the Crisis builder's and is left as it is: it says nobody has been checked yet, with the help route above. The new words are not reviewed.
+- Saved, quiet notifications, and private Firesides when none is open had no way on. Each now leads to the open Firesides. Saved also says how to save a post, and Shoutouts how one arrives.
+- **DEFECT:** a signed-in man's own Saved list carried the "DEMO DATA" tag, though the server had sent every row. The tag is now only there signed out, where the rows are the design's.
+- The test opens each list, waits for it, and fails if it is blank, still loading, tagged as demo, has nowhere to go, or links to a page that does not answer.
+GUARD: `tests/e2e/empty-states.spec.ts`
+
+### F215 — Pressing a button with no signal keeps him, and his words, where they are (N80) (25 Dec 2026)
+- **Limits first:** nine pages are the Crisis builder's and are not changed: sign-in, the second step (2), recovery, the distress queue, and the professional's help desk, conversations and alerts. They are written up in `docs/plan/needs-crisis.md`. On the pages that send the browser's own way one small extra request goes out before each press (a few hundred bytes); if the signal dies in the instant after it, the browser's own error page still shows. Tried by cutting the signal in the browser, not on a real phone.
+- **DEFECT:** on seven pages (asking for a grootman, answering one, taking a break, stepping back, crews a grootman guides, sharing a Plan, the admin's grootman desk) and on "Start a Fireside", a press with no signal swapped the page for "This page didn't load", and what he had typed was gone.
+- **DEFECT:** no form had a time limit. On a stuck connection the button said "One moment…" for ever, on all 20 pages that send this way.
+- **DEFECT:** the same Fireside request sent again after a lost answer was kept twice.
+- **FIX:** one shared `use:enhance` (`src/lib/enhance.ts`): it gives up after 15 seconds, keeps the page and his words, and says that nobody knows if it went through. The form kit does the same. Pages that already said it in their own words keep them.
+- The 37 pages that send the browser's own way (his aims, his questions to a professional, the moderator desk, and staff notes, reasons and handovers) ask for a sign of life first and send only when there is one (`static/plain-forms.js`). Without the script the form works as before.
+GUARD: `tests/e2e/needs-signal.spec.ts` (the first four failed before), `tests/unit/form-sends.test.ts`, `tests/tier1/firesides-community.test.ts`
+- **Also:** in the inbox, "Remove" on words that could not be sent took them away for good on one press. It asks first now. GUARD: `tests/e2e/dm.spec.ts`
+- **MY MISS (F156):** the older messages test still expected half-typed words to stay after a log-out in another tab, which F156 changed on purpose. It failed 5 of 5; nobody had run it since. The app was right. The test now checks both: the page that hears of it goes blank, the page that has not heard keeps every check it had. GUARD: `tests/e2e/dm.spec.ts`
+- **DEFECT (Safari, found by its own run):** the 15-second limit did nothing on an iPhone. Safari calls every request that is given up "aborted", whatever the reason, and the framework says nothing after an abort, so the button waited for ever. The limit now runs on its own clock, and the form kit sends for itself. GUARD: `tests/e2e/needs-signal.spec.ts` (failed on Safari before)
+- **DEFECT:** "Saved." from the press before stayed on the page beside a press that did not go. GUARD: `tests/e2e/needs-signal.spec.ts`
+
+### F216 — "Ask for changes" on a Fireside request (N60, N7) (25 Dec 2026)
+- **Limits first:** when no moderator is free the request simply stays in the queue; nothing chases it. The words on the screens are not reviewed. A request sent back waits for the man with no end date.
+- **BUILT:** staff can send a request back with a note. The man reads the note, changes his own words and sends the same request again; it goes back to the queue with the note, so the next reader knows what was asked. While staff are reading it he can't change it. Two presses, or a lost answer, send it once. The log keeps ids only.
+- **DEFECT:** the notice "Your Fireside request was approved" (or not) opened nothing when he tapped it. It opens his requests now. GUARD: `tests/unit/notification-lines.test.ts`
+GUARD: `tests/tier1/firesides-community.test.ts`, `tests/e2e/screens-firesides.spec.ts`
+
+### F217 — "Undo" on the line that says what happened (X-21) (25 Dec 2026)
+- **Limits first:** on a post (saved, replies, counts) and on where a shoutout shows. Not on a challenge side, following or muting. After ten seconds the line goes, and he changes it back by hand as before. Not tried with TalkBack.
+- **Open:** on Safari `grootman-match.spec.ts` hung once (2.5 minutes, at the point where the browser is closed) during the wide run of the F215 change; 2 of 2 passed alone in 20 seconds each. Cause not shown.
+- **BUILT:** Undo sends the change back to the server and says "Undone." only when the server said yes. With no answer it says so, and the screen keeps showing what the server holds.
+- **DEFECT:** a line with a button left after 6 seconds, also while he was reading it with a finger, pointer or keyboard on it. It has ten seconds now and waits while he is on it. After the press he is back at the button he came from.
+GUARD: `tests/e2e/toast-undo.spec.ts`
+
+### F218 — PR-54 "Reports about you": a professional gives his side (25 Dec 2026)
+- **Limits first:** whether his verified mark stays up while a report is open is not decided, so the page says only that nothing changes by itself. There is no second look at the decision itself, only at a role that ends (F183). A program can catch the reporter's handle in the moderator's question; it can't catch a date or a place that gives him away, so the page warns the moderator. His page does not say when it was reported or in which session. A lawyer has not read the words.
+- **BUILT:** on a report about a professional, a moderator can ask for his side in the moderator's own words. The professional gets a notice, reads it under "Reports about you" on his professional details, and answers once. The moderator reads both and decides as before. When it is decided he is told that it is over. Both texts are encrypted, are in his own export and go with his account. Migration 0140.
+- **DEFECT:** a man could not report a professional: "Report" was on men's pages only. It is on his booking, on "How was it?" and on an answer he got. GUARD: `tests/e2e/report-account.spec.ts`
+- **DEFECT:** the first push of this did not hold the page "Reports about you": the git ignore rule for the tools' own `reports/` folder also covered a page folder of that name, so every test passed here and the pushed code had no page. The rule is for the top folder only now. Found by the full run on a fresh checkout. GUARD: `tests/tier1/staff-doors.test.ts`
+- **Open question for the operator:** does his verified mark stay up while a report is open?
+GUARD: `tests/tier1/report-account.test.ts`, `tests/e2e/report-account.spec.ts`
+
+### F219 — MD-26 "Join by invite link": a new moderator opens the link an admin made (25 Dec 2026)
+- **Limits first:** the admin sends the link himself, outside the app; MCSA holds no email or number. Seven days and twenty open links are stand-ins. The app has one kind of moderator, not the list's two (staff and room). After signing in or making an account the man must open the link again: sign-in belongs to the Crisis builder's session. The words are not reviewed.
+- **BUILT:** an admin makes a link that is shown once, works once and can be closed. The man says yes under his own account. That only asks for the role: a different admin must agree, as with every staff role (F188). "This isn't me" closes the link and tells the admins, with no account needed. Opening a link changes nothing, because messaging apps open links too. Only a keyed hash of a link is kept, and the log never holds the link. A link stops working when the admin who made it is no longer one. Migration 0141.
+- **DEFECT:** two parts of F215 and F217 were exported and used nowhere; the wide check caught them. GUARD: `scripts/audit/dead-code.mjs`
+GUARD: `tests/tier1/staff-invites.test.ts`, `tests/e2e/staff-invites.spec.ts`
+
+### F220 — PR-06 and X-24: "How MCSA is doing", for all staff (25 Dec 2026)
+- **Limits first:** the page shows how things were when it was opened; it does not change by itself and announces nothing while it is open. The line that leads to it is on the shift page and the admin page only. The on-call desk belongs to the Crisis builder (written up in `docs/plan/needs-crisis.md`). "A minute" for a stuck alert and "five seconds" for a shared look are stand-ins. It is a page to look at, not an alarm: the alarms are the alerts themselves.
+- **BUILT:** six parts in plain words: who is on call, alerts to phones, urgent help requests, posts to look at, the log, and the app's own checks. Counts only. A part that gives no answer in two seconds says "Can't tell", never "Working". It says plainly that alerts reach no real phone while sending is switched off. It reads the crisis counts and changes nothing there.
+GUARD: `tests/unit/staff-status.test.ts`, `tests/tier1/staff-status.test.ts`, `tests/e2e/staff-status.spec.ts`
+
+### F221 — "Undo" on the side he picks in a challenge (X-21) (25 Dec 2026)
+- **Limits first:** saying yes to a challenge for his Fireside has no Undo, because it starts the week for other men too. Muting has none: "Unmute" is on the same screen. Following a man is not in the app.
+- **BUILT:** after he plays, cheers, changes or steps out, Undo puts back exactly what the server held before, also "not in it".
+- **Checked:** the full audits and tests ran on `1c0d87af` (F218): 26 of 27 audits, and all tests but two. One audit was two unused exports (F219). One test was a page left out of git (F218). One is F71, which PR 89 fixes on main.
+GUARD: `tests/e2e/challenges.spec.ts`
+
+### F222 — A professional passes a man on to a colleague (PR-33, PR-34) (25 Dec 2026)
+- **Limits first:** colleagues on MCSA only; no outside service is checked yet. The words he says yes to are ours, not signed by a lawyer (National Health Act, POPIA). The numbers are stand-ins: a man is asked once per session, and a question taken back before he answered can be sent again, three times at most.
+- **BUILT:** `0142_referrals.sql`, `referrals.ts`, `/expert/referrals`, and `/bookings/pass-on/[id]` where the man answers. The colleague sees nothing and is told nothing until he says yes. Then: his chosen name and who sent him. There is no box for a reason, because that would be health information. He books himself, and he can stop it later. The first professional sees whether he booked, not when; the man reads that before he answers.
+- **Kept:** his yes with the time and the version of the words; ids only in the audit log; his copy of his data has it; each page showing his name is in his "who has seen my record".
+- **DEFECT:** the list of sessions was wider than a 320 px screen. Found by the browser test before the first push. GUARD: `tests/e2e/referrals.spec.ts`
+GUARD: `tests/tier1/referrals.test.ts`
+
+### F223 — What staff may say yes to, and lose nothing by refusing (MD-02, X-36) (25 Dec 2026)
+- **Limits first:** one choice only, being asked how the pilot is going. "Join Flexes" is not offered because there is no team board. Not for grootmen yet. Which other choices each role gets is not decided. The words are not signed by a lawyer.
+- **BUILT:** `0143_staff_choices.sql`, `staff-choices.ts`, `/staff/choices` (off at first, change it any time) and `/admin/pilot`, which lists only the people who say yes today. A no is never shown to anybody, and the log says only that he answered. A yes to older words does not count for new ones.
+- **Refusing changes nothing about his work:** no other server file can read the choices (a test holds that), and the browser test opens five staff pages after a no.
+- **Also:** the staff notice has a new line for this, so it is version 2 and every staff member is asked to read it again.
+GUARD: `tests/unit/staff-choices.test.ts`
+
+### F224 — Bigger words now work on every page, and "Make it work for you" for staff (X-37, N31) (25 Dec 2026)
+- **Limits first:** measured with double text, wide spacing, high contrast and the phone's font at 320 px in Chromium, Firefox and WebKit. No real phone and no screen reader. Staff pages with an id in the address were not in the sweep. Language: staff pages are in English only. Grootmen do not have this page.
+- **DEFECT:** the 45 pages that load no app code (the care page, asking a professional, passing on, "What are you working towards?" and nearly every staff page) ignored his bigger text, contrast, spacing and font. Only "calm screen" worked there. `static/theme-boot.js` now applies all of them before the first paint. GUARD: `tests/unit/access-boot.test.ts`
+- **DEFECT:** at double size, four pages were wider than a 320 px screen: the help numbers on the care page and on asking a professional, "What are you working towards?", the table of roles, and long names in the list of professionals. A help number may now break between its groups of digits when he has bigger text on; no digit is cut off. GUARD: `tests/e2e/access-no-code.spec.ts`
+- **BUILT:** `/staff/comfort`, linked from Your choices and My record: how it looks and reads, phone alerts for people on call, and his desk. Nothing is asked or written down.
+GUARD: `tests/e2e/access-no-code.spec.ts`
+
+### F225 — System health for admins (N67) (25 Dec 2026)
+- **Limits first:** no outage view by province, because phones would have to send where they are and nobody has agreed to that. What waits on men's phones can't be counted, and the page says so. "Since the app last started" is for one running copy of the app, not all of them. A problem can't be closed here: that needs a named guard (AD5).
+- **BUILT:** `system-health.ts` and `/admin/health`: every problem still open or seen in the last 24 hours, in plain words with one thing to do; the help card on phones by day; lines waiting for the log or lost; what was left out when the app was busy. It reads with the monitor's own login, which can't reach names or words.
+- **DEFECT:** the first version cut the days at the wrong hour, so a problem just after midnight in South Africa was on no day. Found by the test before the first push. GUARD: `tests/tier1/system-health.test.ts`
+GUARD: `tests/tier1/system-health.test.ts`
+
+### F226 — A professional's mark stays up while a report is open (PR-54) (25 Dec 2026)
+- **Limits first:** closing a report does not take the mark away by itself: an admin does that on "Who has which role". There is no half-way step such as a pause made by an admin. The words are ⟦COPY-UNREVIEWED⟧.
+- **BUILT:** the operator's answer of 25 Dec, "Keep the mark up", passed on by the supervisor. The app already worked this way, so what is new is the test that holds it there, and one line each for the professional and the moderator.
+GUARD: `tests/tier1/report-account.test.ts`
+
+### F227 — Earlier versions of a post, for a professional who asks (PR-31, PR-32, MD-16) (25 Dec 2026)
+- **Limits first:** posts and replies only: private messages keep no earlier versions. Seven days to read them and three asks about one post are stand-ins for the operator. A professional can copy what he reads; the page only asks him not to. All words are ⟦COPY-UNREVIEWED⟧, and a lawyer has not looked at passing these words on. Moderators are not notified of a new ask: it shows as a number on the reports page.
+- **BUILT:** migration 0144 and `edit-asks.ts`. "Ask for the earlier versions" shows on a changed post only to a verified professional who can open it. A moderator sees the reason and every word that would go, types a reason, and sends or says no. The versions are never copied: the professional reads them where they are, up to the last one the moderator read. If the man changes the post while the moderator reads, nothing goes. It ends after 7 days, when the man deletes the post, or when the role ends. The man sees each reading in his own log, in the same neutral words as any other check. A moderator never decides about his own post.
+GUARD: `tests/tier1/edit-asks.test.ts`
+
+### F228 — Would you decide the same? (N57) (25 Dec 2026)
+- **Limits first:** the entry says "Yes / No", but he can't say "the same" about something he must not see. So he says what he would do, keep or take down, and the app works out if that was the same. Three a week each, the last 30 days, and a team number only from ten answers about three moderators are stand-ins for the operator. In a team of two, each knows who the other is, name or not. Posts and replies only. All words are ⟦COPY-UNREVIEWED⟧.
+- **BUILT:** migration 0145, `look-again.ts` and `/staff/look-again`. He reads the post as it stood when it was decided, what the reporter wrote and the room's rules, never the man's name. He is told what the first moderator did only after he answers. The first moderator alone reads what was said, without a name. The post, the report and the man are never touched. The staff notice is now version 3, so staff are asked to read it again.
+GUARD: `tests/tier1/look-again.test.ts`
+
+### F229 — What a clinician must sign (N71) (25 Dec 2026)
+- **Limits first:** nothing is signed. The page lists whole files, not each line in them, and only files under `config/`: words written straight into a page and marked for a clinician are not on it. Nobody can sign in the app, and there is no clinical lead role to open the page, so only admins see it. The app does not refuse to start with unsigned rules. That is a proposal in the entry, not a decision.
+- **BUILT:** `clinical-rules.v0.json`, `clinical-status.ts` and `/admin/clinical`: 22 sets in plain words, the file and version the app runs on, and a mark of its exact words. A signature is added by hand and counts only for that version and those words; a change after signing shows as "must be signed again".
+GUARD: `tests/unit/clinical-status.test.ts`
+
+### F230 — The transparency report, up to "ready" (N69) (25 Dec 2026)
+- **Limits first:** nothing is published, because who may read it (everybody, or funders only) is not decided. No data has ever left MCSA and there is no way yet for it to, so the report has no line about data releases. A man who deletes his account takes his reports with him, so a quarter counted late can be lower. The browser test proves the hidden state only; sending and agreeing are proved against the database. The words are ⟦COPY-UNREVIEWED⟧ and no statistician has checked the rule.
+- **BUILT:** migration 0146, `transparency.ts` and `/admin/transparency`: one finished quarter, eleven totals. The check runs before any admin sees a number: under ten (none looks the same), mostly one person, and any total whose part is hidden, are "Not shown". Hidden numbers are never stored. One report per quarter, so two versions can't be taken from each other. The one who sent it can't agree, and the database refuses it too.
+GUARD: `tests/tier1/transparency.test.ts`
+### F231 — A professional's papers are deleted with his account, and survive a release (25 Dec 2026)
+- **Limits first:** each server has its own disk, so with two servers only the papers on the one that runs the clean-up go. Papers left behind by accounts deleted before this fix are not looked for: the app has only ever held made-up ones. How long the papers of a man who keeps his account stay is still not decided ⟦OPEN-OPERATOR⟧. Not tried on the real server; no deployment was made.
+- **DEFECT 1 (in main, found while writing the notice for professionals):** when his account was deleted for good the rows went, but his ID, certificate and proof of practice stayed on the disk with nothing left that knew of them (POPIA s24). Now they go first. If the disk refuses, nothing of his is deleted yet and the next run tries again.
+- **DEFECT 2:** the image never said where papers live, so they would have been written inside the container and lost at the next release. They now go to the volume, beside the log queue.
+GUARD: `tests/tier1/experts.test.ts` (failed before), `tests/unit/distroless-image.test.ts`
+
+### F232 — A professional reads what is written down about him before anything of his is sent (PR-01) (25 Dec 2026)
+- **Limits first:** a lawyer has not checked the words or the legal basis for the check. How long most of it is kept is "not decided". What he typed waits in the open page only: if he closes the app before he reads the notice, he fills it in again. His papers are readable only by the staff who check him, but the files are not encrypted by the app itself.
+- **BUILT:** `config/pro-notice.v0.json`, migration 0147 (the staff notice record now holds two notices), `/api/expert/notice`, the page `/expert/notice`, and the same words over the app right after he makes his account. The two doors that take his details and papers refuse with "notice first" until he has read the words as they are now. What he typed or picked is kept and sent when he has. The checks that watch staff are listed from `staff-watch.ts`, and count as part of the words.
+- **DEFECT 1 (mine, F180):** the staff notice said only admins can open a professional's file. Moderators can too. Corrected as version 4, so staff are asked to read it again.
+- **DEFECT 2 (older):** when a paper was too big, of the wrong kind or did not arrive, or his details did not go through, the words were kept where only the delete-account panel shows them, so he saw nothing. They are on the papers screen now, above the button.
+- **DEFECT 3 (older, seen on a slow start):** until his status was loaded, pressing a paper said "Attached" with nothing attached, and "Submit for review" opened the next screen as if his file was sent. Only the real picker and the server's answer are used now. A signed-in man could also be told "Sign in first". The picker opens now and the paper waits for the answer; that panel also goes away by itself if he turns out to be signed in.
+- **TEST FIX:** `verify-reveal.spec.ts` counted everybody's visits to the queue, so another test beside it could make it fail. It counts the ones with its own reason now.
+GUARD: `tests/tier1/pro-notice.test.ts`, `tests/tier1/staff-notice.test.ts`, `tests/e2e/expert-onboarding.spec.ts`, `tests/e2e/pro-notice.spec.ts`
+
+### F233 — How professionals work here, read and signed (N42) (25 Dec 2026)
+- **Limits first:** no lawyer and no clinician has approved the words, and the page says so. A signature on them is a record of what he read, not a contract anybody has checked. The rules for what must be reported by law are not written. The spec puts signing before he types his details; here it is the last step before a person gets his file, so nothing he typed is lost. The spec's line about taking notes to his own system is left out: that is not built. A professional who is already verified is asked on his desk to sign again and is not shut out, so that a man in danger never waits for a signature.
+- **BUILT:** `config/pro-agreement.v0.json` (seven short parts, each can be read aloud), migration 0148 (one line for each time he signs; the app may not change or take out a line), `/expert/agreement`, and the server's refusal to pass on a file before it is signed. It is in his data copy, in his record of work, in both notices and on the list of what a clinician must sign. The operator's purpose line now heads the notice for professionals.
+- **TEST FIX:** the "dark" half of `pro-notice.spec.ts` never went dark: it asked the phone, and the app goes by its own switch.
+GUARD: `tests/tier1/pro-agreement.test.ts`, `tests/e2e/pro-agreement.spec.ts`, `tests/e2e/expert-onboarding.spec.ts`
+
+### F234 — The admin's first page says what waits (N62, partly) (25 Dec 2026)
+- **Limits first:** two of the three queues the list asks for do not exist yet: incidents (N63) and rights requests (N65). Response hours, partners and the research console are not there either, and there is no separate admin app. The distress queue shows no number here: an admin does not get to see it without a typed reason.
+- **DEFECTS FIXED:** (1) if one of twelve counts failed, the whole page failed, so the admin could reach none of the tools. Now each count stands alone, and one that fails says "We can't count this right now", never "nothing". (2) "Experts waiting for a check" counted everybody who had joined as a professional, also those who had sent nothing; now it counts the files `/verify` lists. (3) Registrations to look up again were not counted at all.
+- **BUILT:** "Waiting for you" stands first and holds only what waits; every other tool is in one of five groups. A tool stands in one place only.
+GUARD: `tests/tier1/admin-cockpit.test.ts`, `tests/e2e/admin-cockpit.spec.ts`
+
+### F235 — While a professional waits for the check (X-38 partly, X-39) (25 Dec 2026)
+- **Limits first:** the read-only wall for applicants (X-40) is not built. It shows real men's words to people who are not members, so the consent text and the line on the wall must say so first, and a lawyer must read the promise applicants tick. Those are not written. The page needs signal. How long a check takes is not known, and the page says that.
+- **BUILT:** once the file is sent, `/expert/check` says we are glad he wants to join, the three steps of the check, and what he can do meanwhile. `/expert/tour`: five stops of made-up posts, each marked DEMO DATA, from `config/applicant-tour.v0.json`; it reads no store.
+GUARD: `tests/e2e/expert-check.spec.ts`, `tests/unit/applicant-tour.test.ts`
+
+### F236 — DEFECT: a professional nobody had checked could read the men's wall (25 Dec 2026)
+- **What was wrong:** CLAUDE.md §4 says pending experts can reach no user content. That was held on the staff pages only. Anybody who signed up as a professional got the wall from the server, like a member (shown by the test failing on the old code). Rooms, Firesides and messages had no check for this either; they were not tried one by one on the old code. Found by F235's own test. Only synthetic data has ever been in the app.
+- **FIXED:** the server closes the community to a professional until a person has verified him, by the same closed-by-default list as a ban (F200): help, his care, his own data, settings and his own file stay open. A page sends him to `/expert/check`; the data behind it answers 403.
+- **For the operator:** the 26 Oct decision says a man who applies uses the men's side while he waits. An account made as a professional does not say if he is a man, so for now he needs a member account of his own for that.
+GUARD: `tests/e2e/applicant-wall.spec.ts`
+
+### F237 — The incident record (N63) (26 Dec 2026)
+- **Limits first:** a person opens it; an alert from the monitor does not open one yet. The steps the law asks for after a breach (N64) are not written: the page says to phone our lawyer and that the app sends nothing. Nothing stops somebody from typing a man's name; the page asks them not to. It needs signal and the database, so the page tells them to write on paper when it can't load. How long records are kept is not decided.
+- **BUILT:** migration 0149, `/admin/incidents`: what is wrong and since when, who leads and who mends, each step with its time and name, and whether men's data may be touched. It can't be closed before that is answered, nor without what now stops it (CLAUDE.md §6, the ratchet). The words are scrambled in the store and never in the log; no step can be changed. The other admins are told. It counts on `/admin`, is in his data copy and in the staff notice.
+- **FOUND BY ITS OWN TEST:** a refused press took him back to the list and lost what he had typed. The forms now keep the record's id.
+GUARD: `tests/tier1/incidents.test.ts`, `tests/e2e/incidents.spec.ts`
+
+### F238 — The plan of who is on duty (N66, partly) (26 Dec 2026)
+- **Limits first:** it is a plan. It does not put anybody on call: the decision that a planned shift does so by itself touches who is alerted, which is the crisis builder's. One on call and one backup for every hour is a stand-in nobody has decided. The cap on open cases and the limit for moderators wait for the clinical lead. There is no forecast; the simulation (`tools/roster-sim.mjs`) uses made-up people only.
+- **BUILT:** migration 0150, `/admin/rota` (a week at a time: the hours nobody covers, the plan, put somebody on, take off) and `/staff/rota` (his shifts, his yes or no until it starts, no reason asked). Only a checked professional can be planned as on call or backup. Nobody is planned in two places, also when two admins press at once. A no counts as an uncovered hour, tells the one who planned it, and waits on `/admin` until somebody deals with it.
+GUARD: `tests/tier1/rota.test.ts`, `tests/e2e/rota.spec.ts`
+
+### F239 — Data requests that reach us outside the app (N65, partly) (26 Dec 2026)
+- **Limits first:** the 30 days is the timer in the screens list, not a legal deadline; the lawyer sets that. What to do for a man who can't sign in is not decided: the page says to stop and ask the lawyer. It does not show how far a deletion has got across the stores. Nothing stops an admin from typing a man's name in a step; the page asks him not to.
+- **BUILT:** migration 0151, `/admin/rights`: what he wants, how it came, the day it reached us, days left or late, who took it on, each step, and how it ended (only with the answer written down). A short code ties it to the letter or email. Counts by year. Late ones wait on `/admin`.
+- **ON PURPOSE:** no link to an account and no button that deletes or hands out data. Anybody can write a letter in another man's name, so the man does it himself, signed in. The test fails if this code ever imports either.
+- **CORRECTED:** the incident page (F237) said our breach steps are not written. A draft exists (`docs/runbooks/breach.md`); the page now says it is a draft no lawyer has checked.
+GUARD: `tests/tier1/rights-requests.test.ts`, `tests/e2e/rights-requests.spec.ts`
+
+### F240 — Was it a breach? (N64, partly) (26 Dec 2026)
+- **Limits first:** no lawyer has read these steps and no lawyer or clinician has read the two drafts (`config/breach-notice.v0.json`). It sends nothing and does not find out which men are touched; an admin types a number. The monitor's own pack is shown but stays open until somebody closes it by hand (`docs/runbooks/breach.md` step 5). There is no deadline here: the page counts the time since we knew.
+- **BUILT:** migration 0152, `/admin/incidents/breach`: what the monitor put aside, what was touched, a person's yes or no with why, a draft for the Regulator and one for the men, and when each was told or why not yet. Every step lands on the incident with a name and a time. A changed decision keeps the first one on record.
+- **STRICTER THAN F237:** an incident that may touch men's data can't close before somebody decides. If it was a breach, it can't close before the Regulator is told and the men are told or it says why not. Saying "not touched" does not get round it. The F237 tests were changed to the new rule.
+GUARD: `tests/tier1/breach.test.ts`, `tests/tier1/incidents.test.ts`, `tests/e2e/incidents.spec.ts`
+
+### F241 — After a hard moment: support for the grootman (GM-26, partly) (26 Dec 2026)
+- **Limits first:** the hand-off pages that should lead to it belong to the crisis builder and are not on this branch, so he opens it himself. There is no outside support line yet, and the page says so. Asking needs signal. No clinician has read the words. Nobody has promised how fast the team answers, so the page promises nothing.
+- **BUILT:** `/grootman/heavy`: "That was heavy. Want to talk it through?", "Talk to the team" and "Not now", the same size. "Not now" is never written down (Δ154: offered, never forced). One press sends the team a message in fixed words, so nothing about the man he walks with goes along. It uses the contact desk that exists: he reads the answer in the app and can take it back. A grootman who waits comes first on the support page.
+GUARD: `tests/tier1/grootman-heavy.test.ts`, `tests/e2e/grootman-heavy.spec.ts`
+
+### F242 — How our numbers are made (N77), and one launch item (26 Dec 2026)
+- **Limits first:** the numbers and the rules are stand-ins until a lawyer and a clinician sign them, and the page says so. The public indicators (N74) that should lead here are not built, and no report is published. Two counts do not follow the rules and the page says it: the real count under a post, and what staff see for their work.
+- **BUILT:** `/numbers`, for anyone, signed in or not, also a man who is banned and a professional who waits. Each number on it is read from the setting the app works with. The test counts real groups with those settings, so the page and the app can't drift apart.
+- **LAUNCH LIST:** `papers-second-server` (asked for by the supervisor, from PR 124): with two servers, a deleted professional's papers go from one disk only. It blocks production until a person signs it.
+GUARD: `tests/tier1/numbers-page.test.ts`, `tests/e2e/numbers.spec.ts`, `scripts/audit/prelaunch-gates.mjs`
+
+### F243 — Power cuts and who is on duty (AD-15, partly) (26 Dec 2026)
+- **Limits first:** the app fetches no schedule; somebody types it. A schedule service may cost money, so the operator picks it (§12.2, §12.3). One more backup in a cut is a stand-in. It looks at the plan, not at who is really on call. Men are told nothing yet (X-10), and phones save nothing ahead. We don't ask staff where they live, so everybody on duty then is told, whatever the province.
+- **BUILT:** migration 0153, `/admin/power-cuts`: the cuts by province, who is on the plan then, and the hours that are short of one on call and two backups. A short one waits on `/admin`. A cut shows on the shift of the one who works then (`/staff/rota`). The same cut typed twice is one.
+- **OPEN (operator):** who supervises professionals (N48)? The screens list wants a supervisor who can open a flagged thread, scoped and logged. Nobody holds that role, so N48 is not started.
+GUARD: `tests/tier1/power-cuts.test.ts`, `tests/e2e/power-cuts.spec.ts`
+
+### F244 — Demo and hallway-test controls (AD-16, partly) (26 Dec 2026)
+- **Limits first:** a help request made in a demo is not marked as one yet; that is the Crisis builder's (`docs/plan/needs-crisis.md`), and the page tells the presenter. The seven paths are a proposal: the operator has not chosen the screens. A walk is what an admin says happened, not a test.
+- **BUILT:** migration 0154, `/admin/demo`: whether demo is on (the server's own setting, never changed here), what must be signed before real men, the made-up accounts by role (never a passphrase), one path per role plus the help path and a run that fails and comes back, and how each walk went by step number only. No free text, so nothing about a tester can be typed in.
+- **NOT A BUTTON, on purpose:** fresh demo data deletes everything, so it stays a command on the demo computer that refuses any database not named demo.
+- **OPEN (operator):** which screens make each role's path?
+GUARD: `tests/tier1/demo-controls.test.ts`, `tests/unit/demo-paths.test.ts`, `tests/e2e/demo-controls.spec.ts`
+
+### F245 — Lessons by professionals, from the draft to a man's phone (PR-36, N120, PR-37, AD-10) (26 Dec 2026)
+- **Limits first:** no real professional has written one; the demo courses stay as they are, marked demo. A sensitive lesson (anger, alcohol, debt) can't go live, because the app has no clinician sign-off for lessons. Nothing checks that he ticked "sensitive" but the two people who read it. Drafts need signal: keeping them on the phone needs the operator's yes. The words of these pages are unreviewed, and a lawyer has not looked at who may use which source.
+- **BUILT:** migration 0155. A professional writes and signs, with sources. Another checked professional approves it or sends it back with a note. An admin publishes. Men read it at `/better-man/lessons`, signed in or not, can have it read aloud, and can start a Plan from its goals.
+- **RULES HELD BY THE SERVER:** nobody looks at his own; a yes is for the version that was read; an admin can't skip the second look; the database refuses a sensitive one that is live. It leaves the men's page at once when he takes it back, is no longer checked, or asks to be deleted. Men never see who looked at it. Sources are plain words, never links.
+- **OPEN (operator):** who signs a sensitive lesson? I suggest the clinical lead, with one press here, once there is one.
+GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`
+
+### F246 — A professional's live talk: offered, planned by an admin, found by men (PR-39) (26 Dec 2026)
+- **Limits first:** the app does not carry the talk. An admin makes the page where men join and puts its link in, and nothing checks what that page does with a man's data. So there are no live questions to moderate here (MD-28 stays blocked), and "a moderator reads each question first" is a promise the admin must keep on that page. No recording is kept. The words are unreviewed.
+- **BUILT:** migration 0156. He offers a talk with its time, length, voice or video, how a man who can't hear follows it, and whether there are questions and a recording. An admin plans it or sends it back with a note. Planned, it is an event like any other (F173), reached from Events and from Courses.
+- **RULES HELD BY THE SERVER:** no phone numbers or links in his words; two admins make one event; only he or an admin can call it off, with a reason. If he is no longer a checked professional, or asks to be deleted, the housekeeping calls it off and tells the men who said they were coming. His name goes from the event with his account.
+- **FOUND ON THE WAY:** the events page called every link "Tickets"; for a talk it now says "Where to join".
+- **RECORDS:** X-04, X-06 and X-09 now say what works and what does not; MD-28 is marked blocked.
+- **CAUGHT BY THE FULL RUN:** a message key named like Android's screen reader tripped the check that such preferences stay on the phone. The key was renamed; the check was not touched.
+GUARD: `tests/tier1/pro-talks.test.ts`, `tests/e2e/pro-talks.spec.ts`, `scripts/audit/prefs-local.mjs`
+
+### F247 — Thanks from the team, and a professional's own numbers (PR-44) (26 Dec 2026)
+- **Limits first:** nobody has decided the rating below which a professional can't go on, so there is no quality check-in and no lead to PR-47 from here. "Fullest month" is my stand-in for "personal best"; the page says more is not better and points to taking a break. The words are unreviewed, and nothing but the admin's own care stops him from writing about a rating.
+- **BUILT:** migration 0157. An admin writes a thank-you, with an award name if it is one. The professional is told, and reads it at `/expert/thanks` with who wrote it. The same page shows his sessions this month and his fullest month.
+- **RULES HELD BY THE SERVER:** only a checked professional can be thanked; the same form sent twice thanks him once; only he and the admins read it, never men; it is in his download and goes with his account.
+- **OPEN (operator):** is "sessions in his fullest month" the right personal best?
+- **CAUGHT BY THE FULL RUN:** the "why you see this" line for a thank-you did not start from the reader himself, as every one must. The line was reworded; the test was not touched.
+GUARD: `tests/tier1/staff-thanks.test.ts`, `tests/e2e/staff-thanks.spec.ts`, `tests/unit/batch-08-part3.test.ts`
+
+### F248 — A man reads about a power cut near him (X-10, partly) (26 Dec 2026)
+- **Limits first:** he is told only about cuts an admin typed in (F243); no schedule is fetched. With no signal the note does not show, because keeping it on the phone needs the operator's yes. Nothing is saved ahead (operator, 23 Dec). A cut that is taken off can show for ten more minutes. It is not on Home: that screen is the Screens builder's.
+- **BUILT:** on `/better-man` and `/settings/area`, for a man who picked his province: the cut, its times, and whether the power company, the municipality or somebody told us. It stands last on Better Man, so nothing moves when it comes in.
+- **PRIVATE:** his province stays on the phone. The server gives every province's cuts and the phone picks his; the test reads every request to prove it.
+- **OPEN (operator):** two days ahead is a stand-in.
+GUARD: `tests/tier1/power-cuts.test.ts`, `tests/e2e/power-cut-note.spec.ts`
+
+### F249 — An outline from a professional's own paper, by fixed rules (PR-38, partly) (26 Dec 2026)
+- **Limits first:** he pastes the words. A PDF can't be uploaded: reading one needs a new dependency, which is the operator's call. The rules miss headings that look like ordinary sentences, and a paper copied from a PDF with broken lines gives a poor outline. The word lists (`config/paper-topics.v0.json`) are my proposal. The tick for the rights is his word; nothing checks it.
+- **BUILT:** `/expert/lessons/from-paper`: headings, the words used most and one or two Plan themes, then an outline he edits and saves as a draft lesson (F245). No AI. The paper is read once and never stored or logged. Without the rights nothing is saved.
+- **CAUGHT BY ITS OWN TEST:** one endless line made the heading patterns take 36 seconds, long enough to freeze the server. Lines over 200 letters are now skipped before any pattern runs, and page numbers are cut off without a pattern (a long row of dots was slow too). The test holds seven such papers to two seconds together.
+- **RECORDS:** SP-03 and X-30 say what already works. GM-17, SP-06 and N78 are blocked, each with its reason.
+GUARD: `tests/unit/paper-outline.test.ts`, `tests/e2e/paper-outline.spec.ts`
+
+### F250 — A practice shift for professionals (PR-19, partly; X-30) (26 Dec 2026)
+- **Limits first:** it is a walk of five picks, not a copy of the queue. The best picks are my draft from what the app does; the clinical lead has not confirmed them. There are no practice words from a man in distress: a clinician must write those. No practice log: who may see how a professional did is not decided. The real page has no button to close a ticket, and the practice says so.
+- **BUILT:** `/expert/practice`, linked from the queue: which ticket first, why you read, first contact, still with him, a claim that went back. The times and the line for a returned ticket come from the same settings and code the real queue uses, so they can't drift apart. Works with no JavaScript. Stores nothing, reads no ticket.
+GUARD: none possible — the page and its tests were taken out in F266; the one that stays has its own tests on the Crisis builder's branch
+- **CAUGHT BY THE FULL RUN:** I had left the practice answers off the admin page that lists what a clinician must sign (N71). They are on it now; `tests/unit/clinical-status.test.ts` is the guard.
+- **RECORD:** X-35 works: the false "numbers were re-checked" line is taken out before a man sees it (`tests/e2e/honest-copy.spec.ts`).
+
+### F251 — A community partner's lesson (CP-04, partly; AD-10, N70) (26 Dec 2026)
+- **Limits first:** partners have no sign-in, so an admin types in what a partner gave us and ticks that the partner agreed; the app keeps no signed paper of that yes. No file and no link to a recording: men's lesson pages never link out. If the admin who typed a lesson deletes his own account, the lesson goes with it. Who vets a partner is still open. No real partner is named anywhere.
+- **BUILT:** `/admin/lessons/partner` and one page for each, on the lesson path of F245: a professional who is checked must say yes to those very words, then an admin publishes. Any admin can change it or take it off, and changed words need a new yes. Men see the partner's name and "Not a health professional" in the list and on the lesson. A lesson that came back counts as waiting on the admin's home page.
+- **CHANGED:** the men's list is now called "Lessons", because not all are by professionals. The writing form is one shared part (`LessonForm.svelte`). Migration 0158.
+GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`
+- **CAUGHT BY THE FULL RUN (F251):** the shared lesson form carried its own `<form>`, so `tests/unit/form-sends.test.ts` could not see the guard for no signal. The forms are back on their pages and only the fields are shared; the test is unchanged.
+
+### F252 — The "most likely to" award for every grootman (GM-28) (26 Dec 2026)
+- **Limits first:** it runs only after a person has approved at least three names (the same list crews use). Once a month is a stand-in, as in a crew. With fewer than four people who could suggest for him, what they picked is not used and the app chooses, so nobody can work out who did: with few grootmen that will be most of them. Where his award may show beyond his own view is open, so only he sees it. No notification.
+- **BUILT:** `/grootman/awards`: his own awards, share by his tap, and a private suggestion from the men he walks with and from other grootmen. Every grootman gets exactly one a month; a paused one gets his when it opens again. No count, no place, no winner. No AI, and nothing he did or wrote is read. In his download; gone with his account. Migration 0159.
+GUARD: `tests/tier1/grootman-awards.test.ts`, `tests/e2e/grootman-awards.spec.ts`
+
+### F253 — A professional sees his own registration check, and partners with a lesson are real (PR-05, N121, N122) (26 Dec 2026)
+- **Limits first:** what follows when a registration has lapsed is not decided, so his page says a person speaks to him and nothing changes by itself; he can't add a new paper after he is verified. The other partners on the page are still made up and say so. Who vets a partner is open. No migration.
+- **BUILT:** `/expert/registration`: when an admin last looked, what was found and wrote, when the next look is due. `/partners` starts with partners who have a live lesson, A to Z, "Not a health professional", their lessons, and a report that opens Contact with the partner's name in it, so a person reads it.
+- **CHECKED:** five entries the list called "unchecked" now carry what is and isn't built, with the tests (PR-05, N121, N122, BM-16, N5).
+GUARD: `tests/tier1/staff-access.test.ts`, `tests/tier1/pro-lessons.test.ts`, `tests/e2e/expert-registration.spec.ts`, `tests/e2e/pro-lessons.spec.ts`
+
+### F254 — Search finds lessons, talks and events (A16) (26 Dec 2026)
+- **Limits first:** titles, who it is by and the first 200 letters are searched, not the whole lesson. The help directory is not searched, as nothing in it is verified yet. No voice. With no signal it says the list could not be loaded.
+- **BUILT:** when he opens search his phone gets one short public list (`/api/learn/titles`) and looks through it itself, so his words stay on his phone, and it works without an account. An event that is over or called off is not in it, nor a sensitive lesson.
+GUARD: `tests/tier1/learn-titles.test.ts`, `tests/e2e/search-learn.spec.ts`
+
+### F255 — Room rules as men read them, and pins in order (MD-04) (26 Dec 2026)
+- **Limits first:** two auto-rules (new accounts, near-copies) still wait for the moderation lead's numbers. The preview follows what he types only while the page's script runs; with no script it shows the saved rules.
+- **FOUND AND FIXED:** pinning and unpinning left nothing in the log or in the moderator's own record, though the list says each change is logged. Both are there now, without the words.
+- **BUILT:** "Move up" on a pin (only the room's moderator or an admin), and the rules shown as men read them, in the order of the lines, with a warning before a save that would be refused. No migration: the place in the list was already its own column.
+GUARD: `tests/tier1/firesides-community.test.ts`, `tests/e2e/room-pins.spec.ts`
+
+### F256 — A finished task, confirmed, earns Man Power (BM-32, BM-31, BM-25) (26 Dec 2026)
+- **Limits first:** only a grootman's task counts. A co-signer confirming one, staff confirming after a wait (the wait is open for the operator), professionals' tasks and link-ups are not built. Needs signal. Wording unreviewed.
+- **THE RULE (operator, 25 Oct):** 10, once a day, only if the man's Man Power is on. Saying it is done earns nothing; his grootman confirming it does. His grootman gets the same answer whether it is on or off, so he never learns which.
+- **BUILT:** "Confirm a finished task" was a demo with two dead buttons that said it could not be done; it now lists what a grootman's men told him is done, and confirms it, with or without the page's script. A count on "Your men" leads there. Two config lines that said such actions earn nothing were no longer true and are changed.
+GUARD: `tests/tier1/grootman-task.test.ts`, `tests/unit/app-settings.test.ts`, `tests/e2e/task-confirm.spec.ts`
+
+### F257 — How MCSA is doing, on every staff page (X-24) (26 Dec 2026)
+- **Limits first:** the distress queue does not have it: that page is the Crisis builder's. It is as fresh as the page: it does not change while a page stays open.
+- **BUILT:** the line that only the shift page had now comes right after the help link on every page under admin, expert, moderate, staff and verify. One layout asks for it and the help link shows it, so help stays first. A man who still asks to join, or has no second step, gets nothing. A slow part never holds a page longer than half a second: then it says it can't tell.
+GUARD: `tests/tier1/staff-line.test.ts`, `tests/e2e/staff-strip.spec.ts`
+
+### F258 — "Slow or stuck" on the pages with a waiting line of their own (X-05) (26 Dec 2026)
+- **Limits first:** tried with answers that never come, in three browsers on this machine, not on a real weak network. Five of the pages are pressed in a browser; the co-sign news, one conversation, a new booking time and the professional's notice use the same line without a browser test of the wait.
+- **BUILT:** the sentence that only the shared waiting state had is now one small part (`src/lib/look/Slow.svelte`), used by twelve waiting lines more. Every one of those pages already gave up by itself; none said anything while it waited. A wait for the phone's own storage does not say it: that has nothing to do with signal.
+GUARD: `tests/e2e/stuck-connection.spec.ts`
+
+### F259 — The front door proved, and fifteen entries read against the list (26 Dec 2026)
+- **Limits first:** nothing a man sees changes. Sign-in and recovery are the Crisis builder's: what I noticed there is in `docs/plan/needs-crisis.md`. Entries of the help and crisis screens are left for that session to judge.
+- **BUILT (tests):** no browser test took a man who forgot his passphrase through getting back in. Now one does, with and without the page's script: a wrong code, a used code, other phones signed out, five new codes only with his passphrase, and the old passphrase dead. Signing in has the same: a handle that does not exist gets the same words as a wrong passphrase.
+- **FOUND AND FIXED:** F257's layout broke `tests/e2e/verify-reveal.spec.ts`: it asked for one part of the page's data by its place, and the place moved. It asks for all of it now, which checks more. The page never showed a number.
+- **THE LIST:** fifteen entries had code and tests but no verdict. Three work, twelve are partly built, each with what is missing.
+GUARD: `tests/e2e/front-door.spec.ts`, `tests/e2e/verify-reveal.spec.ts`
+
+### F260 — Edited on two phones (X-11), and the map after a check-in (ON-18) (26 Dec 2026)
+- **Limits first:** the words are unreviewed. Two versions of a post or a message are not mixed into one: he sees both and picks. "Changed after you opened this page, maybe on your other phone" is all the app can honestly say; it does not know which phone. His journal, goals and plans stay on one phone by decision, so nothing merges there. A page opened before this change still saves over, once.
+- **DEFECT:** the second phone to save wrote over the first in silence: his post, his private message, and his province and languages, where an older page could put back on his profile a province he had just taken off.
+- **BUILT:** the page sends what it showed him before he changed it. If something else stands there by then, nothing is written: `/posts/[id]/edit`, `/posts/held` and the thread show those words and keep his in the box, and Save again sends his. His picks are merged (`src/lib/picks-merge.ts`): what each phone added stays, what either took off stays off, and only two different provinces are his to choose. Picks kept on the phone with no signal remember what they started from. No migration and no new library.
+- **BUILT:** "See the map" under "More" after a check-in.
+GUARD: `tests/tier1/two-phones.test.ts`, `tests/unit/picks-merge.test.ts`, `tests/e2e/two-phones.spec.ts`, `tests/e2e/after-checkin.spec.ts`
+
+### F261 — Professionals answer rallies and pin a resource (PR-40), a rally opens from its notice, and the busy page (N81) (26 Dec 2026)
+- **Limits first:** the words are unreviewed. No professional is told when a rally opens: he finds it on his page. A pinned link is not checked by anybody; the page refuses what looks like a phone number, and the Fireside's moderator can take a pin off. With no signal a rally word goes back in its box. The order of the busy page is tested, not measured under load.
+- **DEFECT (dead end):** a man told "your rally is open" landed on his post, which showed no words and no way to write, and said only "See it on the feed". If the post was not on his feed he could not reach his rally. The link opens the rally now: `/?screen=rally&post=…`.
+- **DEFECT:** until a real rally had loaded, and for good when it did not, its screen showed the design's sample post, names and words. Now it says it is loading, not open, or did not load, with Try again.
+- **BUILT:** `/expert/rallies`: open rallies he may see that no professional has written on, longest open first, with no name and no words; what he answers shows at once with his badge. Pin a name and a link in an open Fireside, and take off his own (before, only a moderator could).
+- **BUILT:** the busy page puts help first, says nothing was saved, and has Try again. It is still one page with no script or style.
+- **Two misses from F260, found by its full run:** the box with his other phone's words had a bar down one side, which the design rules refuse; and a test still described the old way his unsaved picks are kept. Both put right.
+- One Chromium run of the pin test, on a busy machine, did not see "Pinned." in 5 s; 14 runs after it did. Cause not found.
+GUARD: `tests/e2e/expert-rallies.spec.ts`, `tests/tier1/rally.test.ts`, `tests/e2e/busy-page.spec.ts`, `tests/unit/busy-page.test.ts`
+
+### F262 — Anybody can read the transparency report (N78, N69) (26 Dec 2026)
+- **Limits first:** the words are unreviewed. An agreed report can't be taken back or corrected in the app. It is the only release MCSA makes, so the list holds nothing else; a release to researchers (N68) must add its own line here when it is built. A lawyer and a clinician still have to check the counting rules.
+- **DECIDED (operator, 26 Dec):** everybody may read it, not only funders. Recorded in the decisions file.
+- **BUILT:** `/transparency`: each agreed report with its date, why it was made public, and its numbers after the disclosure check. Works signed out and with no scripts. It never says which admins sent or agreed it. If it can't load it says that is not the same as empty.
+- The admin page says plainly that agreeing makes it public. "How our numbers are made" and "About MCSA" lead to it.
+- A report agreed before today becomes readable too. Only test databases have any.
+GUARD: `tests/tier1/transparency.test.ts`, `tests/e2e/transparency.spec.ts`
+
+### F263 — lessons: an admin can take one down, both readers can mark it sensitive, and every number is looked at (26 Dec 2026)
+From the supervisor's read of F245, F249 and F251. ⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧
+**Limits first.** The longer list of sensitive subjects is a proposal, not a clinician's. There is still no clinician sign-off in the app, so a lesson marked by a reader can't be published at all, and nobody can take that mark off, not even when it was a mistake. The number list finds digits, not numbers written as words. A tick is a person's word that he looked.
+- **Fixed, and it mattered:** a live lesson could only be taken off by the man who wrote it. An admin can now, with a note: men stop seeing it at once, its author is told and reads the note, and it needs both yeses again. The same rule for a partner's lesson; its old way off the page, without a reason, is gone.
+- **Fixed:** only the author could mark a lesson sensitive. The second professional and the admin now can, and the author can't unmark what they marked. One list for every tick and for the paper outline (`config/sensitive-lessons.v0.json`): anger, alcohol, debt, and now depression, violence or abuse, and suicide or self-harm.
+- **Fixed:** a short emergency number passed the check, and the sources were not checked. Before each yes both readers see every number of three digits or more, sources too, and tick that none is a number to call for help.
+- **Fixed:** a partner's lesson vanished when the admin who typed it in deleted his account. It stays, with no link to him. Migration 0160.
+GUARD: `tests/tier1/pro-lessons.test.ts`, `tests/e2e/pro-lessons.spec.ts`, `tests/unit/paper-outline.test.ts`
+
+### F264 — live talks say what joining gives away; help links work with no signal (26 Dec 2026)
+From the supervisor's read of F246 and F248. ⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧ for what men are told about a recording: on the launch list below.
+**Limits first.** The app can't stop the other website, or a man, from recording. An event an admin posted himself with an online link says only "we were not told", because the event form doesn't ask. In WebKit the offline test does not run: its test set-up blocks the service worker.
+- **Fixed, privacy:** a talk opens another company's website, and a man was not told. Above "Where to join" he now reads: it is not MCSA and can see his internet address; no real name, camera and microphone off; if it may be recorded; if he may ask; and how to follow it if he can't hear.
+- Only the professional may be recorded, never the men: his form and the admin's page say so.
+- **Fixed:** the reason for calling a talk off, and the words for a man who can't hear, went to men unchecked for numbers and links.
+- **Fixed:** four links to the help numbers asked the network first, one of them in the sentence that promises no signal is needed. A test now fails on any new one.
+- **Fixed:** the power-cut note asked twice after a failed look-up. Once for each area he picks now.
+- **Launch list:** a lawyer reads the lines on recording, on `/events/on/[id]` and `/expert/talks`.
+GUARD: `tests/tier1/pro-talks.test.ts`, `tests/e2e/pro-talks.spec.ts`, `tests/e2e/power-cut-note.spec.ts`, `tests/unit/help-links.test.ts`
+
+### F265 — registration notes, grootman awards and breach times (26 Dec 2026)
+From the supervisor's read of F240, F252 and F253.
+**Limits first.** The awards count leaves out men who were blocked, paused or left since the picks were made, so sometimes a real suggestion is not used; it can't know about a pause that has ended. A breach time can only be put right while the incident is open.
+- **Fixed, privacy:** a professional read an admin's note that the admin wrote without knowing it. The box now says he can read it, and his page shows only notes written after that. His download still has them all. Migration 0161.
+- **Fixed, privacy:** the "at least four could have suggested" rule counted grootmen who were paused, blocked or leaving, and men who came after the picks closed. He could then work out who picked. It counts only men who could.
+- **Fixed:** a mistyped time for telling the Regulator or the men could never be corrected. It can now, and the time before stays on the incident's steps.
+GUARD: `tests/tier1/staff-access.test.ts`, `tests/tier1/grootman-awards.test.ts`, `tests/tier1/breach.test.ts`, `tests/e2e/incidents.spec.ts`
+
+### F266 — the professionals' practice shift from this branch is taken out (PR-19, X-30) (26 Dec 2026)
+- **Limits first:** until the Crisis builder's branch is merged, this branch has no practice shift for professionals.
+- **Why:** two were built at `/expert/practice`. The operator's answer of 25 Dec was to keep records: who, when, how far, and finished or not, seen by him and the admins, never what he typed. The Crisis builder's does that (`gemini/crisis-number-checks`); mine (F250) kept nothing. So mine goes, with its config, tests and list entries. X-30 goes back to "partly".
+- One test of F264 now asks the browser if the service worker is there, not which browser it is.
+GUARD: `tests/unit/no-browser-skips.test.ts`
+
+### F267 — supervision for the professionals (N48) (26 Dec 2026)
+- **Limits first:** nobody holds the job, because the operator has not named the clinical lead; the pages say so and nothing opens. No lawyer has said that a man's consent covers this reading, and no clinician has read the picks or the support offer. Only conversations from a help request can be flagged, not a question or a booked session. What a man wrote may give away who he is: the app hides his name, not his words. If a professional's role ends, the ones who had booked are only told when an admin takes the job away. There is no outside support line: we have no number for one.
+- **BUILT:** two admins and a reason give one checked professional the job, and one admin takes it away (`/admin/supervision`); it ends by itself with his check, his role or his account. A professional flags a conversation he holds and says what he wants help with (`/expert/supervision`). The clinical lead opens it after writing why (`/expert/supervision/lead`): the words, never whose. It closes when the flag goes, when the professional no longer holds it, or when the man stops the messages: that is checked again in the same query that reads the words. Every opening is counted and logged by the same guard as other readings, waits in a lockdown or a hold, and shows on the man's own list of who has seen his record. Also: times to book, and a talk for himself that nobody has to ask for.
+- **Stores:** the flag is in the clinical store; the job, the times and the asks are in the operational store.
+- **Merging:** the Crisis builder's branch also changes `decrypt-guard.ts` and `care.ts`; keep both.
+- **Merging with the Crisis builder's F269 (`gemini/delete-keeps-help`), which gives no text conflict:** there a deleted man's request can stay, with a blank mark (`NIL_REF`) in place of him. This stack already refuses that mark in `mayBeSupervised` and drops the flag when his account goes (test first, both failed). When the two meet: `forgetFlags(id)` must run before `raised_by` is changed, use their `NIL_REF` in place of the typed zeros, and run `tests/tier1/supervision.test.ts` again.
+- **After the supervisor's read (26 Dec):** the clinical lead was told to "call the professional", but the app gives him no number. It now says to reach him the way the two agreed. An urgent notice in the app is proposed on pull request 83, not built: how long to wait is for a clinician. A man now reads on "Who has seen your record" that a second professional may read a conversation, before it can happen. The line for the consent words is a draft for the lawyer in `docs/quality/signoff/lawyer-supervision.md`; the live consent words and their version are not changed.
+GUARD: `tests/tier1/supervision.test.ts`, `tests/e2e/supervision.spec.ts`
+
+### F268 — community partners: a link, a check by a person, and a page of their own (N123, CP-01, CP-02, CP-03, CP-05; N121, N122) (26 Dec 2026)
+⟦LAWYER-UNSIGNED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧
+**Limits first.** The words are drafts: no lawyer has read what a partner signs, and no clinician has read what he is told to do when a man is not well. The app checks nobody itself: an admin writes how he did it, and one admin is enough. No proof of an identity and no copy of a document is kept; whether that is enough is for the operator. A man can't reach a partner through the app: the screens list names no contact, and phone numbers and links are refused. The list says nothing about which body goes with which kind of partner. The form is not kept on the phone with no signal. A listing is not kept on the phone either. Not built: bookings, a recording with a lesson, and deleting one that an admin typed in. "Totals" count openings, not men, and pressing again counts again.
+- **BUILT:** an admin makes a link (shown once, 7 days, works once, the partner can say it is not for him) or types a partner in. The partner writes what he offers, what it costs, the province and languages; signs how partners work here; reads what to do when a man is not well; and sends it. An admin writes how he checked who it is, and with the body if one is named. Only then can men see it, always with "Not a health professional".
+- **Kept safe:** the account behind a listing is shown to nobody, not to an admin either. A partner gets no staff role and reads nothing about any man: his totals say "fewer than 10" below ten. Changing a live listing takes it off until it is checked again. An admin takes one off with the reason, and only an admin lets him send it again. A ban, or asking for his account to be deleted, takes it and his lessons off at once. The database itself refuses a live listing without a check, a signature and the training.
+- **His own lessons:** a partner whose listing is live writes them himself. A professional and an admin still say yes first. His draft is his own: an admin could read it at first, and the test for that failed first.
+- **Found by the browser test:** a partner signing his own lesson was shown the words an admin signs.
+- Also: "Traditional healers" is a kind of partner now, as the screens list decided.
+GUARD: `tests/tier1/partners.test.ts`, `tests/e2e/partners.spec.ts`
+
+### F270 — studies: a register with an ethics gate, and a man's own yes, no and leaving (RS-02, ST-10, ST-11, ST-12, ST-13) (26 Dec 2026)
+⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ ⟦NEEDS-SOURCE: an ethics committee's own consent wording⟧
+**Limits first.** Nothing is collected for any study: there is no survey, no recording and no file for a researcher, and every page says so. No lawyer and no ethics committee has read the page where a man joins a study, and nobody is named to hold the link between him and his research number. The approval letter is not uploaded: an admin types the committee and the reference and writes how he checked it. There is no researcher sign-in. How long a closed study may keep the link is open. Joining needs signal and says so; leaving does too, and is not kept to be sent later.
+- **BUILT:** one admin writes a study down; a different one opens it, after saying how he checked the ethics approval (`/admin/studies`). Its words can't change after that. A man finds open studies himself under "Research: your say" in his privacy centre; nobody picks or invites him, so his rooms and his use of the app are never used to find him. Yes and no have the same weight. For an interview he says yes to one session at a time.
+- **Leaving destroys the link.** His yes makes a random research number. No page, file or log gives it out, not even his own download. When he leaves it is gone, and he is not asked again. That also works for a closed study, and while he is banned.
+- **Staff see totals only:** rounded to 5, none under 10, never who. The log says that he joined a study, never which.
+- F269 is the Crisis builder's code, so this one is F270.
+GUARD: `tests/tier1/studies.test.ts`, `tests/e2e/studies.spec.ts`
+
+### F271 — research requests: code in, only a checked table out (N76, with parts of RS-04 and N68) (26 Dec 2026)
+⟦LAWYER-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧
+**Limits first.** Made-up data only: no real man's data is behind it, and every page says so. The app never runs the code. A person runs it outside the app and types the counts, so a wrong count typed is a wrong count released, unless the second admin sees it. The table takes counts only, so there is no check for one man who makes up most of a sum. The overlap check looks for the same group name in the same study: a group with another name, or in another study, gets past it. A researcher has no account: whoever holds the link can read the answer. How long a link takes code (30 days) is a stand-in, and so is how long code is kept.
+- **BUILT:** an admin makes a link for one open study. The researcher opens it with no account, sends a question and his code once, and follows it: submitted, running, released. The link is kept only as a fingerprint.
+- **The check:** under 10 is hidden, a zero too; the rest is rounded to 5; if one group is hidden, the next smallest is hidden with it; totals are refused; a group that is already out in the same study with another number is refused. Only the checked table is stored.
+- **Two people:** the admin who did the check can't release it. The database refuses that too. Saying no needs a reason, and the researcher reads it.
+- No rows about men leave, and there is no file to download.
+- **Found and fixed on the way:** `static/plain-forms.js` read `form.method`. A field named "method" hides that, so the form skipped the check for signal and what was typed could be lost. It reads the attribute now. The test failed first.
+- **Open, not explained:** in Chromium the press on "Start the draft" hung twice in the first runs of this test (the page waited for an answer until the test ended). It did not come back in about 470 presses in the same order and 24 more runs of the two tests. The cause is not known.
+GUARD: `tests/tier1/research-requests.test.ts`, `tests/e2e/research-requests.spec.ts`
+
+### F272 — "Your data helped": what a study found, for the men in it (26 Dec 2026)
+**Limits first:** nothing is collected for any study yet, so there is nothing true to write here for real men; the page says so. The check for small numbers catches plain ones ("3 men", "seven of the men"), not every way of writing one: the second admin answers for the rest. The words are unsigned (⟦COPY-UNREVIEWED⟧). How long a closed study keeps its findings is not decided. No screen reader and no real phone.
+- ST-14. One admin writes what men told us and what changed, once a quarter; a different admin shows it. It can't be shown while fewer than 10 men are in the study. A man sees only studies he is in now; when he leaves, they leave his page. Nobody is told who reads it. One admin can take it away. Migration 0166.
+GUARD: `tests/tier1/study-findings.test.ts`, `tests/e2e/studies.spec.ts`
+
+### F273 — The verification list says how many more wait (26 Dec 2026)
+**Limits first:** it still shows 50 at a time, longest wait first; there is no second page. Other staff lists that stop at 50 are not changed here.
+- DEFECT: with more than 50 professionals waiting, the list stopped at 50 and said nothing, so nobody knew about the rest. Found by the supervisor's review. It now says how many more wait.
+GUARD: `tests/unit/verify-more.test.ts`, `tests/tier1/verification-answers.test.ts`
+
 ### F138 — Main's report test and the one-open-report rule agree (25 Dec 2026)
 Limits first: a test change only; no app code changed. Found when main was first tested with PR 5 in it: `tests/tier1/reports.test.ts` (F71) failed 4 of 4 times.
 F30 (PR 5): one man has one open report about another man; the same one again joins it, however he typed the name. The F71 test, merged from another branch, sent three reports from one man, two of them about the same man in different spellings, and expected three rows. Each branch passed alone. The test now uses one reporter for each spelling, so it still checks that no spelling is marked demo, and it also checks that a second spelling from the same man joins his open report.
@@ -8925,6 +10245,61 @@ GUARD: `tests/e2e/first-write.spec.ts`, `tests/e2e/log-out-two-men.spec.ts`
 - The other stores (journal, goals and Plans, courses, growth, the week's check-ins): read, not tested. MCSA's answers never fill them; only what somebody does on this phone does.
 - **A test was changed:** `dm.spec.ts` F20 ("goes only as the man who wrote it") failed 4 of 40 in Firefox at its look into the store ("Execution context was destroyed"). There the phone still has the last man written down when another man opens Messages, so the page starts again as the new man's, on purpose, and the look fell in the middle of that. It now waits until the phone has the new man written down and the page is done loading, and it checks that the page really opens again once at most (40 of 40 in Firefox, once each time). Every other line is as it was.
 GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/dm.spec.ts`
+## L823 — every verified expert is on the list members see and search (26 Dec 2026)
+**Limits first:** the list is not paged. The answer was measured at about 7 KB compressed for 1,000 made-up experts; past that, page it. Only a check of the list itself is kept as a test.
+- **DEFECT:** the list stopped at the first 100 names in alphabetical order. The experts page and search have only that list, so a verified expert after the 100th was on no page and in no search, and nothing said so. Found when the onboarding test failed in a test database holding more than 100.
+- **FIX (`src/lib/server/experts.ts`):** no cut-off. Each expert is let in by a person's decision, so the list grows slowly.
+- GUARD: `tests/tier1/experts.test.ts` (101 more experts: 92 were listed before, 101 now)
+
+## L829 — the expert list and search: nothing cut without a word, buttons that work, no data spent before he looks (26 Dec 2026)
+**Limits first:** the experts in the new tests are made up; the new lines on the two pages are ⟦COPY-UNREVIEWED⟧ and English only. The list is still sent whole: 60 KB for 546 experts, as the app does not compress it. **Owed before about 200 experts: pages for the list.** Still by name, so the same people always come first; a fairer order is the operator's choice.
+- DEFECT: search showed the first 30 results and dropped the rest without a word, so an expert past them could be found by name but not by profession or language. It now says "Showing 30 of 75." and shows more when he asks.
+GUARD: `tests/e2e/experts-list.spec.ts`
+- DEFECT: the buttons on "Find an expert" did nothing with real experts: pressing "isiZulu" still showed everybody. They now go by the languages in the profiles, and only a language somebody speaks has a button.
+GUARD: `tests/unit/expert-filters.test.ts`
+- DEFECT: when the list could not load, the page showed the design's sample people. It now shows nobody, says it could not load, and offers "Try again"; search says the experts are missing from its results. An empty list did the same; it now says "No checked experts yet." beside the help numbers.
+GUARD: `tests/e2e/experts-list.spec.ts`
+- **Data:** the list was fetched at every opening of the app, on every screen. Now only when he opens one of the two pages, once.
+- **Order:** capitals came before small letters ("Zed" before "adam"); now they sort together (`tests/tier1/experts.test.ts`).
+- **"Mental health", "Money" and "Family" are not shown with real experts:** a profile holds a profession, years and languages, nothing about what someone helps with, and a topic is never guessed from a profession. **What a profile would need:** what the expert helps with, ticked by the expert from a fixed list (the operator to choose it; a clinician to read the mental-health wording), and checked by the person who verifies them, like the registration.
+
+### L845 — The calm screen says again when a page has stalled (26 Dec 2026)
+- **DEFECT:** when a page's code does not load, the page says so after 12 seconds (F65). With the calm setting on it never did, on pages that also load `hero-boot.js`, such as sign-in. Since `7389ea02` the timer in `theme-boot.js` used a short name, `h`, that `hero-boot.js` sets to nothing on those pages, so the timer failed. Not on main (`f873c290`): 10 of 10 runs pass there, 10 of 10 failed on this build.
+- **FIX:** the timer asks for the page itself when it runs.
+GUARD: `tests/unit/access-boot.test.ts`, `tests/e2e/stalled-files.spec.ts`
+
+### L843 — The registration check's browser test knows the page's own words again (26 Dec 2026)
+Operator, 26 Dec 2026, "fix the old label in admin-access.spec.ts". Test only: the page is not changed.
+- **DEFECT (in the test):** `e7b2fd0c` changed the label on purpose to "Note (he can read this; never the number)", because the professional can read that note. The test still looked for "Note (never the number)", waited, and ran out of time.
+- **FIX:** the test looks for the page's own label.
+GUARD: `tests/e2e/admin-access.spec.ts`
+
+### L842 — The "would you decide the same?" tests no longer depend on what ran before them (26 Dec 2026)
+Operator, 26 Dec 2026, "fix those three look-again tests". Tests only: the app is not changed.
+- **DEFECT (in the tests):** `notices.test.ts` deletes a moderator, and his decided report stays with no name on it, as it should (L369). The three tests in `look-again.test.ts` then tried to change that report's date, which the database rightly refuses, so all three failed whenever they ran after it.
+- **FIX:** their setup leaves such a report alone. The app never picks one for a second look, and a new first test holds that. It makes such a report itself, so the others always run with one there.
+GUARD: `tests/tier1/look-again.test.ts`
+
+### L844 — The burst test waits until the app knows its new room (26 Dec 2026)
+Operator, 26 Dec 2026, "Fix the test". Test only: the app and its limit are not changed.
+- **DEFECT (in the test):** it adds a room straight into the database and posts there at once. The app looks for new rooms at most every 5 seconds, so right after `room-pins.spec.ts`, which causes such a look, the post was refused as `bad_room`. Run in that order, it failed both times (26 Dec).
+- **FIX:** only that answer to the first post is asked again, once a second, for up to 8 seconds. Any other refusal still fails at once.
+GUARD: `tests/e2e/spam-burst.spec.ts`
+
+### L841 — A professional can offer a man another time for a session (PR-22) (26 Dec 2026)
+Operator, 26 Dec 2026, "Yes, change those pages" (the /expert booking pages). The layout of PR-22 lists "Propose another time". ⟦COPY-UNREVIEWED⟧
+- **Limits first:** only for a request, not for a session already confirmed (he can still call that off). Only from the six set times a day over the next five days: a professional can't set his own hours yet. One offer at a time. There are no SMS reminders. The man gets the notice in the app only, so he may see it late.
+- **NOW:** "Offer another time" on a request. The man reads which time can't happen and which can, and says yes, picks another time, or cancels. The offered time is kept for him and the old one is free at once.
+- **Only the man's yes books it.** The professional can't confirm his own offer, on any page or through the API. An offer no longer waits at his desk or counts as a request he left unanswered.
+- **What he never learns:** if the man has a session with somebody else at that time, the professional is not told. The man is, when he says yes. Migration 0186 changes one index for this.
+GUARD: `tests/tier1/booking-expert.test.ts` (five tests, all failed before)
+GUARD: `tests/e2e/expert-bookings.spec.ts`
+
+### L846 — A man whose account deletion is planned keeps his bookings (26 Dec 2026)
+Asked of the operator: "Should a man whose account deletion is planned still be able to book sessions?" Answer, relayed by the supervisor session: **"Yes, keep bookings"**. Test only: the app already works this way.
+- **HELD NOW:** until the account is gone he can still ask for a session, move one, cancel one and say yes to an offered time. A professional whose own deletion is planned can't be booked, and an offer of theirs can't be taken.
+GUARD: `tests/tier1/booking-expert.test.ts`
+
 
 ### G130 — S1 joined on the final log-out fix: what clashed, and how PR 108 fits (27 Dec 2026, a local trial)
 - **Limits first:** a rehearsal on `4b681bb8`, not a merge. Chromium only.

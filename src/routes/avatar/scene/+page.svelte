@@ -40,7 +40,7 @@
     const me = await fetch('/api/me', { signal: AbortSignal.timeout(12_000) }).then((r) => r.json() as Promise<{ signedIn?: boolean; handle?: string; scene?: string | null; avatarRecipe?: Record<string, number> }>).catch(() => null);
     him = typeof me?.signedIn !== 'boolean' ? { state: 'unknown', src: null } : me.signedIn ? { state: 'in', src: presetSrc(me.avatarRecipe) ?? stockAvatar(me.handle ?? '') } : { state: 'out', src: null };
     const his = validateSceneSelection(me?.scene) ?? onPhone();
-    if (his && !touched) sceneId = his.id;
+    if (his && !touched && sceneId === AVATAR_SCENES[0].id) sceneId = his.id; // F477: another one is a pick he made before this code arrived
   }
   onMount(() => { void look(); });
 

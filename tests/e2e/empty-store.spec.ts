@@ -37,3 +37,30 @@ test('keeping something where an empty store was left makes a whole one, and his
   await page.reload();
   await expect(page.locator('main')).toContainText('A synthetic line.');
 });
+
+/** F198: the second tab is slow: its delete reaches the browser late. Before the fix that delete took away the store the first tab had just
+ *  made, with his words in it. Both keep their words now, and neither is told it could not save. */
+test('two tabs find the empty store at once, one of them slow: both lines are saved and nothing is deleted under them', async ({ page, context, request }) => {
+  test.skip(!(await (await request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
+  await join(page);
+  const slow = await context.newPage();
+  await slow.addInitScript(() => {
+    const real = indexedDB.deleteDatabase.bind(indexedDB);
+    Object.defineProperty(indexedDB, 'deleteDatabase', { value: (name: string) => {
+      const late: { onsuccess?: () => void; onerror?: () => void } = {};
+      setTimeout(() => { const r = real(name); r.onsuccess = () => late.onsuccess?.(); r.onerror = () => late.onerror?.(); }, 1500);
+      return late;
+    } });
+  });
+  for (const [p, words] of [[page, 'A synthetic line, first tab.'], [slow, 'A synthetic line, slow tab.']] as const) {
+    await p.goto('/journal'); await expect(p.getByLabel('Write what you want')).toBeVisible(); await p.getByLabel('Write what you want').fill(words);
+  }
+  await leaveEmpty(page, 'mcsa-journal');
+  await slow.getByRole('button', { name: 'Save to this phone' }).click(); // it has seen the empty store; its delete is on its way
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
+  await expect(slow.getByRole('status')).toHaveText('Saved on this phone.');
+  await page.reload();
+  await expect(page.locator('main')).toContainText('A synthetic line, first tab.');
+  await expect(page.locator('main')).toContainText('A synthetic line, slow tab.');
+});

@@ -240,8 +240,37 @@ export const actions = {
     const q = strip(fs.readFileSync(ask, 'utf8')).match(/export async function openQuestion\([\s\S]*?\n\}/)?.[0] ?? '';
     const order = ['await his(input.id, input.expertId)', "{ kind: 'question', subject: input.id }", 'if (!d.ok) return', 'open(Q'].map((x) => q.indexOf(x));
     expect(order.every((x, i) => x > (i ? order[i - 1] : -1)), `the order in ${ask}: ${order}`).toBe(true);
+    // The name and area he chose to share (F155, N28): one way for his professional to open them. Same order: his booking, the guard,
+    // the booking again (he may have stopped meanwhile), then the read. The store's own export for him is his own data (s23).
+    const details = 'src/lib/server/share-details.ts';
+    const n = strip(fs.readFileSync(details, 'utf8')).match(/export async function openDetails\([\s\S]*?\n\}/)?.[0] ?? '';
+    const steps = ['const first = await copyFor(expertId, bookingId)', "{ kind: 'details', subject: first.member }", 'if (!d.ok) return', 'const now = await copyFor(expertId, bookingId)', 'open(WHAT'].map((x) => n.indexOf(x));
+    expect(steps.every((x, i) => x > (i ? steps[i - 1] : -1)), `the order in ${details}: ${steps}`).toBe(true);
+    // Supervision (F267, N48): one way for the clinical lead to open a flagged conversation. Same order: his job and the flag, the guard, his job
+    // again, then the read, which asks for the flag once more in the same query as the words. Nothing else may read them that way.
+    const lead = 'src/lib/server/supervision.ts';
+    const s = strip(fs.readFileSync(lead, 'utf8')).match(/export async function readFlagged\([\s\S]*?\n\}/)?.[0] ?? '';
+    const turns = ["if (!why) return { ok: false, reason: 'reason_required' }", 'if (!(await may())', "{ kind: 'supervision', subject: ticketId, reason: why }", 'if (!d.ok) return', '(await may()) ? await readSupervised('].map((x) => s.indexOf(x));
+    expect(turns.every((x, i) => x > (i ? turns[i - 1] : -1)), `the order in ${lead}: ${turns}`).toBe(true);
+    // Session notes (F352, PR-26): the professional's three ways to words. Each: his session, the guard, his session or the man's yes again, then the read.
+    const notes = 'src/lib/server/session-notes.ts', src = strip(fs.readFileSync(notes, 'utf8'));
+    for (const [fn, again] of [['openNote', 'const again = await noteDoor('], ['openFix', '(await agreed([a.man_ref]))'], ['takeOut', '.map((d) => noteDoor(pro, d.b))']]) {
+      const f = src.match(new RegExp(`export async function ${fn}\\([\\s\\S]*?\\n\\}`))?.[0] ?? '', turn = ['await counted(pro,', 'if (!c.ok) return c', again, 'await whole('].map((x) => f.indexOf(x));
+      expect(turn.every((x, i) => x > (i ? turn[i - 1] : -1)), `the order in ${fn}: ${turn}`).toBe(true);
+    }
+    // A handover note (F357, PR-46): the colleague's one way to the words. The note stands open to him, the guard, it still does, then the read.
+    const over = 'src/lib/server/handover-note.ts', fnOver = strip(fs.readFileSync(over, 'utf8')).match(/export async function openHandover\([\s\S]*?\n\}/)?.[0] ?? '';
+    const orderOver = ['first = await mine()', 'await beforeDecrypt(', 'if (!d.ok) return', 'const r = await mine()', 'open(BODY,'].map((x) => fnOver.indexOf(x)); expect(orderOver.every((x, i) => x > (i ? orderOver[i - 1] : -1)), `the order in openHandover: ${orderOver}`).toBe(true);
+    // How often he used each tool (F364, PR-52): the same order.
+    const counts = 'src/lib/server/tool-share.ts', fnCount = strip(fs.readFileSync(counts, 'utf8')).match(/export async function openShare\([\s\S]*?\n\}/)?.[0] ?? '';
+    const orderCount = ['first = await shareDoor(pro, id)', 'await beforeDecrypt(', 'if (!d.ok) return', 's = await shareDoor(pro, id)', 'read(row)'].map((x) => fnCount.indexOf(x)); expect(orderCount.every((x, i) => x > (i ? orderCount[i - 1] : -1)), `the order in openShare: ${orderCount}`).toBe(true);
+    // Journal entries a man sent (F361, PR-49): the same order. The copy stands open to him, the guard, it still does, then the read.
+    const copies = 'src/lib/server/journal-share.ts', fnCopy = strip(fs.readFileSync(copies, 'utf8')).match(/export async function openCopy\([\s\S]*?\n\}/)?.[0] ?? '';
+    const orderCopy = ['first = await copyFor(pro, id)', 'await beforeDecrypt(', 'if (!d.ok) return', 'const c = await copyFor(pro, id)', 'open(BODY,'].map((x) => fnCopy.indexOf(x)); expect(orderCopy.every((x, i) => x > (i ? orderCopy[i - 1] : -1)), `the order in openCopy: ${orderCopy}`).toBe(true);
+    const all = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+    expect(all('src').filter((f) => /\.(ts|js|svelte)$/.test(f) && /readSupervised\(/.test(strip(fs.readFileSync(f, 'utf8')))).sort()).toEqual(['src/lib/server/care.ts', lead]);
     for (const p of importers) {
-      if (p === care || p === ask) continue;
+      if (p === care || p === ask || p === details || p === lead || p === notes || p === over || p === copies || p === counts) continue;
       if (required.includes(p)) continue;
       expect(p, 'only admin page servers may import the guard').toMatch(/^src\/routes\/admin\/(.+\/)?\+page\.server\.ts$/);
       expect(everyHandlerIsAdminFirst(strip(fs.readFileSync(p, 'utf8'))), `${p}: every load and action must check the admin role before anything else`).toBe(true);

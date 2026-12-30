@@ -1,44 +1,49 @@
-<!-- HP-24 Your free sessions, ST-20 Sponsor code and HP-25 Waitlist on one page (layout first drafted by Gemini, batches 02
-     and 11; recovered 24 Dec 2026, G51). No code checker, session count or waitlist exists on the server, so there is no code
-     box and no "Join": Gemini's kept a code on the phone and said "accepted", and put him on a list nobody held. -->
 <script lang="ts">
+  import '$lib/plain-page.css';
   import HelpLink from '$lib/HelpLink.svelte';
-  import LookPage from '$lib/look/LookPage.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
+  import { FMT_DAY } from '$lib/sa-time';
+  let { data, form } = $props();
+  const m = $derived(data.mine);
+  const count = (p: { per: number; used: number; kept: number }) => `You have used or booked ${p.used} of ${p.per} in ${data.year}.${p.kept ? ` ${p.kept} more ${p.kept === 1 ? 'is' : 'are'} kept for you, because you have started.` : ''}`;
 </script>
 
-<svelte:head><title>Your free sessions · Men's Conference SA</title></svelte:head>
-
+<!-- F384: HP-24 your free sessions, and HP-25 the list when they are used up. ⟦COPY-UNREVIEWED⟧ Server-only (csr = false). -->
+<svelte:head><title>Your free sessions</title></svelte:head>
 <HelpLink />
-<LookPage>
-  <main class="stack" data-screen-code="HP-24">
-    <h1>Your free sessions</h1>
-    <p class="lede">Sessions with our verified professionals are free to you. The app takes no payments.</p>
-    <section class="panel" aria-labelledby="s-now">
-      <h2 id="s-now">How it works today</h2>
-      <p>Pick a professional and ask for a time. You can have three requests waiting at once.</p>
-      <p>Nobody counts your sessions yet, so there is no number to show here.</p>
-      <a class="primary" href="/?screen=experts">Find a professional</a>
-    </section>
-    <section class="panel" aria-labelledby="s-code" data-screen-code="ST-20" data-not-built>
-      <h2 id="s-code">Got a code from work or a sponsor?</h2>
-      <p>Codes aren't working yet, so there's nowhere to type one. Keep yours safe. You don't need a code to book.</p>
-      <p>When they work, your sponsor will never learn that you joined. They'll only see totals for groups of 10 or more.</p>
-    </section>
-    <section class="panel" aria-labelledby="s-wait" data-screen-code="HP-25" data-not-built>
-      <h2 id="s-wait">If the free sessions run out</h2>
-      <p>The plan is three free sessions a year for each man, if sponsors fund them, and a waitlist when they run out. Nobody is counting yet, and there's no waitlist to join.</p>
-      <p>Crisis help will never be limited.</p>
-      <a class="back" href="/directory">Free services near you</a>
-      <a class="back" href="/ask-expert">Ask an expert</a>
-    </section>
-    <p><a class="back" href="/bookings">My bookings</a></p>
-  </main>
-</LookPage>
-
-<style>
-  .stack { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  h2, .panel p { margin: 0; }
-  h2 { font-size: calc(18px * var(--lk-a)); }
-  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
-</style>
+<PlainForms />
+<main class="plain-page" data-state={data.state}>
+  <h1>Your free sessions</h1>
+  {#if form?.message}<p class="box" role="alert">{form.message}</p>{:else if data.done}<p class="box" role="status">{data.done}</p>{/if}
+  {#if data.state === 'signed_out'}<p>Sign in to see your free sessions.</p><a class="back" href="/signin">Sign in</a>
+  {:else if data.state === 'down'}<p class="box" role="alert">This could not be loaded. Open this page again in a moment.</p>
+  {:else if m}
+    {#if data.tried && !m.canBook}<p class="box" role="status">That session was not booked.</p>{/if}
+    <p>Sessions are free to you. Help in a crisis is never limited.</p>
+    {#if !m.canBook}
+      {#if m.canWait}
+        <h2>The free sessions are used up for now</h2>
+        {#if m.waiting}
+          <p>You are on the list since {FMT_DAY.format(m.waiting.since)}. MCSA tells you in your notifications when one comes free.</p>
+          <form method="POST" action="?/leave"><button class="ghost">Leave the list</button></form>
+        {:else}<p>Join the list and MCSA tells you when one comes free.</p><form method="POST" action="?/wait{data.tried ? `&for=${data.year}` : ''}"><button>Join the list</button></form>{/if}
+      {:else}<h2>You have used your free sessions for {data.year}</h2><p>New ones start on 1 January {data.year + 1}.</p>{/if}
+      <h2>What you can do now</h2>
+      <ul class="plain"><li><a class="back" href="/directory">Free services near you</a></li><li><a class="back" href="/ask-expert">Ask an expert</a></li><li><a class="back" href="/help" data-sveltekit-reload>Help now</a></li></ul>
+    {:else}
+      {#if m.waiting?.told}<p class="box" role="status">A free session is open. It is not held for you, so book soon. If you don't book within {data.hold} days you leave the list, and you can join again.</p>{/if}
+      <a class="back" href="/?screen=experts">Book a session</a>
+    {/if}
+    {#if m.sponsor}
+      <h2>Paid by {m.sponsor.name}</h2>
+      <p>{count(m.sponsor)}{m.sponsor.out ? ' Their other sessions are used up or kept for men who have started.' : ''}</p>
+      <p>These are used first. {m.sponsor.name} never learns that you joined or booked.</p>
+    {/if}
+    {#if m.general}
+      <h2>The general pool</h2>
+      <p>{count(m.general)}</p><p>These are for every man, with or without a sponsor's code.</p>
+    {:else if !m.sponsor}<p>No limit is set. Pick a time that suits you.</p>{/if}
+    <a class="back" href="/settings/sponsor-code">{m.sponsor ? 'Your sponsor code' : 'Add a code from your employer or a sponsor'}</a>
+  {/if}
+  <a class="back" href="/bookings">My bookings</a>
+</main>

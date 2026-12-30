@@ -24,6 +24,7 @@ test('one registration number at a time: hidden in the queue, revealed on reques
     const apply = async (page: Page, h: string, reg: string) => {
       await page.goto('/signin');
       expect(await post(page, '/api/auth/signup', { handle: h, passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, true, false, false] })).toBe(200);
+      expect(await post(page, '/api/expert/notice', { wording: (await (await page.request.get('/api/expert/notice')).json()).wording })).toBe(200); // PR-01
       expect(await post(page, '/api/expert/profile', { profession: 'Counsellor', years: '3–5', registration: reg, languages: ['English'] })).toBe(200);
       expect(await page.evaluate(async () => {
         const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 1, 1, 1, 1, 1, 1, 1]);
@@ -32,6 +33,7 @@ test('one registration number at a time: hidden in the queue, revealed on reques
           const r = await fetch('/api/expert/credentials', { method: 'POST', body: fd });
           if (r.status !== 200) return r.status;
         }
+        const words42 = /name="wording" value="([0-9a-f]{64})"/.exec(await (await fetch('/expert/agreement')).text())![1]; await fetch('/expert/agreement?/sign', { method: 'POST', body: new URLSearchParams({ wording: words42 }) }); // N42
         return (await fetch('/api/expert/status', { method: 'POST' })).status;
       })).toBe(200);
     };
@@ -50,7 +52,7 @@ test('one registration number at a time: hidden in the queue, revealed on reques
     await expect(item).toBeVisible();
     await expect(mod.locator('li.item', { hasText: handle2 })).toBeVisible();
     expect(await mod.content()).not.toContain(REG);
-    const data = await mod.request.get('/verify/__data.json?x-sveltekit-invalidated=01&why=' + encodeURIComponent(why));
+    const data = await mod.request.get('/verify/__data.json?why=' + encodeURIComponent(why));
     expect(data.status()).toBe(200);
     const dataText = await data.text();
     expect(dataText, 'the page data is the queue itself').toContain(handle);
@@ -68,7 +70,7 @@ test('one registration number at a time: hidden in the queue, revealed on reques
     const views = async () => {
       const c = new pg.Client({ connectionString: process.env.PG_URL_AUDIT });
       await c.connect();
-      try { return (await c.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'verify.queue_viewed'`)).rows[0].n as number; } finally { await c.end(); }
+      try { return (await c.query(`SELECT count(*)::int n FROM audit.log WHERE event_type = 'verify.queue_viewed' AND meta->>'reason' = $1`, [why])).rows[0].n as number; } finally { await c.end(); }
     };
     const before = await views();
     expect((await mod.goto('/verify?/reveal&why=' + encodeURIComponent(why)))?.status()).toBe(200);

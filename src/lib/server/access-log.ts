@@ -15,7 +15,7 @@ export { recordStaffRead, type ReadKind } from './staff-read';
  * Words marked ⟦COPY-UNREVIEWED⟧: plain English written by the build, not yet reviewed.
  */
 import type { ReadKind } from './staff-read';
-type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question';
+type Kind = ReadKind | 'help_request' | 'expert_document' | 'expert_decision' | 'expert_registration' | 'expert_question' | 'shared_details' | 'supervision' | 'session_note' | 'journal_copy' | 'tool_count';
 type Role = 'expert' | 'moderator' | 'admin' | 'staff';
 
 
@@ -30,19 +30,35 @@ const PURPOSE: Record<Kind, string> = {
   distress_review: CHECKING,
   report_review: CHECKING,
   rally_review: CHECKING,
+  edit_history: CHECKING, // F227: the same neutral words, for the same reason
   report_filed: 'read a report you made, to decide on it',
   booking: 'saw your session request, to answer it',
-  expert_file: 'read your professional details, to verify you',
+  expert_file: 'read your professional details, to check them',
   crew_request: 'read what you asked for about a crew, to answer it', // F7 ⟦COPY-UNREVIEWED⟧
   fund_request: "read what you asked the brother's fund, to decide on it", // F15 ⟦COPY-UNREVIEWED⟧
   contact_note: 'read what you wrote to the team, to answer it', // F38 ⟦COPY-UNREVIEWED⟧
+  grootman_leaving: 'saw that a grootman is stepping back, and who walks with him', // F151 ⟦COPY-UNREVIEWED⟧
+  grootman_match: 'saw that you asked for a grootman, or could be one, to match two men', // F149 ⟦COPY-UNREVIEWED⟧
+  grootman_support: 'read the notes of the team\'s support talks with you', // F175 ⟦COPY-UNREVIEWED⟧
+  grootman_away: 'saw that a grootman is away for now, and who walks with him', // F160, neutral on purpose ⟦COPY-UNREVIEWED⟧
+  grootman_warning: 'read a warning about your work as a grootman, and what you wrote about it', // F438 ⟦COPY-UNREVIEWED⟧
+  grootman_break: 'saw that a grootman is on a break, and who walks with him', // F148 ⟦COPY-UNREVIEWED⟧
   second_look: 'read what you wrote and the decision about it, for your second look', // F5 ⟦COPY-UNREVIEWED⟧
   fireside_request: 'read your Fireside request, to decide on it', // L622 (session C) ⟦COPY-UNREVIEWED⟧
   expert_document: 'opened one of your professional documents, to verify you',
   expert_decision: 'made a verification decision about you',
   expert_registration: 'read your registration number, to verify you',
+  shared_details: 'opened the name and area you shared, for your booking', // F155 ⟦COPY-UNREVIEWED⟧
+  session_note: 'opened the notes about your session', // F352 ⟦COPY-UNREVIEWED⟧
+  journal_copy: 'opened journal entries you sent', // F361 ⟦COPY-UNREVIEWED⟧
+  tool_count: 'opened the tool count you sent', // F364 ⟦COPY-UNREVIEWED⟧
+  talk_question: 'read a question you sent for a live talk, without your name', // F387 ⟦COPY-UNREVIEWED⟧
+  supervision: 'read your messages with the on-call team, to support the professional who helps you', // F267 ⟦COPY-UNREVIEWED⟧ ⟦LEGAL-UNSIGNED⟧
   expert_question: 'opened the question you asked, to answer it' // ⟦COPY-UNREVIEWED⟧
 };
+
+/** kinds that come from their own event, never from a `record.read` line. Every other kind with words above is shown: none can be forgotten (F160) */
+const FROM_EVENTS = new Set<string>(['help_request', 'expert_document', 'expert_decision', 'expert_registration', 'expert_question', 'shared_details', 'supervision', 'session_note', 'journal_copy', 'tool_count'] satisfies Exclude<Kind, ReadKind>[]);
 
 const READ_WINDOW_MS = 10 * 60_000;
 
@@ -50,24 +66,25 @@ export type AccessLine = { at: string; role: Role; who: string; what: Kind; purp
 
 const asRole = (r: unknown): Role | null => (r === 'expert' || r === 'moderator' || r === 'admin' ? r : null);
 
-/** His list, newest first (at most `limit` lines). Only reads by someone else; only these columns ever leave. */
-export async function accessLogFor(accountId: string, limit = 500): Promise<AccessLine[]> {
+export const ACCESS_PAGE = 500;
+/** His list, newest first: every line, or at most `limit`. Counted after reloads are folded (F496), so a page opened a thousand times can't push an older read off it. Only reads by someone else; only these columns ever leave. */
+export async function accessLogFor(accountId: string, limit = Infinity): Promise<AccessLine[]> {
   if (!UUID.test(accountId)) return [];
   const me = accountId.toLowerCase();
   const tickets = (await getPool('clinical').query(`SELECT id::text AS id FROM clinical.crisis_tickets WHERE raised_by = $1`, [accountId])).rows.map((r) => r.id as string);
   const creds = (await getPool('operational').query(`SELECT id::text AS id FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows.map((r) => r.id as string);
   const asked = (await getPool('clinical').query(`SELECT id::text AS id FROM clinical.expert_questions WHERE asked_by = $1`, [accountId])).rows.map((r) => r.id as string);
   const { rows } = await getPool('audit').query(
-    `SELECT at, actor, event_type, meta->>'role' AS role, meta->>'what' AS what FROM audit.log
+    `SELECT at, actor, event_type, meta->>'role' AS role, meta->>'what' AS what, meta->>'reason' AS reason FROM audit.log
       WHERE actor <> $1 AND (
             (event_type = 'record.read' AND meta->'subjects' ? $1)
-         OR (event_type = 'clinical.decrypt' AND lower(meta->>'ticketId') = ANY($2))
-         OR (event_type = 'question.decrypt' AND lower(meta->>'questionId') = ANY($5))
+         OR (event_type IN ('clinical.decrypt', 'supervision.decrypt') AND lower(meta->>'ticketId') = ANY($2))
+         OR (event_type = 'question.decrypt' AND lower(meta->>'questionId') = ANY($4))
          OR (event_type = 'credential.viewed' AND lower(meta->>'credentialId') = ANY($3))
          OR (event_type IN ('expert.verified', 'expert.declined') AND lower(meta->>'accountId') = $1)
-         OR (event_type = 'registration.decrypt' AND lower(meta->>'accountId') = $1))
-      ORDER BY chain_seq DESC NULLS LAST, id DESC LIMIT $4`,
-    [me, tickets, creds, Math.min(Math.max(1, limit), 500), asked]
+         OR (event_type IN ('registration.decrypt', 'details.decrypt', 'note.decrypt') AND lower(meta->>'accountId') = $1))
+      ORDER BY chain_seq DESC NULLS LAST, id DESC`,
+    [me, tickets, creds, asked]
   );
   // roles for the older events, which did not carry one: read from the account, never shown as an id
   const actorRoles = new Map<string, Role>();
@@ -84,10 +101,13 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
   const kept = new Map<string, number>();
   for (const r of rows) {
     const what: Kind | null =
-      r.event_type === 'record.read' ? ((['distress_review', 'report_review', 'report_filed', 'rally_review', 'booking', 'expert_file', 'fireside_request', 'crew_request', 'second_look', 'fund_request', 'contact_note'] as const).find((k) => k === r.what) ?? null)
+      r.event_type === 'record.read' ? (Object.hasOwn(PURPOSE, r.what) && !FROM_EVENTS.has(r.what) ? (r.what as Kind) : null)
       : r.event_type === 'clinical.decrypt' ? 'help_request'
+      : r.event_type === 'supervision.decrypt' ? 'supervision'
       : r.event_type === 'credential.viewed' ? 'expert_document'
       : r.event_type === 'question.decrypt' ? 'expert_question'
+      : r.event_type === 'note.decrypt' ? (r.reason === 'journal' ? 'journal_copy' : r.reason === 'tools' ? 'tool_count' : 'session_note')
+      : r.event_type === 'details.decrypt' ? 'shared_details'
       : r.event_type === 'registration.decrypt' ? 'expert_registration'
       : 'expert_decision';
     // clinical.decrypt is only ever done by a verified expert (expert/+page.server.ts); a reader whose account is gone is "a staff member"
@@ -97,6 +117,7 @@ export async function accessLogFor(accountId: string, limit = 500): Promise<Acce
     const key = r.actor + '|' + what;
     const last = kept.get(key);
     if (last !== undefined && last - at < READ_WINDOW_MS) continue; // rows are newest first
+    if (out.length >= limit) break;
     kept.set(key, at);
     out.push({ at: (r.at as Date).toISOString(), role, who: WHO[role], what, purpose: PURPOSE[what] });
   }

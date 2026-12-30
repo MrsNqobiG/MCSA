@@ -1,0 +1,26 @@
+{
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ F415 (ON-32, ON-06). Written by the build, from no single published guide. The line for somebody who is afraid of him also waits for a GBV-sector reviewer. The sheet: docs/quality/signoff/items/clinician/ON-32.md. Operator, 27 Dec 2026: build it, then sign it.",
+  "unsigned": "No clinician has checked this advice yet.",
+  "parts": [
+    { "head": "What you might notice", "lines": [
+      "He pulls away from people, or from things he used to enjoy.",
+      "He sleeps, eats or drinks very differently.",
+      "He is angry or on edge more than before.",
+      "He says he is a burden, or that there is no point. Take that seriously every time."
+    ] },
+    { "head": "How to talk to him", "lines": [
+      "Pick a quiet moment. Side by side is often easier: on a walk, or in the car.",
+      "Say what you saw, not what is wrong with him: “You’ve been quiet since the job ended. How are you, really?”",
+      "Listen more than you talk. You don’t have to fix it.",
+      "If you fear he may end his life, ask him plainly: “Are you thinking about ending your life?”",
+      "If he says yes, or you are not sure, stay with him and open the help numbers together."
+    ] },
+    { "head": "If you are afraid of him", "lines": [
+      "Get yourself and any children somewhere safe first. Talking to him can wait.",
+      "The help numbers are for you too."
+    ] },
+    { "head": "Look after yourself", "lines": [
+      "You can’t carry this alone. Tell somebody you trust."
+    ] }
+  ]
+}

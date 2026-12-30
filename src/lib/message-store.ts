@@ -27,7 +27,7 @@ export type Safe = { kind: 'block' | 'mute'; who: string; at: number; handle: st
 type Men = { kind: 'men'; who: string; at: number; list: 'block' | 'mute'; handles: string[] };
 /** F31 (A4): the newest page of Home as he last saw it, without rooms that say something about him */
 type Posts = { kind: 'posts'; who: string; at: number; list: { handle: string; roomId: string }[] };
-export type Waiting = { kind: 'send'; who: string; thread: string; handle: string; at: number; ref: string; body: string; no?: string }
+export type Waiting = { kind: 'send'; who: string; thread: string; handle: string; at: number; ref: string; body: string; /** F108: the share card goes with the words, also when they wait */ card?: string; no?: string }
   | { kind: 'delete'; who: string; thread: string; handle: string; at: number; message: string; no?: string }
   | { kind: 'receipts'; who: string; at: number; on: boolean; no?: string };
 export type Kept = Waiting & { id: number };
@@ -42,7 +42,7 @@ const guard = async <T>(job: () => Promise<T>): Promise<T> => {
   try { return await job(); } catch (e) { if (e instanceof Error && e.message === 'no answer') dead = true; throw e; }
 };
 /** F32: a post on its way (`no`: the server's reason; `tried`: it may have landed; `gone`: he took it back after that), and the one he has not finished. post-store.ts */
-export type Post = { kind: 'post'; who: string; at: number; post: { roomId: string; body: string; rally?: boolean; visibility?: string; repliesClosed?: boolean; clientRef: string }; room: string; no?: string; tried?: boolean; gone?: boolean };
+export type Post = { kind: 'post'; who: string; at: number; post: { roomId: string; body: string; rally?: boolean; visibility?: string; repliesClosed?: boolean; clientRef: string; /** F108: the share card */ card?: string }; room: string; no?: string; tried?: boolean; gone?: boolean };
 export type Draft = { kind: 'draft'; who: string; at: number; text: string; room: string | null; visibility: string; closed: boolean; rally: boolean };
 type Any = Seen | Known | Out | Waiting | Safe | Men | Posts | Post | Draft;
 export const rows = () => guard(async () => (await store.list()).records as unknown as { id: number; value: Any }[]);
@@ -95,7 +95,8 @@ let his = '', said = '', naming: Promise<unknown> = Promise.resolve();
 /** Until that sorting is done this page may keep nothing (add). On a slow phone he can press before then: wait for it, but not
  *  for ever. If it takes longer, or another man is here now, nothing is kept and he is told what we know. */
 export async function mayKeep(who: string) {
-  if (late || life === null || life !== marked()) await Promise.race([naming, new Promise((ok) => setTimeout(ok, 2500))]);
+  // F77: first for the answer that names him, then for the sorting; 2.5 seconds for both together
+  if (late || life === null || life !== marked()) await Promise.race([namedSoon(1500).then(() => naming), new Promise((ok) => setTimeout(ok, 2500))]);
   if (his && his !== low(who)) throw new Error('another man');
 }
 /** F37: his journal, goals, courses and growth are his own too. The first time, what is here may still be the last man's, whose messages say so. */
@@ -104,8 +105,12 @@ async function named(who: string, stands: () => boolean) {
   if (last && last !== who) await belongsTo(last, stands);
   await belongsTo(who, stands);
 }
+/** F77: the first time on this phone (or since a log-out) nothing can be kept until the server's answer has named him here.
+ *  That takes a moment. What he does in that moment waits for it, for at most `ms`, instead of being dropped as "not kept". */
+const waitingToBeNamed: (() => void)[] = [];
+const namedSoon = (ms: number): Promise<void> => (marked() === life ? Promise.resolve() : new Promise<void>((ok) => { waitingToBeNamed.push(ok); setTimeout(ok, ms); }));
 const sortOut = (who: string | null, at: string | null, stands: () => boolean): Promise<void> => change(async () => {
-  if (who !== null) { if (!stands()) return; life = at; late = false; said = who; } // a late answer sorts nothing either: somebody else may be here by now
+  if (who !== null) { if (!stands()) return; life = at; late = false; said = who; for (const go of waitingToBeNamed.splice(0)) go(); } // a late answer sorts nothing either: somebody else may be here by now
   const all = await rows();
   if (who === null) { if (all.length && !all.some((r) => r.value.kind === 'out')) await add({ kind: 'out', who: '' }); return; }
   for (const r of all) if (r.value.kind === 'out' || r.value.who !== who) { await store.remove(r.id); if (r.value.kind === 'receipts') setOff(false); }
@@ -274,9 +279,9 @@ export async function men(list: Men['list']): Promise<{ who: string; at: number;
 }
 
 /** a clear "no" about the thing itself. Any other answer (busy, a fault, a limit) leaves it waiting. */
-const FINAL = new Set(['unavailable', 'blocked', 'book_first', 'not_found', 'too_long', 'empty', 'bad_request', 'bad_ref']);
+const FINAL = new Set(['unavailable', 'blocked', 'book_first', 'not_walking', 'pro_gone', 'no_stickers', 'not_found', 'too_long', 'empty', 'bad_request', 'bad_ref']);
 const STOP = new Set(['offline', 'signed_out', 'other_man']);
-const once = (f: typeof fetch, w: Waiting) => w.kind === 'send' ? sendMessage(f, w.thread, w.body, w.ref, w.who)
+const once = (f: typeof fetch, w: Waiting) => w.kind === 'send' ? sendMessage(f, w.thread, w.body, w.ref, w.who, w.card)
   : w.kind === 'delete' ? deleteMessage(f, w.thread, w.message, w.who) : setReceipts(f, w.on, w.who);
 const FIRST = { receipts: 0, delete: 1, send: 2 }; // what he reads next must follow his switch; a delete must not wait behind a message
 

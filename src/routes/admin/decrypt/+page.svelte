@@ -1,5 +1,6 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   // L352 — AD-18. Staff surface: plain words. Counts only; the lines in quotes are the 4 Sep design's own.
   let { data, form } = $props();
   const FMT = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', timeStyle: 'short' });
@@ -10,6 +11,7 @@
 <svelte:head><title>Decryption monitor</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 
 <main class="native">
   <h1>Decryption monitor</h1>

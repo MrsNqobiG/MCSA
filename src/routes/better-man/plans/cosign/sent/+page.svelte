@@ -1,15 +1,19 @@
 <!-- BM-07 Co-sign request sent (his waiting view): waiting or seen → change co-signer, or cancel (the copy the other man has is
      deleted). Once answered, the page sends him on to BM-08. "Seen" is known only for a brother (F12), not for a grootman. -->
 <script lang="ts">
-  import StillClearing from '$lib/StillClearing.svelte';
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { planIdOf, cosignState } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { WAITING, watchNews } from '$lib/plan-news';
 
-  let { data, form } = $props();
+  let { form } = $props();
+  let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
+  onMount(() => watchNews((n) => (data = n)));
   const id = $derived(planIdOf(page.url.searchParams.get('plan')));
   let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
   let row = $state<PlanRow | null>(null);
@@ -27,18 +31,21 @@
 <svelte:head><title>Co-sign request · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
 <main class="sent" data-screen-code="BM-07">
   <h1>Co-sign request</h1>
   {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
   {#if !data.signedIn}
     <p>Sign in to see your co-sign requests. <a href="/signin">Sign in</a></p>
+  {:else if data.waiting}
+    <p role="status">Checking the co-sign news…<Slow /></p>
   {:else if data.sharesFailed}
-    <p role="alert">No connection to the server right now, so the request can't load. Your Plan carries on.</p>
+    <p role="alert">The co-sign news can't load right now, so the request can't show. Your Plan carries on.</p>
   {:else if view === 'loading'}
     <p role="status">Loading…</p>
   {:else if view === 'unavailable'}
-    <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing></p>
+    <p role="alert">This phone's browser won't open its private storage, so the Plan can't load here.</p>
   {:else if view === 'missing' || !row}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else if cs.state === 'none'}

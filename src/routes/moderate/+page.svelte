@@ -2,12 +2,15 @@
   import { untrack } from 'svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
+  import NoticePreview from '$lib/look/NoticePreview.svelte';
   import AppLink from '$lib/AppLink.svelte';
   // Moderator surface: plain copy, no kasi voice. This is the ENFORCEMENT queue only — reports
   // men filed. Distress disclosures are on /review and cannot appear here.
   let { data, form } = $props();
   // bound, not written between the tags: words typed before the page's script is ready are kept (CI, mobile Safari: the starting rules came back over his); the inputs below use defaultValue for the same reason
   let rules = $state<Record<string, string>>(untrack(() => Object.fromEntries(data.held.map((r) => [r.id, r.rules.join('\n')]))));
+  const lines = (id: string) => (rules[id] ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
   const what = (k: string) => (k === 'post' ? 'a post' : k === 'member' ? 'a member profile' : k === 'shoutout' ? 'a shoutout' : 'a private message thread');
   // L75: plain words for why the assistant was not used (⟦COPY-UNREVIEWED⟧)
   const SKIP: Record<string, string> = {
@@ -19,10 +22,6 @@
   const DECISION: Record<string, string> = { removed: 'remove the post', kept: 'keep the post' };
   import mod from '../../../config/moderation.v0.json';
   import { whenSA } from '$lib/notices-client';
-  const waiting = $derived(data.needsWhy ? [] : [
-    { id: 'q-reports', n: data.items.length + data.moreReports, words: data.items.length + data.moreReports === 1 ? 'report' : 'reports' }, { id: 'q-looks', n: data.looks.items.length, words: data.looks.items.length === 1 ? 'second look' : 'second looks' },
-    { id: 'q-rallies', n: data.rallies.length, words: data.rallies.length === 1 ? 'rally request' : 'rally requests' }, { id: 'q-words', n: data.words.length, words: 'rally words' },
-    { id: 'q-firesides', n: data.requests.length, words: data.requests.length === 1 ? 'Fireside request' : 'Fireside requests' }, { id: 'q-crews', n: data.crews.length, words: data.crews.length === 1 ? 'new crew' : 'new crews' }]);
   const span = (h: number) => (h < 48 ? `${h} hours` : `${h / 24} days`);
   // L621 (operator walkthrough, 11 Nov): a decision kept the queue's logged reason only on ?/suggest; every form now keeps it, so
   // the queue and its confirmation come back instead of asking "why" again
@@ -32,6 +31,7 @@
 <svelte:head><title>Reports queue</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 
 <LookPage>
 <main class="native">
@@ -43,15 +43,15 @@
   {#if form?.look}<p class="ok" role="status">{form.look === 'changed' ? 'Decision changed. He is told, with your reason.' : 'Decision kept. He is told, with your reason.'}</p>{/if}
   {#if form?.rally}<p class="ok" role="status">Rally {form.rally === 'opened' ? 'opened — words are open on that post' : 'kept to stickers'}.</p>{/if}
   {#if form?.word}<p class="ok" role="status">Word shown.</p>{/if}
-  {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : form.crew === 'name_yes' ? 'Crews can use that name.' : form.crew === 'name_no' ? 'That name is out. Any man who has it now gets another one.' : 'Declined. He can read your reason.'}</p>{/if}
-  {#if form?.fireside}<p class="ok" role="status">Fireside request {form.fireside === 'approved' ? 'approved: the room is open, held by the moderator you named' : 'declined: he can read your note'}.</p>{/if}
+  {#if form?.crew}<p class="ok" role="status">{form.crew === 'yes' ? 'The crew is open and you hold it.' : form.crew === 'fireside' ? 'You hold that Fireside now.' : form.crew === 'held' ? 'You hold that crew now.' : form.crew === 'offered' ? 'Offered. He decides.' : form.crew === 'name_yes' ? 'Crews can use that name.' : form.crew === 'name_no' ? 'That name is out. Any man who has it now gets another one.' : 'Declined. He can read your reason.'}</p>{/if}
+  {#if form?.fireside}<p class="ok" role="status">{form.fireside === 'changes' ? 'Changes asked for: he can read your note, and it comes back here when he sends it again' : form.fireside === 'approved' ? 'Fireside request approved: the room is open, held by the moderator you named' : 'Fireside request declined: he can read your note'}.</p>{/if}
+  {#if form?.autoRules}<p class="ok" role="status">Saved. It holds from the next post on. {form.autoRules}</p>{/if}
   {#if form?.rules}<p class="ok" role="status">Rules saved.</p>{/if}
   {#if form?.pinned}<p class="ok" role="status">Pinned.</p>{/if}
+  {#if form?.pinMoved}<p class="ok" role="status">Moved up. Men see the pins in this order.</p>{/if}
   {#if form?.unpinned}<p class="ok" role="status">Unpinned.</p>{/if}
   {#if form?.weekly}<p class="ok" role="status">The weekly Fireside is {form.weekly === 'open' ? 'open for an hour. Stay with them' : 'closed'}.</p>{/if}
   {#if form?.ritual}<p class="ok" role="status">Weekly Fireside saved.</p>{/if}
-
-  <p><a href="/moderate/demo" data-sveltekit-reload>More pages to try (demos)</a></p>
 
   {#if data.needsWhy}
     <form method="GET" class="why">
@@ -60,12 +60,10 @@
       <button>Open queue</button>
     </form>
   {:else}
-    <!-- MD-03 (L1144): what waits, as counts, each a way down to its part of this long page. Never used to compare moderators. -->
-    <nav class="waiting" aria-label="What is waiting">
-      {#each waiting as w (w.id)}<a href="#{w.id}"><strong>{w.n}</strong> {w.words}</a>{/each}
-    </nav>
+    <p><a class="more" href="/moderate/held?why={encodeURIComponent(data.why)}">Posts waiting for a person: {data.waitingPosts}</a></p>
+    {#if data.bursts}<p><a class="more" href="/moderate/burst?why={encodeURIComponent(data.why)}">Many posts that say almost the same: {data.bursts}</a></p>{/if}
     <!-- F7 (N88, MJ-21): new crews, and men who asked to be moved out of a crew you hold -->
-    <h2 class="section" id="q-crews">New crews</h2>
+    <h2 class="section">New crews</h2>
     {#if data.crews.length === 0}<p class="empty">No new crews.</p>{/if}
     {#each data.crews as q (q.id)}
       <article class="item crew">
@@ -110,16 +108,24 @@
       <h3>Men waiting for a crew</h3>
       <ul>{#each data.waits as w (w.theme + w.language + w.time)}<li>{w.n} for {w.theme}, {w.language}, {w.time}</li>{/each}</ul>
     {/if}
+    <p><a href="/moderate/edits?why={encodeURIComponent(data.why)}">Professionals who ask for earlier versions: {data.editAsks}</a></p>
+    {#if data.talkQuestions}<p><a class="more" href="/moderate/questions?why={encodeURIComponent(data.why)}">Questions for live talks: {data.talkQuestions}</a></p>{/if}
+    <p><a href="/moderate/bans">Bans</a></p>
+    <p><a href="/moderate/huddle">Moderators' huddle</a></p>
     <p><a href="/moderate/decisions">Decisions on reports (the log)</a></p>
+    <p><a href="/staff/shift">Your shift: start, end, and what is waiting</a></p>
+    <p><a href="/staff/rota">Your planned shifts</a></p>
+    <p><a href="/staff/record">My record: what is written down about your work</a></p>
     <!-- L613 (N7): "Start a Fireside" requests. A person decides; an approval names the moderator who holds the room (Δ077).
          Names are life-and-interest words, never diagnosis (Δ138): that is your call, not the app's. -->
-    <h2 class="section" id="q-firesides">Fireside requests</h2>
+    <h2 class="section">Fireside requests</h2>
     {#if data.requests.length === 0}<p class="empty">No Fireside requests.</p>{/if}
     {#each data.requests as fr (fr.id)}
       <article class="item">
         <h3>{fr.name} · asked by {fr.handle} · {fr.language}</h3>
         <p class="body">{fr.purpose}</p>
-        <p class="demo">Life-and-interest words, never a diagnosis. If the name needs work, decline with a note that says so.</p>
+        <p class="demo">Life-and-interest words, never a diagnosis. If the name or the words need work, ask for changes and say what in the note. No moderator free to hold it? Leave it here until there is one.</p>
+        {#if fr.asked}<p>You asked for: {fr.asked}</p>{/if}
         <form method="POST" action={act('fireside')} class="decide">
           <input type="hidden" name="id" value={fr.id} />
           <label>Moderator who will hold it (handle) <input name="moderator" maxlength="24" autocomplete="off" /></label>
@@ -127,11 +133,22 @@
           <label>If approved: the line men will see under the room's name (his purpose above stays private) <input name="description" maxlength="300" /></label>
           <div class="row">
             <button name="decision" value="approved">Approve and open {fr.name}</button>
+            <button name="decision" value="changes" class="ghost">Ask for changes to {fr.name}</button>
             <button name="decision" value="declined" class="ghost">Decline {fr.name}</button>
           </div>
         </form>
       </article>
     {/each}
+    {#if data.firesidesAlone.length}
+      <!-- F458: their moderator has gone; men see that nobody holds them -->
+      <h2 class="section">Firesides without a moderator</h2>
+      {#each data.firesidesAlone as r (r.id)}
+        <article class="item">
+          <p>{r.name} has no moderator. Its weekly Fireside can't run until somebody holds it.</p>
+          <form method="POST" action={act('firesideHold')}><input type="hidden" name="id" value={r.id} /><button>Take over {r.name}</button></form>
+        </article>
+      {/each}
+    {/if}
     {#if data.held.length}
       <!-- L613 (MJ-04, N11): the rooms you hold: rules, pins, the weekly Fireside -->
       <h2 class="section">Rooms you hold</h2>
@@ -141,14 +158,29 @@
           <form method="POST" action={act('rules')} class="decide">
             <input type="hidden" name="roomId" value={room.id} />
             <label>Rules, one per line <textarea name="rules" rows="4" bind:value={rules[room.id]}></textarea></label>
+            <!-- F255: what men read, as he types; the lines' order is the rules' order -->
+            <details data-preview><summary>See it as men read it</summary>
+              {#if lines(room.id).length}<ol>{#each lines(room.id) as l, i (i)}<li>{l}</li>{/each}</ol>{/if}
+              <p>{lines(room.id).length ? 'The house rules always stand under these.' : 'No rules of its own: men read the house rules only.'}</p></details>
+            {#if lines(room.id).length > 10 || lines(room.id).some((l) => l.length > 200)}<p class="err">Up to 10 rules of 200 letters each. It will not save like this.</p>{/if}
             <button>Save rules for {room.name}</button>
+          </form>
+          <h4>What waits for a person</h4>
+          <!-- F196 (MD-04): fixed rules, never AI; a post they catch goes to /moderate/held -->
+          <form method="POST" action={act('autoRules')} class="decide">
+            <input type="hidden" name="roomId" value={room.id} />
+            <p>These are fixed rules, not AI. They only make a post wait. They never remove it, and they never touch Help.</p>
+            <label class="tick"><input type="checkbox" name="links" value="yes" defaultChecked={room.auto.links} /> Hold posts with a web link</label>
+            <label>Hold posts with these phrases, one per line <textarea name="words" rows="3" defaultValue={room.auto.words.join('\n')}></textarea></label>
+            <button>Save what waits in {room.name}</button>
           </form>
           <h4>Pins</h4>
           {#if room.pins.length === 0}<p class="empty">Nothing pinned.</p>{/if}
-          {#each room.pins as p (p.id)}
+          {#each room.pins as p, i (p.id)}
             <form method="POST" action={act('unpin')} class="row">
               <input type="hidden" name="id" value={p.id} />
               <span class="body">{p.title}</span>
+              {#if i}<button class="ghost" formaction={act('pinUp')}>Move "{p.title}" up</button>{/if}
               <button class="ghost">Unpin "{p.title}"</button>
             </form>
           {/each}
@@ -177,7 +209,7 @@
       {/each}
     {/if}
     <!-- M5.3: the design's D2 queue for real — rally requests (Open words / Keep it to stickers) -->
-    <h2 class="section" id="q-rallies">Rally requests</h2>
+    <h2 class="section">Rally requests</h2>
     {#if data.rallies.length === 0}<p class="empty">No rally requests.</p>{/if}
     {#each data.rallies as rq (rq.id)}
       <article class="item rally">
@@ -191,7 +223,7 @@
         </form>
       </article>
     {/each}
-    <h2 class="section" id="q-words">Rally words in review</h2>
+    <h2 class="section">Rally words in review</h2>
     <p class="demo">A peer's word on an open rally shows as "In review" until you have seen it. You can only show it here; a report is how a word is removed.</p>
     {#if data.words.length === 0}<p class="empty">No words waiting.</p>{/if}
     {#each data.words as w (w.id)}
@@ -205,12 +237,12 @@
       </article>
     {/each}
     <!-- F5 (N56): "Ask for a second look". Never your own decision. -->
-    <h2 class="section" id="q-looks">Second looks</h2>
+    <h2 class="section">Second looks</h2>
     {#if data.looks.items.length === 0}<p class="empty">Nothing waiting for you.</p>{/if}
     {#if data.looks.waitingForAnother}<p class="demo" data-waiting-another>{data.looks.waitingForAnother} waiting for another moderator: you decided on {data.looks.waitingForAnother === 1 ? 'it, or it is' : 'them, or they are'} about you.</p>{/if}
     {#each data.looks.items as l (l.id)}
       <article class="item" data-look={l.id}>
-        <h3>{l.handle}: {l.kind === 'timeout' ? `paused in ${l.room} until ${l.until ? whenSA(l.until) : ''}` : `${l.what} removed${l.room ? ` in ${l.room}` : ''}`}</h3>
+        <h3>{l.handle}: {l.kind === 'timeout' ? `paused in ${l.room} until ${l.until ? whenSA(l.until) : ''}` : l.kind === 'warning' ? `warned about his ${l.what}${l.room ? ` in ${l.room}` : ''}` : `${l.what} removed${l.room ? ` in ${l.room}` : ''}`}</h3>
         <p class="body" class:muted={!l.words}>{l.words ?? '(his words are gone)'}</p>
         {#each l.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
         <p class="meta">What he was told: {l.reason}{l.note ? ` ${l.note}` : ''}</p>
@@ -226,14 +258,12 @@
         </form>
       </article>
     {/each}
-    <h2 class="section" id="q-reports">Reports</h2>
+    <h2 class="section">Reports</h2>
     {#if data.items.length === 0}<p class="empty">Nothing waiting.</p>{/if}
-    {#if data.moreReports}<p class="demo">These are the oldest {data.items.length}. {data.moreReports} more will show as you decide them.</p>{/if}
     {#each data.items as item, i (item.id)}
       <article class="item">
         <h2 id="report-{item.id}">Report about {what(item.kind)}{item.isDemo ? ' (demo content)' : ''}</h2>
-        <p class="meta">Reported {whenSA(item.createdAt)}{item.roomId ? ` · room ${item.roomId}` : ''}</p>
-        {#if item.replyTo}<p class="meta">A reply to {item.replyTo.handle}, who wrote:</p><p class="body muted">{item.replyTo.body}</p>{/if}
+        <p class="meta">Filed {new Date(item.createdAt).toLocaleString()}{item.roomId ? ` · room ${item.roomId}` : ''}</p>
         {#if item.target}
           <p class="body">{item.target.body}</p>
           <p class="meta">Posted by {item.target.handle}</p>
@@ -244,8 +274,10 @@
           <p class="body muted">Target: {item.ref}</p>
           {#if item.kind === 'dm'}<p class="meta">You can't see private messages. Decide on what the reporter wrote.</p>{/if}
         {/if}
+        {#if item.grootman}<p class="meta" data-grootman><strong>He walks with men as their grootman. That role is paused until you decide, and opens again when you do.</strong> If it should not open again, an admin can end it on the Grootmen page. Speak to one before you decide.</p>{/if}
         {#if item.reason}<p class="reason">Reporter wrote: {item.reason}</p>{/if}
-        {#each item.earlier as e, n (n)}<!-- two decisions can share a moment, so the time is no key --><p class="meta">{e.decision === 'removed' ? 'Removed' : 'Kept'} before, {whenSA(e.at)}. Note: {e.note}</p>{/each}
+        <p><a href="/moderate/report/{item.id}?why={encodeURIComponent(data.why)}" aria-describedby="report-{item.id}">{item.kind === 'post' ? 'Read it in its thread, or warn him and keep it up' : 'What was decided before'}</a></p>
+        {#if item.mine}<p class="meta" data-mine><strong>This is about you, so a different moderator decides.</strong></p>{/if}
         {#if data.ai && item.kind === 'post'}
           {@const s = data.suggestions[item.id]}
           <!-- L75: advice from an AI model, labelled as such; the decision below is the moderator's -->
@@ -269,7 +301,7 @@
             {/if}
           </section>
         {/if}
-        <form method="POST" action={act('decide')} class="decide">
+        {#if !item.mine}<form method="POST" action={act('decide')} class="decide">
           <input type="hidden" name="id" value={item.id} />
           <label for="note-{item.id}">Your note (logged with your decision)</label>
           <input id="note-{item.id}" name="note" required maxlength="300" />
@@ -280,9 +312,7 @@
             <label>A line to him (optional) <input name="toHim" maxlength="300" /></label>
             {#if item.kind === 'post'}<label>Also pause his posting in this one room
               <select name="timeout"><option value="0">No pause</option>{#each mod.timeoutHours as h (h)}<option value={h}>{span(h)}</option>{/each}</select></label>{/if}
-            <details class="reads"><summary>What he reads if you remove it</summary>
-              <ul>{#each mod.rules as r (r.id)}<li><strong>{r.label}:</strong> {r.words}</li>{/each}</ul>
-              <p>Your line to him comes after it. He can ask for a second look, and another moderator answers. He never sees your name or your note. A pause is for this one room; Help always stays open to him.</p></details>
+            {#if item.target}<NoticePreview target={item.target}/>{/if}
           {:else}<input type="hidden" name="rule" value="other" /><input type="hidden" name="toHim" value="-" />{/if}
           <div class="row">
             {#if item.kind === 'post' || item.kind === 'shoutout'}
@@ -290,7 +320,7 @@
               <button name="decision" value="removed">Remove{item.kind === 'post' ? ' post' : ''}</button>
             {:else}<button name="decision" value="kept">Close this report</button>{/if}
           </div>
-        </form>
+        </form>{/if}
       </article>
     {/each}
   {/if}
@@ -303,11 +333,6 @@
   .demo { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
   .why, .decide { display: grid; gap: 8px; min-width: 0; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  .decide .row button { flex: 1 1 calc(130px * var(--lk-a)); }
-  .waiting { display: flex; flex-wrap: wrap; gap: 0 22px; }
-  .waiting a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; gap: 6px; color: var(--t-text); }
-  .reads summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-  .reads ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; } .reads p { margin: 10px 0 0; }
   .empty, .muted, .ok { color: var(--t-muted); }
   .ok { margin: 0; }
   .item { padding: 16px 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: grid; gap: 10px; min-width: 0; }

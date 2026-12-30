@@ -43,6 +43,7 @@ test('he posts a win; another man backs it and starts a Plan from it; only the a
   await a.page.getByLabel('Your win').fill(words);
   await a.page.getByRole('button', { name: 'Steady habits' }).click();
   await a.page.getByRole('switch').click();
+  await expect(a.page.getByRole('switch'), 'F451: the tap reached the page').toBeChecked();
   await a.page.getByRole('button', { name: 'Post', exact: true }).click();
   await expect(a.page).toHaveURL(/\/wins$/);
   await expect(a.page.locator('[data-win]', { hasText: words })).toContainText('You · Steady habits');

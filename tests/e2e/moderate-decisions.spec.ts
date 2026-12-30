@@ -64,6 +64,13 @@ test('a moderator: asks why; his decision shows in the log with his note; no rep
     const data = await (await m.request.get('/moderate/decisions/__data.json?why=e2e')).text();
     for (const [where, text] of [['the page', await m.content()], ['the page data', data]] as const) expect(text, where).not.toContain(reporter);
 
+    // F179: a post removed in one room is in that room's log, with the room's name
+    await r.goto('/'); const words = 'f179 words ' + Math.random().toString(36).slice(2, 8), made = await r.evaluate(async (body) => (await (await fetch('/api/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ roomId: 'father', body }) })).json()).postId as string, words);
+    expect((await post(r, '/api/reports', { kind: 'post', ref: made, reason: words })).status).toBe(200);
+    await m.goto('/moderate?why=e2e'); const second = m.locator('article.item', { hasText: words }); await second.locator('input[name="note"]').fill(note + ' two'); await second.getByRole('button', { name: /^(Close|Keep)/ }).first().click(); await expect(m.locator('p.ok[role="status"]')).toContainText('Recorded: kept.');
+    await m.goto('/moderate/decisions?why=e2e'); await m.getByLabel('Room').selectOption('Fatherhood'); await m.getByRole('button', { name: 'Show', exact: true }).click();
+    await expect(m.locator('li.line').first()).toContainText('in Fatherhood'); await expect(m.locator('main')).toContainText(note + ' two'); await expect(m.locator('main')).not.toContainText(reason); await m.getByRole('link', { name: 'Clear filters' }).click(); await expect(m.locator('main')).toContainText(reason);
+
     await m.goto("/moderate/decisions?why=e2e&before=" + encodeURIComponent("d1.' OR 1=1 --"));
     await expect(m.locator('[role="alert"]')).toContainText('That page of decisions could not be found.');
   } finally {

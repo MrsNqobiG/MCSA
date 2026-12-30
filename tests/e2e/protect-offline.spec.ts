@@ -152,6 +152,31 @@ test('the first time on this phone, he reports a post from Home with no signal: 
   await expect.poll(async () => (await reports(me)).map((r) => r.target_ref)).toEqual([id]);
 });
 
+// F77: the first time on a phone there is a moment before it has recorded who he is. Slow Firefox on CI hit it (this file's
+// two reports said "not kept"). Here that moment is held open, so any browser shows the fault.
+test('F77: a report sent in the phone\'s first moment, before it knows who he is, waits for that and is kept', async ({ page, browser }) => {
+  test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
+  const me = name('pr_'), bro = name('ps_'), words = 'first moment ' + name('');
+  const c = await browser.newContext(); const b = await c.newPage(); await signup(b, bro);
+  const id = (await send(b, '/api/posts', { roomId: 'father', body: words })).body.postId as string; await c.close();
+  await signup(page, me);
+  // Home gets his name with its first answer now (L795): the moment left is the phone working out which man's store is his
+  await page.addInitScript(() => { const w = window as unknown as { __asked: number; __go: () => void }, real = crypto.subtle.digest.bind(crypto.subtle), held = new Promise<void>((r) => { w.__go = r; }); w.__asked = 0;
+    crypto.subtle.digest = async (...a: Parameters<typeof real>) => { w.__asked++; await held; return real(...a); }; });
+  await page.goto('/?screen=home');
+  const post = page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: words });
+  await expect(post).toBeVisible();
+  await page.waitForFunction(() => (window as unknown as { __asked: number }).__asked > 0); // it is finding out, and does not know yet
+  await page.route('**/api/reports', (r) => r.abort());
+  await post.getByRole('button', { name: 'Report', exact: true }).click();
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await page.waitForTimeout(300); // he has pressed; only now does the answer come
+  await page.evaluate(() => (window as unknown as { __go: () => void }).__go());
+  await expect(page.locator('[data-host-screen="report"]')).toContainText('Kept on this phone.');
+  expect(await reports(me)).toHaveLength(0);
+  await page.unroute('**/api/reports');
+});
+
 for (const before of ['nobody else', 'another man'] as const) test(`G81: the same on a slow phone that is still finding out whose it is, with ${before} on it before: it is kept as his, and goes as his`, async ({ page, browser }) => {
   test.skip(!(await db(page)), 'NO DATABASE — this leg DID NOT RUN');
   const me = name('pf_'), bro = name('pg_'), last = name('pl_'), words = 'to report ' + name('');

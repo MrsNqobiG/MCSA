@@ -6,6 +6,9 @@ import onboardingCfg from '../../config/onboarding.v0.json';
  * @typedef {'installed' | 'offline' | 'ios' | 'promptable' | 'manual'} InstallSurfaceState
  */
 
+/** Opened from the home screen? Older iPhones only say so in their own way. */
+export const onHomeScreen = () => matchMedia('(display-mode: standalone)').matches || /** @type {any} */ (navigator).standalone === true;
+
 const FORBIDDEN_TOUR_ORIGINS = new Set(['heavy-checkin', 'help', 'care-thread']);
 
 /**

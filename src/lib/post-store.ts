@@ -29,7 +29,7 @@ const asDraft = async (who: string, p: Words) => { if (!restored) return; had = 
 const noDraft = async () => { for (const r of (await rows()).filter((x) => isDraft(x.value))) await mend(r.id, null); };
 
 /** how each one ended on this page, whichever run sent it */
-const ended = new Map<number, { ok: string } | { no: string; message?: string }>();
+const ended = new Map<number, { ok: string; message?: string } | { no: string; message?: string }>();
 /** true: something changed that Home shows */
 const run = (f: typeof fetch, who: string): Promise<boolean> => sending(async () => {
   let moved = false;
@@ -41,7 +41,7 @@ const run = (f: typeof fetch, who: string): Promise<boolean> => sending(async ()
     tried.add(id);
     if (!w.gone) await change(() => mend(id, { tried: true })); // written before it goes: an answer can get lost with the page
     const r = w.gone ? await send(f, 'DELETE', '/api/posts', { clientRef: w.post.clientRef, roomId: w.post.roomId, as: who }) : await send(f, 'POST', '/api/posts', { ...w.post, as: who });
-    if (r.ok) { moved = true; ended.set(id, { ok: String(r.body.postId ?? '') }); await change(() => mend(id, null)); continue; }
+    if (r.ok) { moved = true; ended.set(id, { ok: String(r.body.postId ?? ''), message: r.body.held === true ? String(r.body.message ?? '') : undefined }); await change(() => mend(id, null)); continue; }
     if (STOP.has(r.reason)) { // nothing behind it can go either: each one gets that answer, also when its row is about to go
       for (const x of await waiting(who)) if (!x.value.no) ended.set(x.id, { no: r.reason });
       if (r.reason === 'signed_out') await onlyFor(null).catch(() => {}); else if (r.reason === 'other_man') await drop(who);
@@ -58,12 +58,13 @@ const run = (f: typeof fetch, who: string): Promise<boolean> => sending(async ()
 export type Sent = { state: 'done' | 'waits' | 'held' | 'refused' | 'unkept'; id: string; reason: string; message?: string; row?: { id: number; value: Post } };
 const here = new Set<string>(), going = new Set<string>(); // references: shared on this page; and still "Sending…" there
 /** He shares: kept, his draft gone in the same step, then sent in its turn. Refused or signed out: it is out of the line, and the caller
- *  gives him his words back; if he is writing the next one by then (`busy`), it stays kept and says why (`held`). */
-export async function share(f: typeof fetch, post: Words, who: string, room: string, busy: () => boolean): Promise<Sent> {
+ *  gives him his words back; if he is writing the next one by then (`busy`), it stays kept and says why (`held`).
+ *  `fromHome` false (F140): the words came from a page with a box of its own (Share how it went), so his draft on Home is not touched. */
+export async function share(f: typeof fetch, post: Words, who: string, room: string, busy: () => boolean, fromHome = true): Promise<Sent> {
   here.add(post.clientRef); going.add(post.clientRef);
-  try { return await shareOne(f, post, who, room, busy); } finally { going.delete(post.clientRef); }
+  try { return await shareOne(f, post, who, room, busy, fromHome); } finally { going.delete(post.clientRef); }
 }
-async function shareOne(f: typeof fetch, post: Words, who: string, room: string, busy: () => boolean): Promise<Sent> {
+async function shareOne(f: typeof fetch, post: Words, who: string, room: string, busy: () => boolean, fromHome: boolean): Promise<Sent> {
   const by = who || (await onPhone().catch(() => null))?.who;
   let id: number | undefined;
   try {
@@ -71,7 +72,7 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
     await mayKeep(by);
     id = await change(async () => {
       await put((v) => v.kind === 'post' && v.post.clientRef === post.clientRef, { kind: 'post', who: by, at: Date.now(), post, room });
-      if (restored) { await noDraft(); had = false; } // what is posted never comes back as a draft; one not yet shown to him stays
+      if (fromHome && restored) { await noDraft(); had = false; } // what is posted never comes back as a draft; one not yet shown to him stays
       setLater(true, true);
       return (await waiting(by)).find((r) => r.value.post.clientRef === post.clientRef)?.id;
     });
@@ -79,11 +80,11 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
   try {
     await run(f, by!);
     const end = ended.get(id!), kept = (await waiting(by!)).find((r) => r.id === id);
-    if (end && 'ok' in end) return { state: 'done', id: end.ok, reason: '' };
+    if (end && 'ok' in end) return { state: 'done', id: end.ok, reason: '', message: end.message }; // F196: a room rule makes it wait
     if (kept && (!end || end.no === 'offline')) return { state: 'waits', id: '', reason: end?.no ?? '', row: kept };
     if (!end) return { state: 'refused', id: '', reason: 'gone' }; // another tab sent it, or he logged out there: this page can't say which
     if (kept && busy()) return { state: 'held', id: '', reason: end.no, message: end.message };
-    if (kept) { await change(async () => { await asDraft(by!, post); await mend(id!, null); }); await later(); }
+    if (kept) { await change(async () => { if (fromHome) await asDraft(by!, post); await mend(id!, null); }); await later(); }
     return { state: 'refused', id: '', reason: end.no, message: end.message };
   } catch { return { state: 'waits', id: '', reason: '' }; } // it was kept; the store stopped answering since
 }

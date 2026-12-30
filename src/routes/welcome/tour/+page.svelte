@@ -6,7 +6,7 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
   import { canOfferTour } from '$lib/welcome-flow.js';
   import { at, where, type At } from '$lib/tour';

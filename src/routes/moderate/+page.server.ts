@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { fail } from '@sveltejs/kit';
 import { requireStaff } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
@@ -9,14 +10,18 @@ import { auditEvent } from '$lib/server/audit';
 import { aiAssistOn, latestSuggestions, recordDecision, requestSuggestion } from '$lib/server/ai/moderation-assist';
 import { crewRequests, crewsWithoutHolder, crewsWithRoom, decideCrew, moveRequests, offerMove, takeOver, waitingFor } from '$lib/server/crews';
 import { awardNames, decideAwardName } from '$lib/server/crew-huddles';
-import { openRequests, decideRequest, rulesAndPins, setRules, pin, unpin, setRitual, weeklyBanner, runWeekly } from '$lib/server/fireside-community';
+import { firesidesAlone, takeFireside, openRequests, decideRequest, rulesAndPins, setRules, pin, pinUp, unpin, setRitual, weeklyBanner, runWeekly } from '$lib/server/fireside-community';
+import { findBursts, heldBursts } from '$lib/server/spam-burst';
+import { openAsks } from '$lib/server/edit-asks';
+import { questionsWaiting } from '$lib/server/talk-questions';
+import { autoRules, setAutoRules, waitingCount } from '$lib/server/post-holds';
 import { getPool } from '$lib/server/db';
 
 /** L613: the rooms this moderator holds (an admin sees every held room), with their rules, pins and weekly Fireside */
 async function heldRooms(me: { accountId: string; role: string }) {
   const { rows } = await getPool('operational').query(
     `SELECT id, name, held_by = $1 AS mine FROM operational.rooms WHERE tier NOT IN ('private', 'crew') AND held_by IS NOT NULL AND ($2 = 'admin' OR held_by = $1) ORDER BY name LIMIT 50`, [me.accountId, me.role]);
-  return Promise.all(rows.map(async (r) => ({ id: r.id as string, name: r.name as string, mine: r.mine as boolean, ...(await rulesAndPins(r.id)), weekly: await weeklyBanner(r.id) })));
+  return Promise.all(rows.map(async (r) => ({ id: r.id as string, name: r.name as string, mine: r.mine as boolean, ...(await rulesAndPins(r.id)), auto: await autoRules(r.id), weekly: await weeklyBanner(r.id) })));
 }
 const MODS = [...MODERATORS] as ('moderator' | 'admin')[];
 
@@ -29,10 +34,10 @@ const MODS = [...MODERATORS] as ('moderator' | 'admin')[];
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
   const why = (url.searchParams.get('why') ?? '').trim();
-  if (!why) return { needsWhy: true, moreReports: 0, crews: [] as Omit<Awaited<ReturnType<typeof crewRequests>>[number], 'author'>[], moves: [] as { id: string; name: string; handle: string }[], crewsAlone: [] as { id: string; name: string }[], crewPlaces: [] as { id: string; label: string }[], names: [] as Awaited<ReturnType<typeof awardNames>>, waits: [] as Awaited<ReturnType<typeof waitingFor>>, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Omit<Awaited<ReturnType<typeof openRequests>>[number], 'author'>[], held: [] as Awaited<ReturnType<typeof heldRooms>>, looks: { items: [] as Omit<Awaited<ReturnType<typeof openSecondLooks>>['items'][number], 'author'>[], waitingForAnother: 0 } };
+  if (!why) return { needsWhy: true, editAsks: 0, talkQuestions: 0, bursts: 0, waitingPosts: 0, crews: [] as Omit<Awaited<ReturnType<typeof crewRequests>>[number], 'author'>[], moves: [] as { id: string; name: string; handle: string }[], firesidesAlone: [] as { id: string; name: string }[], crewsAlone: [] as { id: string; name: string }[], crewPlaces: [] as { id: string; label: string }[], names: [] as Awaited<ReturnType<typeof awardNames>>, waits: [] as Awaited<ReturnType<typeof waitingFor>>, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Omit<Awaited<ReturnType<typeof openRequests>>[number], 'author'>[], held: [] as Awaited<ReturnType<typeof heldRooms>>, looks: { items: [] as Omit<Awaited<ReturnType<typeof openSecondLooks>>['items'][number], 'author'>[], waitingForAnother: 0 } };
   await auditEvent(me.accountId, 'moderate.queue_viewed', { reason: why.slice(0, 200) });
   // M5.3: rally requests and peers' words in review sit beside the reports — a person decides each
-  const [reports, rallies, words, requests, held, looks, crews, moves, crewsAlone, crewPlaces, waits, names] = await Promise.all([openReportsWithSubjects(), openRallyRequests(), wordsInReview(), openRequests(me), heldRooms(me), openSecondLooks(me), crewRequests(me), moveRequests(me), crewsWithoutHolder(me), crewsWithRoom(me), waitingFor(me), awardNames(me)]);
+  const [reports, rallies, words, requests, held, looks, crews, moves, crewsAlone, crewPlaces, waits, names] = await Promise.all([openReportsWithSubjects(50, me.accountId), openRallyRequests(), wordsInReview(), openRequests(me), heldRooms(me), openSecondLooks(me), crewRequests(me), moveRequests(me), crewsWithoutHolder(me), crewsWithRoom(me), waitingFor(me), awardNames(me)]);
   const items = reports.items;
   // L350: each man whose post, profile, report or rally words are on this screen sees the read (N33); the ids stay here
   await recordStaffRead(me, reports.subjects, 'report_review');
@@ -45,7 +50,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   // L75: the AI assistant's suggestions, if any were asked for (a moderator presses the button; nothing runs by itself)
   const ai = aiAssistOn();
   const suggestions = ai ? await latestSuggestions(items.map((i) => i.id)) : {};
-  return { needsWhy: false, moreReports: reports.more, crews: crews.map(({ author: _a, ...q }) => q), moves: moves.map(({ author: _a, ...q }) => q), crewsAlone, crewPlaces, waits, names, why, ai, suggestions, items, rallies: rallies.map(({ author: _a, ...r }) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map(({ author: _a, postAuthor: _p, ...w }) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })), requests: requests.map(({ author: _a, ...q }) => q), held, looks: { ...looks, items: looks.items.map(({ author: _a, ...l }) => l) } };
+  return { needsWhy: false, firesidesAlone: await firesidesAlone(me), editAsks: (await openAsks()).length, talkQuestions: await questionsWaiting(), bursts: (await findBursts(me)).length + (await heldBursts(me)).length, waitingPosts: await waitingCount(), crews: crews.map(({ author: _a, ...q }) => q), moves: moves.map(({ author: _a, ...q }) => q), crewsAlone, crewPlaces, waits, names, why, ai, suggestions, items, rallies: rallies.map(({ author: _a, ...r }) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() })), words: words.map(({ author: _a, postAuthor: _p, ...w }) => ({ ...w, createdAt: new Date(w.createdAt).toISOString() })), requests: requests.map(({ author: _a, ...q }) => q), held, looks: { ...looks, items: looks.items.map(({ author: _a, ...l }) => l) } };
 };
 
 export const actions: Actions = {
@@ -62,6 +67,11 @@ export const actions: Actions = {
   crewHold: async ({ locals, request }) => {
     const me = requireStaff(locals, MODS, 'moderator role');
     return (await takeOver(me, String((await request.formData()).get('id') ?? ''))) ? { crew: 'held' } : fail(400, { message: 'Another moderator already holds that crew.' });
+  },
+  // F458: a Fireside whose moderator has gone
+  firesideHold: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    return (await takeFireside(me, String((await request.formData()).get('id') ?? ''))) ? { crew: 'fireside' } : fail(400, { message: 'Another moderator already holds that Fireside.' });
   },
   // MJ-34 (operator, 29 Oct): a person reads every award name before it is used
   awardName: async ({ locals, request }) => {
@@ -81,7 +91,7 @@ export const actions: Actions = {
     const me = requireStaff(locals, MODS, 'moderator role');
     const f = await request.formData();
     const decision = String(f.get('decision') ?? '');
-    if (decision !== 'approved' && decision !== 'declined') return fail(400, { message: 'Approve or decline — nothing else exists here.' });
+    if (decision !== 'approved' && decision !== 'declined' && decision !== 'changes') return fail(400, { message: 'Approve, ask for changes or decline. Nothing else exists here.' });
     const res = await decideRequest({ accountId: me.accountId, role: me.role }, String(f.get('id') ?? ''), { decision, note: String(f.get('note') ?? ''), moderatorHandle: String(f.get('moderator') ?? ''), description: String(f.get('description') ?? '') });
     if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'note_required' ? 'A decision needs a note he can read (up to 300 characters).' : res.reason === 'not_a_moderator' ? 'Name a moderator to hold it (his handle).' : res.reason === 'description_required' ? 'Write the line men will see under the room\'s name (his note stays private).' : 'That request is no longer open.' });
     return { fireside: decision };
@@ -94,12 +104,28 @@ export const actions: Actions = {
     if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can change its rules.' : 'One rule per line, up to 10 lines of 200 characters.' });
     return { rules: 'saved' };
   },
+  // F196 (MD-04): what waits for a person in this room
+  autoRules: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const f = await request.formData(), words = String(f.get('words') ?? '').split('\n').map((w) => w.trim()).filter(Boolean);
+    const res = await setAutoRules(me, String(f.get('roomId') ?? ''), { links: f.get('links') === 'yes', words });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can change what waits in it.' : 'One phrase per line, 3 to 60 letters each, up to 50 lines. Nothing was saved.' });
+    return { autoRules: f.get('links') === 'yes' || words.length ? 'Members see on the room page that such posts wait.' : 'Nothing waits in this room now.' };
+  },
   pin: async ({ locals, request }) => {
     const me = requireStaff(locals, MODS, 'moderator role');
     const f = await request.formData();
     const res = await pin({ accountId: me.accountId, role: me.role }, String(f.get('roomId') ?? ''), { title: String(f.get('title') ?? ''), url: String(f.get('url') ?? '') });
     if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'forbidden' ? 'Only the moderator who holds this room can pin here.' : res.reason === 'too_many_pins' ? 'This room has 20 pins. Unpin one first.' : 'A pin needs a title; a link must start with https:// or http://.' });
     return { pinned: true };
+  },
+  // F255 (MD-04)
+  pinUp: async ({ locals, request }) => {
+    const me = requireStaff(locals, MODS, 'moderator role');
+    const p = z.object({ id: z.uuid() }).safeParse(Object.fromEntries(await request.formData()));
+    const res = p.success ? await pinUp({ accountId: me.accountId, role: me.role }, p.data.id) : { ok: false as const, reason: 'not_found' as const };
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 409, { message: res.reason === 'first' ? 'That pin is already at the top.' : 'That pin is gone, or not yours to move.' });
+    return { pinMoved: true };
   },
   unpin: async ({ locals, request }) => {
     const me = requireStaff(locals, MODS, 'moderator role');
@@ -167,7 +193,7 @@ export const actions: Actions = {
     if (decision !== 'kept' && decision !== 'removed') return fail(400, { message: 'Keep or remove — nothing else exists here.' });
     const ruling = { rule: String(form.get('rule') ?? ''), toHim: String(form.get('toHim') ?? ''), timeoutHours: Number(form.get('timeout') ?? 0) };
     const res = await decideReport({ accountId: me.accountId, role: me.role }, id, decision, note, ruling);
-    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'bad_request' ? 'A decision needs your note. To remove something, also pick the rule; "Another rule" needs a line he will read (up to 300 characters each).' : 'That report is no longer open.' });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'own' ? 'This is about you, so a different moderator decides. Nothing changed.' : res.reason === 'bad_request' ? 'A decision needs your note. To remove something, also pick the rule; "Another rule" needs a line he will read (up to 300 characters each).' : 'That report is no longer open.' });
     await recordDecision(id, decision).catch(() => {}); // L75: did it match the AI suggestion? never blocks the decision
     return { decided: decision };
   }

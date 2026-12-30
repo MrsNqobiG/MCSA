@@ -1,0 +1,6 @@
+{
+  "_note": "N64 (F240). The words of the two drafts on /admin/incidents/breach. LEGAL-UNSIGNED and CLINICIAN-UNSIGNED: a frightened man reads the first one. An admin copies them; the app sends neither. {happened} {touched} {men} {done} {todo} {since} {found} are filled from what the admin typed. No law is quoted and no number is written here.",
+  "status": "LEGAL-UNSIGNED, CLINICIAN-UNSIGNED",
+  "men": "Something went wrong at MCSA, and it may touch what you shared with us.\n\nWhat happened: {happened}\n\nWhat it may touch: {touched}\n\nWhat we did: {done}\n\nWhat you can do: {todo}\n\nYou can ask us anything on the contact page. If this makes things heavy for you, the help button is open at any time, without signing in.",
+  "regulator": "What happened: {happened}\nWhen it began, as far as we know: {since}\nWhen we found it: {found}\nWhat it may touch: {touched}\nHow many people, as far as we know: {men}\nWhat we did: {done}\nWhat we tell the people: {todo}"
+}

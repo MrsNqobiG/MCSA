@@ -35,6 +35,7 @@ export const picksOk = (p: Picks) => THEMES.has(p.theme) && themeOpen(p.theme) &
 export interface CrewCard { id: string; name: string; theme: string; sensitive: boolean; language: string; time: string; province: string | null; guide: string; extraLine: string | null }
 /** a moderator who is still one, and is not leaving */
 const HELD = `EXISTS (SELECT 1 FROM operational.accounts h WHERE h.id = w.held_by AND h.role IN ('moderator', 'admin') AND h.deletion_requested_at IS NULL)`;
+export const CREW_ALONE = `w.status = 'open' AND NOT ${HELD}`;
 export const CARD = `w.id, w.name, w.theme, w.language, w.huddle_time, w.province, w.extra_line, ${HELD} AS held`;
 type Row = { id: string; name: string; theme: string; language: string; huddle_time: string; province: string | null; extra_line: string | null; held: boolean };
 export const card = (r: Row): CrewCard => ({ id: r.id, name: r.name, theme: THEMES.get(r.theme)?.label ?? r.theme, sensitive: THEMES.get(r.theme)?.sensitive === true, language: r.language, time: r.huddle_time, province: r.province, guide: r.held ? c.guideLine : c.noGuideLine, extraLine: r.extra_line });
@@ -48,8 +49,9 @@ export const FITS = `w.status = 'open' AND ${THEME_OPEN} AND ${HELD}
   AND NOT EXISTS (SELECT 1 FROM operational.crew_members n WHERE n.crew_id = w.id AND (n.account_id = $1 OR EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE b.blocker_id = n.account_id AND b.blocked_id = $1)))`;
 export const APART = `NOT EXISTS (SELECT 1 FROM operational.crew_members n WHERE n.crew_id = w.id AND NOT ${notBlocked('$1', 'n.account_id')})`;
 
-export async function openCrews(accountId: string): Promise<CrewCard[]> {
-  const { rows } = await getPool('operational').query(`SELECT ${CARD} FROM operational.crews w WHERE ${FITS} ORDER BY w.name, w.id LIMIT 50`, [accountId]);
+export const CREWS_PAGE = 50;
+export async function openCrews(accountId: string, most = CREWS_PAGE): Promise<CrewCard[]> {
+  const { rows } = await getPool('operational').query(`SELECT ${CARD} FROM operational.crews w WHERE ${FITS} ORDER BY w.name, w.id LIMIT $2`, [accountId, most]);
   return rows.map(card);
 }
 
@@ -172,10 +174,10 @@ export async function myCrews(accountId: string) {
   return { crews: mine.rows.map(card), requests: asked.rows as { name: string; status: string; reason: string | null }[], waiting: w ? { theme: THEMES.get(w.theme)?.label ?? w.theme, language: w.language as string, time: w.time as string } : null };
 }
 
-export interface CrewMessage { id: string; handle: string; body: string; at: string; mine: boolean; reply: boolean }
-const CHAT = `SELECT p.id, a.handle, p.body, p.created_at, (p.account_id = $1) AS mine, (p.parent_id IS NOT NULL) AS reply, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || p.id AS cursor
+export interface CrewMessage { id: string; handle: string; body: string; at: string; mine: boolean; reply: boolean; card: string | null }
+const CHAT = `SELECT p.id, a.handle, p.body, p.card, p.created_at, (p.account_id = $1) AS mine, (p.parent_id IS NOT NULL) AS reply, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '_' || p.id AS cursor
   ${POST_FROM} WHERE p.room_id = $2 AND ${POST_VISIBLE} AND ${notBlocked('$1', 'p.account_id')}`;
-const asMessage = (m: { id: string; handle: string; body: string; created_at: Date; mine: boolean; reply: boolean }): CrewMessage => ({ id: m.id, handle: m.handle, body: m.body, at: m.created_at.toISOString(), mine: m.mine, reply: m.reply });
+const asMessage = (m: { id: string; handle: string; body: string; card: string | null; created_at: Date; mine: boolean; reply: boolean }): CrewMessage => ({ id: m.id, handle: m.handle, body: m.body, card: m.card, at: m.created_at.toISOString(), mine: m.mine, reply: m.reply });
 /** the crew's messages in one stretch of time (a huddle), oldest first, the newest 100; the caller checked he is in the crew */
 export async function chatRows(accountId: string, id: string, t: { from: Date; to: Date | null }): Promise<CrewMessage[]> {
   const { rows } = await getPool('operational').query(`${CHAT} AND p.created_at >= $3 AND ($4::timestamptz IS NULL OR p.created_at <= $4) ORDER BY p.created_at DESC, p.id DESC LIMIT 100`, [accountId, id, t.from, t.to]);
@@ -214,8 +216,8 @@ export async function crewPage(accountId: string, id: string, before?: string | 
   };
 }
 
-export const sayInCrew = (accountId: string, id: string, body: string, clientRef?: string): Promise<CreatePostResult> =>
-  createPost({ accountId, roomId: id, body, clientRef });
+export const sayInCrew = (accountId: string, id: string, body: string, clientRef?: string, card?: string): Promise<CreatePostResult> =>
+  createPost({ accountId, roomId: id, body, clientRef, card });
 
 export async function setMine(accountId: string, id: string, s: { hideRow?: boolean; muteNudges?: boolean; suggestionDone?: true }): Promise<boolean> {
   const r = await getPool('operational').query(
@@ -305,13 +307,16 @@ export async function decideCrew(staff: Staff, id: string, d: { yes: boolean; re
 /** Crews whose moderator has gone: nobody new can join until another one takes it over. */
 export async function crewsWithoutHolder(staff: Staff): Promise<{ id: string; name: string }[]> {
   if (!DECIDERS.has(staff.role)) return [];
-  return (await getPool('operational').query(`SELECT w.id, w.name FROM operational.crews w WHERE w.status = 'open' AND NOT ${HELD} ORDER BY w.name LIMIT 50`)).rows;
+  return (await getPool('operational').query(`SELECT w.id, w.name FROM operational.crews w WHERE ${CREW_ALONE} ORDER BY w.name LIMIT 50`)).rows;
 }
 export async function takeOver(staff: Staff, id: string): Promise<boolean> {
   if (!DECIDERS.has(staff.role) || !isCrewId(id)) return false;
-  const r = await getPool('operational').query(
-    `WITH w AS (UPDATE operational.crews w SET held_by = $2 WHERE w.id = $1 AND w.status = 'open' AND NOT ${HELD} RETURNING w.id)
-     UPDATE operational.rooms r SET held_by = $2 FROM w WHERE r.id = w.id`, [id, staff.accountId]);
+  const op = getPool('operational'), was = (await op.query(`SELECT w.held_by FROM operational.crews w WHERE w.id = $1 AND ${CREW_ALONE}`, [id])).rows[0];
+  if (!was) return false;
+  // F458: of two who press at once the second finds another holder than he read, and is told no
+  const r = await op.query(
+    `WITH w AS (UPDATE operational.crews w SET held_by = $2 WHERE w.id = $1 AND w.status = 'open' AND w.held_by IS NOT DISTINCT FROM $3 RETURNING w.id)
+     UPDATE operational.rooms r SET held_by = $2 FROM w WHERE r.id = w.id`, [id, staff.accountId, was.held_by]);
   if (r.rowCount) await auditEvent(staff.accountId, 'crew.held', { crewId: id });
   return (r.rowCount ?? 0) > 0;
 }

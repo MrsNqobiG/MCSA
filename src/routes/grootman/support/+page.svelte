@@ -1,57 +1,62 @@
-<!-- GM-30 My support with GM-34 Take a break and GM-35 Step back (from Gemini; G59). Gemini's said "Break mode on" and "Done
-     quietly" with nothing behind them. What to do when a man is in danger stays on /help (Crisis builder). -->
+<!-- GM-30 My support (F161): what holds the grootman up. The outside line is not set up, and it says so. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import { onMount } from 'svelte';
-  import Choices from '$lib/components/Choices.svelte';
-  let ready = $state(false); // the button waits until it can really answer, so an early tap is never lost in silence
-  let done = $state(false);
-  onMount(() => { ready = true; });
-  let choice = $state<string[]>([]);
-  const BREAK = 'Take a break';
-  const STEP = 'Step back for good';
+  let { data } = $props();
 </script>
 
-<svelte:head><title>Support for grootmen · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Support for you · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
 <LookPage>
-  <main class="stack" data-screen-code="GM-30">
-    <p class="lk-label demo-chip" role="note">Demo</p>
-    <h1>Support for you</h1>
-    <p class="lede">You look after men. Someone should look after you too.</p>
-    <section class="panel" aria-labelledby="gm30-talk">
-      <h2 id="gm30-talk">If something was heavy</h2>
-      <p>You don't have to carry it alone, and talking it through is always your choice.</p>
-      <a class="lk-btn wide" href="/?screen=experts">See the professionals</a>
-      <a class="back" href="/help" data-sveltekit-reload>Open the help page</a>
-      <p class="small">There's no coordinator to message in the app yet.</p>
+<main class="sup" data-screen-code="GM-30">
+  <h1>Support for you</h1>
+  {#if !data.his}
+    <p role="status">This page is for a man who walks with others as their grootman. You don't, for now.</p>
+    <p><a href="/settings/contact">Write to the team</a></p>
+  {:else}
+    <p>You look out for your men. This is for you.</p>
+    <section class="lk-card lk-pad" aria-labelledby="su-t">
+      <h2 id="su-t">Talk to the team</h2>
+      <p>About a man, about you, or about how it is going. A person reads it and answers here. It is not watched live.</p>
+      <a class="lk-btn wide" href="/settings/contact?about=grootman">Write to the team</a>
     </section>
-    <section class="panel" aria-labelledby="gm34-break" data-screen-code="GM-34">
-      <h2 id="gm34-break">Pause or stop</h2>
-      {#if done}
-        <div role="status">
-          <p><strong>This is a demo, so nothing has changed.</strong> Your men haven't been told anything.</p>
-          {#if choice[0] === BREAK}<p>When it's real, they'll hear only this: "He's taking a break. The team will look after you."</p>
-          {:else}<p>When it's real, the coordinator will hand over each man first, so nobody is left without someone to ask. You'll have time to undo it.</p>{/if}
-        </div>
-        <button type="button" class="lk-btn ghost wide" onclick={() => (done = false)}>Go back</button>
-      {:else}
-        <Choices legend="What do you need?" name="pause" options={[BREAK, STEP]} bind:picked={choice} />
-        <button type="button" class="lk-btn wide" class:off={!choice.length} disabled={!ready || !choice.length} onclick={() => (done = true)}>See what would happen</button>
-      {/if}
+    <section class="lk-card lk-pad" aria-labelledby="su-h">
+      <h2 id="su-h">When it sits heavy on you</h2>
+      <p>The help numbers are for you too, not only for your men.</p>
+      <a class="lk-btn wide ghost" href="/grootman/heavy">That was heavy: talk it through</a>
+      <a class="lk-btn wide" href="/help" data-sveltekit-reload>Open the help options</a>
+      <a class="lk-btn wide ghost" href="/ask-expert">Ask a professional</a>
     </section>
-    <p><a class="back" href="/grootman">Your men</a></p>
-  </main>
+    {#if data.huddle}
+      <section class="lk-card lk-pad" aria-labelledby="su-g">
+        <h2 id="su-g">Other grootmen</h2>
+        <p>Men who carry the same thing you do. No names of the men you walk with.</p>
+        <a class="lk-btn wide ghost" href="/grootman/huddle">Open the grootmen's huddle</a>
+      </section>
+    {/if}
+    <section class="lk-card lk-pad" aria-labelledby="su-b">
+      <h2 id="su-b">You may rest</h2>
+      <p>No reason needed. The team hears first, so your men are not left alone.</p>
+      <a class="lk-btn wide ghost" href="/grootman/break">Take a break</a>
+      <p><a href="/grootman/step-back">Step back for good</a></p>
+    </section>
+    <section aria-labelledby="su-n">
+      <h2 id="su-n">Not set up yet</h2>
+      <ul>
+        <li>A support line outside MCSA, only for the men who carry others. When it opens, we won't be told that you used it.</li>
+      </ul>
+    </section>
+    <p><a href="/grootman">Your men</a></p>
+  {/if}
+</main>
 </LookPage>
 
 <style>
-  .stack { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  h2, .panel p, ul, ol { margin: 0; }
-  ul, ol { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
-  h2 { font-size: calc(18px * var(--lk-a)); }
-  .off { opacity: 0.5; } /* G78: only while something is not filled in; a button that waits for the page is never faded */
-  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
+  .sup { display: flex; flex-direction: column; gap: 16px; }
+  section, h2 { margin: 0; }
+  section { display: flex; flex-direction: column; gap: 10px; }
+  p, li { margin: 0; font-size: calc(16px * var(--lk-a)); overflow-wrap: anywhere; }
+  p a { display: inline-flex; align-items: center; min-height: 48px; }
+  ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; }
 </style>

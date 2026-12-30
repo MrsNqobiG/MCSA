@@ -11,7 +11,7 @@
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   let { v } = $props();
   // a real rally says who stands there; the design's sample one shows its sample men, under the demo banner
-  const demoStood = $derived(v.rallyPost.solBorder === 'var(--t-text)');
+  const demoStood = $derived(v.rallyPost?.solBorder === 'var(--t-text)');
   const r = $derived(v.rally ?? { others: v.rallyCluster.slice(0, 5), stood: demoStood, own: false, stand: async () => { v.rallyPost.solidarity(); return true; } });
   let busy = $state(false), told = $state('');
   async function stand() {
@@ -30,16 +30,18 @@
         <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
         <div class="titles"><div class="lk-title" role="heading" aria-level="1">Majita rally</div><p class="lk-meta">{v.rallyTimingLabel}</p><p class="lk-meta">{v.rallyOrigin}</p></div>
       </header>
-      <RallyLine others={r.others} stood={r.stood} /></div>
-      <div class="said">
+      {#if v.rallyPost}<RallyLine others={r.others} stood={r.stood} />{/if}</div>
+      <!-- F261: a real rally that is not here yet, or can't be shown -->
+      {#if v.rallyWaits}<div class="said"><p role="status">{v.rallyWaits}</p>{#if v.rallyAgain}<button class="lk-btn wide stand" data-action="rallyAgain" onclick={v.rallyAgain}>Try again</button>{/if}</div>{/if}
+      {#if v.rallyPost}<div class="said">
         <p class="post">{v.rallyPost.text}</p>
         <p class="lk-meta"><b class="nm">{v.rallyPost.name}</b> · {v.rallyPost.room} · {v.rallyPost.time}</p>
         <p class="backs">{v.rallyPost.solN === null ? 'Majita have his back.' : `${v.rallyPost.solN} majita have his back.`}</p>
         {#if !r.own}<button class="lk-btn wide stand" class:stood={r.stood} data-action="rallyPost.solidarity" aria-busy={busy} onclick={stand}>{r.stood ? 'Step back' : 'Stand with him'}</button>{/if}
         <p class="told" role="status">{told}</p>
-      </div>
+      </div>{/if}
     </div>
-    <div class="lk-sec"><h2>Words</h2></div>
+    {#if v.rallyPost}<div class="lk-sec"><h2>Words</h2></div>{/if}
     <div class="words">
       {#each v.rallyComments as c}
         <div class="cmt">
@@ -54,11 +56,11 @@
       {/each}
     </div>
   </div>
-  <div class="compose">
-    {#key v.rallyPost.id}<HeavyOffer text={v.comment} verb="send" />{/key}
+  {#if !v.rallyWaits}<div class="compose">
+    {#key v.rallyPost?.id}<HeavyOffer text={v.comment} verb="send" />{/key}
     <input value={v.comment} oninput={v.onComment} placeholder="Say something to him, bra" />
     <button class="lk-ibtn fill" data-action="sendComment" onclick={v.sendComment} aria-label={v.a11y.send}><Icon name="send" /></button>
-  </div>
+  </div>{/if}
 </div>
 
 <style>

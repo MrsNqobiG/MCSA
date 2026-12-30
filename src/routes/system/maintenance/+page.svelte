@@ -1,7 +1,8 @@
 <!-- N84 Maintenance (Gemini batch 20, reviewed 19 Dec 2026). Plain: HelpLink first, outside main; no kit, no kasi voice.
-     Not wired yet: nothing in the app sends a man here during maintenance (no maintenance switch exists). -->
+     F444: the times an admin typed in on /admin/maintenance; it says so when none is planned, and when we could not look. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import WorkNote from '$lib/look/WorkNote.svelte';
   import { SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
 
   const copy = SYSTEM_RESILIENCE.maintenance;
@@ -12,7 +13,7 @@
 <HelpLink />
 <main class="plain" data-plain="" data-screen-code="N84">
   <h1>{copy.title}</h1>
-  <p>{copy.lead}</p>
+  <WorkNote full />
   <p>{copy.helpLine}</p>
   <p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>
   <p><a class="back" href="/">Back to the start</a></p>

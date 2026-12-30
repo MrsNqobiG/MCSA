@@ -1,15 +1,15 @@
-<!-- G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   // L430 — Better Man → Journal (N119; Better Me Journal spec §4). Private, encrypted on this phone, works offline,
   // nothing sent. Help comes first. The heavy-words card is his alone: nothing is sent, flagged or read by anyone.
   // States, as the 7 Nov rules ask: loading (words), empty (what is missing, why, a way out), saving, saved, a specific
   // error. Focus never falls to the page body when a button removes itself (review, L430).
-  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick } from 'svelte';
+  import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { PROMPTS, PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE, journalCheck, exportText, newestFirst, when } from '$lib/journal.js';
+  import { takeShared } from '$lib/share-in.js';
   import { addEntry, listEntries, deleteEntry, wipeJournal, loadDraft, keepDraft } from '$lib/journal-store.js';
 
   type Entry = { id: number; at: number; prompt: string | null; text: string };
@@ -53,26 +53,48 @@
   // F13 (BM-11 "draft kept"): words he hasn't saved are kept on this phone, encrypted like the entries, until he saves or clears them
   let timer: ReturnType<typeof setTimeout> | undefined;
   let kept = { prompt: null as string | null, text: '' };
-  let keeping: Promise<unknown> = Promise.resolve(); // G80: what is still being written to the phone, so leaving can wait for it
-  function keepNow(): Promise<unknown> {
+  // F84: whether the words in the box are on the phone yet ('kept') or still on their way ('waiting'). Not shown; tests read it.
+  let draft = $state<'kept' | 'waiting'>('kept');
+  /** the writes still on their way to the phone: his unsaved words, and an entry he just saved (F150: "Leave now" waits for both) */
+  let running: Promise<void> = Promise.resolve(), storing: Promise<void> = Promise.resolve();
+  async function keepNow(): Promise<void> {
     clearTimeout(timer);
     const his = onlyStart() ? '' : text; // erased back to the start: what he took out goes too
-    if (saving || (his === kept.text && (!his || prompt === kept.prompt))) return keeping;
-    kept = { prompt, text: his };
-    return (keeping = keepDraft(kept).catch(() => {})); // storage refused: the box still has his words, and Save says so
+    if (saving || (his === kept.text && (!his || prompt === kept.prompt))) return running.then(() => { if (his === kept.text) draft = 'kept'; });
+    const mine = (kept = { prompt, text: his });
+    running = keepDraft(kept).then(() => {}, () => {}); // storage refused: the box still has his words, and Save says so
+    await running;
+    if (kept === mine) draft = 'kept';
   }
-  $effect(() => { void text; void prompt; if (!mounted) return; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
+  $effect(() => { void text; void prompt; if (!mounted) return; draft = 'waiting'; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
   // F40: from "Want to talk about it?" the box has a start. On its own it is not his words: never kept, never saved, and not there again on Back or a reload.
   const START = 'What is on my mind today: ', onlyStart = () => text.trim() === START.trim();
+  // BM-42: words from another app go in the box after anything unsaved, and nothing is an entry until he taps Save
+  let shared = $state<{ before: string; whole: string } | null>(null);
+  async function putShared(words: string | null) {
+    if (!words) { await say("What you shared didn't arrive. Go back to the other app and share it again."); return; }
+    const before = text;
+    text = before.trim() ? `${before.trimEnd()}\n\n${words}` : words;
+    shared = { before, whole: text };
+    await say(before.trim() ? 'What you shared is below your unsaved words. Save it, or leave it out.' : 'What you shared is in the box. Save it, or leave it out.');
+    box?.focus();
+  }
+  async function leaveOut() {
+    if (!shared) return;
+    text = shared.before; shared = null;
+    await say('Left out. Nothing was saved.');
+    box?.focus();
+  }
   onMount(() => {
-    const started = new URLSearchParams(location.search).has('start');
-    if (started) history.replaceState(history.state, '', location.pathname);
+    const query = new URLSearchParams(location.search), started = query.has('start'), sharedIn = query.has('shared');
+    if (started || sharedIn) history.replaceState(history.state, '', location.pathname);
     void (async () => {
       await load();
       const d = view === 'ready' ? await loadDraft().catch(() => null) : null;
-      if (d) { kept = d; prompt ??= d.prompt; text = text ? `${d.text}\n${text}` : d.text; // what he typed while it opened goes after it
+      if (d) { kept = d; prompt ??= d.prompt; text = text.startsWith(d.text) ? text : text ? `${d.text}\n${text}` : d.text; // what he typed while it opened goes after it; F145: Firefox puts the box back by itself on a reload, so the same words are never doubled
         await say('Your unsaved words are still here.'); }
       else if (view === 'ready' && !text && started) text = START;
+      if (sharedIn) await putShared(await takeShared().catch(() => null));
       mounted = true;
     })();
     const away = () => { if (document.visibilityState === 'hidden') void keepNow(); };
@@ -85,9 +107,11 @@
     box?.focus();
   }
 
-  async function save(e: SubmitEvent) {
+  function save(e: SubmitEvent) {
     e.preventDefault();
-    if (saving) return;
+    if (!saving) storing = keepEntry();
+  }
+  async function keepEntry() {
     if (!text.trim() || onlyStart()) { empty = true; await say('Write something first. Even one line is fine.'); box?.focus(); return; }
     empty = false;
     saving = true;
@@ -107,10 +131,6 @@
       saving = false;
     }
   }
-
-  /** BM-11 (L1130): the entry being read to him, by the phone's own voice */
-  let hearing = $state<number | null>(null);
-  const sentences = (t: string) => t.match(/[^.!?\n]+[.!?]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [t];
 
   async function ask(which: number | 'all' | 'file') {
     confirming = which;
@@ -157,25 +177,29 @@
     await focusId('export');
   }
 
-  /** quick exit (spec §4 "his control"): leave without a Back step into the journal. G80: his words are off the screen at
-   *  once; then the phone gets up to two seconds to finish keeping them, since leaving the page stops that half-way. */
+  /** BM-12 "Not now": the card goes; his entry is already saved. Focus lands on his list, never nowhere. */
+  async function notNow() { card = null; await focusId('past'); }
+
+  /** quick exit (spec §4 "his control"): leave without a Back step into the journal */
   let leaving = $state(false);
   async function leave() {
     if (leaving) return;
-    leaving = true;
-    await Promise.race([keepNow(), new Promise((r) => setTimeout(r, 2000))]);
+    leaving = true; // F150: his words are off the screen first, and the voice stops with them (F432); only then does it wait for them to reach the phone
+    (document.activeElement as HTMLElement | null)?.blur(); // the keyboard goes too
+    const safe = storing.then(keepNow);
+    await Promise.race([safe, new Promise((r) => setTimeout(r, 2000))]); // a save that never ends holds him no longer than this
     location.replace('/');
   }
 </script>
 
-<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title><meta name="description" content="A private journal that stays on your phone, stored encrypted. No person and no AI reads it." /></svelte:head>
+<svelte:head><title>{leaving ? '' : 'Journal · '}Men's Conference SA</title><meta name="description" content="A private journal that stays on your phone, stored encrypted." /></svelte:head>
 
 <HelpLink />
 <LookPage>
 {#if leaving}
 <main><p role="status">One moment…</p></main>
 {:else}
-<main class="journal lk-open" data-screen-code="N119" data-state={view}>
+<main class="journal" data-screen-code="N119" data-state={view} data-draft={draft}>
   <div class="top">
     <h1>Journal</h1>
     <button type="button" class="lk-btn ghost sm" onclick={leave}>Leave now</button>
@@ -183,7 +207,7 @@
   <p class="lede">{PRIVACY_NOTE}</p>
   <p class="lede">{CHECK_NOTE}</p>
 
-  <form onsubmit={(e) => { if (saving) e.preventDefault(); else keeping = Promise.all([keeping, save(e)]); }}>
+  <form onsubmit={save}>
     <fieldset class="prompts">
       <legend>A prompt, if you want one</legend>
       {#each PROMPTS as p (p)}
@@ -193,6 +217,7 @@
     <label for="entry">{prompt ?? 'Write what you want'}</label>
     <textarea id="entry" bind:this={box} bind:value={text} rows="5" aria-invalid={empty} aria-describedby="journal-status" readonly={saving}></textarea>
     <button type="submit" class="lk-btn wide" disabled={saving || !mounted}>{saving ? 'Saving…' : 'Save to this phone'}</button>
+    {#if shared && text === shared.whole && !saving}<button type="button" class="lk-btn ghost wide" onclick={leaveOut}>Leave it out</button>{/if}
   </form>
 
   <p id="journal-status" class="status" role="status" aria-live="polite">{status}</p>
@@ -201,7 +226,11 @@
     <aside class="card" data-plain="" aria-labelledby="heavy-title">
       <p id="heavy-title" class="card-title">{card.title}</p>
       <p>{card.note}</p>
+      <!-- BM-12 (F98): the numbers are on the card itself, from the list kept with the app, so they show with no signal -->
+      <PlainNumbersBlock heading="Call or message now" showCopy={false} />
       <a href={card.href} data-sveltekit-reload>{card.helpLabel}</a>
+      <a class="plan" href="/safety-plan">My safety plan</a>
+      <button type="button" class="not-now" onclick={notNow}>Not now</button>
     </aside>
   {/if}
 
@@ -212,23 +241,23 @@
     {#if view === 'loading'}
       <p>Opening your journal on this phone…</p>
     {:else if view === 'unavailable'}
-      <p><StillClearing stores={['mcsa-journal']}>This browser won't let the app keep anything on the phone (private browsing can do this), so the journal can't open here. Nothing you wrote was sent anywhere.</StillClearing></p>
+      <p>This browser won't let the app keep anything on the phone (private browsing can do this), so the journal can't open here. Nothing you wrote was sent anywhere.</p>
     {:else if entries.length === 0}
       <p>Nothing written yet. Write a line when you want: it stays here, and only you see it.</p>
     {:else}
       {#if unreadable}<p>{unreadable} older {unreadable === 1 ? 'entry' : 'entries'} could not be opened on this phone.</p>{/if}
+      <p class="small">"Read it to me" plays through this phone's speaker or earphones. People near you can hear it.</p>
       <ul>
         {#each entries as e (e.id)}
           <li>
             <p class="meta"><time datetime={new Date(e.at).toISOString()}>{when(e.at)}</time>{#if e.prompt} · {e.prompt}{/if}</p>
             <p class="text">{e.text}</p>
+            <ReadAloud lines={[e.text]} label="Read it to me" about={when(e.at)} small />
             {#if confirming === e.id}
               <p id="confirm-q" tabindex="-1">Delete this entry? It can't be brought back.</p>
               <button type="button" class="lk-btn ghost sm" onclick={() => remove(e.id)}>Yes, delete this entry</button>
               <button type="button" class="lk-btn ghost sm" onclick={cancel}>Keep it</button>
             {:else}
-              {#if hearing === e.id}<ReadAloud lines={sentences(e.text)} label="Read it again" his start />
-              {:else}<button type="button" class="lk-btn ghost sm" aria-label="Read aloud, the entry of {when(e.at)}" onclick={() => (hearing = e.id)}>Read aloud</button>{/if}
               <button type="button" class="lk-btn ghost sm" id="del-{e.id}" aria-label="Delete this entry, {when(e.at)}" onclick={() => ask(e.id)}>Delete this entry</button>
             {/if}
           </li>
@@ -252,12 +281,13 @@
       </div>
     {/if}
   </section>
-  <p class="links"><a href="/">Back to the app</a> <a href="/tools">Tools</a> <a href="/better-man/journal/privacy">Who can see my journal?</a></p>
+  <p class="links"><a href="/">Back to the app</a> <a href="/tools">Tools</a> <a href="/journal/send">A professional asks for entries</a> <a href="/better-man/journal/privacy">Who can see my journal?</a></p>
 </main>
 {/if}
 </LookPage>
 
 <style>
+  /* F150: nothing of the journal is seen or read out while his words are kept; the help route stays */
   .top { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .meta { margin: 0; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .about-backup { display: inline-flex; align-items: center; align-self: flex-start; min-height: 48px; }
@@ -271,12 +301,14 @@
   .card { border: 2px solid var(--t-text); border-radius: 3px; padding: 12px 14px; background: var(--t-surface); color: var(--t-text); font-family: system-ui, sans-serif; } /* a help card: plain */
   .card p { margin: 0 0 6px; }
   .card-title { font-weight: 700; }
+  .card .plan { margin-left: 16px; }
   .card a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; }
+  .not-now { display: block; min-height: 48px; margin-top: 4px; padding: 0 14px; border: 1.5px solid var(--t-text); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font: 700 calc(15px * var(--access-text, 1)) / 1.2 system-ui, sans-serif; cursor: pointer; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-  li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-  .text { margin: 0; font-size: calc(18px * var(--lk-a)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+  li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
   .all { display: flex; flex-wrap: wrap; gap: 8px; }
   .all p { flex-basis: 100%; margin: 0; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
-  .links a { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; }
+  .links a { display: inline-flex; align-items: center; min-height: 48px; }
 </style>

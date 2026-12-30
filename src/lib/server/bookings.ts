@@ -2,6 +2,10 @@ import { dropIdle } from './staff-idle';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify, lines } from './notifications';
+import { bookable, openToMen } from './expert-pause';
+import { closedTimes, openThen } from './expert-hours';
+import { takesHim } from './case-cap';
+import { payerFor, takeSession, yearOf } from './session-pools';
 import timeCfg from '../../../config/bookings.v0.json';
 
 /**
@@ -37,14 +41,16 @@ export function nextSlot(day: string, time: string, now: Date = new Date()): Dat
 export type Mode = (typeof MODES)[number];
 
 export async function requestBooking(memberId: string, expertHandle: string, slot: { mode: Mode; day: string; time: string })
-  : Promise<{ ok: true; id: string; expertHandle: string } | { ok: false; reason: string }> {
+  : Promise<{ ok: true; id: string; expertHandle: string } | { ok: false; reason: string; year?: number }> {
   if (!(MODES as readonly string[]).includes(slot.mode)) return { ok: false, reason: 'bad_mode' };
   const startsAt = nextSlot(slot.day, slot.time);
   if (!startsAt) return { ok: false, reason: 'bad_slot' };
   const op = getPool('operational');
-  const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
+  const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL AND ${openToMen('accounts.id')}`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
   if (ex.id === memberId) return { ok: false, reason: 'self' };
+  if ((await op.query('SELECT 1 FROM operational.expert_profiles WHERE account_id = $1 AND NOT ($2 = ANY(session_modes))', [ex.id, slot.mode])).rowCount) return { ok: false, reason: 'bad_mode' }; // F167: he doesn't hold sessions that way
+  if (!(await takesHim(ex.id, memberId))) return { ok: false, reason: 'not_open' }; // F343: he has as many men in hand as he may
   // L809: counted and saved in one go, one request at a time per man, so taps at the same moment cannot pass the limit together
   let rows: { id: string }[];
   const client = await op.connect();
@@ -54,16 +60,20 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
     // F21: one nobody answered in time no longer blocks him
     const open = (await client.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n;
     if (open >= 3) { await client.query('ROLLBACK'); return { ok: false, reason: 'too_many_open' }; }
+    const payer = await payerFor(client, memberId, startsAt); // F384: only when a general pool is set up can this refuse him
+    if (payer.from === 'refused') { await client.query('ROLLBACK'); return { ok: false, reason: 'no_sessions', year: yearOf(startsAt) }; }
     // L97: the unique indexes are the double-booking guard — two requests for one moment cannot both land, even at once
     ({ rows } = await client.query(
-      `INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, starts_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      `INSERT INTO operational.bookings (member_account_id, expert_account_id, mode, day, time, starts_at) SELECT $1, $2, $3, $4, $5, $6 WHERE ${openThen('$2', '$6::timestamptz')} RETURNING id`,
       [memberId, ex.id, slot.mode, slot.day.slice(0, 12), slot.time.slice(0, 8), startsAt]));
+    if (rows.length) await takeSession(client, memberId, rows[0].id, payer);
     await client.query('COMMIT');
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
     if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'slot_taken' };
     throw e;
   } finally { client.release(); }
+  if (!rows.length) return { ok: false, reason: 'not_open' }; // F340: he closed that hour while the man was choosing
   await auditEvent(memberId, 'booking.requested', { bookingId: rows[0].id, expertId: ex.id });
   const who = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [memberId])).rows[0];
   void notify(ex.id, 'Mentions', lines.bookingRequested(who?.handle ?? 'A member', slot.day, slot.time), rows[0].id, 'booking_for_you');
@@ -79,6 +89,10 @@ export async function myBookings(memberId: string) {
   const { rows } = await getPool('operational').query(
     `SELECT b.id, a.handle AS "expertHandle", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt",
             b.remind_day AS "remindDay", b.remind_hour AS "remindHour", r.rating, COALESCE(r.chips, '{}') AS chips,
+            (SELECT s.handle FROM operational.accounts s WHERE s.id = b.suggests_id AND ${bookable('s.id')}) AS suggests, -- F182: only while men can book him
+            (b.not_met_at IS NOT NULL) AS "notMet", (b.status = 'requested' AND b.offered_at IS NOT NULL) AS offered, -- L841: a time the professional put forward; it waits for his yes
+            (SELECT p.id FROM operational.referrals p WHERE p.booking_id = b.id AND p.status IN ('waiting', 'agreed') LIMIT 1) AS "passOn", -- F222: a question he can answer, or a yes he can take back
+            (SELECT COALESCE(s.name, '') FROM operational.booking_funding f LEFT JOIN operational.sponsors s ON s.id = f.sponsor_id WHERE f.booking_id = b.id) AS "paidBy", -- F384: for him only; '' is the general pool
             (b.status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM operational.asked_once q WHERE q.account_id = $1 AND q.what = 'first_session')) AS "askFirst"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.expert_account_id LEFT JOIN operational.booking_ratings r ON r.booking_id = b.id
       WHERE b.id IN (SELECT m.id FROM operational.bookings m WHERE m.member_account_id = $1
@@ -92,33 +106,129 @@ export async function expertBookings(expertId: string) {
   return (await expertBookingsWithMembers(expertId)).map(({ memberId: _m, ...b }) => b);
 }
 
-/** L350: the same rows plus each member's account id, for his access log only (N33). Never sent to a page or an API.
- *  G78: what is over comes last, so old sessions never push a coming one off the list. */
-export interface DeskBooking { id: string; memberHandle: string; memberId: string; mode: string; day: string; time: string; startsAt: Date | null; status: string; createdAt: Date }
+/** L350: the same rows plus each member's account id, for his access log only (N33). Never sent to a page or an API. */
+export interface DeskBooking { id: string; memberHandle: string; memberId: string; mode: string; day: string; time: string; startsAt: Date | null; status: string; createdAt: Date; offered?: boolean; notMet?: boolean; canSay?: boolean }
 export async function expertBookingsWithMembers(expertId: string): Promise<DeskBooking[]> {
   const { rows } = await getPool('operational').query(
     `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt"
        FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
-      WHERE b.expert_account_id = $1 AND b.status IN ('requested', 'confirmed')
+      WHERE b.expert_account_id = $1 AND b.status IN ('requested', 'confirmed') AND b.offered_at IS NULL
       ORDER BY ${ahead('b')} DESC, CASE WHEN ${ahead('b')} THEN b.status END DESC, CASE WHEN ${ahead('b')} THEN b.starts_at END, b.starts_at DESC, b.created_at LIMIT ${atLeast(50, 'expert_account_id')}`, [expertId]);
   return rows;
 }
 
 /** `seen`: the start time on the professional's screen. If the man has moved it since, nothing is decided. */
-export async function decideBooking(expertId: string, bookingId: string, decision: 'confirmed' | 'declined', seen?: string | null): Promise<{ ok: true } | { ok: false; reason: string }> {
+export async function decideBooking(expertId: string, bookingId: string, decision: 'confirmed' | 'declined', seen?: string | null, suggests?: string): Promise<{ ok: true } | { ok: false; reason: string }> {
   const r = await getPool('operational').query(
-    `UPDATE operational.bookings SET status = $3, decided_at = now() WHERE id = $1 AND expert_account_id = $2 AND status = 'requested' AND ($3 <> 'confirmed' OR starts_at IS NULL OR starts_at > now())
+    `UPDATE operational.bookings SET status = $3, decided_at = now(), suggests_id = $6 WHERE id = $1 AND expert_account_id = $2 AND status = 'requested' AND ($3 <> 'confirmed' OR (offered_at IS NULL AND (starts_at IS NULL OR starts_at > now())))
         AND ($4::boolean OR date_trunc('milliseconds', starts_at) IS NOT DISTINCT FROM $5::timestamptz)
-      RETURNING member_account_id AS member, day, time, (SELECT handle FROM operational.accounts a WHERE a.id = $2) AS handle`, // F21: never "confirmed" for a time that has passed
-    [bookingId, expertId, decision, seen === undefined, seen ?? null]);
+      RETURNING member_account_id AS member, day, time, (SELECT handle FROM operational.accounts a WHERE a.id = $2) AS handle`, // F21: never "confirmed" for a time that has passed; L841: nor for a time he put forward himself, which is the man's to confirm
+    [bookingId, expertId, decision, seen === undefined, seen ?? null, decision === 'declined' ? suggests ?? null : null]);
   if (!r.rowCount) {
     const moved = seen !== undefined && (await getPool('operational').query(`SELECT 1 FROM operational.bookings WHERE id = $1 AND expert_account_id = $2 AND status = 'requested' AND date_trunc('milliseconds', starts_at) IS DISTINCT FROM $3::timestamptz`, [bookingId, expertId, seen])).rowCount;
     return { ok: false, reason: moved ? 'moved' : 'not_yours_or_decided' };
   }
   await auditEvent(expertId, `booking.${decision}`, { bookingId });
   const b = r.rows[0];
-  void notify(b.member, 'Mentions', decision === 'confirmed' ? lines.bookingConfirmed(b.handle, b.day, b.time) : lines.bookingDeclined(b.handle), bookingId, 'booking');
+  void notify(b.member, 'Mentions', decision === 'confirmed' ? lines.bookingConfirmed(b.handle, b.day, b.time) : lines.bookingDeclined(b.handle, suggests ? await handleOf(suggests) : undefined), bookingId, 'booking');
   return { ok: true };
+}
+
+/**
+ * PR-23 (F163): a professional can't make a session he had confirmed. Until it starts, and only for the time on his screen. The man
+ * reads that the time can't happen and that it is not about him; his row says the same as a time that was never possible.
+ */
+export async function callOffBooking(expertId: string, bookingId: string, seen: string, suggests?: string): Promise<{ ok: true } | { ok: false; reason: 'moved' | 'started' | 'not_yours_or_done' }> {
+  const op = getPool('operational');
+  const r = await op.query(
+    `UPDATE operational.bookings SET status = 'declined', decided_at = now(), suggests_id = $4 WHERE id = $1 AND expert_account_id = $2 AND status = 'confirmed' AND starts_at > now() AND date_trunc('milliseconds', starts_at) = $3::timestamptz
+     RETURNING member_account_id AS member, day, time`, [bookingId, expertId, seen, suggests ?? null]);
+  if (!r.rowCount) {
+    const b = (await op.query(`SELECT status, starts_at AS at FROM operational.bookings WHERE id = $1 AND expert_account_id = $2`, [bookingId, expertId])).rows[0];
+    if (b?.status === 'confirmed' && b.at && b.at.getTime() <= Date.now()) return { ok: false, reason: 'started' };
+    return { ok: false, reason: b && ['requested', 'confirmed'].includes(b.status) ? 'moved' : 'not_yours_or_done' };
+  }
+  await auditEvent(expertId, 'booking.called_off', { bookingId });
+  void notify(r.rows[0].member, 'Mentions', lines.bookingCalledOff(await handleOf(expertId), r.rows[0].day, r.rows[0].time, suggests ? await handleOf(suggests) : undefined), bookingId, 'booking');
+  return { ok: true };
+}
+
+/**
+ * PR-22 (L841) "Propose another time": he can't make the time a man asked for, and puts forward one from his own open times. The old time
+ * is free at once and the new one is kept, but it is not a session until the man says yes. One offer at a time.
+ */
+export async function offerTime(expertId: string, bookingId: string, seen: string | null, at: string): Promise<{ ok: true } | { ok: false; reason: 'paused' | 'bad_slot' | 'slot_taken' | 'moved' | 'not_yours_or_decided' }> {
+  const op = getPool('operational'), me = await handleOf(expertId), a = await availability(me);
+  if (!a.ok) return { ok: false, reason: 'paused' };
+  const to = a.days.flatMap((d) => d.times.map((t) => ({ ...t, day: `${d.dow} ${d.d}` }))).find((t) => t.at === at && !t.off);
+  if (!to) return { ok: false, reason: 'bad_slot' };
+  let r;
+  try {
+    r = await op.query(
+      `WITH old AS (SELECT id, day, time FROM operational.bookings WHERE id = $1 AND expert_account_id = $2 AND status = 'requested' AND offered_at IS NULL AND (starts_at IS NULL OR starts_at > now())
+                       AND date_trunc('milliseconds', starts_at) IS NOT DISTINCT FROM $3::timestamptz FOR UPDATE)
+       UPDATE operational.bookings b SET day = $4, time = $5, starts_at = $6, offered_at = now(), moved_at = now() FROM old WHERE b.id = old.id
+       RETURNING b.member_account_id AS member, old.day, old.time`, [bookingId, expertId, seen, to.day, to.time, to.at]);
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'slot_taken' };
+    throw e;
+  }
+  if (!r.rowCount) {
+    const b = (await op.query(`SELECT 1 FROM operational.bookings WHERE id = $1 AND expert_account_id = $2 AND status = 'requested' AND offered_at IS NULL AND starts_at > now()`, [bookingId, expertId])).rowCount;
+    return { ok: false, reason: b ? 'moved' : 'not_yours_or_decided' };
+  }
+  await auditEvent(expertId, 'booking.offered', { bookingId });
+  void notify(r.rows[0].member, 'Mentions', lines.bookingOffered(me, `${r.rows[0].day}, ${r.rows[0].time}`, `${to.day}, ${to.time}`), bookingId, 'booking_offer');
+  return { ok: true };
+}
+
+/** The man says yes to the time put forward: only for the time on his screen, and only while it is still to come. */
+export async function acceptOffer(memberId: string, bookingId: string, at: string): Promise<{ ok: true } | { ok: false; reason: 'offer_gone' | 'slot_taken' }> {
+  let r;
+  try {
+    r = await getPool('operational').query(
+      `UPDATE operational.bookings b SET status = 'confirmed', decided_at = now(), offered_at = NULL FROM operational.accounts a
+        WHERE b.id = $1 AND b.member_account_id = $2 AND b.status = 'requested' AND b.offered_at IS NOT NULL AND b.starts_at > now() AND date_trunc('milliseconds', b.starts_at) = $3::timestamptz
+          AND a.id = b.expert_account_id AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL
+        RETURNING b.expert_account_id AS expert, b.day, b.time`, [bookingId, memberId, at]);
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'slot_taken' }; // he has another session then
+    throw e;
+  }
+  if (!r.rowCount) return { ok: false, reason: 'offer_gone' };
+  await auditEvent(memberId, 'booking.offer_accepted', { bookingId });
+  void notify(r.rows[0].expert, 'Mentions', lines.bookingOfferTaken(await handleOf(memberId), r.rows[0].day, r.rows[0].time), bookingId, 'booking_for_you');
+  return { ok: true };
+}
+
+/** PR-23 (F350): they did not meet, or it was said by mistake. From a quarter of an hour after the start, for 30 days (stand-ins). The man is told once, without blame; no count of it is kept about him. */
+export const NOT_MET = { afterMinutes: 15, days: 30 };
+export async function sayNotMet(expertId: string, bookingId: string, notMet: boolean): Promise<{ ok: true } | { ok: false; reason: 'not_now' }> {
+  const r = await getPool('operational').query(
+    `UPDATE operational.bookings SET not_met_at = CASE WHEN $3 THEN now() END WHERE id = $1 AND expert_account_id = $2 AND status = 'confirmed' AND (not_met_at IS NULL) = $3
+        AND starts_at <= now() - make_interval(mins => $4) AND starts_at > now() - make_interval(days => $5) RETURNING member_account_id AS member, day, time`, [bookingId, expertId, notMet, NOT_MET.afterMinutes, NOT_MET.days]);
+  if (!r.rowCount) return { ok: false, reason: 'not_now' };
+  await auditEvent(expertId, notMet ? 'booking.not_met' : 'booking.met_after_all', { bookingId });
+  if (notMet) void notify(r.rows[0].member, 'Mentions', lines.bookingNotMet(await handleOf(expertId), r.rows[0].day, r.rows[0].time), bookingId, 'booking');
+  return { ok: true };
+}
+
+/** N46: his own sessions. Handles and times only; `memberId` is for each man's own access log and never leaves the server. */
+export async function expertCalendar(expertId: string, mode: Mode | null): Promise<{ requests: DeskBooking[]; upcoming: DeskBooking[]; past: DeskBooking[] }> {
+  const pick = (when: string, order: string, most: number) => getPool('operational').query(
+    `SELECT b.id, a.handle AS "memberHandle", b.member_account_id::text AS "memberId", b.mode, b.day, b.time, b.starts_at AS "startsAt", b.status, b.created_at AS "createdAt", (b.offered_at IS NOT NULL) AS offered, (b.not_met_at IS NOT NULL) AS "notMet",
+            (b.status = 'confirmed' AND b.starts_at <= now() - interval '${NOT_MET.afterMinutes} minutes' AND b.starts_at > now() - interval '${NOT_MET.days} days') AS "canSay"
+       FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id
+      WHERE b.expert_account_id = $1 AND ($2::text IS NULL OR b.mode = $2) AND ${when} ORDER BY ${order} LIMIT ${most}`, [expertId, mode]).then((r) => r.rows as DeskBooking[]);
+  const [requests, upcoming, past] = await Promise.all([
+    pick(`b.status = 'requested' AND (b.starts_at IS NULL OR b.starts_at > now())`, 'b.starts_at NULLS LAST, b.id', 100),
+    pick(`b.status = 'confirmed' AND (b.starts_at IS NULL OR b.starts_at > now())`, 'b.starts_at NULLS LAST, b.id', 100),
+    pick(`(b.starts_at <= now() OR b.status IN ('declined', 'cancelled'))`, 'b.starts_at DESC NULLS LAST, b.id', 50)]);
+  return { requests, upcoming, past };
+}
+/** the start of one confirmed session of his, for his own calendar */
+export async function confirmedStart(expertId: string, bookingId: string): Promise<Date | null> {
+  return (await getPool('operational').query(`SELECT starts_at AS at FROM operational.bookings WHERE id = $1 AND expert_account_id = $2 AND status = 'confirmed'`, [bookingId, expertId])).rows[0]?.at ?? null;
 }
 
 /** HP-28: until it starts. The professional is told; no reason is asked and nothing counts against him. */
@@ -149,11 +259,11 @@ export async function moveBooking(memberId: string, bookingId: string, to: { day
   let r;
   try {
     r = await op.query(
-      `UPDATE operational.bookings b SET day = $3, time = $4, starts_at = $5, status = 'requested', decided_at = NULL, moved_at = now(), reminded_day_at = NULL, reminded_hour_at = NULL
+      `UPDATE operational.bookings b SET day = $3, time = $4, starts_at = $5, status = 'requested', decided_at = NULL, offered_at = NULL, moved_at = now(), reminded_day_at = NULL, reminded_hour_at = NULL
          FROM operational.accounts a
         WHERE b.id = $1 AND b.member_account_id = $2 AND b.status IN ('requested', 'confirmed') AND b.starts_at IS DISTINCT FROM $5::timestamptz
           AND (b.starts_at IS NULL OR b.starts_at > now() + make_interval(mins => $6))
-          AND a.id = b.expert_account_id AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL
+          AND a.id = b.expert_account_id AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')} AND ${openThen('a.id', '$5::timestamptz')}
        RETURNING b.expert_account_id AS expert`, [bookingId, memberId, to.day.slice(0, 12), to.time.slice(0, 8), startsAt, timeCfg.leadMinutes]);
   } catch (e) {
     if ((e as { code?: string }).code === '23505') return { ok: false, reason: 'slot_taken' };
@@ -163,7 +273,9 @@ export async function moveBooking(memberId: string, bookingId: string, to: { day
     const b = (await op.query(`SELECT status, starts_at AS at FROM operational.bookings WHERE id = $1 AND member_account_id = $2`, [bookingId, memberId])).rows[0];
     if (!b || !['requested', 'confirmed'].includes(b.status)) return { ok: false, reason: 'not_yours_or_done' };
     if (b.at?.getTime() === startsAt.getTime()) return { ok: false, reason: 'same_time' };
-    return { ok: false, reason: b.at && b.at.getTime() <= Date.now() + timeCfg.leadMinutes * 60_000 ? 'too_late' : 'no_such_expert' };
+    if (b.at && b.at.getTime() <= Date.now() + timeCfg.leadMinutes * 60_000) return { ok: false, reason: 'too_late' };
+    const shut = (await op.query(`SELECT NOT ${openThen('b.expert_account_id', '$2::timestamptz')} AS shut FROM operational.bookings b WHERE b.id = $1 AND ${bookable('b.expert_account_id')}`, [bookingId, startsAt])).rows[0]?.shut;
+    return { ok: false, reason: shut ? 'not_open' : 'no_such_expert' };
   }
   await auditEvent(memberId, 'booking.moved', { bookingId });
   void notify(r.rows[0].expert, 'Mentions', lines.bookingMoved(await handleOf(memberId), to.day, to.time), bookingId, 'booking_for_you');
@@ -195,12 +307,12 @@ export type AvailDay = { dow: string; d: string; date: string; times: { time: st
 /**
  * L610 (A24 "real availability"): the next five real days in South African time, the design's six times each. A time is
  * off when this expert already holds an active session then, or when it is inside the lead time (nextSlot would roll it
- * to next week, so the screen must not offer it). Expert-set hours are not modelled yet (Pro spec P23): every other time
+ * to next week, so the screen must not offer it), or when he doesn't hold sessions at that hour (F340). Every other time
  * is offered. Only a verified expert has a calendar; anything else is "no_such_expert", never a demo calendar.
  */
-export async function availability(expertHandle: string, now: Date = new Date()): Promise<{ ok: true; days: AvailDay[] } | { ok: false; reason: 'no_such_expert' }> {
+export async function availability(expertHandle: string, now: Date = new Date(), memberId?: string): Promise<{ ok: true; days: AvailDay[] } | { ok: false; reason: 'no_such_expert' }> {
   const op = getPool('operational');
-  const ex = (await op.query(`SELECT id FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
+  const ex = (await op.query(`SELECT id FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL AND ${openToMen('accounts.id')}`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
   const off = timeCfg.utcOffsetMinutes * 60_000;
   const local = new Date(now.getTime() + off);
@@ -210,6 +322,7 @@ export async function availability(expertHandle: string, now: Date = new Date())
   const taken = new Set((await op.query(
     `SELECT starts_at FROM operational.bookings WHERE expert_account_id = $1 AND status IN ('requested', 'confirmed') AND starts_at >= $2 AND starts_at < $3`,
     [ex.id, from, until])).rows.map((r) => (r.starts_at as Date).getTime()));
+  const closed = new Set(await closedTimes(ex.id)), full = memberId !== undefined && !(await takesHim(ex.id, memberId)); // F343: no time for a new man; one he already sees keeps every time
   const days: AvailDay[] = [];
   for (let i = 0; i < 5; i++) {
     const day = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + i));
@@ -219,7 +332,7 @@ export async function availability(expertHandle: string, now: Date = new Date())
       times: BOOK_TIMES.map((time) => {
         const [h, m] = time.split(':').map(Number);
         const at = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), h, m) - off;
-        return { time, at: new Date(at).toISOString(), off: at < earliest || taken.has(at) };
+        return { time, at: new Date(at).toISOString(), off: full || at < earliest || taken.has(at) || closed.has(`${dow} ${time}`) };
       })
     });
   }

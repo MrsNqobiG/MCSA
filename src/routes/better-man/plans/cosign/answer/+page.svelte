@@ -1,27 +1,31 @@
 <!-- BM-08 Co-sign answer (his view): co-signed / a suggested line with Use it · Keep mine / he can't this time / no answer yet.
      The Plan carries on whatever the answer. "Use it" changes only his step's "I will" part, on this phone, when he taps it. -->
 <script lang="ts">
-  import StillClearing from '$lib/StillClearing.svelte';
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { changeGoal } from '$lib/goals-store.js';
   import { ifThen } from '$lib/goals.js';
   import { planIdOf, cosignState, useTweak, stillAsked, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { WAITING, watchNews } from '$lib/plan-news';
 
-  let { data } = $props();
+  let data = $state(WAITING); // F54: asked for after the page opens, so the page opens with no signal
+  onMount(() => watchNews((n) => (data = n)));
   let report = $state(false);
   const id = $derived(planIdOf(page.url.searchParams.get('plan')));
   let view = $state<'loading' | 'ready' | 'missing' | 'unavailable'>('loading');
   let row = $state<PlanRow | null>(null);
   let busy = $state(false);
   let error = $state('');
+  const said = $derived(page.url.searchParams.get('told'));
   const cs = $derived(row ? cosignState(row.goal, data.shares) : { state: 'none' as const });
-  const who = $derived(cs.state === 'none' ? '' : (cs.share.by ?? (cs.share.brother ? 'A brother' : 'Your grootman')));
+  const who = $derived(cs.state === 'none' ? '' : (cs.share.by ?? (cs.share.brother ? 'A brother' : 'The grootman you had then')));
 
   onMount(async () => {
     if (id === null) { view = 'missing'; return; }
@@ -43,23 +47,38 @@
 <svelte:head><title>Co-sign answer · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 <LookPage>
 <main class="ans" data-screen-code="BM-08">
   <h1>Co-sign answer</h1>
   {#if error}<p class="err" role="alert">{error}</p>{/if}
   {#if !data.signedIn}
     <p>Sign in to see your co-sign answers. <a href="/signin">Sign in</a></p>
+  {:else if data.waiting}
+    <p role="status">Checking the co-sign news…<Slow /></p>
   {:else if data.sharesFailed}
-    <p role="alert">No connection to the server right now, so the answer can't load. Your Plan carries on.</p>
+    <p role="alert">The co-sign news can't load right now, so the answer can't show. Your Plan carries on.</p>
   {:else if view === 'loading'}
     <p role="status">Loading…</p>
   {:else if view === 'unavailable'}
-    <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing></p>
+    <p role="alert">This phone's browser won't open its private storage, so the Plan can't load here.</p>
   {:else if view === 'missing' || !row}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else if cs.state === 'cosigned'}
     <p class="big">Co-signed by {who}. Respect.</p>
     {#if cs.share.tweak}<p class="meta">He also suggested: {cs.share.tweak}</p>{/if}
+    {#if said === 'no'}<p class="err" role="alert">That was not sent. This is how it stands now.</p>{/if}
+    {#if cs.share.brother && cs.share.by}
+      {#if cs.share.did === 'told'}<p role="status">You told {who} you did it. He hasn't confirmed it yet.</p>
+      {:else if cs.share.did}<p role="status">{who} confirmed that you did it. Sharp. You can tell him again tomorrow.</p>
+      {:else}
+        <form method="POST" action="/better-man/plans/cosign/sent?/did&plan={row.id}">
+          <input type="hidden" name="shareId" value={cs.share.shareId} />
+          <button type="submit" class="lk-btn wide">Tell {who} I did it</button>
+        </form>
+        <p class="meta">He sees only that you did the step he co-signed, and can confirm it. If your Man Power is on, a confirmed step earns points once a day.</p>
+      {/if}
+    {/if}
   {:else if cs.state === 'tweak'}
     <p class="big">{who} suggests:</p>
     <blockquote>{cs.share.tweak}</blockquote>

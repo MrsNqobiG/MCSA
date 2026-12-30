@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import offer from '../../config/task-offer.v0.json';
 import { planJournal, cosignState, stillAsked, useTweak, planFromOffer, planIdOf, PLANS_COPY, JOURNAL_FIELDS } from '../../src/lib/plans.js';
+import taskOffer from '../../config/task-offer.v0.json';
 import { newGoal, ifThen } from '../../src/lib/goals.js';
 
 const plan = () => newGoal({ theme: 'body', title: 'Walk every morning', when: 'before work', will: 'walk to the taxi rank' }, 0);
@@ -31,6 +32,11 @@ describe('co-sign state from the server shares (matched by title, as /goals does
     expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: null }]).state).toBe('waiting');
     expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: 'walk with a mate' }]).state).toBe('tweak');
     expect(cosignState(plan(), [{ ...base, cosignedAt: '2026-12-19T00:00:00Z', tweak: 'x' }]).state).toBe('cosigned');
+  });
+  it('F156: a copy with a grootman he no longer has is not waiting for anyone: he may ask another man', () => {
+    const c = cosignState(plan(), [{ ...base, cosignedAt: null, tweak: null, by: null }]);
+    expect(c.state).toBe('gone'); expect(stillAsked(c)).toBe(false);
+    expect(cosignState(plan(), [{ ...base, cosignedAt: null, tweak: null, by: 'Thabo' }]).state).toBe('waiting');
   });
   it('F12: a brother is found by the Plan\'s own number, never by its name; what he answered outlives his leaving', () => {
     const g = { ...plan(), ref: 'r1' }, b = { ...base, ref: 'r1', brother: true, cosignedAt: null, tweak: null };
@@ -65,10 +71,10 @@ describe('BM-08 Use it', () => {
 
 describe('BM-31 accept', () => {
   it('a task offer becomes an active Plan with its line as the step', () => {
-    const g = planFromOffer(offer.demo, 5);
+    const g = planFromOffer(taskOffer.demo, 5);
     expect(g.status).toBe('active');
-    expect(g.step.will).toBe(offer.demo.line);
-    expect(g.title.startsWith(offer.demo.type)).toBe(true);
+    expect(g.step.will).toBe(taskOffer.demo.line);
+    expect(g.title.startsWith(taskOffer.demo.type)).toBe(true);
   });
 });
 
@@ -86,6 +92,6 @@ describe('honesty of the copy', () => {
     expect(raw).not.toMatch(/\bproven\b|\btreatment\b/i);
   });
   it('the demo offer is synthetic', () => {
-    expect(offer.demo.fromHandle).toMatch(/^demo_/);
+    expect(taskOffer.demo.fromHandle).toMatch(/^demo_/);
   });
 });

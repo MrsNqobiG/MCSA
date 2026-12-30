@@ -42,9 +42,16 @@
     announce(`${m === 'light' ? 'Light' : 'Dark'}. ${kept ? 'Saved on this phone.' : "This phone won't keep it after you close the app."}`);
   }
 
+  // F477: what he picked before this code arrived. The page came with nothing chosen, so anything that differs is his; without this the
+  // code would put it back as it was, with no word to him. Read now, before the page is taken over.
+  /** @type {(readonly [HTMLInputElement, boolean])[]} */
+  const early = typeof document === 'undefined' ? [] : [...document.querySelectorAll('.access input')]
+    .map((i) => /** @type {HTMLInputElement} */ (i)).filter((i) => i.checked !== i.defaultChecked && (i.checked || i.type === 'checkbox')).map((i) => [i, i.checked]);
+
   onMount(() => {
     theme = readTheme();
     prefs = load();
+    for (const [i, on] of early) { i.checked = on; i.dispatchEvent(new Event('change', { bubbles: true })); }
     /** @type {SpeechSynthesis | undefined} */
     let synth;
     // GC15: his settings are already applied above; nothing the voice engine does may undo that, reading it included

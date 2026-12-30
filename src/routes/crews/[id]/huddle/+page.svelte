@@ -1,7 +1,7 @@
 <!-- N90 Crew huddle. F8 (22 Dec 2026): real, /api/crews/[id]/huddle. The men take turns to open; what is said is a crew message.
-     No polling (his data): he taps to see new messages. A grootman backup waits for the grootman approval (section 12.6).
-     G113 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+     No polling (his data): he taps to see new messages. F201: a grootman in the crew can stand by as its backup. -->
 <script lang="ts">
+  import ShareCard from '$lib/look/ShareCard.svelte';
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -77,14 +77,16 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="huddle lk-open" data-screen-code="N90" data-state={got?.state ?? 'loading'} data-huddle={h?.state}>
+  <main class="huddle" data-screen-code="N90" data-state={got?.state ?? 'loading'} data-huddle={h?.state}>
     <h1>Crew huddle</h1>
     {#if h}
       <p class="lede">{h.crew.name} · {whenSA(h.startsAt)}</p>
       <section class="panel" aria-labelledby="n90-o">
         <h2 id="n90-o">{h.state === 'ended' ? 'Whose turn it was' : 'Who opens'}</h2>
         <p data-opener>{!h.opener ? 'Nobody yet. Whoever is there first can start.' : h.opener.me ? (h.state === 'ended' ? 'Yours.' : 'You open this one. Start with one of the questions below.') : h.opener.handle ?? 'One of the men in your crew. A man can choose not to be named.'}</p>
+        {#if h.backup && !(h.backup.me ? h.opener?.me : h.opener?.handle && h.opener.handle === h.backup.handle) && h.state !== 'ended'}<p data-backup>{h.backup.me ? 'You are the backup. If he can\'t, you open it.' : `${h.opener?.me ? "If you can't" : "If he can't"}, ${h.backup.handle ?? 'the crew\'s grootman'} opens it. He is a grootman in this crew.`}</p>{/if}
         {#if h.opener?.me && h.state !== 'ended'}<button type="button" class="lk-btn ghost wide" data-action="n90.pass" disabled={busy === 'cant_open'} onclick={() => act('cant_open')}>I can't open this one</button>{/if}
+        {#if h.quiet}<p data-quiet>Not many men are here yet. That's fine: talk with whoever came, or close it early. Please don't ask anybody why he stayed away.</p>{/if}
         {#if h.state === 'upcoming'}
           <button type="button" class="lk-btn ghost wide" data-action="n90.calendar" onclick={calendar}>Add to my calendar</button>
           <p class="small">The calendar entry says only "MCSA appointment".</p>
@@ -95,13 +97,14 @@
           <h2 id="n90-q">Three opening questions</h2>
           <ol class="rules">{#each H.questions as q (q)}<li>{q}</li>{/each}</ol>
           <a class="lk-btn ghost wide" href="/crews/{id}/goal">This week's goal</a>
+          <a class="lk-btn ghost wide" href="/crews/charter?crew={id}">The crew's charter</a>
         </section>
       {/if}
       {#if h.state !== 'upcoming'}
         <section class="panel" aria-labelledby="n90-t">
           <h2 id="n90-t">{h.state === 'live' ? 'The huddle is on' : 'What was said'}</h2>
           <ol class="chat">
-            {#each h.messages as m (m.id)}<li class:me={m.mine}><p class="by">{m.mine ? 'You' : m.handle} · {ago(m.at)}</p><p class="words">{m.body}</p><a href="/posts/{m.id}" aria-label="{m.mine ? 'Change or delete your message' : `Open or report the message from ${m.handle}`}: {m.body.slice(0, 40)}">{m.mine ? 'Change or delete' : 'Open or report'}</a></li>
+            {#each h.messages as m (m.id)}<li class:me={m.mine}><p class="by">{m.mine ? 'You' : m.handle} · {ago(m.at)}</p><p class="words">{m.body}</p><ShareCard card={m.card} /><a href="/posts/{m.id}" aria-label="{m.mine ? 'Change or delete your message' : `Open or report the message from ${m.handle}`}: {m.body.slice(0, 40)}">{m.mine ? 'Change or delete' : 'Open or report'}</a></li>
             {:else}<li>{h.state === 'live' ? 'Nobody has said anything yet.' : 'Nobody wrote anything this time.'}</li>{/each}
           </ol>
           {#if h.state === 'live'}
@@ -134,17 +137,16 @@
 
 <style>
   .huddle { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .chat li { padding: 10px 0 2px; border-top: 1px solid var(--lk-hair); }
+  .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .chat li { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); }
+  .chat li.me { box-shadow: inset 0 0 0 1.5px var(--t-line); }
   .chat .by { font-size: calc(13px * var(--lk-a)); font-weight: 700; }
-  .chat li.me .by { color: var(--t-accent); }
-  .chat .words { white-space: pre-wrap; font-size: calc(17px * var(--lk-a)); }
+  .chat .words { white-space: pre-wrap; }
   .chat a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); font-size: calc(13.5px * var(--lk-a)); }
-  .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

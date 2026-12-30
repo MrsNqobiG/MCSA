@@ -9,6 +9,7 @@ import { savedFilesPlugin } from './tools/vite/saved-files.mjs';
 import { shortNames } from './tools/vite/short-names.mjs';
 import { knownFiles } from './tools/vite/known-files.mjs';
 import { mockupLean } from './tools/vite/mockup-lean.mjs';
+import { noScriptRoutes } from './tools/vite/no-script-routes.mjs';
 import { requestLines } from './tools/vite/request-lines.mjs';
 
 // L77: the browser tests run over HTTPS (WebKit drops Secure cookies on http://localhost). Set only by
@@ -27,6 +28,7 @@ export default defineConfig({
     shortNames(), // L1122
     knownFiles(), // L1126
     mockupLean(), // L1126
+    noScriptRoutes(), // L1201: Home's list of addresses leaves out the pages that run no script
     // L739: off unless the browser tests ask for it
     requestLines(),
     // SvelteKit 3 (L722): svelte.config.js is gone; its settings are passed to the plugin, with no `kit` wrapper.

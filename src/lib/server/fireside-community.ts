@@ -3,6 +3,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notify } from './notifications';
 import { rememberCommunityRoom } from './posts';
+import { HAS_MODERATOR } from './firesides';
 import cfg from '../../../config/firesides.v0.json';
 import timeCfg from '../../../config/bookings.v0.json';
 
@@ -28,38 +29,68 @@ const MAX_OPEN = 3;
 /** pins per room (safety review of L616: unbounded before) */
 export const MAX_PINS = 20;
 
-export async function requestFireside(accountId: string, r: { name: string; purpose: string; language: string }):
-  Promise<{ ok: true; id: string } | { ok: false; reason: 'bad_name' | 'bad_request' | 'too_many_open' }> {
+type Words = { name: string; purpose: string; language: string };
+function clean(r: Words): { ok: true; words: Words } | { ok: false; reason: 'bad_name' | 'bad_request' } {
   const name = String(r.name ?? '').trim().replace(/\s+/g, ' ');
   if (name.length < 3 || name.length > 40 || !NAME.test(name)) return { ok: false, reason: 'bad_name' };
   const purpose = String(r.purpose ?? '').trim(), language = String(r.language ?? '').trim();
   if (!purpose || purpose.length > 300 || !language || language.length > 20) return { ok: false, reason: 'bad_request' };
-  const op = getPool('operational');
-  const open = (await op.query(`SELECT count(*)::int n FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId])).rows[0].n;
-  if (open >= MAX_OPEN) return { ok: false, reason: 'too_many_open' };
-  const { rows } = await op.query(
-    `INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language]);
-  await auditEvent(accountId, 'fireside.requested', { requestId: rows[0].id }); // ids only
-  return { ok: true, id: rows[0].id };
+  return { ok: true, words: { name, purpose, language } };
+}
+
+export async function requestFireside(accountId: string, r: Words):
+  Promise<{ ok: true; id: string } | { ok: false; reason: 'bad_name' | 'bad_request' | 'too_many_open' }> {
+  const c = clean(r);
+  if (!c.ok) return c;
+  const { name, purpose, language } = c.words;
+  const op = await getPool('operational').connect();
+  let id: string;
+  try {
+    await op.query('BEGIN'); await op.query(`SELECT pg_advisory_xact_lock(hashtextextended('fireside-request:' || $1::text, 0))`, [accountId]); // F414: one at a time for each man
+    const waiting = (await op.query(`SELECT id, name, purpose, language FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId])).rows;
+    // F215: the same request again, still waiting: his phone never got the first answer. One request, not two
+    const same = waiting.find((w) => w.name === name && w.purpose === purpose && w.language === language);
+    if (same || waiting.length >= MAX_OPEN) { await op.query('ROLLBACK'); return same ? { ok: true, id: same.id } : { ok: false, reason: 'too_many_open' }; }
+    id = (await op.query(`INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language])).rows[0].id;
+    await op.query('COMMIT');
+  } catch (e) { await op.query('ROLLBACK').catch(() => {}); throw e; } finally { op.release(); }
+  await auditEvent(accountId, 'fireside.requested', { requestId: id }); // ids only
+  return { ok: true, id };
+}
+
+/** F216 (N60): he changes the request staff sent back, and it waits again. Only his, only while it is with him; the same words again (a lost answer) are the same yes. */
+export async function changeRequest(accountId: string, id: string, r: Words): Promise<{ ok: true; id: string } | { ok: false; reason: 'bad_name' | 'bad_request' | 'not_found' }> {
+  const c = clean(r);
+  if (!c.ok) return c;
+  if (!UUID.test(id)) return { ok: false, reason: 'not_found' };
+  const op = getPool('operational'), { name, purpose, language } = c.words;
+  const done = (await op.query(
+    `UPDATE operational.fireside_requests SET name = $3, purpose = $4, language = $5, status = 'requested', decided_by = NULL, decided_at = NULL
+      WHERE id = $2 AND account_id = $1 AND status = 'changes'`, [accountId, id, name, purpose, language])).rowCount;
+  if (done) { await auditEvent(accountId, 'fireside.request_changed', { requestId: id }); return { ok: true, id }; } // ids only
+  const same = (await op.query(
+    `SELECT 1 FROM operational.fireside_requests WHERE id = $2 AND account_id = $1 AND status = 'requested' AND reason IS NOT NULL AND name = $3 AND purpose = $4 AND language = $5`,
+    [accountId, id, name, purpose, language])).rowCount;
+  return same ? { ok: true, id } : { ok: false, reason: 'not_found' };
 }
 
 export async function myRequests(accountId: string) {
   const { rows } = await getPool('operational').query(
     `SELECT id, name, purpose, language, status, reason, room_id AS "roomId", created_at AS "createdAt" FROM operational.fireside_requests
       WHERE account_id = $1 ORDER BY created_at DESC LIMIT 20`, [accountId]);
-  return rows.map((r) => ({ ...r, reason: r.status === 'declined' ? r.reason : null })) as { id: string; name: string; purpose: string; language: string; status: string; reason: string | null; roomId: string | null }[];
+  return rows.map((r) => ({ ...r, reason: r.status === 'declined' || r.status === 'changes' ? r.reason : null })) as { id: string; name: string; purpose: string; language: string; status: string; reason: string | null; roomId: string | null }[];
 }
 
 /** For staff: open requests, oldest first. The requester's handle is shown (his pseudonym, as the rooms show it). */
 export async function openRequests(staff: Staff) {
   if (!DECIDERS.has(staff.role)) return [];
   const { rows } = await getPool('operational').query(
-    `SELECT q.id, q.name, q.purpose, q.language, q.created_at AS "createdAt", a.handle, q.account_id AS author FROM operational.fireside_requests q
+    `SELECT q.id, q.name, q.purpose, q.language, q.reason AS asked, q.created_at AS "createdAt", a.handle, q.account_id AS author FROM operational.fireside_requests q
        JOIN operational.accounts a ON a.id = q.account_id WHERE q.status = 'requested' ORDER BY q.created_at LIMIT 50`);
-  return rows as { id: string; name: string; purpose: string; language: string; handle: string; author: string }[];
+  return rows as { id: string; name: string; purpose: string; language: string; asked: string | null; handle: string; author: string }[];
 }
 
-export async function decideRequest(staff: Staff, requestId: string, d: { decision: 'approved' | 'declined'; note: string; moderatorHandle?: string; description?: string }):
+export async function decideRequest(staff: Staff, requestId: string, d: { decision: 'approved' | 'declined' | 'changes'; note: string; moderatorHandle?: string; description?: string }):
   Promise<{ ok: true; roomId?: string } | { ok: false; reason: 'forbidden' | 'not_found' | 'note_required' | 'not_a_moderator' | 'description_required' }> {
   if (!DECIDERS.has(staff.role)) return { ok: false, reason: 'forbidden' };
   const note = String(d.note ?? '').trim();
@@ -96,7 +127,8 @@ export async function decideRequest(staff: Staff, requestId: string, d: { decisi
   } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
   if (roomId) rememberCommunityRoom({ id: roomId, name: (await getPool('operational').query(`SELECT name FROM operational.rooms WHERE id = $1`, [roomId])).rows[0]?.name ?? '', desc: description }); // L624
   await auditEvent(staff.accountId, 'fireside.request_decided', { requestId, decision: d.decision });
-  void notify(requester, 'System', d.decision === 'approved' ? 'Your Fireside request was approved. It is open now.' : 'Your Fireside request was not approved this time. The reason is on the request.', requestId, 'fireside_request');
+  void notify(requester, 'System', d.decision === 'approved' ? 'Your Fireside request was approved. It is open now.'
+    : d.decision === 'changes' ? 'The team asks you to change something in your Fireside request. Their note is on it.' : 'Your Fireside request was not approved this time. The reason is on the request.', requestId, 'fireside_request');
   return { ok: true, ...(roomId ? { roomId } : {}) };
 }
 
@@ -105,6 +137,24 @@ export async function communityRooms() {
   const { rows } = await getPool('operational').query(
     `SELECT id, name, description AS desc FROM operational.rooms WHERE community AND tier = 'open' ORDER BY name`);
   return rows as { id: string; name: string; desc: string }[];
+}
+
+/** F458 (MD-25) — Firesides whose moderator has gone, for another one to take over. A private one that never had a moderator is not here: opening it is
+ *  a decision of its own. Crews have their own (crews.ts). */
+export const FIRESIDE_ALONE = `r.tier <> 'crew' AND (r.held_by IS NOT NULL OR r.community) AND NOT ${HAS_MODERATOR}`;
+export async function firesidesAlone(staff: Staff): Promise<{ id: string; name: string }[]> {
+  if (!DECIDERS.has(staff.role)) return [];
+  return (await getPool('operational').query(`SELECT r.id, r.name FROM operational.rooms r WHERE ${FIRESIDE_ALONE} ORDER BY r.name LIMIT 50`)).rows;
+}
+export async function takeFireside(staff: Staff, id: string): Promise<boolean> {
+  if (!DECIDERS.has(staff.role)) return false;
+  const op = getPool('operational'), was = (await op.query(`SELECT r.held_by FROM operational.rooms r WHERE r.id = $1 AND ${FIRESIDE_ALONE}`, [id])).rows[0];
+  if (!was) return false;
+  // of two who press at once the second finds another holder than he read, and is told no
+  const r = await op.query(
+    `UPDATE operational.rooms r SET held_by = m.id FROM operational.accounts m WHERE r.id = $1 AND m.id = $2 AND m.role IN ('moderator', 'admin') AND m.deletion_requested_at IS NULL AND r.held_by IS NOT DISTINCT FROM $3`, [id, staff.accountId, was.held_by]);
+  if (r.rowCount) await auditEvent(staff.accountId, 'fireside.held', {}); // never which: a private one says something about the men in it
+  return (r.rowCount ?? 0) > 0;
 }
 
 async function canEditRoom(staff: Staff, roomId: string): Promise<boolean> {
@@ -146,29 +196,57 @@ export async function pin(staff: Staff, roomId: string, p: { postId?: string; ti
     const ok = (await op.query(`SELECT 1 FROM operational.posts WHERE id = $1 AND room_id = $2 AND NOT hidden AND deleted_at IS NULL AND visibility <> 'trusted' AND parent_id IS NULL`, [p.postId, roomId])).rowCount;
     if (!ok) return { ok: false, reason: 'not_found' };
     const { rows } = await op.query(`INSERT INTO operational.room_pins (room_id, post_id, pinned_by) VALUES ($1, $2, $3) RETURNING id`, [roomId, p.postId, staff.accountId]);
+    await auditEvent(staff.accountId, 'room.pinned', {});
     return { ok: true, id: rows[0].id };
   }
   const title = String(p.title ?? '').trim();
   const url = p.url === undefined || p.url === '' ? null : String(p.url);
   if (!title || title.length > 120 || (url !== null && (!/^https?:\/\/[^\s<>"']+$/.test(url) || url.length > 500))) return { ok: false, reason: 'bad_pin' };
   const { rows } = await op.query(`INSERT INTO operational.room_pins (room_id, title, url, pinned_by) VALUES ($1, $2, $3, $4) RETURNING id`, [roomId, title, url, staff.accountId]);
+  await auditEvent(staff.accountId, 'room.pinned', {}); // never the words
   return { ok: true, id: rows[0].id };
 }
 
 export async function unpin(staff: Staff, pinId: string): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' }> {
   if (!UUID.test(pinId)) return { ok: false, reason: 'not_found' };
   const op = getPool('operational');
-  const r = (await op.query(`SELECT room_id FROM operational.room_pins WHERE id = $1`, [pinId])).rows[0];
+  const r = (await op.query(`SELECT room_id, pinned_by FROM operational.room_pins WHERE id = $1`, [pinId])).rows[0];
   if (!r) return { ok: false, reason: 'not_found' };
-  if (!(await canEditRoom(staff, r.room_id))) return { ok: false, reason: 'forbidden' };
-  await op.query(`DELETE FROM operational.room_pins WHERE id = $1`, [pinId]);
+  if (!(r.pinned_by === staff.accountId && (await canPin(staff, r.room_id))) && !(await canEditRoom(staff, r.room_id))) return { ok: false, reason: 'forbidden' }; // F261: a professional can take off his own
+  if ((await op.query(`DELETE FROM operational.room_pins WHERE id = $1`, [pinId])).rowCount) await auditEvent(staff.accountId, 'room.unpinned', {});
+  return { ok: true };
+}
+
+/** F261 (PR-40): the open Firesides a verified professional may pin in, and what he pinned there himself. */
+export async function pinsOf(expertId: string): Promise<{ rooms: { id: string; name: string }[]; mine: { id: string; title: string; url: string | null; room: string }[] }> {
+  const op = getPool('operational'), [rooms, mine] = await Promise.all([
+    op.query(`SELECT id, name FROM operational.rooms WHERE tier = 'open' AND NOT sensitive AND NOT wall AND id NOT LIKE 'k-%' ORDER BY name`),
+    op.query(`SELECT p.id, p.title, p.url, r.name AS room FROM operational.room_pins p JOIN operational.rooms r ON r.id = p.room_id WHERE p.pinned_by = $1 AND p.title IS NOT NULL AND r.tier = 'open' AND NOT r.sensitive ORDER BY r.name, p.created_at`, [expertId])]);
+  return { rooms: rooms.rows, mine: mine.rows };
+}
+
+/** F255 (MD-04): one place up. `created_at` is only the place in the list, so the two swap it; `captured_at` still says when each was pinned. Skips a pin men can't see (its post is gone), or his press would change nothing. */
+export async function pinUp(staff: Staff, pinId: string): Promise<{ ok: true } | { ok: false; reason: 'forbidden' | 'not_found' | 'first' }> {
+  if (!UUID.test(pinId)) return { ok: false, reason: 'not_found' };
+  const roomId = (await getPool('operational').query('SELECT room_id FROM operational.room_pins WHERE id = $1', [pinId])).rows[0]?.room_id as string | undefined;
+  if (!roomId) return { ok: false, reason: 'not_found' };
+  if (!(await canEditRoom(staff, roomId))) return { ok: false, reason: 'forbidden' };
+  const c = await getPool('operational').connect();
+  try {
+    await c.query('BEGIN'); await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`room-pins:${roomId}`]);
+    const pins = (await rulesAndPins(roomId)).pins.map((p) => p.id), at = pins.indexOf(pinId);
+    if (at > 0) await c.query(`UPDATE operational.room_pins p SET created_at = o.created_at FROM operational.room_pins o WHERE (p.id = $1 AND o.id = $2) OR (p.id = $2 AND o.id = $1)`, [pinId, pins[at - 1]]);
+    await c.query('COMMIT');
+    if (at < 1) return { ok: false, reason: at ? 'not_found' : 'first' };
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+  await auditEvent(staff.accountId, 'room.pins_moved', {});
   return { ok: true };
 }
 
 /** MJ-04 for anyone who can see the room: who holds it, the rules, the pins (a pinned post shows its own words). */
 export async function rulesAndPins(roomId: string) {
   const op = getPool('operational');
-  const room = (await op.query(`SELECT r.held_by, a.handle FROM operational.rooms r LEFT JOIN operational.accounts a ON a.id = r.held_by WHERE r.id = $1`, [roomId])).rows[0];
+  const room = (await op.query(`SELECT a.handle FROM operational.rooms r LEFT JOIN operational.accounts a ON a.id = r.held_by AND ${HAS_MODERATOR} WHERE r.id = $1`, [roomId])).rows[0];
   const rules = (await op.query(`SELECT rules FROM operational.room_rules WHERE room_id = $1`, [roomId])).rows[0]?.rules as string[] | undefined;
   const pins = (await op.query(
     `SELECT p.id, COALESCE(p.title, left(x.body, 120)) AS title, p.url, p.post_id AS "postId", a.role AS "byRole"
@@ -176,7 +254,7 @@ export async function rulesAndPins(roomId: string) {
        LEFT JOIN operational.posts x ON x.id = p.post_id AND NOT x.hidden AND x.deleted_at IS NULL AND x.visibility <> 'trusted'
          AND NOT EXISTS (SELECT 1 FROM operational.accounts xa WHERE xa.id = x.account_id AND xa.deletion_requested_at IS NOT NULL)
        LEFT JOIN operational.accounts a ON a.id = p.pinned_by
-      WHERE p.room_id = $1 AND (p.post_id IS NULL OR x.id IS NOT NULL) ORDER BY p.created_at`, [roomId])).rows;
+      WHERE p.room_id = $1 AND (p.post_id IS NULL OR x.id IS NOT NULL) ORDER BY p.created_at, p.id`, [roomId])).rows;
   return { heldBy: (room?.handle as string | undefined) ?? null, own: Boolean(rules), house: [...HOUSE_RULES], rules: rules ?? [...HOUSE_RULES], pins: pins as { id: string; title: string; url: string | null; postId: string | null; byRole: string }[] };
 }
 
@@ -202,7 +280,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
  *  opened it, for an hour or until he closes it; one he never opened did not happen, so the next one is next week's. */
 export type Weekly = { state: 'upcoming' | 'live' | 'ended' | 'no_moderator'; /** false: nobody holds the room */ held: boolean; day: string; time: string; questions: string[]; startsAt: string; openedAt: string | null; endsAt: string | null };
 async function thisWeek(roomId: string, now: Date) {
-  const r = (await getPool('operational').query(`SELECT f.weekday, f.time, f.questions, rm.held_by FROM operational.fireside_rituals f JOIN operational.rooms rm ON rm.id = f.room_id WHERE f.room_id = $1`, [roomId])).rows[0];
+  const r = (await getPool('operational').query(`SELECT f.weekday, f.time, f.questions, CASE WHEN ${HAS_MODERATOR} THEN r.held_by END AS held_by FROM operational.fireside_rituals f JOIN operational.rooms r ON r.id = f.room_id WHERE f.room_id = $1`, [roomId])).rows[0];
   if (!r) return null;
   const off = timeCfg.utcOffsetMinutes * 60_000;
   const local = new Date(now.getTime() + off);

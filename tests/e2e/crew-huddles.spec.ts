@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
 import pg from 'pg';
 import fs from 'node:fs';
+import { awardNamesAlone } from './made-up';
 import { signInAsDemoModerator } from './targets';
 import { onOneDay, saNow } from './sa-midnight';
 
@@ -40,6 +41,39 @@ test.describe('with the database', () => {
   let db: pg.Client;
   test.beforeAll(async () => { db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); });
   test.afterAll(async () => { await db?.end(); });
+
+  test('F201: a grootman offers to be the backup on his page; the crew sees it, and he opens when the man whose turn it is can\'t', async ({ page: a, browser, baseURL }) => {
+    await onOneDay(test, 120_000);
+    const [m, g, w] = ['cm_' + rnd(), 'cg_' + rnd(), 'cw_' + rnd()], ctx = await browser.newContext({ baseURL, viewport: { width: 320, height: 640 } }), groot = await ctx.newPage();
+    try {
+      await signup(a, w); await a.context().clearCookies(); await signup(a, m); await signup(groot, g);
+      await groot.goto('/grootman/crews'); await expect(groot.getByRole('status')).toContainText('This page is for grootmen');
+      await db.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) SELECT x.id, y.id, 'e2e' FROM operational.accounts x, operational.accounts y WHERE x.handle = $1 AND y.handle = $2`, [w, g]);
+      await groot.reload(); await expect(groot.getByRole('status')).toContainText('You are not in a crew yet');
+      const crew = await openCrew(db, [m, g]);
+      await groot.goto('/grootman'); await groot.getByRole('link', { name: 'Crews I guide' }).click();
+      const row = groot.locator(`[data-crew="${crew.id}"]`);
+      await expect(row).toContainText('This crew has no backup.');
+      await row.getByRole('button', { name: `Be the backup: ${crew.name}` }).click();
+      await expect(groot.getByText('You are the backup now. The crew can see it.')).toBeVisible();
+      await groot.reload(); await expect(row).toContainText('You are the backup.');
+      for (const theme of ['light', 'dark']) { await groot.evaluate((x) => document.documentElement.setAttribute('data-theme', x), theme); await clean(groot); }
+      // F383: the huddle he stands by for is on his own home too
+      await groot.goto('/grootman'); await expect(groot.getByRole('link', { name: `The huddle of ${crew.name} is on now` })).toHaveAttribute('href', `/crews/${crew.id}/huddle`); await expect(groot.getByRole('link', { name: 'Shoutouts: yours, and give one' })).toBeVisible(); await clean(groot); await groot.goto('/grootman/crews'); await expect(row).toBeVisible();
+      // which of the two was given the turn before he offered is not the point here: start this week afresh
+      await db.query('DELETE FROM operational.crew_huddles WHERE crew_id = $1', [crew.id]);
+      await a.goto(`/crews/${crew.id}/huddle`);
+      await expect(a.locator('[data-opener]')).toContainText('You open this one');
+      await expect(a.locator('[data-backup]')).toContainText(`If you can't, ${g} opens it.`);
+      await a.locator('[data-action="n90.pass"]').click();
+      await expect(a.locator('[data-opener]')).toContainText(g); await clean(a);
+      await row.getByRole('link', { name: `Open the huddle of ${crew.name}` }).click();
+      await expect(groot.locator('[data-opener]')).toContainText('You open this one');
+      await groot.goto('/grootman/crews'); await row.getByRole('button', { name: `Stop being the backup: ${crew.name}` }).click();
+      await expect(groot.getByText('You are not the backup any more.')).toBeVisible();
+      expect((await db.query('SELECT 1 FROM operational.crew_members WHERE crew_id = $1 AND backup_since IS NOT NULL', [crew.id])).rowCount).toBe(0);
+    } finally { await ctx.close(); }
+  });
 
   test('the huddle: the turn passes, both talk, the man who opens closes it, and it stays closed', async ({ page: a, browser, baseURL }) => {
     await onOneDay(test, 90_000);
@@ -155,6 +189,7 @@ test.describe('with the database', () => {
     for (const h of more) { const p = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true })).newPage(); await signup(p, h); }
     const crew = await openCrew(db, [ha, hb, ...more]);
     await db.query(`UPDATE operational.crew_members SET awards_since = now() WHERE crew_id = $1 AND account_id IN (SELECT id FROM operational.accounts WHERE handle = ANY($2))`, [crew.id, more.slice(0, 2)]);
+    const done = await awardNamesAlone(); // F406
     await db.query('DELETE FROM operational.crew_award_names');
     // F121: his yes is saved before anyone looks again. On a slow machine the other man's reload came first, saw three men and no link.
     const turnOn = async (p: Page) => { await p.goto(`/crews/${crew.id}/awards`); const kept = p.waitForResponse((r) => r.request().method() !== 'GET' && r.url().includes(`/crews/${crew.id}/awards`)); await p.getByRole('switch', { name: 'Take part in awards' }).click(); expect((await kept).ok()).toBe(true); };
@@ -210,7 +245,7 @@ test.describe('with the database', () => {
     await b.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(b.getByText('Sent to your crew chat.')).toBeVisible();
     await a.goto('/crews/' + crew.id);
-    await expect(a.locator('.chat')).toContainText(`To ${ha}: Well earned`);
+    await expect(a.locator('.chat')).toContainText(`To ${ha}: Well earned`); await done();
   });
 
   test('merge: a small crew is offered another; stay keeps him, yes moves only him', async ({ page: a, browser, baseURL }) => {
@@ -238,4 +273,22 @@ test.describe('with the database', () => {
     await a.goto('/crews/' + small.id);
     await expect(a.locator('main')).toHaveAttribute('data-state', 'not_found');
   });
+});
+
+// F78: on CI's Safari a tap on a link under "My awards" did nothing, twice. The links sat under the "loading" line and jumped
+// down as the list arrived, so the tap landed on plain text. They are now drawn only once the list has been read.
+test('F78: My awards draws the links under the list only once the list has loaded, so they never move under his finger', async ({ page }) => {
+  let show!: () => void; const loading = new Promise<void>((r) => { show = r; });
+  await page.route('**/api/me/awards', async (route) => { await loading; await route.continue(); });
+  await page.goto('/profile/awards');
+  const main = page.locator('main[data-screen-code="BM-26"]');
+  await expect(main).toHaveAttribute('data-state', 'loading');
+  await page.waitForLoadState('load');
+  await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'My milestones' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'I need help now' })).toBeVisible(); // help never waits for the list
+  show();
+  await expect(main).not.toHaveAttribute('data-state', 'loading');
+  await expect(main.getByRole('link', { name: 'My milestones' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Back to my profile' })).toBeVisible();
 });

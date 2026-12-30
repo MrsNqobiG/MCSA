@@ -8,13 +8,15 @@ import type { Topic } from '$lib/contact-topics';
 /** F38 (ST-27): he writes to the team, an admin answers, and he reads it in the app: we hold no email or number. OPERATIONAL store, encrypted. */
 const MAX_OPEN = 5; // stand-in, for the operator
 
-export async function sendNote(me: string, n: { ref: string; topic: Topic; words: string }): Promise<{ ok: true } | { ok: false; reason: 'too_many' }> {
+/** `once`: the words are ours, not his, so while the same note still waits there is no second one (F455: two tabs at the same moment). */
+export async function sendNote(me: string, n: { ref: string; topic: Topic; words: string; once?: boolean }): Promise<{ ok: true } | { ok: false; reason: 'too_many' }> {
   const client = await getPool('operational').connect();
   let id: string | undefined;
   try {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['contact:' + me]);
-    if (!(await client.query('SELECT 1 FROM operational.contact_notes WHERE account_id = $1 AND client_ref = $2', [me, n.ref])).rowCount) {
+    const waits = n.once && (await client.query('SELECT body_enc FROM operational.contact_notes WHERE account_id = $1 AND topic = $2 AND answered_at IS NULL', [me, n.topic])).rows.some((r) => decryptField(r.body_enc) === n.words);
+    if (!waits && !(await client.query('SELECT 1 FROM operational.contact_notes WHERE account_id = $1 AND client_ref = $2', [me, n.ref])).rowCount) {
       if ((await client.query('SELECT count(*)::int AS n FROM operational.contact_notes WHERE account_id = $1 AND answered_at IS NULL', [me])).rows[0].n >= MAX_OPEN) {
         await client.query('ROLLBACK');
         return { ok: false, reason: 'too_many' };
@@ -41,9 +43,9 @@ export async function deleteNote(me: string, by: { id?: string; ref?: string }):
 
 const OPEN = `FROM operational.contact_notes c JOIN operational.accounts a ON a.id = c.account_id WHERE c.answered_at IS NULL AND a.deletion_requested_at IS NULL`;
 export const contactWaiting = async (): Promise<number> => (await getPool('operational').query(`SELECT count(*)::int AS n ${OPEN}`)).rows[0].n;
-/** the desk, oldest first. Each man sees in his own log that staff read it. */
+/** the desk: grootmen first, then the oldest. Each man sees in his own log that staff read it. */
 export async function contactDesk(admin: { accountId: string; role: string }): Promise<{ id: string; from: string; topic: Topic; words: string; at: string }[]> {
-  const { rows } = await getPool('operational').query(`SELECT c.id, c.account_id, a.handle, c.topic, c.body_enc, c.captured_at ${OPEN} ORDER BY c.captured_at LIMIT 50`);
+  const { rows } = await getPool('operational').query(`SELECT c.id, c.account_id, a.handle, c.topic, c.body_enc, c.captured_at ${OPEN} ORDER BY c.topic = 'grootman' DESC, c.captured_at LIMIT 50`); // a man who carries others is answered first (F161)
   await recordStaffRead(admin, rows.map((r) => r.account_id), 'contact_note');
   return rows.map((r) => ({ id: r.id, from: r.handle, topic: r.topic, words: decryptField(r.body_enc), at: r.captured_at.toISOString() }));
 }

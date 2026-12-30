@@ -16,6 +16,7 @@
  * NOT built: what a professional does when a question shows danger ⟦CLINICIAN-UNSIGNED⟧, how long an answer may take, and
  * how long questions are kept (config/retention.v0.json).
  */
+import { openToMen } from './expert-pause';
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import cfg from '../../../config/ask-expert.v0.json';
@@ -28,6 +29,7 @@ import { hasConsent, recordConsent } from './identity';
 import { lines, notify } from './notifications';
 import { repeatRef } from './care';
 
+export const MOST_OPEN = 3; // the operator, 31 Oct; the database holds it too (0053)
 const Q = 'expert.question.content';
 const A = 'expert.answer.content';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,12 +44,15 @@ const words = (t: unknown): { text: string } | { reason: 'empty' | 'too_long' } 
 const isVerified = async (accountId: string) => UUID.test(accountId) && Boolean((await getPool('operational').query(
   `SELECT 1 FROM operational.accounts WHERE id = $1 AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [accountId])).rowCount);
 
-/** Of these men, the ones whose latest answer is still yes and who have not asked to be deleted. */
-async function stillAgreed(ids: string[]): Promise<Set<string>> {
+/** Of these questions, the ones whose man still says yes and has not asked to be deleted. F139: a yes covers what he asks from then
+ *  on; one he asked before he took an earlier yes back stays closed to the professional, whatever he agrees to later. */
+async function stillAgreed<Q extends { asked_by: string; asked_at: Date }>(qs: Q[]): Promise<Q[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT a.id FROM operational.accounts a WHERE a.id = ANY($1::uuid[]) AND a.deletion_requested_at IS NULL
-        AND (SELECT c.granted FROM operational.consent_records c WHERE c.account_id = a.id AND c.purpose = 'ask_expert' ORDER BY c.id DESC LIMIT 1)`, [ids]);
-  return new Set(rows.map((r) => r.id as string));
+    `SELECT a.id, (SELECT max(c.captured_at) FROM operational.consent_records c WHERE c.account_id = a.id AND c.purpose = 'ask_expert' AND NOT c.granted) AS last_no
+       FROM operational.accounts a WHERE a.id = ANY($1::uuid[]) AND a.deletion_requested_at IS NULL
+        AND (SELECT c.granted FROM operational.consent_records c WHERE c.account_id = a.id AND c.purpose = 'ask_expert' ORDER BY c.id DESC LIMIT 1)`, [qs.map((q) => q.asked_by)]);
+  const lastNo = new Map(rows.map((r) => [r.id as string, r.last_no as Date | null]));
+  return qs.filter((q) => { const no = lastNo.get(q.asked_by); return no !== undefined && (no === null || q.asked_at >= no); });
 }
 
 export type AskResult = { ok: true; id: string } | { ok: false; reason: 'empty' | 'too_long' | 'consent' | 'not_available' | 'one_open' | 'three_open' | 'withdrawn' };
@@ -59,7 +64,7 @@ export async function askExpert(input: { accountId: string; expertHandle: string
   if (input.consented !== true) return { ok: false, reason: 'consent' };
   const pro = (await getPool('operational').query(
     `SELECT a.id, p.profession FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE lower(a.handle) = $1 AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL`,
+      WHERE lower(a.handle) = $1 AND a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL AND ${openToMen('a.id')}`,
     [canonicalHandle(input.expertHandle)])).rows[0] as { id: string; profession: string } | undefined;
   const type = pro && Object.hasOwn(TYPES, pro.profession) ? TYPES[pro.profession] : null;
   if (!pro || !type || pro.id === input.accountId) return { ok: false, reason: 'not_available' };
@@ -76,7 +81,7 @@ export async function askExpert(input: { accountId: string; expertHandle: string
   const openTypes = (await cl.query(`SELECT pro_type FROM clinical.expert_questions WHERE asked_by = $1 AND ${OPEN}`, [input.accountId])).rows.map((r) => r.pro_type);
   // F70: the open one may be this very question, sent twice by his phone and stored since the look above
   if (openTypes.includes(type)) return (await sent()) ?? { ok: false, reason: 'one_open' };
-  if (openTypes.length >= 3) return { ok: false, reason: 'three_open' };
+  if (openTypes.length >= MOST_OPEN) return { ok: false, reason: 'three_open' };
   if (!(await hasConsent(input.accountId, 'ask_expert'))) await recordConsent(input.accountId, 'ask_expert', true);
 
   const id = randomUUID();
@@ -91,7 +96,7 @@ export async function askExpert(input: { accountId: string; expertHandle: string
     return (await sent()) ?? { ok: false, reason: 'one_open' };
   }
   await auditEvent(input.accountId, 'question.asked', { questionId: id });
-  void notify(pro.id, 'System', lines.questionAsked(), null);
+  void notify(pro.id, 'System', lines.questionAsked(), null, 'questionAsked');
   return { ok: true, id };
 }
 
@@ -132,8 +137,7 @@ export async function questionsFor(expertId: string): Promise<{ id: string; aske
   // ponytail: a plain cap; page it when one professional really has 200 waiting
   const { rows } = await getPool('clinical').query(
     `SELECT id, asked_by, asked_at FROM clinical.expert_questions WHERE expert_ref = $1 AND ${OPEN} ORDER BY asked_at, id LIMIT 200`, [expertId]);
-  const ok = await stillAgreed(rows.map((r) => r.asked_by));
-  return rows.filter((r) => ok.has(r.asked_by)).map((r) => ({ id: r.id, askedAt: r.asked_at }));
+  return (await stillAgreed(rows as { id: string; asked_by: string; asked_at: Date }[])).map((r) => ({ id: r.id, askedAt: r.asked_at }));
 }
 
 /** The question, if it is this professional's and may still be opened. One answer for every "no", so an id tells him nothing. */
@@ -141,7 +145,7 @@ async function his(id: string, expertId: string): Promise<{ asked_by: string; qu
   if (!UUID.test(id) || !(await isVerified(expertId))) return null;
   const r = (await getPool('clinical').query(
     `SELECT asked_by, question_enc, answer_enc, asked_at FROM clinical.expert_questions WHERE id = $1 AND expert_ref = $2 AND withdrawn_at IS NULL`, [id, expertId])).rows[0];
-  return r && (await stillAgreed([r.asked_by])).has(r.asked_by) ? r : null;
+  return r && (await stillAgreed([r])).length ? r : null;
 }
 
 export type OpenResult = { ok: true; askedAt: Date; question: string; answer: string | null } | { ok: false; reason: 'not_yours' | 'held' | 'lockdown' | 'paused' | 'try_later' };
@@ -173,6 +177,6 @@ export async function answerQuestion(input: { id: string; expertId: string; text
     return open(A, input.id, now.answer_enc) === w.text ? { ok: true } : { ok: false, reason: 'answered' };
   }
   await auditEvent(input.expertId, 'question.answered', { questionId: input.id });
-  void notify(q.asked_by, 'System', lines.questionAnswered(), null);
+  void notify(q.asked_by, 'System', lines.questionAnswered(), null, 'questionAnswered');
   return { ok: true };
 }

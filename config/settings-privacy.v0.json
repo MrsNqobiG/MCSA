@@ -9,7 +9,7 @@
   },
   "st16": {
     "title": "Back up my journal and goals",
-    "lead": "Your journal and goals are kept on this phone only. Nobody else reads them.",
+    "lead": "Your journal and goals are kept on this phone only. Nobody else reads them, unless you send a journal entry to a professional yourself.",
     "offTradeoff": "Only on this phone: lose or reset the phone and they're gone.",
     "onTradeoff": "A backup kept by MCSA is not available yet. Nothing is copied off this phone."
   }

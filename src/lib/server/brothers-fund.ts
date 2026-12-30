@@ -1,4 +1,4 @@
-import cfg from '../../../config/better-man-more.v0.json';
+import cfg from '../../../config/brothers-fund.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { decryptField, encryptField } from './crypto';
@@ -11,7 +11,7 @@ import { whoCanIThank } from './shoutouts';
  * Only an admin sees who asked, who was named and by whom. A man who was named hears only of a yes, and never that anyone
  * named him; the man who named him is told only that staff have looked. OPERATIONAL store; what he and the admin write is encrypted.
  */
-const rules = cfg.brothersFund;
+const rules = cfg;
 export type FundFor = 'ticket' | 'course';
 type Money = { query(q: string, v?: unknown[]): Promise<{ rows: { rand: number }[] }> };
 const balance = async (c: Money = getPool('operational')) => (await c.query('SELECT coalesce(sum(rand), 0)::int AS rand FROM operational.fund_money')).rows[0].rand;

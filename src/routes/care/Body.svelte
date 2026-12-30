@@ -10,7 +10,7 @@
 <!-- M21 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Plain crisis voice. Never promises when someone will answer. -->
 <svelte:head><title>Messages</title></svelte:head>
 <HelpLink />
-<main class="plain-page">
+<main class="plain-page" data-care>
   <h1>Messages</h1>
   {#if data.thread}<a class="back" href="#messages">Go to my messages</a>{/if}
   <PlainNumbersBlock heading="Need help right now? Call." showCopy={false} />

@@ -1,3 +1,4 @@
+import { stickersAt } from './stickers';
 import cfg from '../../../config/one-post.v0.json';
 import walls from '../../../config/walls.v0.json';
 import { getPool } from './db';
@@ -5,6 +6,7 @@ import { auditEvent } from './audit';
 import { notMuted, POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
 import { log } from './log';
 import { presortForReview, presortSafely } from './posts';
+import { autoRules, holdAgain, tellHeld, whyHeld, type HoldKind } from './post-holds';
 
 /**
  * F1 (N8, MJ-10..MJ-13) — one post with its replies, and what its author may do with it. OPERATIONAL store; the clinical
@@ -25,11 +27,13 @@ export interface Reply { id: string; handle: string; body: string; createdAt: st
   /** Pass it down: the asker may mark this answer; and the mark, for the two of them alone (F2) */
   canMark: boolean; helpful: boolean }
 export interface OnePost {
-  id: string; parentId: string | null; handle: string; roomId: string; roomName: string; body: string; createdAt: string;
-  edited: boolean; mine: boolean; myRespect: boolean; mySolidarity: boolean; mySaved: boolean; rallyOpen: boolean;
+  id: string; parentId: string | null; handle: string; roomId: string; roomName: string; body: string; /** F108: 'help' or 'tool:<id>' under words he chose to share */ card: string | null; createdAt: string;
+  edited: boolean; /** F227: set by the API for a verified professional */ askEdits?: boolean; mine: boolean; myRespect: boolean; mySolidarity: boolean; mySaved: boolean; rallyOpen: boolean;
   /** what he may still do about a rally here: ask, wait for the answer, or nothing (a moderator said no) */
   rallyAsk: 'can' | 'asked' | 'closed';
   maxLength: number; replies: 'open' | 'closed'; items: Reply[]; more: string | null;
+  /** F443 (A6): the stickers he may put here, his own, and how many of each (the author's, or shown by him) */
+  stickers: { can: string[]; mine: string | null; got: { label: string; n: number }[] };
   /** hidden (null) from everyone but the author, unless he shows them (operator, 25 Oct; F4) */
   counts: { respectN: number; solidarityN: number } | null;
   own: { /** MJ-16: a brother asked and he can answer; what he said, if anything */ rally: { asked: boolean; answer: 'yes' | 'no' | null };
@@ -49,10 +53,10 @@ export async function onePost(viewer: string, postId: string, after?: string | n
   if (!UUID.test(postId)) return null;
   const op = getPool('operational');
   const p = (await op.query(
-    `SELECT p.id, p.parent_id, a.handle, p.room_id, r.name AS room_name, p.body, p.created_at, p.edited_at, (p.account_id = $1) AS mine,
+    `SELECT p.id, p.parent_id, a.handle, p.room_id, r.name AS room_name, p.body, p.card, p.created_at, p.edited_at, (p.account_id = $1) AS mine,
             (p.replies_closed OR r.tier = 'sensitive') AS closed, r.tier, r.wall, p.show_counts, p.rally_opened_at, p.rally_declined_at, p.rally_asked_at, p.rally_answer,
             EXISTS (SELECT 1 FROM operational.rally_requests q WHERE q.post_id = p.id AND q.account_id = $1) AS my_ask,
-            p.created_at + make_interval(mins => $3) AS edit_until, p.created_at + make_interval(mins => $3) > now() AS in_window,
+            p.created_at + make_interval(mins => $3) AS edit_until, p.created_at + make_interval(mins => $3) > now() AND NOT EXISTS (SELECT 1 FROM operational.crew_linkups l WHERE l.post_id = p.id) AS in_window,
             EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'respect') AS my_respect,
             EXISTS (SELECT 1 FROM operational.reactions x WHERE x.post_id = p.id AND x.account_id = $1 AND x.kind = 'solidarity') AS my_solidarity,
             EXISTS (SELECT 1 FROM operational.saved_posts s WHERE s.post_id = p.id AND s.account_id = $1) AS my_saved,
@@ -76,10 +80,11 @@ export async function onePost(viewer: string, postId: string, after?: string | n
     more = rows.length > page.length ? page[page.length - 1].cursor : null;
   }
   return {
-    id: p.id, parentId: p.parent_id, handle: p.handle, roomId: p.room_id, roomName: p.room_name, body: p.body, createdAt: p.created_at.toISOString(),
+    id: p.id, parentId: p.parent_id, handle: p.handle, roomId: p.room_id, roomName: p.room_name, body: p.body, card: p.card as string | null, createdAt: p.created_at.toISOString(),
     edited: p.edited_at !== null, mine: p.mine, myRespect: p.my_respect, mySolidarity: p.my_solidarity, mySaved: p.my_saved, rallyOpen,
     rallyAsk: rallyOpen || p.parent_id || p.rally_declined_at || p.wall || p.tier === 'crew' ? 'closed' : p.my_ask || (p.mine && p.rally_answer === 'yes') ? 'asked' : 'can',
     maxLength: maxLength(p.room_id, p.parent_id), replies: p.closed ? 'closed' : 'open', items, more,
+    stickers: await stickersAt(viewer, { id: p.id, roomId: p.room_id, mine: p.mine, counted: p.mine || p.show_counts }),
     counts: p.mine || p.show_counts ? { respectN: p.respect_n, solidarityN: p.solidarity_n } : null,
     own: p.mine ? {
       rally: { asked: !rallyOpen && !p.rally_declined_at && p.rally_asked_at !== null, answer: p.rally_answer },
@@ -99,9 +104,10 @@ async function safetyItem(postId: string, openOnly: boolean): Promise<boolean> {
 }
 const REPORT_OPEN = `EXISTS (SELECT 1 FROM operational.reports q WHERE q.target_kind = 'post' AND q.target_ref = p.id::text AND q.status = 'open')`;
 
-export type EditResult = { ok: true; changed: boolean } | { ok: false; reason: 'not_found' | 'empty' | 'too_long' | 'window_closed' | 'rally_open' };
+export type EditResult = { ok: true; changed: boolean; /** F196: a room rule makes it wait for a person now */ held?: HoldKind } | { ok: false; reason: 'not_found' | 'empty' | 'too_long' | 'window_closed' | 'rally_open' } | { ok: false; reason: 'changed_elsewhere'; now: string };
 
-export async function editPost(accountId: string, postId: string, raw: string): Promise<EditResult> {
+/** `was`: the words the page showed him (F260). If others stand there by now, from his other phone, nothing is written over: he is shown them. */
+export async function editPost(accountId: string, postId: string, raw: string, was?: string): Promise<EditResult> {
   if (!UUID.test(postId)) return { ok: false, reason: 'not_found' };
   const body = raw.trim();
   if (!body) return { ok: false, reason: 'empty' };
@@ -112,19 +118,22 @@ export async function editPost(accountId: string, postId: string, raw: string): 
   try {
     await client.query('BEGIN');
     const p = (await client.query(
-      `SELECT body, room_id, parent_id, presort_due, rally_opened_at, created_at + make_interval(mins => $3) > now() AS in_window FROM operational.posts
-        WHERE id = $1 AND account_id = $2 AND NOT hidden AND deleted_at IS NULL AND NOT is_demo FOR UPDATE`, [postId, accountId, editWindowMinutes])).rows[0];
+      `SELECT body, room_id, parent_id, presort_due, rally_opened_at, created_at + make_interval(mins => $3) > now() AND NOT EXISTS (SELECT 1 FROM operational.crew_linkups l WHERE l.post_id = posts.id) AS in_window FROM operational.posts -- F446: a link-up stays as a person read it
+        WHERE id = $1 AND account_id = $2 AND (NOT hidden OR EXISTS (SELECT 1 FROM operational.post_holds h WHERE h.post_id = posts.id AND h.state = 'waiting')) AND deleted_at IS NULL AND NOT is_demo FOR UPDATE`, [postId, accountId, editWindowMinutes])).rows[0];
     if (!p) result = { ok: false, reason: 'not_found' };
     else if (!p.in_window) result = { ok: false, reason: 'window_closed' };
     else if (p.rally_opened_at) result = { ok: false, reason: 'rally_open' }; // a moderator opened the rally on the words as they stood
     else if (body.length > maxLength(p.room_id, p.parent_id)) result = { ok: false, reason: 'too_long' };
     else if (p.body === body) result = { ok: true, changed: false };
+    else if (was !== undefined && p.body !== was) result = { ok: false, reason: 'changed_elsewhere', now: p.body };
     else {
       await client.query(`INSERT INTO operational.post_edits (post_id, account_id, old_body) VALUES ($1, $2, $3)`, [postId, accountId, p.body]);
       // a rally word a moderator already showed was shown for its old words: it waits for a person again
       await client.query(`UPDATE operational.posts SET body = $2, edited_at = now(), presort_due = true, reviewed_at = NULL, reviewed_by = NULL WHERE id = $1`, [postId, body]);
       if (p.presort_due) words = `${p.body}\n${body}`; // the words before were never checked: they are checked now, with the new ones
-      result = { ok: true, changed: true };
+      const held = whyHeld(await autoRules(p.room_id), body); // F196: a link added later waits as one posted with it does
+      if (held) await holdAgain(client, postId, held);
+      result = { ok: true, changed: true, ...(held ? { held } : {}) };
     }
     await client.query('COMMIT');
   } catch (e) {
@@ -135,6 +144,7 @@ export async function editPost(accountId: string, postId: string, raw: string): 
   }
   if (result.ok && result.changed) {
     await auditEvent(accountId, 'post.edited', { postId }); // never the words
+    if (result.held) void tellHeld(accountId, postId);
     await presortSafely(accountId, postId, words, body); // the edit is published first, exactly as a post is
   }
   return result;
@@ -167,7 +177,7 @@ export async function deletePostByRef(accountId: string, clientRef: string, room
 async function wipe(postId: string): Promise<boolean> {
   if (await safetyItem(postId, true)) return false;
   const r = await getPool('operational').query(
-    `WITH done AS (UPDATE operational.posts p SET body = $2, wiped_at = now() WHERE p.id = $1 AND p.deleted_at IS NOT NULL AND p.wiped_at IS NULL AND NOT p.presort_due AND NOT ${REPORT_OPEN} RETURNING p.id),
+    `WITH done AS (UPDATE operational.posts p SET body = $2, card = NULL, wiped_at = now() WHERE p.id = $1 AND p.deleted_at IS NOT NULL AND p.wiped_at IS NULL AND NOT p.presort_due AND NOT ${REPORT_OPEN} RETURNING p.id),
           gone AS (DELETE FROM operational.post_edits e USING done WHERE e.post_id = done.id)
      SELECT id FROM done`, [postId, WIPED]);
   return (r.rowCount ?? 0) > 0;

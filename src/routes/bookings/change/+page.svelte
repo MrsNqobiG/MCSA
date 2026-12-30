@@ -1,12 +1,13 @@
-<!-- G119 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- HP-28 Reschedule or cancel (first drafted by Gemini, batch 02; F21 real change of time, 22 Dec 2026). The booking moves in
      one step on the server, so he never loses the old time without getting the new one, and the professional is told. -->
 <script lang="ts">
-  import copy from '../../../../config/booking-change.v0.json';
+  import confirmed from '../../../../config/booking-confirmed.v0.json';
+  import Slow from '$lib/look/Slow.svelte';
   import { tick } from 'svelte';
   import OneBooking from '$lib/components/OneBooking.svelte';
   import { ConfirmDialog } from '$lib/look/kit/index.js';
-  import { BOOKINGS_FLOW, canCancel, cancelMyBooking, changeBooking, isPast, openTimes, whyBooking, type Booking } from '$lib/bookings-flow.js';
+  import copy from '../../../../config/booking-change.v0.json';
+  import { canCancel, cancelMyBooking, changeBooking, isPast, openTimes, whyBooking, type Booking } from '$lib/bookings-flow.js';
 
   let one = $state<ReturnType<typeof OneBooking>>();
   let booking = $state<Booking | null>(null), now = $state(0);
@@ -22,7 +23,7 @@
     await tick(); document.getElementById('times-h')?.focus();
   }
   async function done(r: { ok: true } | { ok: false; reason: string }, yes: string) {
-    const again = !r.ok && (r.reason === 'slot_taken' || r.reason === 'bad_slot');
+    const again = !r.ok && (r.reason === 'slot_taken' || r.reason === 'not_open' || r.reason === 'bad_slot');
     if (again && booking) { picked = ''; times = await openTimes(fetch, booking.expertHandle); } else { await one?.load(); if (r.ok) times = null; }
     busy = false;
     await tick(); document.getElementById(again ? 'times-h' : 'one-h')?.focus();
@@ -54,7 +55,7 @@
 <OneBooking bind:this={one} code="HP-28" title={copy.title} lead={copy.lead} {said} bind:booking bind:now>
   {#snippet children(b)}
     {#if canCancel(b) && !isPast(b, now)}
-      {#if times === null}<button type="button" class="primary" disabled={busy || looking} onclick={look}>{looking ? 'Getting the open times…' : copy.changeTimeCta}</button>
+      {#if times === null}<button type="button" class="primary" disabled={busy || looking} onclick={look}>{looking ? 'Getting the open times…' : copy.changeTimeCta}</button>{#if looking}<p role="status"><Slow /></p>{/if}
       {:else}
         <h2 id="times-h" tabindex="-1">Pick a new time</h2>
         {#if times.state === 'ok' && times.days.length}
@@ -73,7 +74,7 @@
         {/if}
       {/if}
       <button type="button" class="ghost" disabled={busy} onclick={() => (asking = true)}>{copy.cancelCta}</button>
-    {:else}<p>{isPast(b, now) && canCancel(b) ? 'Its time has passed, so there is nothing to change.' : copy.notChangeable}</p><a class="primary" href="/?screen=experts">{BOOKINGS_FLOW.hp26.pickAnotherSlot}</a>{/if}
+    {:else}<p>{isPast(b, now) && canCancel(b) ? 'Its time has passed, so there is nothing to change.' : copy.notChangeable}</p><a class="primary" href="/?screen=experts">{confirmed.pickAnotherSlot}</a>{/if}
   {/snippet}
 </OneBooking>
 
@@ -85,6 +86,6 @@
   form { display: flex; flex-direction: column; gap: 14px; }
   fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
   legend { padding: 0 0 6px; font-weight: 700; }
-  .time { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin: 0; padding: 0 14px; border-radius: var(--lk-radius-btn); background: none; box-shadow: inset 0 0 0 1px var(--t-line); }
+  .time { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin: 0; padding: 0 14px; border-radius: var(--lk-radius-btn); background: var(--t-surface); box-shadow: var(--lk-lift); }
   .time input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--t-accent); }
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   // L351 — N73. Staff surface: plain words. No entry's content is ever shown here, only counts and times.
   let { data, form } = $props();
   const FMT = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', dateStyle: 'medium', timeStyle: 'medium' });
@@ -9,6 +10,7 @@
 <svelte:head><title>Check the audit chain</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 
 <main class="native">
   <h1>Check the audit chain</h1>

@@ -30,8 +30,9 @@ export const whenSA = (iso: string): string => new Date(iso).toLocaleString('en-
 
 /** a real room or wall by its name; a shoutout has none */
 const where = (n: Notice): string => (n.room ? ` in ${n.room}` : '');
-export const headline = (n: Notice): string => (n.kind === 'removal' ? `Your ${n.what} was removed` : `Posting paused${where(n)}`);
+export const headline = (n: Notice): string => (n.kind === 'removal' ? `Your ${n.what} was removed` : n.kind === 'warning' ? `A warning about your ${n.what}` : `Posting paused${where(n)}`);
 export const decided = (n: Notice): string => n.kind === 'removal'
   ? n.state === 'undone' ? `A second moderator undid the removal of your ${n.what}${where(n)}.` : `A moderator removed your ${n.what}${where(n)}. Other men can't see it.`
+  : n.kind === 'warning' ? n.state === 'undone' ? `A second moderator took back this warning about your ${n.what}${where(n)}.` : `A moderator warned you about your ${n.what}${where(n)}. It stays up, and you can still post.`
   : n.state === 'undone' ? `A second moderator lifted this pause${where(n)}.` : n.state === 'ended' ? `This pause${where(n)} has ended.` : `You can't post${where(n)} for now. Every other room is open to you.`;
 export const canAsk = (n: Notice): boolean => n.state === 'active' && !n.secondLook;

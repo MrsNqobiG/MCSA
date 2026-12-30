@@ -36,10 +36,21 @@ test('professional onboarding: E1 details → E2 documents → E3 wall → human
   await page.getByRole('button', { name: /Sharp\. Let's set you up/ }).click();
   await expect(page.locator('[data-screen-label="E2 Verify credentials"]')).toBeVisible({ timeout: 10000 });
   expect(await signedIn(page)).toBe(true);
+  // PR-01 (F232): the server takes nothing of his until he has read what is written down about him. He puts it off, picks a paper, and it asks again
+  const words = page.locator('[data-host-screen="pro-notice"]'), hasDetails = async () => (await (await page.request.get('/api/expert/status')).json()).hasProfile;
+  await expect(words.getByRole('heading', { level: 1 })).toBeFocused(); await expect(words.getByRole('link', { name: 'I need help now' })).toBeInViewport(); await expect(words).toContainText('Your three papers'); expect(await hasDetails()).toBe(false);
+  await words.getByRole('button', { name: 'Not now' }).click(); await expect(words).toHaveCount(0); expect(await hasDetails()).toBe(false);
+  const early = page.waitForEvent('filechooser'); await page.getByRole('button', { name: /Professional certificate/ }).click(); await (await early).setFiles({ name: 'early.png', mimeType: 'image/png', buffer: PNG });
+  await expect(words).toBeVisible(); expect(((await (await page.request.get('/api/expert/status')).json()).attached ?? [])).toEqual([]);
+  await words.getByRole('button', { name: 'I have read this' }).click(); await expect(words).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Professional certificate/ })).toContainText('Attached', { timeout: 10000 }); expect(await hasDetails()).toBe(true); // what he typed before the notice went too
   // SC5: the copy no longer promises deletion
   await expect(page.locator('[data-screen-label="E2 Verify credentials"]')).not.toContainText('then deleted');
   await expect(page.locator('[data-screen-label="E2 Verify credentials"]')).toContainText('kept for accountability');
 
+  // F232: a file it can't take is said on this screen, in plain words, and the next good one clears it
+  const wrong = page.waitForEvent('filechooser'); await page.getByRole('button', { name: /ID document/ }).click(); await (await wrong).setFiles({ name: 'id.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+  await expect(page.locator('[data-pro-line]')).toHaveText('Use a PDF, JPG or PNG.'); await expect(page.locator('[data-pro-line]')).toBeInViewport();
   // E2 — three documents through the real picker
   for (const kind of ['Professional certificate', 'ID document', 'Proof of practice']) {
     const chooser = page.waitForEvent('filechooser');
@@ -47,8 +58,13 @@ test('professional onboarding: E1 details → E2 documents → E3 wall → human
     await (await chooser).setFiles({ name: `${kind.toLowerCase().replace(/ /g, '-')}.png`, mimeType: 'image/png', buffer: PNG });
     await expect(page.getByRole('button', { name: new RegExp(kind) })).toContainText('Attached', { timeout: 10000 });
   }
+  await expect(page.locator('[data-pro-line]')).toHaveText('');
   await page.getByRole('button', { name: 'Submit for review' }).click();
-  await expect(page.locator('[data-screen-label="E3 Verification status"]')).toBeVisible();
+  // N42 (F233): he signs how professionals work here before a person gets his file, and sends it himself
+  await page.waitForURL('**/expert/agreement'); await expect(page.locator('main')).toContainText('You are never paid for sending a man to somebody.'); await expect(page.getByRole('button', { name: 'Send my file' })).toHaveCount(0);
+  expect((await (await page.request.get('/api/expert/status')).json()).submittedAt).toBeNull();
+  await page.getByRole('button', { name: 'Sign', exact: true }).click(); await expect(page.getByRole('status').filter({ hasText: 'You signed this on' })).toBeVisible();
+  await page.getByRole('button', { name: 'Send my file' }).click(); await page.waitForURL('**/expert/check'); await expect(page.locator('main')).toContainText('You sent your file on');
   const status = await (await page.request.get('/api/expert/status')).json();
   expect(status).toMatchObject({ ok: true, status: 'pending', hasProfile: true });
   expect(status.attached.sort()).toEqual(['certificate', 'id_document', 'proof_of_practice']);

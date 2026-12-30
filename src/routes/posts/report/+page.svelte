@@ -9,6 +9,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { Field } from '$lib/look/kit/index.js';
+  import KeptWords from '$lib/look/KeptWords.svelte';
   import { fileReport } from '$lib/report-client';
   import { reportOutcome } from '$lib/safety-tools.js';
   import { POSTS_RALLY_WINS, validateReportSubmission } from '$lib/posts-rally-wins.js';
@@ -21,6 +22,7 @@
 
   let category = $state('');
   let value = $state('');
+  let keeper = $state<ReturnType<typeof KeptWords>>(); // F126: an unsent note stays on his phone, one per post
   let errorText = $state('');
   let sendError = $state('');
   let submitted = $state(''), waits = $state(false);
@@ -56,7 +58,7 @@
     busy = true;
     const r = await fileReport(fetch, 'post', postId, roomId, reason).catch(() => reportOutcome('refused', ''));
     busy = false;
-    if (r.state === 'sent' || r.state === 'waits') { submitted = r.line; waits = r.state === 'waits'; }
+    if (r.state === 'sent' || r.state === 'waits') { await keeper?.sent(); submitted = r.line; waits = r.state === 'waits'; }
     else sendError = r.line;
   }
 </script>
@@ -105,6 +107,7 @@
         </fieldset>
 
         <Field bind:value {...fieldProps}/>
+        {#if /^[a-z0-9_-]{1,64}$/i.test(postId)}<KeptWords bind:this={keeper} bind:value box={`report:${postId}`} max={POSTS_RALLY_WINS.maxNoteLength}/>{/if}
         {#if sendError}
           <p class="err" role="alert" data-report-state="failed">{sendError}</p>
         {/if}

@@ -4,12 +4,13 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { earn, type Earned } from './man-power';
 import { notBlocked } from './post-access';
+import { STANDS } from './crew-standing';
 import { APART, CARD, FITS, addMan, card, isCrewId, isIn, removeMan, type CrewCard, type CrewMessage, chatRows } from './crews';
 
 /**
  * F8 — the crew's weekly huddle (N90), monthly awards (MJ-34, MJ-35) and the merge offer (MJ-20). OPERATIONAL store.
- *  - who opens is known in advance: the men take turns; one who can't says so and the next man opens (Δ086). A grootman backup
- *    joins this when the grootman design is approved;
+ *  - who opens is known in advance: the men take turns; one who can't says so, and the crew's grootman backup opens (F201), or the
+ *    next man when there is no backup or he can't either (Δ086);
  *  - what he says is a crew message, so every rule of the chat holds; who was there is shown to nobody;
  *  - awards: opt-in, private suggestions, everyone who opted in gets exactly one, no counts, and only names a person approved;
  *  - merging: nobody is moved without his own yes, and two small crews never swap men past each other.
@@ -29,7 +30,9 @@ export function huddleAt(s: Slot, now: Date): { day: string; start: Date; end: D
 
 export interface Huddle {
   crew: { id: string; name: string }; state: 'upcoming' | 'live' | 'ended'; day: string; startsAt: string; endsAt: string;
-  opener: { handle: string | null; me: boolean } | null; mayClose: boolean; messages: CrewMessage[];
+  opener: { handle: string | null; me: boolean } | null;
+  /** F201: the grootman who opens when he can't */ backup: { handle: string | null; me: boolean } | null; mayClose: boolean; messages: CrewMessage[];
+  /** F389 (GM-16): few men came. For the man who opens only; never how many, and never who */ quiet: boolean;
 }
 async function theHuddle(accountId: string, id: string, now: Date) {
   if (!isCrewId(id) || !(await isIn(accountId, id))) return null;
@@ -42,13 +45,15 @@ async function theHuddle(accountId: string, id: string, now: Date) {
   // his turn comes round by when he joined. A man who hid his row, or a block between two men, reads the same: a turn with no name
   const men = (await op.query(
     `SELECT m.account_id AS id, a.handle, EXISTS (SELECT 1 FROM operational.crew_huddle_passes p WHERE p.crew_id = m.crew_id AND p.day = $3 AND p.account_id = m.account_id) AS out,
-            (NOT m.hide_row AND ${notBlocked('$1', 'm.account_id')}) AS seen
+            (NOT m.hide_row AND ${notBlocked('$1', 'm.account_id')}) AS seen, (m.backup_since IS NOT NULL AND ${STANDS('m.account_id')}) AS backup
        FROM operational.crew_members m JOIN operational.accounts a ON a.id = m.account_id AND a.deletion_requested_at IS NULL
-      WHERE m.crew_id = $2 ORDER BY m.agreed_at, m.account_id`, [accountId, id, at.day])).rows as { id: string; handle: string; out: boolean; seen: boolean }[];
-  const turn = men.length ? Math.floor(Date.parse(at.day) / (7 * DAY)) % men.length : 0;
+      WHERE m.crew_id = $2 ORDER BY m.agreed_at, m.account_id`, [accountId, id, at.day])).rows as { id: string; handle: string; out: boolean; seen: boolean; backup: boolean }[];
+  const backup = men.find((m) => m.backup) ?? null, rota = men.filter((m) => !m.backup); // he stands by, he takes no turn
+  const turn = rota.length ? Math.floor(Date.parse(at.day) / (7 * DAY)) % rota.length : 0;
   let opener = men.find((m) => m.id === saved?.opener_id && !m.out) ?? null;
   if (!opener && state !== 'ended') {
-    const next = [...men.slice(turn), ...men.slice(0, turn)].find((m) => !m.out);
+    const line = [...rota.slice(turn), ...rota.slice(0, turn)];
+    const next = [...line.slice(0, 1), ...(backup ? [backup] : []), ...line.slice(1)].find((m) => !m.out);
     if (next) { // kept; when two men look at once, the first choice stands for both
       await op.query(`INSERT INTO operational.crew_huddles (crew_id, day, opener_id) VALUES ($1, $2, $3)
          ON CONFLICT (crew_id, day) DO UPDATE SET opener_id = EXCLUDED.opener_id WHERE crew_huddles.opener_id IS NOT DISTINCT FROM $4`, [id, at.day, next.id, saved?.opener_id ?? null]);
@@ -56,7 +61,13 @@ async function theHuddle(accountId: string, id: string, now: Date) {
       opener = men.find((m) => m.id === kept?.opener_id) ?? next;
     }
   }
-  return { name: w.name as string, ...at, end, state, opener };
+  return { name: w.name as string, ...at, end, state, opener, backup, men: men.length };
+}
+/** F389: how long after the start, how small a crew may be before the line could point at one man, and how few others are few. Stand-ins. */
+const QUIET_AFTER = 10, QUIET_CREW = 4, QUIET_OTHERS = 1;
+async function isQuiet(me: string, id: string, h: { day: string; start: Date; men: number }, now: Date): Promise<boolean> {
+  if (h.men < QUIET_CREW || now.getTime() - h.start.getTime() < QUIET_AFTER * 60_000) return false;
+  return (await getPool('operational').query('SELECT count(*)::int AS n FROM operational.crew_huddle_presence WHERE crew_id = $1 AND day = $2 AND account_id <> $3', [id, h.day, me])).rows[0].n <= QUIET_OTHERS;
 }
 export async function huddle(accountId: string, id: string, now = new Date()): Promise<Huddle | null> {
   const h = await theHuddle(accountId, id, now);
@@ -65,7 +76,7 @@ export async function huddle(accountId: string, id: string, now = new Date()): P
   const me = h.opener?.id === accountId;
   return {
     crew: { id, name: h.name }, state: h.state, day: h.day, startsAt: h.start.toISOString(), endsAt: h.end.toISOString(),
-    opener: h.opener && { handle: h.opener.seen ? h.opener.handle : null, me }, mayClose: h.state === 'live' && (me || !h.opener), messages
+    opener: h.opener && { handle: h.opener.seen ? h.opener.handle : null, me }, backup: h.backup && { handle: h.backup.seen ? h.backup.handle : null, me: h.backup.id === accountId }, mayClose: h.state === 'live' && (me || !h.opener), messages, quiet: h.state === 'live' && me && (await isQuiet(accountId, id, h, now))
   };
 }
 /** Δ086: he can't open this one; the next man does. Only the man whose turn it is, and only before it ends. */
@@ -96,7 +107,7 @@ export async function here(accountId: string, id: string, now = new Date()): Pro
 }
 
 /* ---- monthly awards ---- */
-const monthOf = (now: Date, add = 0) => { const l = new Date(now.getTime() + SA); return new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth() + add, 1)).toISOString().slice(0, 10); };
+export const monthOf = (now: Date, add = 0) => { const l = new Date(now.getTime() + SA); return new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth() + add, 1)).toISOString().slice(0, 10); };
 export async function approvedNames(): Promise<string[]> {
   const { rows } = await getPool('operational').query(`SELECT name FROM operational.crew_award_names WHERE ok`);
   const ok = new Set(rows.map((r) => r.name));
@@ -219,11 +230,11 @@ export async function suggestAwards(accountId: string, id: string, picks: { hand
 
 /* ---- the award names: a person reads every one before it is used (operator, 29 Oct) ---- */
 const DECIDERS = new Set(['moderator', 'admin']);
-export async function awardNames(staff: { role: string }): Promise<{ name: string; ok: boolean | null }[]> {
+/** F405 (AD-10): an admin also reads who said it and when. `by` is null when that person has no account any more. */
+export async function awardNames(staff: { role: string }): Promise<{ name: string; ok: boolean | null; by?: string | null; at?: string }[]> {
   if (!DECIDERS.has(staff.role)) return [];
-  const { rows } = await getPool('operational').query(`SELECT name, ok FROM operational.crew_award_names`);
-  const said = new Map(rows.map((r) => [r.name as string, r.ok as boolean]));
-  return c.awardNames.map((name) => ({ name, ok: said.get(name) ?? null }));
+  const { rows } = await getPool('operational').query(`SELECT n.name, n.ok, n.captured_at, a.handle FROM operational.crew_award_names n LEFT JOIN operational.accounts a ON a.id = n.decided_by`);
+  return c.awardNames.map((name) => { const r = rows.find((x) => x.name === name); return { name, ok: r?.ok ?? null, ...(r && staff.role === 'admin' ? { by: r.handle, at: r.captured_at.toISOString() } : {}) }; });
 }
 export async function decideAwardName(staff: { accountId: string; role: string }, name: string, ok: boolean): Promise<boolean> {
   if (!DECIDERS.has(staff.role) || !c.awardNames.includes(name)) return false;

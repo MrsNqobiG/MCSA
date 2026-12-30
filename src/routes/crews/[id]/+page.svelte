@@ -2,6 +2,7 @@
      winner, no counts, no streaks, no rallies. A message opens as a post, where he can edit, delete or report it.
      G113 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import ShareCard from '$lib/look/ShareCard.svelte';
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -86,6 +87,11 @@
           <a class="lk-btn ghost wide" href="/crews/{id}/awards">Monthly awards</a>
         </section>
       {/if}
+      <section class="panel" aria-labelledby="n89-l">
+        <h2 id="n89-l">Next link-up</h2>
+        <p>{crew.linkup ? `${whenSA(crew.linkup.startsAt)}. ${crew.linkup.where}` : 'None planned yet.'}</p>
+        <a class="lk-btn ghost wide" href="/events/linkups">{crew.linkup ? 'Open it' : 'Suggest one'}</a>
+      </section>
       <section class="panel" aria-labelledby="n89-g">
         <h2 id="n89-g">This week's goal</h2>
         {#if crew.goal}
@@ -106,7 +112,7 @@
         {#if crew.older}<button type="button" class="lk-btn ghost wide" disabled={busy === 'older'} onclick={older}>{busy === 'older' ? 'Getting them…' : 'Show older messages'}</button>{/if}
         <ol class="chat">
           {#each crew.messages as m (m.id)}
-            <li class:me={m.mine}><p class="by">{m.mine ? 'You' : m.handle} · {ago(m.at)}{m.reply ? ' · a reply' : ''}</p><p class="words">{m.body}</p><a href="/posts/{m.id}" aria-label="{m.mine ? 'Change or delete your message' : `Open or report the message from ${m.handle}`}: {m.body.slice(0, 40)}">{m.mine ? 'Change or delete' : 'Open or report'}</a></li>
+            <li class:me={m.mine}><p class="by">{m.mine ? 'You' : m.handle} · {ago(m.at)}{m.reply ? ' · a reply' : ''}</p><p class="words">{m.body}</p><ShareCard card={m.card} /><a href="/posts/{m.id}" aria-label="{m.mine ? 'Change or delete your message' : `Open or report the message from ${m.handle}`}: {m.body.slice(0, 40)}">{m.mine ? 'Change or delete' : 'Open or report'}</a></li>
           {:else}<li class="none">No messages yet. Say hello.</li>{/each}
         </ol>
         <form class="lk-form" onsubmit={send} novalidate>

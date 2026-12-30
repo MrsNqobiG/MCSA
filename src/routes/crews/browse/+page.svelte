@@ -1,7 +1,7 @@
 <!-- MJ-18 Browse open crews or use a code. F7 (22 Dec 2026): real, GET /api/crews/open. A full crew, a wrong code and a crew
      that is not for him all get the same answer; no counts, and never who shared a code. G108 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
@@ -11,8 +11,16 @@
   import { crewWhyNot, loadOpen, useCode } from '$lib/crews-client';
 
   let got = $state<Awaited<ReturnType<typeof loadOpen>> | null>(null);
+  let pages = 1, getting = $state(false), noMore = $state('');
   let value = $state(''), error = $state(''), busy = $state(false);
   async function load() { got = null; got = await loadOpen(fetch); }
+  /** F489: the next crews go under the ones he has. If they don't come, what he has stays. */
+  async function showMore() {
+    if (getting || got?.state !== 'ok') return;
+    getting = true; noMore = ''; const had = got.crews.length, r = await loadOpen(fetch, pages + 1); getting = false;
+    if (r.state !== 'ok') { noMore = 'The other crews did not come. Check your signal and try again.'; return; }
+    pages++; got = r; await tick(); document.querySelectorAll<HTMLElement>('.crew-browse [data-charter]')[had]?.focus();
+  }
   onMount(() => { void load(); });
   async function check(e: SubmitEvent) {
     e.preventDefault();
@@ -37,8 +45,10 @@
         <Field name="crewCode" label="I have a code" hint="8 letters and numbers." maxlength={24} error={error || undefined} bind:value/>
         <button type="submit" class="lk-btn wide" disabled={busy}>{busy ? 'Checking…' : 'Use code'}</button>
       </form>
-      {#each got.crews as c (c.id)}<CrewCard crew={c}><a class="lk-btn wide" href="/crews/charter?crew={c.id}">Read the charter</a></CrewCard>
+      {#each got.crews as c (c.id)}<CrewCard crew={c}><a class="lk-btn wide" data-charter href="/crews/charter?crew={c.id}">Read the charter</a></CrewCard>
       {:else}<p class="panel" role="status">No crew has a place open right now. You can start one, or join the wait list.</p>{/each}
+      {#if got.more}<button type="button" class="lk-btn ghost wide" aria-disabled={getting} onclick={showMore}>{getting ? 'Getting more…' : 'Show more crews'}</button>{/if}
+      {#if noMore}<p class="err" role="alert">{noMore}</p>{/if}
       <a class="lk-btn ghost wide" href="/crews/start">Start one</a>
       <a class="lk-btn ghost wide" href="/crews/join">Match me instead</a>
     {:else}<PageState state={got?.state ?? 'loading'} what="open crews" retry={load}/>{/if}

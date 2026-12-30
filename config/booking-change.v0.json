@@ -1,6 +1,5 @@
 {
-  "version": "v0",
-  "status": "Moved out of bookings-flow.v0.json (L1135): only one page reads it, and every phone saved it.",
+  "status": "⟦COPY-UNREVIEWED⟧ HP-28, reschedule or cancel, from bookings-flow.v0.json (F420): the page needs signal, so a phone no longer saves its words.",
   "title": "Reschedule or cancel",
   "lead": "No penalty and no reason needed.",
   "changeTimeCta": "Change time",

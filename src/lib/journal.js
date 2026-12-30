@@ -43,3 +43,5 @@ export function exportText(entries, now = Date.now()) {
   const head = `My journal (Men's Conference SA), exported ${when(now)}. ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}. Only you have this file.`;
   return [head, ...entries.map((e) => `\n--- ${when(e.at)}${e.prompt ? ` · ${e.prompt}` : ''}\n${e.text}`)].join('\n') + '\n';
 }
+
+export { spokenParts } from './spoken-parts.js'; // F100 (BM-11 read-aloud)

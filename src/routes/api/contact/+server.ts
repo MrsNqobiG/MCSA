@@ -7,7 +7,7 @@ import { MAX_WORDS } from '$lib/contact-topics';
 
 /** F38 (ST-27): his own notes to the team. The session decides whose. */
 const NONE = { status: 401 }, FRESH = { headers: { 'cache-control': 'no-store' } };
-const Body = z.object({ ref: z.uuid(), topic: z.enum(['broken', 'person', 'idea', 'other']), words: z.string().trim().min(1).max(MAX_WORDS), as: z.string().max(64).optional() }).strict();
+const Body = z.object({ ref: z.uuid(), topic: z.enum(['broken', 'person', 'idea', 'other', 'grootman']), words: z.string().trim().min(1).max(MAX_WORDS), as: z.string().max(64).optional() }).strict();
 const Gone = z.object({ id: z.uuid().optional(), ref: z.uuid().optional(), as: z.string().max(64).optional() }).strict().refine((d) => !d.id !== !d.ref);
 const busy = async (what: string, me: string) => ((await limited(`contact-${what}:${me}`, 20, 60 * 60 * 1000)) ? json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 }) : null);
 /** it waited on a phone, or a page stayed open, that another man uses now */

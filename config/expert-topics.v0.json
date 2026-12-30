@@ -1,0 +1,19 @@
+{
+  "version": "v0",
+  "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ F344 (N49). Wording agreed by the operator on 27 Dec 2026, seen by no professional yet. Sign-off sheet: docs/quality/signoff/items/clinician/N49.md",
+  "leftOut": "Suicide is not a topic: a man goes to Help for that, at once. Violence at home is not one either, until the GBV reviewer has seen it.",
+  "most": 5,
+  "topics": [
+    { "id": "stress", "label": "Stress and worry" },
+    { "id": "low", "label": "Feeling low" },
+    { "id": "anger", "label": "Anger" },
+    { "id": "sleep", "label": "Sleep" },
+    { "id": "grief", "label": "Grief and loss" },
+    { "id": "relationships", "label": "Relationships and break-ups" },
+    { "id": "family", "label": "Fatherhood and family" },
+    { "id": "money", "label": "Work and money stress" },
+    { "id": "substances", "label": "Alcohol, drugs and gambling" },
+    { "id": "trauma", "label": "Trauma" },
+    { "id": "health", "label": "Men's health and sex" }
+  ]
+}

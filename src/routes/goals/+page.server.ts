@@ -21,6 +21,7 @@ export const actions: Actions = {
     if (await limited(`goal-share:${locals.session.accountId}`, 20, 10 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was sent. Try again in a few minutes.' });
     const r = await shareGoal(locals.session.accountId, { title: parsed.data.title, step: parsed.data.step, daysShowedUp: parsed.data.days, consented: true });
     if (r.ok) return { message: 'Shared with your grootman. He can co-sign it.' };
+    if (r.reason === 'passed') return fail(409, { message: "Your grootman can't co-sign this one. Nothing was sent. Your goal carries on." });
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman set up yet. Nothing was shared." });
     return fail(400, { message: 'Could not share that. Nothing was sent.' });
   },

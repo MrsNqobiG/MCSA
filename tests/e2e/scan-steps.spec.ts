@@ -38,28 +38,32 @@ async function measure(page: Page, t: Target): Promise<{ steps: number | 'unreac
 
 const table = (rows: [string, number | 'unreachable', boolean][]) => rows.map(([n, s, ok]) => `${n.padEnd(36)} ${String(s).padStart(11)}  ${ok ? 'numbers shown' : 'NUMBERS NOT SHOWN'}`).join('\n');
 
-test('keyboard scan steps to help, from every screen and page', async ({ page }) => {
-  test.setTimeout(300_000);
+type Row = [string, number | 'unreachable', boolean];
+/** F370: the list grew past what one test can walk on a slow machine, so it is walked in parts. Each target is in exactly one part. */
+const PARTS = 3, part = (i: number) => TARGETS.filter((_, n) => n % PARTS === i);
+async function walk(page: Page, what: string, list: Target[]) {
   await page.setViewportSize({ width: 320, height: 640 });
-  const rows: [string, number | 'unreachable', boolean][] = [];
-  for (const t of TARGETS) { const r = await measure(page, t); rows.push([t.name, r.steps, r.shown]); }
-  const staff: [string, number | 'unreachable', boolean][] = [];
-  if (await signInAsSyntheticExpert(page)) for (const t of STAFF_TARGETS) { const r = await measure(page, t); staff.push([t.name, r.steps, r.shown]); }
-  else staff.push(['(no database — staff pages not measured)', 0, true]);
-  if (await signInAsDemoModerator(page)) for (const t of MODERATOR_TARGETS) { const r = await measure(page, t); staff.push([t.name, r.steps, r.shown]); }
-  console.log(`\nSCAN STEPS TO HELP — Tab presses until a help control has focus, then Enter (cap ${CAP})\n— mock-up screens —\n` + table(rows.filter((r) => TARGETS.find((t) => t.name === r[0])?.group === 'mock-up')) + `\n— native pages —\n` + table(rows.filter((r) => TARGETS.find((t) => t.name === r[0])?.group === 'native')) + `\n— staff pages (signed in) —\n` + table(staff) + '\n');
+  const rows: Row[] = []; for (const t of list) { const r = await measure(page, t); rows.push([t.name, r.steps, r.shown]); }
+  console.log(`\nSCAN STEPS TO HELP — Tab presses until a help control has focus, then Enter (cap ${CAP})\n— ${what} —\n${table(rows)}\n`);
+  expect(rows).toHaveLength(list.length);
+  expect(rows.filter(([, s, ok]) => s === 'unreachable' || !ok).map(([n, s]) => `${n}: ${s === 'unreachable' ? 'no help control reachable by keyboard' : 'Enter on the help control did not show the numbers'}`), 'help must be reachable by keyboard from every target').toEqual([]);
+}
+for (let i = 0; i < PARTS; i++) test(`keyboard scan steps to help, from every screen and page: part ${i + 1} of ${PARTS}`, async ({ page }) => {
+  test.setTimeout(300_000); await walk(page, `men's screens and pages, part ${i + 1}`, part(i));
+});
+test('keyboard scan steps to help, from the pages for professionals; and to the first Claim button', async ({ page }) => {
+  test.setTimeout(300_000); test.skip(!(await signInAsSyntheticExpert(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — staff pages were NOT measured'); await walk(page, 'professionals', STAFF_TARGETS);
   // H4: for the on-call expert, scan steps from the claim view's load to the first Claim button — reported, never targeted
-  if (await signInAsSyntheticExpert(page)) {
-    await page.goto('/expert');
-    await page.waitForTimeout(150);
-    const claims = await page.locator('button[aria-label^="Claim"]').count();
-    let toClaim: number | 'unreachable' | 'no ticket' = claims ? 'unreachable' : 'no ticket';
-    for (let steps = 1; claims && steps <= CAP; steps++) {
-      await page.keyboard.press('Tab');
-      if (await page.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('aria-label')?.startsWith('Claim') ?? false)) { toClaim = steps; break; }
-    }
-    console.log(`SCAN STEPS TO CLAIM (H4) — from /expert load to the first Claim button: ${toClaim}${claims ? ` (${claims} ticket${claims === 1 ? '' : 's'} listed)` : ''}\n`);
+  await page.goto('/expert');
+  await page.waitForTimeout(150);
+  const claims = await page.locator('button[aria-label^="Claim"]').count();
+  let toClaim: number | 'unreachable' | 'no ticket' = claims ? 'unreachable' : 'no ticket';
+  for (let steps = 1; claims && steps <= CAP; steps++) {
+    await page.keyboard.press('Tab');
+    if (await page.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('aria-label')?.startsWith('Claim') ?? false)) { toClaim = steps; break; }
   }
-  const failed = [...rows, ...staff].filter(([, s, ok]) => s === 'unreachable' || !ok).map(([n, s, ok]) => `${n}: ${s === 'unreachable' ? 'no help control reachable by keyboard' : ok ? '' : 'Enter on the help control did not show the numbers'}`);
-  expect(failed, 'help must be reachable by keyboard from every target').toEqual([]);
+  console.log(`SCAN STEPS TO CLAIM (H4) — from /expert load to the first Claim button: ${toClaim}${claims ? ` (${claims} ticket${claims === 1 ? '' : 's'} listed)` : ''}\n`);
+});
+test('keyboard scan steps to help, from the pages for moderators', async ({ page }) => {
+  test.setTimeout(300_000); test.skip(!(await signInAsDemoModerator(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — staff pages were NOT measured'); await walk(page, 'moderators', MODERATOR_TARGETS);
 });

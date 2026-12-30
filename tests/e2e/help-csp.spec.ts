@@ -103,7 +103,7 @@ test('the verification queue and its page data are never kept by the browser', a
   expect(await signInAsDemoModerator(page)).toBe(true);
   const res = await page.goto('/verify?why=' + encodeURIComponent('e2e header check'));
   expect(res?.headers()['cache-control'] ?? '').toContain('no-store');
-  const data = await page.request.get('/verify/__data.json?x-sveltekit-invalidated=01&why=' + encodeURIComponent('e2e header check'));
+  const data = await page.request.get('/verify/__data.json?why=' + encodeURIComponent('e2e header check'));
   expect(data.headers()['cache-control'] ?? '').toContain('no-store');
 });
 

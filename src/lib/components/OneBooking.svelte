@@ -2,12 +2,13 @@
      The said line is always there, outside the loaded part, so a message survives a reload.
      G119 (docs/design/fire-2026-12-25): a booking is one thing he holds, so it keeps its card (operator, 26 Dec). -->
 <script lang="ts">
+  import confirmed from '../../../config/booking-confirmed.v0.json';
   import { onMount, tick, type Snippet } from 'svelte';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
-  import { BOOKINGS_FLOW, bookingLine, loadMyBookings, when, type Booking } from '$lib/bookings-flow.js';
+  import { bookingLine, loadMyBookings, when, type Booking } from '$lib/bookings-flow.js';
 
   let { code, title, lead = '', said = $bindable(''), booking = $bindable(null), now = $bindable(0), children }: {
     code: string; title: string; lead?: string; said?: string; booking?: Booking | null; now?: number; children: Snippet<[Booking]>;
@@ -44,8 +45,8 @@
         <p>{bookingLine(booking, now)}</p>
       </section>
       {@render children(booking)}
-    {:else}<PageState state={state === 'ok' ? 'not_found' : state} what="your booking" gone={BOOKINGS_FLOW.hp26.missing} retry={load} />{/if}
-    <a class="ghost" href="/bookings">{BOOKINGS_FLOW.hp26.myBookingsLabel}</a>
+    {:else}<PageState state={state === 'ok' ? 'not_found' : state} what="your booking" gone={confirmed.missing} retry={load} />{/if}
+    <a class="ghost" href="/bookings">{confirmed.myBookingsLabel}</a>
   </main>
 </LookPage>
 

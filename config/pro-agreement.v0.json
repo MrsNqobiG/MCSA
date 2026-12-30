@@ -1,0 +1,61 @@
+{
+  "_note": "N42 (F233). How professionals work here. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ all of it; ⟦CLINICIAN-UNSIGNED⟧ the first and the fifth card. Pay is the operator's decision of 19 Oct 2026 (never per referral; amounts when funded). `approved` may turn true only when a lawyer and a clinician have signed the words; that needs a new `version`, its hash in `wording` and a line in `changed`, so everybody signs again. Held by tests/tier1/pro-agreement.test.ts.",
+  "source": "handoff/docs/claude/MCSA_Screens_List_v1.md N42",
+  "version": 1,
+  "approved": false,
+  "wording": "34e0ac2024ebe1ba926b7fe7e3f617b02151c90d12337f3f55c3bd845af4133c",
+  "changed": {
+    "1": ""
+  },
+  "cards": [
+    {
+      "title": "When a man is in danger",
+      "lines": [
+        "When you are on call, an urgent request goes to everybody on call. The first one who takes it has it. If nobody takes it in time, it goes to the backup.",
+        "Stay with him, or hand him on to somebody who has said yes. Never just leave a request you took.",
+        "You see where he is only if he says yes."
+      ]
+    },
+    {
+      "title": "Writing to men",
+      "lines": [
+        "You never start a private conversation with a man. He writes first, or he books you."
+      ]
+    },
+    {
+      "title": "Pay",
+      "lines": [
+        "You are paid by the hour when you are on call, for each answer in Ask an expert, and for each session.",
+        "You are never paid for sending a man to somebody.",
+        "The amounts are not set yet. They wait for funding."
+      ]
+    },
+    {
+      "title": "What you write down",
+      "lines": [
+        "Write only what helps the man. Keep his words and his name out of the reasons and notes that other staff can read.",
+        "What the two of you write to each other on a help request is scrambled where it is stored."
+      ]
+    },
+    {
+      "title": "Sessions",
+      "lines": [
+        "At the start, tell him what you write down and who can see it, and ask if that is fine with him.",
+        "He can stop at any time, and he does not have to say why."
+      ]
+    },
+    {
+      "title": "Computers",
+      "lines": [
+        "When a man asks for help, a person decides. Never a computer.",
+        "Other tools that use AI stay off until a lawyer has cleared them."
+      ]
+    },
+    {
+      "title": "When the law says you must speak up",
+      "lines": [
+        "Some dangers must be reported. The rules for that are being written with our lawyer. Until they are written, nobody takes a real shift."
+      ]
+    }
+  ]
+}

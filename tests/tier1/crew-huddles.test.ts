@@ -61,6 +61,26 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
     for (const m of men.slice(1)) expect(await crews.joinCrew(m.accountId, crewId)).toEqual({ ok: true });
     return crewId;
   }
+  it('F201 (GM-15): the crew\'s grootman backup takes no turn, opens when the man whose turn it is can\'t, and stands down when he may not stand by', async () => {
+    const back = await import('../../src/lib/server/crew-backup'), men = [await man(), await man(), await man(), await man()], [groot, second] = men, crewId = await crewOf(men), other = await man();
+    const s = at('2027-03-07T16:00:00'), h = async (m: Man, w = 0) => (await hud.huddle(m.accountId, crewId, min(s, -60 + w * 7 * 1440)))!;
+    expect(await back.setBackup(groot.accountId, crewId, true)).toEqual({ ok: false, reason: 'not_grootman' });
+    for (const g of [groot, second, other]) await owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) VALUES ($1, $2, 'test')`, [(await man()).accountId, g.accountId]);
+    expect(await back.setBackup(other.accountId, crewId, true)).toEqual({ ok: false, reason: 'not_found' }); // not in the crew
+    expect(await back.setBackup(groot.accountId, crewId, true)).toEqual({ ok: true });
+    expect(await back.setBackup(second.accountId, crewId, true)).toEqual({ ok: false, reason: 'taken' });
+    for (let w = 0; w < 6; w++) expect((await h(men[2], w)).opener!.handle).not.toBe(groot.handle);
+    expect((await h(men[2])).backup).toEqual({ handle: groot.handle, me: false }); expect((await h(groot)).backup).toEqual({ handle: groot.handle, me: true });
+    const mine = await back.crewsIGuide(groot.accountId); expect(mine).toMatchObject([{ id: crewId, backup: 'me' }]); expect((await back.crewsIGuide(second.accountId))[0].backup).toBe('other');
+    expect(JSON.stringify(mine)).not.toContain('body'); // no man's words on that page
+    const opener = async (w = 0) => (await h(men[2], w)).opener!.handle, who = async (w = 0) => men[(await Promise.all(men.map(async (m) => (await h(m, w)).opener!.me))).indexOf(true)];
+    const one = await who(); expect(await hud.cantOpen(one.accountId, crewId, min(s, -30))).toBe(true); expect(await opener()).toBe(groot.handle);
+    expect(await hud.cantOpen(groot.accountId, crewId, min(s, -20))).toBe(true); const next = await opener(); expect([groot.handle, one.handle]).not.toContain(next); // he can't either: the next man
+    const wk = await who(1); await owner.query(`INSERT INTO operational.grootman_breaks (grootman_id) VALUES ($1)`, [groot.accountId]);
+    expect((await h(men[2], 1)).backup).toBeNull(); await hud.cantOpen(wk.accountId, crewId, min(s, 7 * 1440 - 30)); expect(await opener(1)).toBe(men[(men.indexOf(wk) + 1) % 4].handle); // on a break he is a man like the others: the turn simply goes on
+    expect(await back.setBackup(groot.accountId, crewId, false)).toEqual({ ok: true }); expect(await back.setBackup(second.accountId, crewId, true)).toEqual({ ok: true });
+    await crews.leaveCrew(second.accountId, crewId); expect((await h(men[2], 2)).backup).toBeNull();
+  });
   const start = at('2027-03-07T16:00:00'); // a Sunday
   /** four men who have taken part since January 2027 */
   const inAwards = async (over = {}, n = 4) => { const men: Man[] = []; for (let i = 0; i < n; i++) men.push(await man()); const crewId = await crewOf(men, over); for (const m of men) await hud.awardsSwitch(m.accountId, crewId, true, at('2027-01-10T12:00:00')); return { men, crewId }; };
@@ -126,6 +146,16 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
     expect((await hud.huddle(a.accountId, crewId, min(start, 7 * 1440 + 61)))!.state).toBe('ended'); // the hour is up by itself
   });
 
+  it('F389 (GM-16): a quiet huddle is said to the man who opens only, after ten minutes, never in a small crew, and never who or how many', async () => {
+    const men = [await man(), await man(), await man(), await man()], crewId = await crewOf(men), see = async (m: Man, mins: number) => (await hud.huddle(m.accountId, crewId, min(start, mins)))!;
+    const first = await see(men[0], 1), opens = men.find((m) => first.opener!.me ? m === men[0] : m.handle === first.opener!.handle)!, rest = men.filter((m) => m !== opens);
+    for (const m of [opens, rest[0]]) await hud.here(m.accountId, crewId, min(start, 1));
+    expect((await see(opens, 9)).quiet).toBe(false); const q = await see(opens, 10); expect(q.quiet).toBe(true); expect(Object.keys(q)).not.toContain('men');
+    expect((await see(rest[0], 10)).quiet).toBe(false); // nobody else is told
+    await hud.here(rest[1].accountId, crewId, min(start, 11)); expect((await see(opens, 12)).quiet).toBe(false); expect((await see(opens, 61)).quiet).toBe(false);
+    const few = [await man(), await man(), await man()], small = await crewOf(few), all = await Promise.all(few.map((m) => hud.huddle(m.accountId, small, min(start, 20)))); expect(all.filter((h) => h!.opener?.me)).toHaveLength(1); expect(all.some((h) => h!.quiet)).toBe(false);
+  });
+
   it('showing up counts after 15 minutes, once, and the crew is never told who was there', async () => {
     const a = await man(), b = await man(), crewId = await crewOf([a, b]);
     const days = async () => (await owner.query(`SELECT 1 FROM operational.show_up_days WHERE account_id = $1 AND day = '2027-03-07'`, [a.accountId])).rowCount;
@@ -147,6 +177,7 @@ describe.skipIf(!HAVE_DB)('huddles, awards and merging (Tier 1)', () => {
     expect(await hud.decideAwardName({ accountId: a.accountId, role: 'member' }, N[0], true)).toBe(false);
     expect(await hud.decideAwardName(mod, 'made up', true)).toBe(false);
     expect(await hud.awardNames({ role: 'member' })).toEqual([]);
+    { await hud.decideAwardName(mod, N[3], true); const at = async (role: string) => (await hud.awardNames({ role })).find((n) => n.name === N[3])!; expect(Object.keys(await at('moderator')).sort()).toEqual(['name', 'ok']); expect(await at('admin')).toMatchObject({ ok: true, at: expect.any(String), by: (await owner.query('SELECT handle FROM operational.accounts WHERE id = $1', [mod.accountId])).rows[0].handle }); } // F405
     await approve();
     await hud.decideAwardName(mod, N[3], false);
     expect((await hud.awards(a.accountId, crewId, start))!.suggest.names).toEqual(N.slice(0, 3));

@@ -2,6 +2,7 @@
      on my profile"): the same server switches as Room settings. A switch moves only once the server has saved it.
      G114 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
+  import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import SwitchRow from './SwitchRow.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
@@ -37,7 +38,7 @@
   }
 </script>
 
-{#if view === 'loading'}<p role="status">Getting your rooms…</p>
+{#if view === 'loading'}<p role="status">Getting your rooms…<Slow /></p>
 {:else if view === 'signed_out'}
   <p role="status">{signedOut} Help never needs an account.</p>
   <a class="lk-btn wide" href="/signin">Sign in</a>

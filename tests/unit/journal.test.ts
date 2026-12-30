@@ -55,7 +55,7 @@ describe('prompts and export', () => {
 
 describe('nothing leaves the phone (journal and goals, L430-L431; L433 one share exception)', () => {
   // the journal and every store/logic file make NO network call at all
-  const SILENT = ['src/lib/private-store.js', 'src/lib/private-wipe.js', 'src/lib/courses-store.js', 'src/lib/growth-store.js', 'src/lib/better-man-tools.js', 'src/lib/journal-store.js', 'src/lib/journal.js', 'src/routes/journal/+page.svelte', 'src/lib/goals-store.js', 'src/lib/goals.js'];
+  const SILENT = ['src/lib/safety-plan-store.js', 'src/routes/safety-plan/+page.svelte', 'src/lib/private-store.js', 'src/lib/private-wipe.js', 'src/lib/courses-store.js', 'src/lib/growth-store.js', 'src/lib/better-man-tools.js', 'src/lib/journal-store.js', 'src/lib/journal.js', 'src/routes/journal/+page.svelte', 'src/lib/goals-store.js', 'src/lib/goals.js'];
   const silent = SILENT.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const goalsPage = fs.readFileSync('src/routes/goals/+page.svelte', 'utf8');
   it('no network call in the journal, the stores, or the goals logic', () => {
@@ -77,5 +77,28 @@ describe('nothing leaves the phone (journal and goals, L430-L431; L433 one share
     const store = fs.readFileSync('src/lib/private-store.js', 'utf8');
     expect(store).toMatch(/generateKey\(\{ name: 'AES-GCM', length: 256 \}, false/);
     expect(store).not.toMatch(/localStorage\.setItem\([^)]*text/);
+  });
+});
+
+describe('F100: his entry in pieces the phone can say (BM-11 read-aloud)', () => {
+  it('one piece per sentence or line, his words in his order, nothing added and nothing lost', async () => {
+    const { spokenParts } = await import('../../src/lib/journal.js');
+    expect(spokenParts('Fixed the gate. Felt good!\n\nCalled my boy')).toEqual(['Fixed the gate.', 'Felt good!', 'Called my boy']);
+    expect(spokenParts('')).toEqual([]);
+    expect(spokenParts('   \n  ')).toEqual([]);
+    const long = Array.from({ length: 80 }, (_, i) => `word${i}`).join(' ');
+    const parts = spokenParts(long, 60);
+    expect(parts.every((p) => p.length <= 60)).toBe(true);
+    expect(parts.join(' ')).toBe(long);
+    expect(spokenParts('x'.repeat(130), 60).join('')).toBe('x'.repeat(130)); // no space to cut at: still nothing lost
+  });
+  it('the journal page reads only through the shared control, which takes no voice but the phone\'s own (F432)', () => {
+    const page = fs.readFileSync('src/routes/journal/+page.svelte', 'utf8');
+    expect(page).toMatch(/<ReadAloud lines=\{\[e\.text\]\}/);
+    expect(page).not.toMatch(/speechSynthesis|speakLines|SpeechRecognition/); // no voice input: on most phones that sends his voice to a company's servers
+  });
+  it('no page speaks by itself with whatever voice the browser picks: that one may send the words to a company (F432)', () => {
+    const own = (fs.readdirSync('src/routes', { recursive: true }) as string[]).filter((f) => f.endsWith('.svelte') && /new SpeechSynthesisUtterance/.test(fs.readFileSync('src/routes/' + f, 'utf8')));
+    expect(own).toEqual(['help/numbers/+page.svelte']); // the Crisis builder's page: only our own words and the published numbers
   });
 });

@@ -2,6 +2,8 @@ import { appSaved } from './offline';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
 import fs from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { crisisLines } from '../../src/lib/generated/crisis-lines';
 
 const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
@@ -95,6 +97,25 @@ test('a heavy word: the help card shows on his phone only, and nothing is sent',
   await expect(page.getByText('Heavy day? Help is here.')).toBeVisible();
   await expect(page.locator('aside.card').getByText('Nothing is sent, flagged or read by anyone.')).toBeVisible(); // the card, not the page's own note
   await expect(page.getByRole('link', { name: 'Open the help card' })).toHaveAttribute('href', '/help');
+  expect(sent).toEqual([]);
+  // F98 (BM-12): the numbers are on the card itself, one tap to call, and they are the app's own list
+  const card = page.locator('aside.card');
+  const onCard = await card.locator('a[href^="tel:"], a[href^="https://wa.me/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(onCard).toEqual([...new Set(crisisLines.map((l) => l.href))]); // every line the app's own list holds, the approved GBV row included, in its order
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+  // with no signal the card and its numbers still show: nothing on it is fetched
+  await page.context().setOffline(true);
+  await page.getByLabel('Write what you want').fill(`Again ${heavyTerm}.`);
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(card.locator('a[href^="tel:"]').first()).toBeVisible();
+  await page.context().setOffline(false);
+  // Not now: the card goes, focus lands on his list, and both entries are still there
+  await card.getByRole('button', { name: 'Not now' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('#past')).toBeFocused();
+  await expect(page.locator('main')).toContainText(`Again ${heavyTerm}.`);
   expect(sent).toEqual([]);
 });
 
@@ -210,6 +231,7 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   const ready = (p: Page) => expect(p.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
   await page.goto('/journal'); await ready(page);
   await box(page).fill('first try');
+  // typed and pressed in the same instant: F150 waits for the phone, so nothing is let through first here
   await page.getByRole('button', { name: 'Leave now' }).click();
   await expect(page).not.toHaveURL(/journal/);
   await page.waitForLoadState(); // F86: Firefox refuses a goto sent while the page it was just sent to is still arriving
@@ -235,6 +257,167 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   await expect(box(other)).toHaveValue('');
   await other.goto('/tools'); await other.goto('/journal'); await ready(other);
   await expect(box(other)).toHaveValue('');
+});
+
+/** A phone voice for the test: records what it is asked to say, and ends only when the test says so. */
+async function fakeVoice(page: Page, voices: { lang: string; localService: boolean }[]) {
+  await page.addInitScript((vs) => {
+    const w = window as unknown as { __said: string[]; __cancels: number; __last: { onend?: () => void } | null };
+    w.__said = []; w.__cancels = 0; w.__last = null;
+    class U { voice: unknown; lang = ''; rate = 1; onend?: () => void; onerror?: (e: unknown) => void; constructor(public text: string) {} }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: U, configurable: true });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => vs.map((v, i) => ({ ...v, voiceURI: 'voice-' + i, name: 'Voice ' + i })),
+      speak: (u: U) => { w.__said.push(u.text); w.__last = u; },
+      cancel: () => { w.__cancels++; }, addEventListener() {}, removeEventListener() {}
+    } });
+  }, voices);
+}
+
+test('F100: "Read it to me" reads one entry with the phone\'s own voice, Stop ends it, and nothing is sent', async ({ page }) => {
+  await fakeVoice(page, [{ lang: 'en-ZA', localService: true }]);
+  const sent = writes(page, /Fixed the gate with|Felt steady after/);
+  await page.goto('/journal');
+  await page.locator('main textarea').fill('Fixed the gate with my boy. Felt steady after!\nSlept well');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await expect(page.getByText('Saved on this phone.')).toBeVisible();
+  await expect(page.getByText('People near you can hear it.')).toBeVisible();
+
+  const read = page.locator('.aloud button').first(), said = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said), next = () => page.evaluate(() => (window as unknown as { __last: { onend?: () => void } }).__last.onend?.());
+  await expect(read).toHaveText('Read it to me');
+  await read.click();
+  await expect(read).toHaveText('Pause');
+  await expect(read).toBeFocused(); // the same button: focus never falls to the page
+  await next();
+  expect(await said()).toEqual(['Fixed the gate with my boy.', 'Felt steady after!']);
+
+  // F432: he pauses, and it carries on from the same sentence
+  await read.click(); await expect(read).toHaveText('Carry on');
+  await read.click(); await next();
+  expect(await said()).toEqual(['Fixed the gate with my boy.', 'Felt steady after!', 'Felt steady after!', 'Slept well']);
+
+  // the voice finishes by itself: the button goes back
+  await next();
+  await expect(read).toHaveText('Read it to me');
+
+  // Stop cuts it off
+  await read.click();
+  const before = await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels);
+  await page.getByRole('button', { name: 'Stop reading' }).click();
+  await expect(read).toHaveText('Read it to me'); await expect(read).toBeFocused();
+  expect(await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels)).toBeGreaterThan(before);
+
+  // deleting the entry he is hearing stops the voice
+  await read.click();
+  const c2 = await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels);
+  await page.getByRole('button', { name: /^Delete this entry/ }).first().click();
+  await page.getByRole('button', { name: 'Yes, delete this entry' }).click();
+  await expect(page.getByText('Entry deleted from this phone.')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __cancels: number }).__cancels)).toBeGreaterThan(c2);
+  expect(sent, 'nothing he wrote left the phone').toEqual([]);
+});
+
+test('F100: with only a voice that lives on a company\'s servers, the journal says so and reads nothing; 320 px, large text, axe', async ({ page }) => {
+  await fakeVoice(page, [{ lang: 'en-US', localService: false }]);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/journal');
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.locator('main textarea').fill('A line for the voice test');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  const read = page.locator('.aloud button').first();
+  await read.click();
+  await expect(page.locator('.aloud .said').first()).toContainText('Nothing is sent away to be read.');
+  await expect(read).toHaveText('Read it to me');
+  expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll').toBe(true);
+  const box = await read.boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(48);
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
+// F150: "Leave now" hides the page the moment he presses, and only then waits for his words to reach the phone.
+const slowSave = (page: Page) => page.addInitScript(() => {
+  const real = crypto.subtle.encrypt.bind(crypto.subtle);
+  crypto.subtle.encrypt = async (...a: Parameters<typeof real>) => { await new Promise((r) => setTimeout(r, (window as unknown as { slow?: number }).slow ?? 0)); return real(...a); };
+});
+test('F154: he opens the help page while his entry is being read: the voice stops at once, and Back does not say it is still reading', async ({ page }) => {
+  await fakeVoice(page, [{ lang: 'en-ZA', localService: true }]);
+  await page.addInitScript(() => { const s = window.speechSynthesis as unknown as { cancel: () => void }, real = s.cancel; s.cancel = () => { real(); sessionStorage.setItem('cancelled', String(Number(sessionStorage.getItem('cancelled') ?? 0) + 1)); }; });
+  await page.goto('/journal');
+  await page.locator('main textarea').fill('A synthetic entry.');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  const read = page.locator('.aloud button').first(), cancels = () => page.evaluate(() => Number(sessionStorage.getItem('cancelled') ?? 0));
+  await read.click();
+  await expect(read).toHaveText('Pause');
+  const before = await cancels();
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide'))); // the page is put away but not yet gone
+  expect(await cancels()).toBeGreaterThan(before);
+  await expect(read).toHaveText('Read it to me');
+  await read.click();
+  const again = await cancels();
+  await page.evaluate(() => { location.href = '/help'; }); // the way the help link goes: a full page load
+  await expect(page).toHaveURL(/\/help$/);
+  expect(await cancels()).toBeGreaterThan(again);
+});
+
+test('F432: "Leave now" while an entry is read: the voice stops and says nothing more', async ({ page }) => {
+  await fakeVoice(page, [{ lang: 'en-ZA', localService: true }]);
+  await page.goto('/journal');
+  await page.locator('main textarea').fill('One line. Another line.');
+  await page.getByRole('button', { name: 'Save to this phone' }).click();
+  await page.locator('.aloud button').first().click(); await expect(page.locator('.aloud button').first()).toHaveText('Pause');
+  // read in the page itself, in one go: Leave now takes him to another page a moment later
+  const after = await page.evaluate(async () => {
+    const w = window as unknown as { __said: string[]; __cancels: number; __last: { onend?: () => void } }, before = w.__cancels;
+    [...document.querySelectorAll('button')].find((b) => /Leave now/.test(b.textContent ?? ''))!.click();
+    await Promise.resolve(); await Promise.resolve(); w.__last.onend?.(); await Promise.resolve();
+    return { said: w.__said, stopped: w.__cancels > before, words: document.body.innerText.includes('Another line') };
+  });
+  expect(after).toEqual({ said: ['One line.'], stopped: true, words: false });
+});
+
+for (const [when, ms, wait] of [['typed and pressed in one go', 700, 0], ['with the save already running', 1000, 450]] as const) {
+  test(`F150: "Leave now" on a slow phone, ${when}: the page is hidden at once, and his words are there when he is back`, async ({ page }) => {
+    await slowSave(page);
+    const box = page.getByLabel('Write what you want'), save = page.getByRole('button', { name: 'Save to this phone' });
+    await page.goto('/journal'); await expect(save).toBeEnabled();
+    await page.evaluate((n) => { (window as unknown as { slow: number }).slow = n; }, ms);
+    await box.fill('the last line before I had to go');
+    if (wait) await page.waitForTimeout(wait);
+    // in one go with the press: what the page shows in the next frame, while the save still runs
+    const seen = await page.evaluate(async () => {
+      ([...document.querySelectorAll('button')].find((b) => b.textContent === 'Leave now') as HTMLElement).click();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return { at: location.pathname, boxes: document.querySelectorAll('textarea, input').length, words: document.querySelector('main')!.textContent!.trim(), title: document.title, help: !!document.querySelector('a[href="/help"]')?.checkVisibility({ visibilityProperty: true }) };
+    });
+    expect(seen).toEqual({ at: '/journal', boxes: 0, words: 'One moment…', title: "Men's Conference SA", help: true });
+    await expect(page).not.toHaveURL(/journal/);
+    await page.waitForLoadState();
+    await page.goto('/journal'); await expect(save).toBeEnabled();
+    await expect(box).toHaveValue('the last line before I had to go');
+  });
+}
+
+test('F150: "Leave now" right after Save waits for the entry; a save that never ends holds him 2 seconds at most', async ({ page }) => {
+  await slowSave(page);
+  const box = page.getByLabel('Write what you want'), save = page.getByRole('button', { name: 'Save to this phone' }), leave = page.getByRole('button', { name: 'Leave now' });
+  const slow = (n: number) => page.evaluate((x) => { (window as unknown as { slow: number }).slow = x; }, n);
+  await page.goto('/journal'); await expect(save).toBeEnabled();
+  await box.fill('an entry on its way');
+  await expect(page.locator('main')).toHaveAttribute('data-draft', 'kept');
+  await slow(700);
+  await save.click(); await leave.click();
+  await expect(page).not.toHaveURL(/journal/);
+  await page.waitForLoadState();
+  await page.goto('/journal'); await expect(save).toBeEnabled();
+  await expect(page.locator('li', { hasText: 'an entry on its way' })).toHaveCount(1);
+  await slow(600_000);
+  await box.fill('this one never lands');
+  const t = Date.now();
+  await leave.click();
+  await expect(page).not.toHaveURL(/journal/, { timeout: 10_000 });
+  expect(Date.now() - t).toBeGreaterThan(1500);
 });
 
 /** G80: keeping his words takes a moment on a slow phone. `ms`: how much longer the encryption takes. */

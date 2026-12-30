@@ -42,8 +42,8 @@ const PAGES: { what: string; url: string; ready: (p: Page) => Promise<unknown>; 
   { what: 'a finished lesson', url: '/better-man/courses/fatherhood-steady/lesson/l1', ready: (p) => expect(p.getByRole('link', { name: 'Done with this lesson' })).toBeVisible(), save: (p) => p.getByRole('link', { name: 'Done with this lesson' }).click() },
   { what: 'his look-back', url: '/better-man/lookback', ready: async (p) => { await expect(main(p)).toHaveAttribute('data-state', 'ready'); await p.locator('#lb-did').fill(WORDS); }, save: (p) => p.getByRole('button', { name: 'Save on this phone' }).click() }
 ];
-/** nobody can set a task yet: the demo's made-up offer is shown, as a demo build does */
-const offer = (p: Page) => p.route('**/better-man/tasks/offer', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/(data:\s*\{\s*demo:\s*)false/, '$1true') }); });
+/** the made-up offer a demo build shows to a man who is signed out: its Accept writes on the phone alone. Whose page it is comes from his cookie, not from this */
+const offer = (p: Page) => p.route('**/better-man/tasks/offer', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/signedIn:\s*(true|false)([^{}]*demo:\s*)false/, 'signedIn:false$2true') }); });
 const running = (p: Page) => p.waitForFunction(() => (window as unknown as { mcsaAwake?: boolean }).mcsaAwake); // the app's code runs in this page
 /** he comes back to that page and saves. It may have left for the first page by then, or leave as he presses: that is right */
 async function comeBack(p: Page, url: string, save: (p: Page) => Promise<unknown>) {

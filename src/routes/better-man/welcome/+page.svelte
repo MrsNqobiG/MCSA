@@ -1,17 +1,16 @@
 <!-- BM-01 · First visit: what Better Man is [P] (Screens List §3). Reviewed from Gemini batch 12, 19 Dec 2026.
      One plain "seen" flag on this phone (nothing about him; log-out wipes it); read-aloud; no Man Power pitch.
-     Course → L1, Plan → N92, Later → N114.
-     G112 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
+     Course → L1, Plan → N92, Later → N114. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { BM01_SEEN_KEY } from '$lib/better-man-core.js';
 
   const lines = [
     'Learn something. Put it to work. Look back.',
-    'Your Plans and your journal stay on this phone, encrypted. Nobody else reads them.',
+    'Your Plans and your journal stay on this phone, encrypted. Nobody else reads them, unless you send a journal entry to a professional yourself.',
     'Help is always one tap away.'
   ];
 
@@ -22,20 +21,21 @@
       // Ignore blocked storage
     }
   });
+
 </script>
 
 <svelte:head><title>What Better Man is · Men's Conference SA</title></svelte:head>
 
 <HelpLink />
 <LookPage>
-  <main class="bm-welcome lk-open" data-screen-code="BM-01">
+  <main class="bm-welcome" data-screen-code="BM-01">
     <h1>Learn something. Put it to work. Look back.</h1>
 
     <section class="panel">
       <p class="body">{lines[1]}</p>
       <p class="body"><strong>{lines[2]}</strong></p>
 
-      <ReadAloud {lines} label="Read aloud"/>
+      <ReadAloud {lines} />
     </section>
 
     <div class="acts">
@@ -48,7 +48,8 @@
 
 <style>
   .bm-welcome { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
 </style>

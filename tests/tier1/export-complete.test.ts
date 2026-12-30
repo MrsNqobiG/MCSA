@@ -16,14 +16,16 @@ const IN_FILE: Record<string, string> = {
   reactions: 'reactions', post_stickers: 'stickers', saved_posts: 'saved', win_tries: 'winsTried', helpful_marks: 'answersMarkedHelpful',
   show_up_days: 'daysShowedUp', milestones: 'milestones', shoutouts: 'shoutouts', welcome_cards: 'welcomeCard', welcome_says: 'welcomes',
   staff_notices: 'staffNotices', second_looks: 'staffNotices', fireside_requests: 'firesideRequests', reports: 'reportsYouMade', notifications: 'notifications',
-  lesson_progress: 'lessons', rally_requests: 'ralliesYouAskedFor', bookings: 'timeYouBooked', booking_ratings: 'timeYouBooked', asked_once: 'questionsAskedOnce',
-  crew_members: 'crews', crew_waits: 'crews', crew_goal_ticks: 'crews', crew_nudges: 'crews', crew_huddle_passes: 'crews', crew_huddle_presence: 'crews', crew_award_picks: 'crews', crew_awards: 'crews',
+  lesson_progress: 'lessons', rally_requests: 'ralliesYouAskedFor', bookings: 'timeYouBooked', booking_ratings: 'timeYouBooked', asked_once: 'questionsAskedOnce', session_waits: 'waitingForFreeCare',
+  crew_members: 'crews', crew_waits: 'crews', crew_goal_ticks: 'crews', crew_nudges: 'crews', crew_linkup_coming: 'crews', crew_huddle_passes: 'crews', crew_huddle_presence: 'crews', crew_award_picks: 'crews', crew_awards: 'crews',
   man_power: 'manPower', man_power_earned: 'manPower', challenge_parts: 'challenges', challenge_hidden: 'challenges',
   plan_backers: 'planCosigns', fund_requests: 'brothersFund', contact_notes: 'whatYouWroteToTheTeam', talk_requests: 'talkRequests', mentorship: 'grootman', goal_shares: 'grootman',
   dm_messages: 'messagesYouWrote', dm_threads: 'messagesYouWrote', dm_edits: 'messagesBeforeEdits', dm_removed: 'conversationsRemoved', dm_blocks: 'menYouBlocked', mutes: 'menYouMuted', message_settings: 'readReceipts',
-  expert_profiles: 'expertFile', expert_credentials: 'expertFile', verification_decisions: 'expertFile', staff_alert_devices: 'staffAlerts', staff_alert_phones: 'staffAlerts',
+  expert_profiles: 'expertFile', expert_credentials: 'expertFile', verification_decisions: 'expertFile', staff_alert_devices: 'staffAlerts', my_reminders: 'reminders', study_asks: 'studyQuestionsAsked', my_reminder_phones: 'reminders', staff_alert_phones: 'staffAlerts',
   recovery_codes: 'signIn', webauthn_credentials: 'signIn', on_call: 'staffDuty', staff_holds: 'staffDuty',
-  'clinical.checkins': 'checkIns', 'clinical.crisis_tickets': 'helpRequests', 'clinical.care_messages': 'careMessages', 'clinical.expert_questions': 'expertQuestions', 'clinical.review_items': 'postsShownToAReviewer'
+  'clinical.checkins': 'checkIns', 'clinical.crisis_tickets': 'helpRequests', 'clinical.care_messages': 'careMessages', 'clinical.expert_questions': 'expertQuestions', 'clinical.review_items': 'postsShownToAReviewer',
+  // F362: the screens built since 23 Dec
+  approvals: 'staffRolesAskedFor', bans: 'bans', break_glass_reviews: 'emergencyAccessLookedAt', 'clinical.supervision_flags': 'supervision', supervision_support: 'supervision', supervisors: 'supervision', course_votes: 'courseVotes', edit_asks: 'earlierVersionsYouAskedFor', event_coming: 'eventsHeIsComingTo', talk_questions: 'questionsForLiveTalks', expert_pauses: 'expertFile', verification_second_looks: 'expertFile', grootman_asks: 'grootman', grootman_award_picks: 'grootman', grootman_awards: 'grootman', grootman_breaks: 'grootman', grootman_looks: 'grootman', grootman_warnings: 'grootman', weekly_asks: 'grootman', grootman_check_ins: 'grootman', grootman_matches: 'grootman', grootman_places: 'grootman', grootman_rules_read: 'grootman', grootman_step_backs: 'grootman', grootman_support: 'grootman', look_agains: 'secondReadingsOfDecisions', partners: 'communityPartner', pro_agreements: 'agreementsYouSigned', pro_lessons: 'lessonsYouWrote', pro_talks: 'liveTalksYouProposed', quality_checkins: 'whatTheTeamAskedYou', referrals: 'passedOnToAnotherProfessional', register_checks: 'registrationChecks', report_accounts: 'reportsYouWereAskedAbout', role_removals: 'staffRoleEnded', rota_shifts: 'shiftsPlannedForYou', rota_swaps: 'shiftSwapsOfYours', shared_details: 'nameAndAreaYouShared', detail_asks: 'askedForNameAndArea', sponsor_members: 'sponsorCode', staff_choices: 'staffChoices', staff_huddle_skips: 'staffHuddle', staff_huddle_words: 'staffHuddle', staff_notice_read: 'staffNotice', staff_shifts: 'staffShifts', staff_step_backs: 'staffStepBacks', staff_thanks: 'staffThanks', study_people: 'studies', 'clinical.handover_notes': 'handoverNotesAboutYou', 'clinical.session_notes': 'notesAboutYou', 'clinical.note_asks': 'notesAboutYou', 'clinical.pro_tasks': 'tasksFromProfessionals', 'clinical.session_starts': 'startedWithAProfessional', 'clinical.tool_shares': 'toolCountsYouSent', 'clinical.journal_asks': 'journalEntriesYouSent', 'clinical.journal_copies': 'journalEntriesYouSent'
 };
 /** table → why it is not in the file */
 const NOT_IN_FILE: Record<string, string> = {
@@ -33,19 +35,24 @@ const NOT_IN_FILE: Record<string, string> = {
   rating_groups: 'five or more men\'s ratings of a professional added up: no man can be told apart',
   lockdowns: 'when all staff reading was stopped: about the service, not about one person',
   lockdown_unlocks: 'which admins agreed to open it again: about the service',
+  study_letter_reads: 'work done as staff: which ethics letter he opened; that line of the audit log is in the file',
+  break_glass_told: 'only how far the admins have been told about emergency access: a marker, no fact about him; what was looked at is in the file',
   'clinical.alert_outbox': 'which on-call professional was alerted about a help request: about the request'
 };
 /** a link that is emptied when he goes (SET NULL), column by column → the part of the file it is in */
 const EMPTIED_IN_FILE: Record<string, string> = {
   'crews.requested_by': 'crews', 'crew_goals.set_by': 'crews', 'crew_huddles.opener_id': 'crews', 'crew_huddles.closed_by': 'crews',
-  'fireside_challenges.sent_by': 'challenges', 'fireside_challenges.accepted_by': 'challenges'
+  'fireside_challenges.sent_by': 'challenges', 'fireside_challenges.accepted_by': 'challenges',
+  'supervision_times.booked_by': 'supervision', 'rota_swaps.taken_by': 'shiftSwapsOfYours', 'staff_thanks.from_id': 'staffThanks', 'incident_steps.by_id': 'incidentStepsYouWrote', 'rights_steps.by_id': 'dataRequestStepsYouWrote'
 };
 /** the same → why it is not in the file */
 const STAFF_WORK = 'work done as staff, about the service or another man; the audit log lines are in the file';
 const EMPTIED_NOT_IN_FILE: Record<string, string> = Object.fromEntries([
   'rooms.held_by', 'posts.rally_decided_by', 'posts.reviewed_by', 'reports.decided_by', 'verification_decisions.decided_by', 'ai_suggestions.requested_by', 'fireside_requests.decided_by',
   'room_rules.updated_by', 'room_pins.pinned_by', 'fireside_rituals.updated_by', 'fireside_ritual_opens.opened_by', 'staff_notices.decided_by', 'second_looks.decided_by', 'crews.held_by',
-  'crew_award_names.decided_by', 'fund_requests.decided_by', 'fund_money.entered_by', 'contact_notes.answered_by', 'invites.made_by'
+  'crew_award_names.decided_by', 'fund_requests.decided_by', 'fund_money.entered_by', 'contact_notes.answered_by', 'invites.made_by',
+  // F362
+  'talk_questions.decided_by', 'approvals.asked_by', 'approvals.decided_by', 'award_periods.opened_by', 'bans.asked_by', 'bans.decided_by', 'bans.lifted_by', 'bans.look_by', 'bookings.suggests_id', 'breach_files.decided_by', 'break_glass_reviews.reviewed_by', 'case_caps.set_by', 'demo_runs.walked_by', 'edit_asks.decided_by', 'events.posted_by', 'expert_profiles.name_checked_by', 'grootman_handovers.offered_by', 'grootman_looks.answered_by', 'grootman_warnings.warned_by', 'grootman_warnings.answered_by', 'grootman_matches.suggested_by', 'grootman_places.set_by', 'grootman_step_backs.ended_by', 'grootman_support.by_id', 'incidents.lead_id', 'incidents.opened_by', 'incidents.ops_id', 'partner_invites.made_by', 'partners.decided_by', 'post_holds.decided_by', 'planned_work.put_by', 'power_cuts.put_by', 'pro_lesson_looks.looked_by', 'quality_checkins.asked_by', 'register_checks.checked_by', 'report_accounts.asked_by', 'research_requests.checked_by', 'sponsor_reports.sent_by', 'sponsor_reports.decided_by', 'research_requests.made_by', 'research_requests.released_by', 'rights_requests.opened_by', 'rights_requests.taken_by', 'role_removals.back_by', 'role_removals.look_by', 'role_removals.removed_by', 'room_auto_rules.updated_by', 'rota_shifts.put_by', 'spam_bursts.held_by', 'sponsor_codes.created_by', 'sponsors.created_by', 'staff_invites.made_by', 'studies.made_by', 'studies.opened_by', 'study_findings.made_by', 'study_findings.shown_by', 'transparency_reports.decided_by', 'transparency_reports.sent_by'
 ].map((c) => [c, STAFF_WORK]));
 
 describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
@@ -56,6 +63,7 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
     id = await import('../../src/lib/server/identity');
     rights = await import('../../src/lib/server/rights');
     owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    await (await import('../../src/lib/server/posts')).ensureRooms(); // its own rooms: it passed only when another test had made them first
     return async () => { await owner.end(); };
   });
   const man = async () => {
@@ -74,10 +82,10 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
       `SELECT DISTINCT CASE n.nspname WHEN 'operational' THEN t.relname ELSE n.nspname || '.' || t.relname END AS name
          FROM pg_attribute a JOIN pg_class t ON t.oid = a.attrelid JOIN pg_namespace n ON n.oid = t.relnamespace
         WHERE t.relkind = 'r' AND n.nspname IN ('operational', 'clinical') AND a.attnum > 0 AND NOT a.attisdropped AND a.atttypid = 'uuid'::regtype
-          AND a.attname ~ '(account|_by$|admin|recipient|sender|expert_ref)'
+          AND a.attname ~ '(account|_by$|admin|recipient|sender|expert_ref|^(man|pro|from|to)_ref$)'
           AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.contype = 'f' AND c.conrelid = t.oid AND a.attnum = ANY(c.conkey))`)).rows.map((r) => r.name as string);
     expect(linked.length).toBeGreaterThan(50);
-    expect(loose).toEqual(expect.arrayContaining(['clinical.checkins', 'clinical.crisis_tickets', 'staff_holds']));
+    expect(loose).toEqual(expect.arrayContaining(['clinical.checkins', 'clinical.crisis_tickets', 'staff_holds', 'clinical.session_notes', 'clinical.journal_copies']));
     const known = new Set([...Object.keys(IN_FILE), ...Object.keys(NOT_IN_FILE)]), found = new Set([...linked, ...loose]);
     expect([...found].filter((t) => !known.has(t)).sort(), 'in the database, but not in his file and no reason given').toEqual([]);
     expect([...known].filter((t) => !found.has(t)).sort(), 'listed here, but gone from the database').toEqual([]);

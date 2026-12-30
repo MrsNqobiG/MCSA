@@ -1,22 +1,22 @@
-<!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <!-- MJ-17 Post a win. F2 (22 Dec 2026): real, POST /api/wins; the wall shows it at once. F7: a man in a
      crew posts to his crew unless he picks the wall (Δ078); there it is a crew message. "Others can try this" is off until he ticks it (Δ163). No Man Power. -->
 <script lang="ts">
-  import copy from '../../../../config/win-copy.v0.json';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import KeptWords from '$lib/look/KeptWords.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
   import { Field, Toggle, Toaster, toast } from '$lib/look/kit/index.js';
+  import WORDS from '../../../../config/wall-words.v0.json';
   import walls from '../../../../config/walls.v0.json';
-  import { refForContent } from '$lib/client-ref.js';
   import { whyNot } from '$lib/post-client';
   import { postWin } from '$lib/walls-client';
   import { crewWhyNot, loadMine, say, type CrewCard } from '$lib/crews-client';
 
-  let value = $state('');
+  const copy = WORDS.mj17;
+  let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: his unfinished words stay on his phone
   let theme = $state('');
   let checked = $state(false);
   let error = $state('');
@@ -32,7 +32,8 @@
     if (to === null && m.state !== 'error') to = m.state === 'ok' ? m.crews[0]?.id ?? '' : '';
     crewCheck = m.state === 'error' ? 'error' : 'ok';
   }
-  const refFor = refForContent();
+  const carried = (page.state.winText ?? '').slice(0, walls.wins.maxLength); // a milestone's or a challenge's words
+  let value = $state(carried);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -44,29 +45,30 @@
     if (error || themeError) return;
     sending = true;
     if (to) {
-      const c = await say(fetch, to, 'A win: ' + body, refFor(body, to));
-      if (c.ok) { carryHelp(body); await goto('/crews/' + to); toast('Your win is in the crew chat.', { kind: 'done' }); return; }
+      const c = await say(fetch, to, 'A win: ' + body, await keeper?.refFor(body, to));
+      if (c.ok) { await keeper?.sent(); carryHelp(body); await goto('/crews/' + to); toast('Your win is in the crew chat.', { kind: 'done' }); return; }
       error = crewWhyNot('Your win was not posted. It is still here.', c.reason); sending = false; return;
     }
-    const r = await postWin(fetch, { body, theme, othersCanTry: checked, clientRef: refFor(body, theme, checked) });
-    if (r.ok) { carryHelp(body); await goto('/wins'); toast('Your win is on the wall.', { kind: 'done' }); return; }
+    const r = await postWin(fetch, { body, theme, othersCanTry: checked, clientRef: await keeper?.refFor(body, theme, checked) });
+    if (r.ok) { await keeper?.sent(); carryHelp(body); await goto('/wins'); toast('Your win is on the wall.', { kind: 'done' }); return; }
     error = whyNot('Your win was not posted. It is still here.', r.reason);
     sending = false;
   }
   let mounted = $state(false); // early-tap guard: before this code runs, Post would reload the page and lose his words
   onMount(() => { void findCrews();
-    mounted = true; if (page.state.winText) value = page.state.winText.slice(0, walls.wins.maxLength); });
+    mounted = true; });
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
 
 <HelpLink/>
 <LookPage>
-  <main class="post-win lk-open" data-screen-code="MJ-17">
+  <main class="post-win" data-screen-code="MJ-17">
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     <form class="lk-form panel" onsubmit={submit} novalidate>
       <Field bind:value name="winLine" label={copy.lineLabel} hint={copy.lineHint} multiline maxlength={walls.wins.maxLength} error={error || undefined}/>
+      <KeptWords bind:this={keeper} bind:value box="win" max={walls.wins.maxLength} {carried}/>
       <HeavyOffer text={value}/>
       {#if crews.length || crewCheck === 'error'}
         <fieldset><legend>Who sees it?</legend><div class="chips">
@@ -92,7 +94,7 @@
 
 <style>
   .post-win { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 14px; }
+  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }

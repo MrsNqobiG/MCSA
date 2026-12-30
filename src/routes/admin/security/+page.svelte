@@ -1,5 +1,6 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   // S1–S6 security console. Staff surface: plain words. Counts, keyed staff references and times only; never content.
   let { data, form } = $props();
   const FMT = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', dateStyle: 'medium', timeStyle: 'short' });
@@ -44,6 +45,7 @@
 <svelte:head><title>Security console</title></svelte:head>
 
 <HelpLink />
+<PlainForms />
 
 <main class="native">
   <h1>Security console</h1>

@@ -1,8 +1,10 @@
+import { SENDERS, STICKER_CATEGORIES } from './stickers';
 import type { PoolClient } from 'pg';
 import dmCfg from '../../../config/dm.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { env } from './env';
+import { paused } from './grootman-pause';
 import { notifyMessage } from './notifications';
 
 /**
@@ -56,18 +58,21 @@ async function blockedByMe(meId: string, otherId: string): Promise<boolean> {
   return (r.rowCount ?? 0) > 0;
 }
 
+/** SQL: $1 and $2 walk together as grootman and man, and his role is not paused */
+const BOTH = '((g.grootman_id = $1 AND g.member_id = $2) OR (g.grootman_id = $2 AND g.member_id = $1))';
+const WALK_NOW = `g.status = 'active' AND ${BOTH} AND NOT ${paused('g.grootman_id')}`;
 /** Where two men met, for the words on the screen: never which Fireside (Δ082). An exchange is a reply or a reaction between them. */
 export type Met = 'crew' | 'grootman' | 'fireside' | 'wall';
 export async function metKind(x: string, y: string): Promise<Met | null> {
   const between = (who: string) => `((${who} = $1 AND p.account_id = $2) OR (${who} = $2 AND p.account_id = $1)) AND p.deleted_at IS NULL AND NOT p.hidden AND NOT p.is_demo`;
   const r = (await getPool('operational').query(
     `SELECT EXISTS (SELECT 1 FROM operational.crew_members m JOIN operational.crew_members n ON n.crew_id = m.crew_id AND NOT n.hide_row JOIN operational.crews w ON w.id = m.crew_id AND w.status = 'open' WHERE m.account_id = $1 AND n.account_id = $2 AND NOT m.hide_row) AS crew,
-            EXISTS (SELECT 1 FROM operational.mentorship g WHERE g.status = 'active' AND ((g.grootman_id = $1 AND g.member_id = $2) OR (g.grootman_id = $2 AND g.member_id = $1))) AS grootman,
+            EXISTS (SELECT 1 FROM operational.mentorship g WHERE ${WALK_NOW}) AS grootman,
             (SELECT bool_or(NOT wall) FROM (
                SELECT o.wall FROM operational.posts c JOIN operational.posts p ON p.id = c.parent_id JOIN operational.rooms o ON o.id = p.room_id WHERE ${between('c.account_id')} AND c.deleted_at IS NULL AND NOT c.hidden AND NOT c.is_demo
                UNION ALL
                SELECT o.wall FROM operational.reactions c JOIN operational.posts p ON p.id = c.post_id JOIN operational.rooms o ON o.id = p.room_id WHERE ${between('c.account_id')}) e) AS room`, [x, y])).rows[0];
-  return r.crew ? 'crew' : r.grootman ? 'grootman' : r.room === null ? null : r.room ? 'fireside' : 'wall';
+  return r.grootman ? 'grootman' : r.crew ? 'crew' : r.room === null ? null : r.room ? 'fireside' : 'wall';
 }
 
 const PAIR = 'a_id = LEAST($1::uuid, $2::uuid) AND b_id = GREATEST($1::uuid, $2::uuid)';
@@ -82,6 +87,24 @@ async function needsSession(x: Acc, y: Acc): Promise<boolean> {
   return (isExpert(x) || isExpert(y)) && !(await hasSession(x.id, y.id));
 }
 
+/**
+ * F436 (GM-12 "pairing ended (read-only)", GM-33 "a report pauses his whole role") — a conversation that was theirs only because one is the other's
+ * grootman is read-only while they don't walk together: the pairing ended, or his role is paused or was ended by a person. Never where they know each
+ * other another way (a crew, a Fireside, the walls) or were writing before the pairing. The words on the screen don't say which it is.
+ */
+async function notWalking(x: string, y: string): Promise<boolean> {
+  // the row's first day: `created` moves when the same two are paired again, and what they wrote the first time is not older than the pairing
+  const r = (await getPool('operational').query(
+    `SELECT EXISTS (SELECT 1 FROM operational.mentorship g WHERE ${BOTH}) AND NOT EXISTS (SELECT 1 FROM operational.mentorship g WHERE ${WALK_NOW})
+        AND NOT EXISTS (SELECT 1 FROM operational.dm_threads t WHERE t.a_id = LEAST($1::uuid, $2::uuid) AND t.b_id = GREATEST($1::uuid, $2::uuid) AND t.created_at < (SELECT min(LEAST(g.created, g.captured_at)) FROM operational.mentorship g WHERE ${BOTH})) AS over`, [x, y])).rows[0];
+  return r.over && !(await metKind(x, y));
+}
+/** GM-12: the pairing of these two while they walk together, for "Plan a time to talk" and "Set him a task" */
+async function pairOf(me: string, other: string): Promise<{ id: string; his: boolean } | null> {
+  const r = (await getPool('operational').query(`SELECT g.id, g.grootman_id = $1 AS his FROM operational.mentorship g WHERE ${WALK_NOW} ORDER BY g.created LIMIT 1`, [me, other])).rows[0];
+  return r ? { id: r.id, his: r.his } : null;
+}
+
 /** Whether he may write to this man now — every rule of the safety design, in order. A conversation they already have is
  *  theirs; without one, `ask_first` means only the other man's yes opens it (talk.ts). */
 export async function openTo(meId: string, other: Acc): Promise<{ ok: true; threadId: string | null } | { ok: false; reason: string }> {
@@ -93,6 +116,7 @@ export async function openTo(meId: string, other: Acc): Promise<{ ok: true; thre
   // G35: a man who was blocked gets the same answer as for a handle that does not exist
   if (await blocked(me.id, other.id)) return { ok: false, reason: (await blockedByMe(me.id, other.id)) ? 'blocked' : 'not_found' };
   const had = (await getPool('operational').query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [me.id, other.id])).rows[0];
+  if (await notWalking(me.id, other.id)) return { ok: false, reason: 'not_walking' };
   if (had) return { ok: true, threadId: had.id };
   if (isExpert(other)) return me.role !== 'member' ? { ok: false, reason: 'staff_never_initiates' } : (await hasSession(me.id, other.id)) ? { ok: true, threadId: null } : { ok: false, reason: 'book_first' };
   if (isStaff(me)) return { ok: false, reason: 'staff_never_initiates' }; // MDR: OPEN; he answers a conversation the man opened
@@ -110,13 +134,19 @@ export async function openThread(meId: string, otherHandle: string): Promise<{ o
   const may = await openTo(meId, other);
   if (!may.ok) return may;
   if (may.threadId) return { ok: true, threadId: may.threadId, handle: other.handle };
-  const op = getPool('operational');
-  const today = (await op.query(`SELECT count(*)::int n FROM operational.dm_threads WHERE opened_by = $1 AND created_at > now() - interval '1 day'`, [meId])).rows[0].n;
-  if (today >= dmCfg.maxNewThreadsPerDay) return { ok: false, reason: 'rate_limited' };
-  const made = await op.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1) ON CONFLICT DO NOTHING RETURNING id`, [meId, other.id]);
-  if (made.rowCount) await auditEvent(meId, 'dm.thread_opened', { threadId: made.rows[0].id, withRole: other.role }); // ids and a role, never a handle or a word
-  const id = made.rows[0]?.id ?? (await op.query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [meId, other.id])).rows[0].id; // both opened it at once: one conversation
-  return { ok: true, threadId: id, handle: other.handle };
+  // F456: one at a time per man, so his day's limit holds when he (or a script) presses many at once
+  const r = await inTx(async (tx) => {
+    await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['dm-open:' + meId]);
+    const had = async () => (await tx.query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [meId, other.id])).rows[0]?.id as string | undefined;
+    const before = await had();
+    if (before) return { id: before, made: false };
+    if ((await tx.query(`SELECT count(*)::int n FROM operational.dm_threads WHERE opened_by = $1 AND created_at > now() - interval '1 day'`, [meId])).rows[0].n >= dmCfg.maxNewThreadsPerDay) return null;
+    const made = await tx.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1) ON CONFLICT DO NOTHING RETURNING id`, [meId, other.id]);
+    return { id: (made.rows[0]?.id ?? (await had())) as string, made: !!made.rowCount }; // both opened it at once: one conversation
+  });
+  if (!r) return { ok: false, reason: 'rate_limited' };
+  if (r.made) await auditEvent(meId, 'dm.thread_opened', { threadId: r.id, withRole: other.role }); // ids and a role, never a handle or a word
+  return { ok: true, threadId: r.id, handle: other.handle };
 }
 
 /** MS-05's words for how they know each other. */
@@ -128,7 +158,10 @@ async function metWord(meId: string, other: Acc): Promise<Met | 'expert' | 'reac
 }
 
 /** A19 — his threads: the other man's handle and role, when, the last line (his own thread's content, for him). */
-export async function threads(meId: string) {
+export const threads = async (meId: string) => (await inbox(meId)).threads;
+export const INBOX_PAGE = 50;
+/** F487: newest first, `pages` pages of them, and whether there are older ones */
+export async function inbox(meId: string, pages = 1) {
   await delivered(meId);
   const { rows } = await getPool('operational').query(
     `SELECT t.id, a.handle, a.role, a.expert_status AS "expertStatus", COALESCE(l.created_at, t.last_at) AS "lastAt", t.opened_by = $1 AS "openedByMe",
@@ -140,8 +173,8 @@ export async function threads(meId: string) {
                            ORDER BY m.created_at DESC, m.id DESC LIMIT 1) l ON true
       WHERE ($1 = t.a_id OR $1 = t.b_id) AND a.deletion_requested_at IS NULL AND (d.removed_at IS NULL OR l.created_at IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = a.id) OR (b.blocker_id = a.id AND b.blocked_id = $1))
-      ORDER BY 5 DESC LIMIT 50`, [meId]);
-  return rows.map((r) => ({ id: r.id, handle: r.handle, expert: r.role === 'expert' && r.expertStatus === 'verified', lastAt: r.lastAt, last: r.gone ? 'Message deleted' : (r.last ?? ''), unread: r.unread, openedByMe: r.openedByMe }));
+      ORDER BY 5 DESC, t.id LIMIT $2`, [meId, INBOX_PAGE * pages + 1]);
+  return { more: rows.length > INBOX_PAGE * pages, threads: rows.slice(0, INBOX_PAGE * pages).map((r) => ({ id: r.id, handle: r.handle, expert: r.role === 'expert' && r.expertStatus === 'verified', lastAt: r.lastAt, last: r.gone ? 'Message deleted' : (r.last ?? ''), unread: r.unread, openedByMe: r.openedByMe })) };
 }
 
 /** His phone has fetched his messages: everything written to him before now is on it. Never for a pair with a block between them. */
@@ -196,7 +229,7 @@ export async function messages(meId: string, threadId: string, before: string | 
   // "Read" stands on the newest one he read and on nothing above it, so a gap never says that one was read in private
   const { rows } = await op.query(
     `WITH newest_read AS (SELECT created_at, id FROM operational.dm_messages WHERE thread_id = $2 AND sender_id = $1 AND read_shown AND deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 1)
-     SELECT id, sender_id = $1 AS mine, body, created_at AS "createdAt", edited_at IS NOT NULL AS edited, deleted_at IS NOT NULL AS deleted,
+     SELECT id, sender_id = $1 AS mine, body, CASE WHEN deleted_at IS NULL THEN card END AS card, created_at AS "createdAt", edited_at IS NOT NULL AS edited, deleted_at IS NOT NULL AS deleted,
             CASE WHEN sender_id <> $1 OR deleted_at IS NOT NULL THEN NULL WHEN $5 AND (created_at, id) = (SELECT r.created_at, r.id FROM newest_read r) THEN 'read' WHEN $5 AND (created_at, id) < (SELECT r.created_at, r.id FROM newest_read r) THEN NULL WHEN delivered_at IS NOT NULL THEN 'delivered' ELSE 'sent' END AS mark,
             CASE WHEN sender_id = $1 AND deleted_at IS NULL THEN GREATEST(0, floor(extract(epoch FROM created_at + make_interval(mins => $6) - now())))::int ELSE 0 END AS "editFor"
        FROM operational.dm_messages m WHERE thread_id = $2
@@ -211,9 +244,9 @@ export async function messages(meId: string, threadId: string, before: string | 
   await op.query(
     `UPDATE operational.notifications SET read_at = now() WHERE account_id = $1 AND ref = $2 AND why IN ('message', 'talk_yes') AND read_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM operational.dm_messages m WHERE m.thread_id = $2::uuid AND m.sender_id <> $1 AND m.read_at IS NULL)`, [meId, threadId]);
-  const me = await account('id', meId);
+  const me = await account('id', meId), over = !!other && (await notWalking(meId, other.id));
   return { threadId, handle: other?.handle ?? '', met: other ? await metWord(meId, other) : null, blocked: other ? await blockedByMe(meId, other.id) : false,
-    readOnly: !!me && !!other && (await needsSession(me, other)), earlier: rows.length > dmCfg.page, messages: rows.slice(0, dmCfg.page).reverse() };
+    readOnly: over || (!!me && !!other && (await needsSession(me, other))), ...(over ? { over } : {}), stickers: !!me && !!other && SENDERS.has(me.role) && SENDERS.has(other.role), pair: other ? await pairOf(meId, other.id) : null, earlier: rows.length > dmCfg.page, messages: rows.slice(0, dmCfg.page).reverse() };
 }
 
 /**
@@ -228,16 +261,22 @@ export async function threadInfo(meId: string, threadId: string): Promise<{ hand
   return { handle: other.handle, met: await metWord(meId, other), blockedByMe: await blockedByMe(meId, other.id) };
 }
 
+/** F442 (A6): stickers go between men and moderators only */
+async function stickersFor(...ids: string[]): Promise<boolean> {
+  return (await Promise.all(ids.map((x) => account('id', x)))).every((a) => !!a && SENDERS.has(a.role));
+}
+
 /** Why he can't write to this man now, if anything. G35: 'unavailable' is a block and a man who is leaving alike, so it does not say which. */
-async function cannotWrite(meId: string, otherId: string): Promise<'blocked' | 'unavailable' | 'book_first' | null> {
+async function cannotWrite(meId: string, otherId: string): Promise<'blocked' | 'unavailable' | 'book_first' | 'not_walking' | null> {
   if (await blockedByMe(meId, otherId)) return 'blocked';
   const other = await account('id', otherId), me = await account('id', meId);
   if (!other || !me || other.deleted || (await blocked(meId, otherId))) return 'unavailable';
-  return (await needsSession(me, other)) ? 'book_first' : null;
+  return (await needsSession(me, other)) ? 'book_first' : (await notWalking(meId, otherId)) ? 'not_walking' : null;
 }
 
 /** MS-07: change his own message, for a short time after he sent it. It is then marked Edited; the words before are kept (dm_edits). */
-export async function editMessage(meId: string, threadId: string, messageId: string, body: string): Promise<{ ok: true; changed: boolean } | { ok: false; reason: string }> {
+/** `seen`: the words his page showed (F260). Changed on another phone since: nothing is written over, and `now` is what stands. */
+export async function editMessage(meId: string, threadId: string, messageId: string, body: string, seen?: string): Promise<{ ok: true; changed: boolean } | { ok: false; reason: string; now?: string }> {
   const text = body.replace(/\u0000/g, '').trim();
   if (!text) return { ok: false, reason: 'empty' };
   if (text.length > dmCfg.maxBody) return { ok: false, reason: 'too_long' };
@@ -246,11 +285,12 @@ export async function editMessage(meId: string, threadId: string, messageId: str
   const no = await cannotWrite(meId, t.other_id);
   if (no) return { ok: false, reason: no };
   const r = (await getPool('operational').query( // one statement: the old words are kept or nothing changes
-    `WITH was AS (SELECT id, body, created_at + make_interval(mins => $5) > now() AS open FROM operational.dm_messages WHERE id = $1 AND thread_id = $2 AND sender_id = $3 AND deleted_at IS NULL FOR UPDATE),
-          kept AS (INSERT INTO operational.dm_edits (message_id, account_id, old_body) SELECT id, $3, body FROM was WHERE open AND body <> $4 RETURNING message_id),
+    `WITH was AS (SELECT id, body, created_at + make_interval(mins => $5) > now() AS open FROM operational.dm_messages WHERE id = $1 AND thread_id = $2 AND sender_id = $3 AND deleted_at IS NULL AND card IS DISTINCT FROM 'sticker' FOR UPDATE),
+          kept AS (INSERT INTO operational.dm_edits (message_id, account_id, old_body) SELECT id, $3, body FROM was WHERE open AND body <> $4 AND ($6::text IS NULL OR body = $6) RETURNING message_id),
           done AS (UPDATE operational.dm_messages m SET body = $4, edited_at = now() FROM kept WHERE m.id = kept.message_id RETURNING m.id)
-     SELECT was.open OR was.body = $4 AS open, EXISTS (SELECT 1 FROM done) AS changed FROM was`, [messageId, threadId, meId, text, dmCfg.editWindowMinutes])).rows[0];
+     SELECT was.open OR was.body = $4 AS open, EXISTS (SELECT 1 FROM done) AS changed, was.body FROM was`, [messageId, threadId, meId, text, dmCfg.editWindowMinutes, seen ?? null])).rows[0];
   if (!r) return { ok: false, reason: 'not_found' };
+  if (r.open && !r.changed && r.body !== text) return { ok: false, reason: 'changed_elsewhere', now: r.body };
   // the same words again after a lost answer: yes, they are there
   return r.open ? { ok: true, changed: r.changed } : { ok: false, reason: 'window_closed' };
 }
@@ -260,7 +300,7 @@ export async function deleteMessage(meId: string, threadId: string, messageId: s
   const t = await participant(meId, threadId);
   if (!t || !UUID.test(messageId)) return { ok: false, reason: 'not_found' };
   return inTx(async (tx) => {
-    const r = await tx.query(`UPDATE operational.dm_messages SET body = '', deleted_at = COALESCE(deleted_at, now()) WHERE id = $1 AND thread_id = $2 AND sender_id = $3`, [messageId, threadId, meId]);
+    const r = await tx.query(`UPDATE operational.dm_messages SET body = '', card = NULL, deleted_at = COALESCE(deleted_at, now()) WHERE id = $1 AND thread_id = $2 AND sender_id = $3`, [messageId, threadId, meId]);
     if (!r.rowCount) return { ok: false as const, reason: 'not_found' };
     // a statement of its own, after the lock: an edit that was still landing has left its old words here by now
     await tx.query(`DELETE FROM operational.dm_edits WHERE message_id = $1`, [messageId]);
@@ -289,7 +329,7 @@ export async function removeThread(meId: string, threadId: string): Promise<bool
 }
 
 /** `clientRef`: the phone's one-time reference, so a message sent again after a lost answer lands once. */
-export async function send(meId: string, threadId: string, body: string, clientRef: string | null = null): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
+export async function send(meId: string, threadId: string, body: string, clientRef: string | null = null, card: string | null = null): Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   const text = body.replace(/\u0000/g, '').trim();
   if (!text) return { ok: false, reason: 'empty' };
   if (text.length > dmCfg.maxBody) return { ok: false, reason: 'too_long' };
@@ -297,21 +337,28 @@ export async function send(meId: string, threadId: string, body: string, clientR
   if (!t) return { ok: false, reason: 'not_found' };
   const op = getPool('operational');
   // before anything that may have changed since: a message that already landed is never called "not sent"
-  const again = async () => (clientRef ? (await op.query(`SELECT id, thread_id AS "threadId" FROM operational.dm_messages WHERE sender_id = $1 AND client_ref = $2`, [meId, clientRef])).rows[0] : null);
+  const again = async (q: Pick<PoolClient, 'query'> = op) => (clientRef ? (await q.query(`SELECT id, thread_id AS "threadId" FROM operational.dm_messages WHERE sender_id = $1 AND client_ref = $2`, [meId, clientRef])).rows[0] : null);
   const same = (m: { id: string; threadId: string }) => (m.threadId === threadId ? { ok: true as const, id: m.id } : { ok: false as const, reason: 'bad_ref' });
   const landed = await again();
   if (landed) return same(landed);
   const no = await cannotWrite(meId, t.other_id);
   if (no) return { ok: false, reason: no };
-  const hour = (await op.query(`SELECT count(*)::int n FROM operational.dm_messages WHERE sender_id = $1 AND created_at > now() - interval '1 hour'`, [meId])).rows[0].n;
-  if (hour >= dmCfg.maxMessagesPerHour) return { ok: false, reason: 'rate_limited' };
-  const { rows, rowCount } = await inTx(async (tx) => {
+  if (card === 'sticker') { // F442: one of the seven, between two men who may use them; never to or from a professional (MDR)
+    if (!STICKER_CATEGORIES.includes(text)) return { ok: false, reason: 'bad_request' };
+    if (!(await stickersFor(meId, t.other_id))) return { ok: false, reason: 'no_stickers' };
+  }
+  const r = await inTx(async (tx) => {
+    await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['dm-send:' + meId]); // F456: his hour's limit holds when many are sent at once, in any conversations
+    const there = await again(tx); // the same message twice at once: the first press has stored it by now
+    if (there) return { there: there as { id: string; threadId: string } };
+    if ((await tx.query(`SELECT count(*)::int n FROM operational.dm_messages WHERE sender_id = $1 AND created_at > now() - interval '1 hour'`, [meId])).rows[0].n >= dmCfg.maxMessagesPerHour) return null;
     await tx.query(`UPDATE operational.dm_threads SET last_at = now() WHERE id = $1`, [threadId]); // the lock removeThread() waits for; the time is taken after it
-    return tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, created_at) VALUES ($1, $2, $3, $4, clock_timestamp()) ON CONFLICT (sender_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`, [threadId, meId, text, clientRef]);
+    return { id: (await tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, card, created_at) VALUES ($1, $2, $3, $4, $5, clock_timestamp()) RETURNING id`, [threadId, meId, text, clientRef, card])).rows[0].id as string };
   });
-  if (!rowCount) return same(await again()); // the same message twice at once
-  void notifyMessage(t.other_id, threadId, rows[0].id, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });
-  return { ok: true, id: rows[0].id }; // no audit entry per message: the audit log records events, never conversation volume per pair
+  if (!r) return { ok: false, reason: 'rate_limited' };
+  if ('there' in r) return same(r.there!);
+  void notifyMessage(t.other_id, threadId, r.id, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });
+  return { ok: true, id: r.id }; // no audit entry per message: the audit log records events, never conversation volume per pair
 }
 
 /** Block / unblock — easy, immediate, both directions in effect; audited with ids only. */

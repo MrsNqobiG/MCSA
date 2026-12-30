@@ -87,6 +87,9 @@ test('what he sees is what is saved, even when the page did not know him yet; a 
   await expect(a.page.getByRole('radio', { name: /Evening campfire/ })).toBeChecked();
   await a.page.getByRole('radio', { name: /Evening campfire/ }).focus(); await a.page.keyboard.press('ArrowDown');
   await expect(a.page.getByRole('radio', { name: /Mountain ridge/ })).toBeChecked();
+  // F82: the page asks who he is as it opens. Only once it knows he is signed in (it then says where the pick is kept) is he signed
+  // out behind its back; sooner, that question itself comes back "signed out" and the page rightly keeps the pick on the phone instead.
+  await expect(a.page.locator('p.where')).not.toBeEmpty();
   await expect(a.page.getByRole('img', { name: 'Your avatar' })).toBeVisible(); // the page knows him by now: signed out before that answer, it is a visitor's page and rightly says nothing
   await a.ctx.clearCookies();
   await a.page.getByRole('button', { name: 'Use this scene' }).click();
@@ -112,5 +115,18 @@ test('from My avatar through the ready-made pictures and the scene, he ends back
     await a.page.goto(u); await expect(a.page.locator('[data-backdrop="coastal-mist"]')).toBeVisible();
     expect(await a.page.evaluate(() => document.documentElement.scrollWidth), u).toBeLessThanOrEqual(320);
   }
+  await a.ctx.close();
+});
+
+test('F477: a scene picked before the code arrives is not put back to the one he saved earlier', async ({ browser }) => {
+  const a = await visitor(browser), JS = '**/_app/immutable/**/*.js'; expect(await join(a.page, a.handle)).toBe(200);
+  expect(await call(a.page, '/api/profile/scene', { scene: 'table-mountain' })).toBe(200);
+  let go!: () => void; const held = new Promise<void>((r) => { go = r; });
+  await a.page.route(JS, async (route) => { await held; await route.continue(); });
+  await a.page.goto('/avatar/scene', { waitUntil: 'commit' });
+  const pick = a.page.locator('[data-scene-opt] input').last(); await pick.check();
+  const asked = a.page.waitForResponse('**/api/me'); go(); await (await asked).finished();
+  await expect(a.page.locator('html')).toHaveAttribute('data-ready', ''); await a.page.waitForLoadState('networkidle');
+  await expect(pick).toBeChecked(); await expect(a.page.getByRole('radio', { name: /Mountain ridge/ })).not.toBeChecked();
   await a.ctx.close();
 });

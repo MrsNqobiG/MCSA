@@ -161,6 +161,9 @@ describe.skipIf(!HAVE_DB)('who has seen my record (Tier 1)', () => {
     expect(log.map((l) => l.what)).toEqual(['distress_review', 'report_review', 'distress_review']); // newest first, three reloads folded
     expect(await access.accessLogFor(man.accountId, 2)).toHaveLength(2);
     expect(await access.accessLogFor('not-a-uuid')).toEqual([]);
+    // F496: 600 reloads by one of them never push the older reads off his list, and his data copy holds every line
+    const seen = [man.accountId]; await (await import('../../src/lib/server/db')).getPool('audit').query(`INSERT INTO audit.log (actor, event_type, meta) SELECT $1, 'record.read', jsonb_build_object('role', 'moderator', 'what', 'distress_review', 'subjects', $2::jsonb) FROM generate_series(1, 600)`, [mod.accountId, JSON.stringify(seen)]);
+    expect((await access.accessLogFor(man.accountId)).map((l) => l.what)).toEqual(['distress_review', 'distress_review', 'report_review']); expect(await access.accessLogFor(man.accountId, 2)).toHaveLength(2);
     // 201 men on one screen: two entries, and the 201st man still sees it
     const many = Array.from({ length: 200 }, () => randomUUID());
     const last = await join();

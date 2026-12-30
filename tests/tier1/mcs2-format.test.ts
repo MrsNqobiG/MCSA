@@ -11,7 +11,7 @@ const KEY_B = 'cd'.repeat(32);
 const LEGACY = 'ef'.repeat(32);
 const BASE = { AGE_POLICY: '18_PLUS', SESSION_SECRET: 'unit-test-session-secret-32-chars-min-x' };
 const ROW = 'row-ref-for-the-format-test';
-const ALL = ['crisis.ticket.content', 'care.message.content', 'expert.question.content', 'expert.answer.content', 'clinical.checkin.mood', 'expert.registration', 'auth.totp_secret', 'auth.mfa_pending'] as const;
+const ALL = ['crisis.ticket.content', 'care.message.content', 'expert.question.content', 'expert.answer.content', 'share.details', 'session.note', 'handover.note', 'session.note.ask', 'grootman.task', 'pro.task', 'journal.ask', 'journal.copy', 'tools.count', 'clinical.checkin.mood', 'expert.registration', 'auth.totp_secret', 'auth.mfa_pending'] as const;
 
 async function load(extra: Record<string, string | undefined>) {
   vi.resetModules();
@@ -193,7 +193,7 @@ describe('MCS2 format (Tier 1)', () => {
     expect(() => m.decryptField(m.seal('auth.totp_secret', ROW, 'x'))).toThrow();
   });
 
-  it('the purpose list is closed: exactly these eight (care.message.content added by #44, the two expert ones by F59), frozen, and anything else throws both ways', async () => {
+  it('the purpose list is closed: exactly these eight (care.message.content added by #44, the two expert ones by F59, the two note ones by F352, the handover one by F357), frozen, and anything else throws both ways', async () => {
     const m = await load(ring);
     expect([...m.FIELD_PURPOSES]).toEqual([...ALL]);
     expect(Object.isFrozen(m.FIELD_PURPOSES)).toBe(true);

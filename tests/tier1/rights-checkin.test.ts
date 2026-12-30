@@ -95,6 +95,9 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     expect(raw).not.toMatch(/pass_hash|code_hash|session/i);
     const logged = (await au.query(`SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'subject.access_export'`, [me.accountId])).rows[0].n;
     expect(logged).toBe(1);
+    // F496: the copy is his whole record, not the newest 500 lines
+    await au.query(`INSERT INTO audit.log (actor, event_type, meta) SELECT $1, 'post.created', '{}' FROM generate_series(1, 520)`, [me.accountId]);
+    expect((await rights.exportData(me.accountId)).accessLog.length).toBeGreaterThan(520);
   });
 
   it('#44 s23: the export carries his whole care thread — his lines and the expert replies, by role, decrypted, no expert identity', async () => {

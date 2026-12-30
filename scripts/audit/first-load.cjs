@@ -67,10 +67,12 @@ function firstLoadFiles(root, route = '/') {
  *  The shell and every route in config/saved-pages.v0.json, with what they load later too (a panel that opens on a tap
  *  must open with no signal), but never another route's page, and never a staff screen Home can open (`staffScreens`, L1117). Used by the worker's build and by .size-limit.cjs, so the
  *  limit measures exactly what the phone keeps. */
-const savedPages = () => JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'config', 'saved-pages.v0.json'), 'utf8'));
-function savedFiles(root, routes = savedPages().routes, never = savedPages().staffScreens) {
+function savedFiles(root, routes, never) {
+  const list = path.join(root, 'config', 'saved-pages.v0.json'), cfg = fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')) : {};
+  routes ??= cfg.routes; never ??= cfg.staffScreens ?? [];
   const g = loadGraph(path.join(root, '.svelte-kit', 'output', 'client'), appJsPath(root));
   if (!g) throw new Error('saved-pages: no client build found');
+  for (const f of never) if (!g.manifest[f]) throw new Error(`saved-pages: ${f} is on the staffScreens list but not in the build`);
   const seen = new Set();
   const stack = [];
   for (const route of routes) {

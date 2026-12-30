@@ -9,7 +9,7 @@
 .plain-page .box { background: var(--wash); color: var(--ink); border-radius: 10px; padding: 10px 12px; }
 .plain-page .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .plain-page .fields, .plain-page label { display: flex; flex-direction: column; gap: 8px; }
-.plain-page input, .plain-page textarea { min-height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; font: inherit; font-size: 16px; background: var(--white); color: var(--ink); }
+.plain-page input, .plain-page textarea, .plain-page select { min-height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; font: inherit; font-size: 16px; background: var(--white); color: var(--ink); }
 .plain-page button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--ink); color: var(--white); font-weight: 700; font-size: 15px; }
 .plain-page button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
 .plain-page .back { min-height: 48px; display: flex; align-items: center; color: var(--ink); font-weight: 700; }

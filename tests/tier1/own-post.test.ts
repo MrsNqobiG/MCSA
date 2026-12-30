@@ -340,6 +340,17 @@ describe.skipIf(!HAVE_DB)('a post, its replies, and its author (N8, MJ-10..13)',
     expect(await saved.listSaved(c.accountId)).toEqual([]);
   });
 
+  it('F140: the link under words he shared says he got help: it is in his data copy, and it goes when he deletes the post', async () => {
+    const { exportData } = await import('../../src/lib/server/rights');
+    const a = await join();
+    const r = await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'it helped (synthetic)', card: 'help' });
+    if (!r.ok) throw new Error(r.reason);
+    const mine = async () => (await exportData(a.accountId)).posts.find((p: { id: string }) => p.id === r.postId);
+    expect(await mine()).toMatchObject({ card: 'help' });
+    await one.deletePost(a.accountId, r.postId);
+    expect(await row(r.postId)).toMatchObject({ body: '[deleted]', card: null });
+  });
+
   it('a moderator decides only on the words he read', async () => {
     const a = await join(), b = await join(), mod = { accountId: (await join()).accountId, role: 'moderator' };
     const p = await write(a, { body: 'please rally' });

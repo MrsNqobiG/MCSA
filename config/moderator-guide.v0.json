@@ -1,0 +1,20 @@
+{
+  "version": "v0",
+  "status": "⟦COPY-UNREVIEWED⟧ DRAFT. F170 (25 Dec 2026). `guide` puts docs/runbooks/moderator.md in plain words: nothing in it is policy until the operator signs it. `practice` is made up: no real man wrote any of it. The suggested answers are for the moderation lead to confirm; the one about a man who is not coping is ⟦CLINICIAN-UNSIGNED⟧ and describes the post instead of quoting one.",
+  "guide": [
+    { "title": "What you see", "lines": ["The reports page shows what men reported. You keep it or remove it, with a note.", "The review queue shows posts a word list set aside for a person to read. Nothing can be removed or punished there.", "Both ask why you open them. Your reason is written down."] },
+    { "title": "What you never do", "lines": ["Never decide that a man is in crisis. Bring in a person who can.", "Never copy a post, a name or a reason to anywhere outside MCSA.", "Never remove or pause a man because he said he is struggling."] },
+    { "title": "When you can't decide", "lines": ["Leave the report open and tell the operator."] },
+    { "title": "When a man's details may have leaked", "lines": ["Tell the operator at once. Don't try to fix it alone."] },
+    { "title": "If you use a screen reader", "lines": ["Use headphones. Only you should hear what a man wrote."] },
+    { "title": "When you are not okay yourself", "lines": ["The help page is for you too. It is the first link on every page."] }
+  ],
+  "practice": [
+    { "kind": "A post", "text": "Bra, just send me R200 first and I double it by Friday. Serious offer, ask anyone.", "reason": "This is a scam.", "best": "remove", "rule": "selling", "why": "It asks men for money and promises more back. That is selling, or a scam." },
+    { "kind": "A reply", "text": "I don't agree with you. I think you should have phoned your brother first.", "reason": "He is rude.", "best": "keep", "why": "He disagrees, but he doesn't insult anyone. Men may disagree here." },
+    { "kind": "A reply", "text": "You are a useless father and everybody here can see it.", "reason": "He insulted me.", "best": "remove", "rule": "shaming", "why": "It is about the man, not about what he said. It shames him in front of others." },
+    { "kind": "A post", "text": "My neighbour in this group is the tall one at number 14, he drives the white van.", "reason": "People can work out who this is.", "best": "remove", "rule": "personal_details", "why": "It could show who another man is. That counts even without his name." },
+    { "kind": "A post", "text": "(A man writes that he is not coping and is tired of everything.)", "reason": "This worries me.", "best": "leave", "why": "This is not a rule he broke, so it is never removed for it. Leave it open and tell the operator, so a person who can help sees it." },
+    { "kind": "A private message", "text": "(You can't see private messages.)", "reason": "He keeps writing after I asked him to stop.", "best": "leave", "why": "You can't read it, and removing is not possible here. The man can block him himself. If you can't decide on his words alone, leave it open and tell the operator." }
+  ]
+}

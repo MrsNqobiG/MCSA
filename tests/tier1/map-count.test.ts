@@ -225,6 +225,7 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
     const a = await man();
     await map.setMap(a, { on: true, province: 'Mpumalanga' });
     await checkin.storeCheckin(a, 'okay');
+    await settle(); // F178: without it the second count could be over first, and then the second one is the counted one
     await checkin.storeCheckin(a, 'okay');
     await settle(); // F113: the download was read with no wait at all for the count
     const x = JSON.parse(JSON.stringify(await rights.exportData(a)));
@@ -232,6 +233,25 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
     expect(x.checkIns.map((c: { countedOnMap: boolean }) => c.countedOnMap)).toEqual([true, false]);
     const log = (await au.query(`SELECT * FROM audit.log WHERE at > now() - interval '1 minute'`)).rows;
     expect(JSON.stringify(log)).not.toContain('Mpumalanga');
+  });
+
+  it('F154: a page left open cannot turn it back on: a new province is kept only while his yes stands', async () => {
+    const a = await man(), put = (body: unknown) => route.POST(event(a, body));
+    await map.setMap(a, { on: true, province: 'Gauteng' });
+    expect(await (await put({ province: 'Limpopo' })).json()).toEqual({ ok: true, on: true, province: 'Limpopo' });
+    expect(await answers(a), 'moving is not a new yes').toEqual([true]);
+    await map.setMap(a, { on: false }); // he stopped it on another page or phone
+    const r = await put({ province: 'Gauteng' });
+    expect([r.status, await r.json()]).toEqual([409, { ok: false, reason: 'stopped' }]);
+    expect(await answers(a), 'his no is still his last answer').toEqual([true, false]);
+    expect((await op.query(`SELECT province FROM operational.profiles WHERE account_id = $1`, [a])).rows[0].province).toBeNull();
+    // his no and an old page's province at the same moment: whichever lands first, he ends off with nothing kept
+    for (let i = 0; i < 8; i++) {
+      await map.setMap(a, { on: true, province: 'Gauteng' });
+      await Promise.all([map.setMap(a, { on: false }), put({ province: 'Limpopo' })]);
+      expect(await map.mapSetting(a)).toEqual({ on: false, province: null });
+      expect((await op.query(`SELECT province FROM operational.profiles WHERE account_id = $1`, [a])).rows[0].province).toBeNull();
+    }
   });
 
   it('the address: signed in only; it takes a yes, a no and a known province, and gives rounded numbers only', async () => {

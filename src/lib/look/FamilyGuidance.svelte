@@ -1,7 +1,7 @@
 <!-- L1105 (ON-06, ON-32): how to notice and how to talk, for somebody who is worried about a man. Always called a draft until a
      clinician signs it (docs/quality/signoff/items/clinician). Words only: the numbers are on /help, one tap away. -->
 <script lang="ts">
-  import ReadAloud from '$lib/ReadAloud.svelte';
+  import ReadAloud from '$lib/look/ReadAloud.svelte';
   import words from '../../../config/family-guidance.v0.json';
   let { parts }: { parts: ('notice' | 'talk' | 'urgent' | 'you')[] } = $props();
   const show = $derived(parts.map((k) => ({ k, ...words[k] })));
@@ -15,7 +15,7 @@
     {#if p.k === 'urgent'}<p class="to-help"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>{/if}
   </section>
 {/each}
-<ReadAloud lines={[words.draft, ...show.flatMap((p) => [p.heading, ...p.lines])]} label={words.readLabel} action="family.readAloud" />
+<ReadAloud lines={[words.draft, ...show.flatMap((p) => [p.heading, ...p.lines])]} label={words.readLabel} />
 
 <style>
   .draft { margin: 0; font-weight: 700; }

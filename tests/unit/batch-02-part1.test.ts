@@ -1,64 +1,53 @@
-// HP-20..HP-23 Ask an expert: behaviour of the rules module (first drafted by Gemini, batch 02 part 1; the safety-plan half
-// of Gemini's file tested a Crisis-team module that is not in this branch and was removed, 19 Dec 2026). The page checks
-// at the end are structure greps, not behaviour evidence.
+// HP-20..HP-23, PR-20, PR-21 Ask an expert: structure checks on the pages (F95, 24 Dec 2026). The demo rules module these
+// tests first covered (Gemini, batch 02 part 1) is gone: the store in src/lib/server/ask-expert.ts decides everything now,
+// and tests/tier1/ask-expert.test.ts and tests/e2e/ask-expert.spec.ts are the behaviour evidence. These are greps only.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import {
-  ASK_EXPERT_CONFIG,
-  DEMO_PROS,
-  DEMO_QUESTIONS,
-  MAX_OPEN_QUESTIONS,
-  filterVerifiedPros,
-  resolveDefaultProId,
-  validateExpertQuestion,
-  verifiedCouncilBadge
-} from '../../src/lib/ask-expert.js';
+import cfg from '../../config/ask-expert.v0.json';
+import { CONSENT, KIND_NAME, MAX_LETTERS } from '../../src/lib/ask-labels.js';
 
-describe('Ask an expert rules (HP-20..HP-23)', () => {
-  it('allows one open question per type of professional, and again once answered', () => {
-    expect(validateExpertQuestion({ proType: 'GP', question: 'Can stress cause chest tightness?', openQuestions: [{ proType: 'GP', status: 'waiting' }] })).toEqual({ ok: false, reason: 'duplicate_pro_type' });
-    expect(validateExpertQuestion({ proType: 'GP', question: '  Follow-up on sleep. ', openQuestions: [{ proType: 'GP', status: 'answered' }] })).toEqual({ ok: true, proType: 'GP', question: 'Follow-up on sleep.' });
-  });
+const read = (f: string) => fs.readFileSync(f, 'utf8');
+const HIS = { 'HP-20': 'src/routes/ask-expert/+page.svelte', 'HP-21': 'src/routes/ask-expert/sent/+page.svelte', 'HP-22': 'src/routes/ask-expert/[id]/+page.svelte', 'HP-23': 'src/routes/ask-expert/mine/+page.svelte' };
+const PROS = { 'PR-20': 'src/routes/expert/questions/+page.svelte', 'PR-21': 'src/routes/expert/questions/[id]/+page.svelte' };
 
-  it('stops at the configured cap of open questions', () => {
-    expect(MAX_OPEN_QUESTIONS).toBe(ASK_EXPERT_CONFIG.maxOpenQuestions);
-    const open = (['GP', 'Psychologist', 'Social worker'] as const).map((proType) => ({ proType, status: 'waiting' as const }));
-    expect(validateExpertQuestion({ proType: 'Psychiatrist', question: 'Fourth question.', openQuestions: open })).toEqual({ ok: false, reason: 'cap_reached' });
-  });
-
-  it('refuses empty, over-long and unknown-type questions', () => {
-    expect(validateExpertQuestion({ proType: 'GP', question: '   ', openQuestions: [] })).toEqual({ ok: false, reason: 'empty_question' });
-    expect(validateExpertQuestion({ proType: 'GP', question: 'x'.repeat(ASK_EXPERT_CONFIG.maxQuestionLength + 1), openQuestions: [] })).toEqual({ ok: false, reason: 'too_long' });
-    expect(validateExpertQuestion({ proType: '', question: 'Hi', openQuestions: [] })).toEqual({ ok: false, reason: 'invalid_pro_type' });
-  });
-
-  it('filters to men only when asked, pre-picks a still-listed pro, and names the council', () => {
-    const men = filterVerifiedPros(DEMO_PROS, { preferMan: true });
-    expect(men.showsWaitNote).toBe(true);
-    expect(men.pros.every((p) => p.gender === 'man')).toBe(true);
-    expect(filterVerifiedPros(DEMO_PROS).pros).toHaveLength(DEMO_PROS.length);
-    expect(resolveDefaultProId(DEMO_PROS, 'pro-sw-1')).toBe('pro-sw-1');
-    expect(resolveDefaultProId(DEMO_PROS, 'missing-id')).toBe(DEMO_PROS[0].id);
-    expect(resolveDefaultProId([], null)).toBe('');
-    expect(verifiedCouncilBadge({ proType: 'GP' })).toBe('Verified (HPCSA)');
-    expect(verifiedCouncilBadge({ proType: 'Social worker' })).toBe('Verified (SACSSP)');
-  });
-
-  it('demo data is synthetic: every demo name carries _demo', () => {
-    for (const p of DEMO_PROS) expect(p.name).toMatch(/_demo$/);
-    for (const q of DEMO_QUESTIONS) expect(q.proName).toMatch(/_demo$/);
-  });
-
-  it('pages: help first outside the shell, a screen code, demo label, and Send held until the code runs', () => {
-    const pages = { 'HP-20': 'src/routes/ask-expert/+page.svelte', 'HP-21': 'src/routes/ask-expert/sent/+page.svelte', 'HP-22': 'src/routes/ask-expert/[id]/+page.svelte', 'HP-23': 'src/routes/ask-expert/mine/+page.svelte' };
-    for (const [code, file] of Object.entries(pages)) {
-      const src = fs.readFileSync(file, 'utf8');
+describe('Ask an expert pages (HP-20..HP-23, PR-20, PR-21)', () => {
+  it('his pages: help first and outside the shell, a screen code, and nothing that says demo or not connected', () => {
+    for (const [code, file] of Object.entries(HIS)) {
+      const src = read(file);
       expect(src.indexOf('<HelpLink />')).toBeGreaterThan(-1);
       expect(src.indexOf('<HelpLink />')).toBeLessThan(src.indexOf('<LookPage>'));
       expect(src).toContain(`data-screen-code="${code}"`);
-      expect(src).toMatch(/not connected/i);
-      expect(src).not.toMatch(/toast\(/);
+      expect(src).not.toMatch(/not connected|demo data|DEMO_/i);
     }
-    expect(fs.readFileSync(pages['HP-20'], 'utf8')).toContain('disabled={!mounted}');
+  });
+
+  it('the ask page shows the numbers, says it is not for right now, and uses the store\'s own consent words', () => {
+    const src = read(HIS['HP-20']);
+    expect(src).toContain('<PlainNumbersBlock');
+    expect(src).toContain('This is not for right now.');
+    expect(src).toContain('{CONSENT.wording}');
+    expect(src).toContain('{CONSENT.yes}');
+    expect(CONSENT).toBe(cfg.consent);
+    expect(MAX_LETTERS).toBe(cfg.maxLetters);
+    expect(Object.keys(KIND_NAME).sort()).toEqual(Object.values(cfg.types).sort());
+    expect(src).toMatch(/<form method="POST"/); // a plain form: it works before the page's code runs
+    expect(src).not.toMatch(/\d{3}[ -]?\d{3}[ -]?\d{4}|\b10111\b|\b10177\b/); // no typed helpline number
+  });
+
+  it('the professional\'s pages: staff only on the server, plain, no code in the browser, and loading opens nothing', () => {
+    for (const [code, file] of Object.entries(PROS)) {
+      expect(read(file)).toContain(`data-screen-code="${code}"`);
+      const server = read(file.replace('+page.svelte', '+page.server.ts'));
+      expect(server).toContain("requireStaff(locals, ['expert'], 'verified expert role')");
+      expect(server).toContain('export const csr = false');
+      expect(server).toContain("'cache-control': 'no-store'");
+    }
+    const one = read(PROS['PR-21'].replace('+page.svelte', '+page.server.ts'));
+    const load = one.slice(one.indexOf('export const load'), one.indexOf('export const actions'));
+    expect(load).not.toContain('openQuestion('); // the words are opened by his press, never by a page load
+  });
+
+  it('no page or server file here writes a question or an answer to a log', () => {
+    for (const file of [...Object.values(HIS), ...Object.values(PROS)].flatMap((f) => [f, f.replace('+page.svelte', '+page.server.ts')])) expect(read(file)).not.toMatch(/console\.|logger\./);
   });
 });

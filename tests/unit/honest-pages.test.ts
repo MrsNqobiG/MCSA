@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import part2 from '../../config/onboarding-part2.v0.json';
 import profile from '../../config/profile-settings.v0.json';
-import onboarding from '../../config/onboarding.v0.json';
+import webinars from '../../config/webinars.v0.json';
 import posts from '../../config/posts-rally-wins.v0.json';
 import { copiesOf } from '../../src/lib/shares-client';
 
@@ -40,15 +40,15 @@ describe('G70', () => {
     }
   });
   it('the webinars page says there is nothing to hear, watch or caption yet', () => {
-    expect(onboarding.n5.audioDefaultNote).toMatch(/^There is no sound or video here yet\./);
-    expect(onboarding.n5.mediaPendingNote).toMatch(/^No recording and no captions exist yet\./);
+    expect(webinars.audioDefaultNote).toMatch(/^There is no sound or video here yet\./);
+    expect(webinars.mediaPendingNote).toMatch(/^No recording and no captions exist yet\./);
   });
   // F122: /challenges/join is not on this branch (F9 replaced the demo challenge pages), so the side-B check has no page to read.
   it('the demo challenge join page is not here', () => {
     expect(fs.existsSync('src/routes/challenges/join/+page.svelte')).toBe(false);
   });
   it('a copy is known by its title, so it is left alone while another Plan has the same one', () => {
-    const c = { backers: [], shares: [{ shareId: 's1', title: 'Walk', cosignedAt: null, tweak: null }] };
+    const c = { backers: [], shares: [{ shareId: 's1', title: 'Walk', cosignedAt: null, declinedAt: null, tweak: null, by: 'Thabo' }] };
     expect(copiesOf({ title: 'Walk' }, [], c)).toEqual(['s1']);
     expect(copiesOf({ title: 'Walk' }, [{ title: 'Walk' }], c)).toEqual([]);
     expect(copiesOf({ title: 'Read' }, [], c)).toEqual([]);

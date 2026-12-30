@@ -1,4 +1,5 @@
 import { getPool } from './db';
+import { lines, notify } from './notifications';
 
 /**
  * F366 (N68): every number or finding that leaves the team, of every kind, in one list: what waits for a second admin, and what went out or was refused, and by whom.
@@ -30,6 +31,13 @@ export async function releases(me: Me, page = 1): Promise<{ waiting: Release[]; 
   return { waiting: w.rows.map(shape), decided: d.rows.map(shape), total: n.rows[0].n };
 }
 export const releasesWaiting = async (): Promise<number> => (await op().query(`SELECT count(*)::int AS n FROM ${ALL} WHERE x.state = 'waiting'`)).rows[0].n;
+
+/** F479: one admin put a number or a finding forward: the others are told, and led to this list. Not the transparency report: it has its own notice. */
+export async function askSecond(first: string): Promise<void> {
+  for (const r of (await op().query(`SELECT id FROM operational.accounts WHERE role = 'admin' AND id <> $1 AND deletion_requested_at IS NULL`, [first])).rows) void notify(r.id, 'System', lines.releaseAsked(), null, 'releaseAsked').catch(() => {});
+}
+/** and the one who put it forward hears that somebody else decided */
+export const tellFirst = (first: string | null, by: string): void => { if (first && first !== by) void notify(first, 'System', lines.releaseDone(), null, 'releaseDone').catch(() => {}); };
 
 /** N78: what went out that is not itself public, for anybody to read: which kind, when, and for a sponsor which months. Never whose: who sponsors is that sponsor's to say. */
 export async function wentOut(): Promise<{ kind: 'table' | 'sponsor'; at: string; quarter: string | null }[]> {

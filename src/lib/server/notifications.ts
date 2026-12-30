@@ -115,6 +115,8 @@ export const lines = {
   supervisionEnded: () => 'Supervision has changed: nobody supervises the professionals at the moment.',
   supervisionFlag: () => 'A professional asks you to look at something with him.',
   supervisionTime: () => 'Something changed on your supervision page.',
+  releaseAsked: () => 'A number or a finding waits for a second admin before it can go out.', // F479
+  releaseDone: () => 'Another admin has decided about something you put forward.',
   approvalDone: () => 'Another admin has decided what you asked for.',
   eventOff: (title: string) => `${title} is called off. Open it to see why.`,
   grootOver: (handle: string) => `You and ${handle} no longer walk together. It is not about you. You can ask for another grootman.`,
@@ -295,14 +297,14 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'questionLeft': return '/ask-expert/mine';
     case 'edits_answered': return '/expert/edits';
     case 'side_asked': return '/expert/reports';
-    case 'side_given': return '/moderate'; // he gives his reason there first: every reading is logged with one
+    case 'side_given': case 'side_given_team': return '/moderate'; // he gives his reason there first: every reading is logged with one
     case 'breakGlass': return '/admin/break-glass';
     case 'staffThanks': return '/staff/goodbye';
     case 'roleTaken': case 'staffLeaving': case 'lookAsked': return '/admin/access';
     case 'roleGiven': return '/staff/notice';
     case 'inviteWrong': return '/admin/invites';
     case 'quality_asked': return '/expert/check-in';
-    case 'quality_answered': return '/admin/sessions/check-in';
+    case 'quality_answered': case 'quality_answered_team': return '/admin/sessions/check-in';
     case 'thanked': return '/expert/thanks';
     case 'talk': return '/expert/talks';
     case 'supervisionGiven': case 'supervisionEnded': case 'supervisionFlag': case 'supervisionTime': return '/expert/supervision';
@@ -312,6 +314,7 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
     case 'powerCut': case 'rotaAsked': case 'rotaOff': case 'rotaSwapDone': case 'rotaSwapNo': case 'rotaSwapOver': case 'rotaSwapOpen': case 'rotaSwapGone': return '/staff/rota';
     case 'rotaNo': return '/admin/rota';
     case 'incidentOpened': return '/admin/incidents';
+    case 'releaseAsked': case 'releaseDone': return '/admin/releases';
     case 'approvalAsked': case 'approvalDone': return '/admin/approvals';
     case 'talk_question': return ref ? `/events/on/${ref}/ask` : '/events';
     case 'eventOff': return ref ? `/events/on/${ref}` : '/events';

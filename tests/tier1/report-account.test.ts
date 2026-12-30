@@ -37,6 +37,13 @@ describe.skipIf(!HAVE_DB)("a professional's side of a report (Tier 1)", () => {
     expect((await told(mod.accountId)).at(-1)).toEqual({ text: 'A professional has answered what the team asked.', why: 'side_given' });
   });
 
+  it('F478: the moderator who asked has left: the moderators of today are told that he answered', async () => {
+    const { pro, mod, id } = await setUp(), now = await account('moderator'), boss = await account('admin'); expect(await sides.askHisSide(mod, id, 'Tell us what happened.')).toEqual({ ok: true });
+    await owner.query(`UPDATE operational.accounts SET role = 'member' WHERE id = $1`, [mod.accountId]); expect(await sides.giveMySide(pro.accountId, (await sides.mySides(pro.accountId))[0].id, 'I never did.')).toEqual({ ok: true });
+    const heard = async (who: string) => (await told(who)).filter((t) => t.why.startsWith('side_given')); await expect.poll(() => heard(now.accountId)).toEqual([{ text: 'A professional has answered what the team asked.', why: 'side_given_team' }]);
+    expect(await heard(mod.accountId)).toEqual([]); expect(await heard(boss.accountId)).toEqual([]);
+  });
+
   it('his verified mark stays up while a report is open and after it is closed with nothing in it; it goes only when an admin takes his role away (operator, 25 Dec)', async () => {
     const { pro, mod, id } = await setUp(), admin = await account('admin'), ex = await import('../../src/lib/server/experts'), gone = await import('../../src/lib/server/role-removal');
     await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [pro.accountId]); await owner.query(`INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages, registration_number_enc, submitted_at) VALUES ($1, 'Social worker', '2-5', '{English}', '\\x00', now())`, [pro.accountId]);

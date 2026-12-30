@@ -3,6 +3,7 @@ import { applyDisclosureRule, MAX_SHARE } from '$lib/research-workspace.js';
 import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
+import { askSecond, tellFirst } from './releases';
 
 /**
  * F271 (N76): a researcher sends code for one open study, through a link an admin gives him, and gets back only a checked table.
@@ -77,19 +78,19 @@ const released = async (q: { query: (s: string, v: unknown[]) => Promise<{ rows:
 export async function setResult(me: Me, id: string, method: string, table: string): Promise<Said> {
   const m = method.trim(); if (!(await isAdmin(me))) return no('forbidden'); if (!m) return no('not_ready'); if (m.length > MOST.method || table.length > MOST.table) return no('too_long'); if (!UUID.test(id)) return no('gone'); const t = checkTable(table); if (!t.ok) return t; if (clash(t.rows, await released(op(), id))) return no('overlaps');
   if (!(await op().query(`UPDATE operational.research_requests SET state = 'checking', method = $2, rows = $3, checked_by = $4 WHERE id = $1 AND state = 'running'`, [id, m, JSON.stringify(t.rows), me.accountId])).rowCount) return no('moved');
-  await auditEvent(me.accountId, 'research.checked', { request: id }); return { ok: true };
+  await auditEvent(me.accountId, 'research.checked', { request: id }); await askSecond(me.accountId); return { ok: true };
 }
 /** the second admin. Releases of one study go one at a time, so two that waited together can't both slip past the overlap check. */
 export async function release(me: Me, id: string): Promise<Said> {
-  if (!(await isAdmin(me))) return no('forbidden'); if (!UUID.test(id)) return no('gone'); const c = await op().connect(), out = async (r: Said) => { await c.query('ROLLBACK'); return r; };
+  let first: string | null = null; if (!(await isAdmin(me))) return no('forbidden'); if (!UUID.test(id)) return no('gone'); const c = await op().connect(), out = async (r: Said) => { await c.query('ROLLBACK'); return r; };
   try {
     await c.query('BEGIN'); await c.query('SELECT 1 FROM operational.studies WHERE id = (SELECT study_id FROM operational.research_requests WHERE id = $1) FOR UPDATE', [id]);
     const r = (await c.query('SELECT state, checked_by, rows FROM operational.research_requests WHERE id = $1 FOR UPDATE', [id])).rows[0]; if (!r) return await out(no('gone')); if (r.state !== 'checking') return await out(no('moved')); if (r.checked_by === me.accountId) return await out(no('yours')); if (clash(r.rows, await released(c, id))) return await out(no('overlaps'));
-    await c.query(`UPDATE operational.research_requests SET state = 'released', released_by = $2, released_at = now() WHERE id = $1`, [id, me.accountId]); await c.query('COMMIT');
+    await c.query(`UPDATE operational.research_requests SET state = 'released', released_by = $2, released_at = now() WHERE id = $1`, [id, me.accountId]); await c.query('COMMIT'); first = r.checked_by;
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
-  await auditEvent(me.accountId, 'research.released', { request: id }); return { ok: true };
+  await auditEvent(me.accountId, 'research.released', { request: id }); tellFirst(first, me.accountId); return { ok: true };
 }
 export async function refuse(me: Me, id: string, note: string): Promise<Said> {
   const n = note.trim(); if (!(await isAdmin(me))) return no('forbidden'); if (!n) return no('no_reason'); if (n.length > MOST.note) return no('too_long'); if (!UUID.test(id)) return no('gone');
-  if (!(await op().query(`UPDATE operational.research_requests SET state = 'refused', note = $2, rows = NULL, method = '' WHERE id = $1 AND state IN ('submitted', 'running', 'checking')`, [id, n])).rowCount) return no('moved'); await auditEvent(me.accountId, 'research.refused', { request: id }); return { ok: true };
+  const r = (await op().query(`UPDATE operational.research_requests SET state = 'refused', note = $2, rows = NULL, method = '' WHERE id = $1 AND state IN ('submitted', 'running', 'checking') RETURNING checked_by`, [id, n])).rows[0]; if (!r) return no('moved'); await auditEvent(me.accountId, 'research.refused', { request: id }); tellFirst(r.checked_by, me.accountId); return { ok: true };
 }

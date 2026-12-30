@@ -22,6 +22,13 @@ describe.skipIf(!HAVE_DB)('a quality check-in (Tier 1)', () => {
     expect((await Q.checkInDesk(boss)).list.find((q) => q.id === key)).toMatchObject({ to: pro.h, answer: 'ibis: too many' }); await expect.poll(() => told(boss)).toEqual([{ text: 'A professional answered what you asked.', why: 'quality_answered' }]);
     expect((await owner.query(`SELECT expert_status FROM operational.accounts WHERE id = $1`, [pro.accountId])).rows[0].expert_status, 'it changes nothing about him').toBe('verified'); expect(await Q.askHow(boss, randomUUID(), pro.h, 'one more')).toEqual({ ok: true });
   });
+  it('F478: the admin who asked is no longer one: every admin of today is told, and nobody else; while still an admin, only that one', async () => {
+    const [pro, boss, now, mod] = [await make('expert'), await make('admin'), await make('admin'), await make('moderator')], key = randomUUID(); await Q.askHow(boss, key, pro.h, ASK);
+    await owner.query(`UPDATE operational.accounts SET role = 'member' WHERE id = $1`, [boss.accountId]); expect(await Q.answerHow(pro, key, 'ibis: fine')).toEqual({ ok: true });
+    await expect.poll(() => told(now)).toEqual([{ text: 'A professional answered what you asked.', why: 'quality_answered_team' }]); expect(await told(boss)).toEqual([]); expect(await told(mod)).toEqual([]);
+    const next = randomUUID(); await Q.askHow(now, next, pro.h, ASK); const later = await make('admin'); await Q.answerHow(pro, next, 'ibis: fine too');
+    await expect.poll(async () => (await told(now)).map((t) => t.why)).toContain('quality_answered'); expect(await told(later)).toEqual([]);
+  });
   it('only an admin asks, only a checked professional is asked, nobody asks himself, and each side only for its own role', async () => {
     const [pro, waiting, mod, man, boss] = [await make('expert'), await make('expert', 'pending'), await make('moderator'), await make('member'), await make('admin')];
     for (const who of [pro, mod, man]) { await expect(Q.askHow(who, randomUUID(), pro.h, ASK)).rejects.toThrow('forbidden'); await expect(Q.checkInDesk(who)).rejects.toThrow('forbidden'); await expect(Q.overTheLine(who)).rejects.toThrow('forbidden'); } await expect(Q.answerHow(boss, randomUUID(), 'x')).rejects.toThrow('forbidden');

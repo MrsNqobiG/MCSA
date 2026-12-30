@@ -50,6 +50,11 @@ describe.skipIf(!HAVE_DB)('sponsor report', () => {
     expect(await R.endLink(b, r.id)).toEqual({ ok: true }); expect(await R.readReport(k3.code)).toBeNull(); expect(await R.endLink(b, r.id)).toEqual({ ok: false, reason: 'gone' }); expect(await R.readReport('never-made')).toBeNull();
     const out = await L.wentOut(); expect(out.some((x) => x.kind === 'sponsor' && x.quarter === q)).toBe(true); for (const x of out) expect(Object.keys(x).sort(), 'the public list never says whose').toEqual(['at', 'kind', 'quarter']);
   });
+  it('F479: the other admin is led to the list it waits in, and the one who sent it hears the answer, not of taking it back', async () => {
+    const [me, other] = [await one('admin'), await one('admin')], told = async (w: Me) => (await db.query(`SELECT why FROM operational.notifications WHERE account_id = $1`, [w.accountId])).rows.map((r) => r.why), last = async (id: string) => (await db.query('SELECT id FROM operational.sponsor_reports WHERE sponsor_id = $1 AND outcome IS NULL', [id])).rows[0].id;
+    const { id } = await sponsor(24, 12); expect(await R.sendReport(me, id, q)).toEqual({ ok: true }); await expect.poll(() => told(other)).toEqual(['releaseAsked']); await R.decideReport(me, await last(id), 'withdrawn');
+    expect(await R.sendReport(me, id, q)).toEqual({ ok: true }); expect(await R.decideReport(other, await last(id), 'refused', 'Wrong months.')).toEqual({ ok: true }); await expect.poll(() => told(me)).toEqual(['releaseDone']);
+  });
   it('a small group has nothing to send, and only an admin can do any of it', async () => {
     const { id } = await sponsor(9, 9); expect(await R.sendReport(a, id, q)).toEqual({ ok: false, reason: 'small' }); await expect(db.query('INSERT INTO operational.sponsor_reports (sponsor_id, quarter, joined) VALUES ($1, $2, 9)', [id, q])).rejects.toThrow(/check constraint/);
     for (const role of ['member', 'expert', 'moderator']) { const m = await one(role); await expect(R.draft(m, id, q)).rejects.toThrow('forbidden'); await expect(R.reportsFor(m, id)).rejects.toThrow('forbidden'); for (const x of [R.sendReport(m, id, q), R.decideReport(m, id, 'agreed'), R.makeLink(m, id), R.endLink(m, id)]) expect(await x).toEqual({ ok: false, reason: 'forbidden' }); }

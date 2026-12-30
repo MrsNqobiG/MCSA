@@ -2,6 +2,7 @@ import { getPool } from './db';
 import { auditEvent } from './audit';
 import { leadsOut } from './experts';
 import { FEWEST } from './studies';
+import { askSecond, tellFirst } from './releases';
 
 /**
  * F272 (ST-14): what a study found and what changed because of it, once a quarter, for the men who are in it.
@@ -36,19 +37,19 @@ export async function writeFinding(me: Me, study: string, w: { quarter: string; 
   if (!quarters().includes(w.quarter)) return no('quarter'); if ([found, did].some(leadsOut)) return no('leads_out'); if ([found, did].some((x) => SMALL.test(x))) return no('small');
   const r = await op().query(`INSERT INTO operational.study_findings (study_id, quarter, found, did, made_by) SELECT id, $2, $3, $4, $5 FROM operational.studies WHERE id = $1 AND status <> 'draft' ON CONFLICT DO NOTHING`, [study, w.quarter, found, did, me.accountId]);
   if (!r.rowCount) return no((await op().query(`SELECT 1 FROM operational.study_findings WHERE study_id = $1 AND quarter = $2`, [study, w.quarter])).rowCount ? 'twice' : 'gone');
-  await auditEvent(me.accountId, 'study.finding_written', { study }); return { ok: true };
+  await auditEvent(me.accountId, 'study.finding_written', { study }); await askSecond(me.accountId); return { ok: true };
 }
 export async function showFinding(me: Me, study: string, id: string, sure: boolean): Promise<Said> {
   if (!(await isAdmin(me))) return no('forbidden'); if (!sure) return no('not_sure'); if (!UUID.test(study) || !UUID.test(id)) return no('gone');
   const f = (await op().query(`SELECT made_by, shown_at, (SELECT count(DISTINCT account_id)::int FROM operational.study_people p WHERE p.study_id = f.study_id AND p.said = 'yes') AS men FROM operational.study_findings f WHERE id = $1 AND study_id = $2`, [id, study])).rows[0];
   if (!f || f.shown_at) return no('gone'); if (f.made_by === me.accountId) return no('yours'); if (f.men < FEWEST) return no('few');
   if (!(await op().query(`UPDATE operational.study_findings SET shown_at = now(), shown_by = $3 WHERE id = $1 AND study_id = $2 AND shown_at IS NULL AND made_by IS DISTINCT FROM $3`, [id, study, me.accountId])).rowCount) return no('gone');
-  await auditEvent(me.accountId, 'study.finding_shown', { study }); return { ok: true };
+  await auditEvent(me.accountId, 'study.finding_shown', { study }); tellFirst(f.made_by, me.accountId); return { ok: true };
 }
 /** one admin is enough to take it away, shown or not */
 export async function dropFinding(me: Me, study: string, id: string): Promise<boolean> {
-  if (!(await isAdmin(me)) || !UUID.test(study) || !UUID.test(id)) return false; const ok = !!(await op().query('DELETE FROM operational.study_findings WHERE id = $1 AND study_id = $2', [id, study])).rowCount;
-  if (ok) await auditEvent(me.accountId, 'study.finding_dropped', { study }); return ok;
+  if (!(await isAdmin(me)) || !UUID.test(study) || !UUID.test(id)) return false; const gone = (await op().query('DELETE FROM operational.study_findings WHERE id = $1 AND study_id = $2 RETURNING made_by', [id, study])).rows[0];
+  if (gone) { await auditEvent(me.accountId, 'study.finding_dropped', { study }); tellFirst(gone.made_by, me.accountId); } return !!gone;
 }
 
 export interface Helped { id: string; title: string; closed: boolean; findings: { quarter: string; found: string; did: string }[] }

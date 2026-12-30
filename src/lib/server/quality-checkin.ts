@@ -3,6 +3,7 @@ import { auditEvent } from './audit';
 import { decryptField, encryptField } from './crypto';
 import { getPool } from './db';
 import { lines, notify } from './notifications';
+import { tellAsker } from './tell-asker';
 
 /**
  * F358 (PR-44, N112) — an admin asks a professional how it goes, and he answers once. One open question at a time. It changes nothing about him,
@@ -45,5 +46,5 @@ export async function answerHow(me: Me, id: string, text: string): Promise<{ ok:
   must(me, 'expert'); const t = text.trim(); if (!t || t.length > MOST.answer) return { ok: false, reason: 'words' };
   const r = (await op().query('UPDATE operational.quality_checkins SET answer_enc = $3, answered_at = now() WHERE id = $1 AND account_id = $2 AND answered_at IS NULL RETURNING asked_by', [id, me.accountId, encryptField(t)])).rows[0];
   if (!r) { const mine = (await myCheckIns(me.accountId)).find((q) => q.id === id); return !mine ? { ok: false, reason: 'gone' } : mine.answer === t ? { ok: true } : { ok: false, reason: 'answered' }; } // the same words again after a lost answer
-  await auditEvent(me.accountId, 'quality.answered', { checkInId: id }); if (r.asked_by) void notify(r.asked_by, 'System', lines.qualityAnswered(), null, 'quality_answered'); return { ok: true };
+  await auditEvent(me.accountId, 'quality.answered', { checkInId: id }); void tellAsker(r.asked_by, 'admin', lines.qualityAnswered(), null, 'quality_answered').catch(() => {}); return { ok: true };
 }

@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
-import { tellAdmins } from './approvals';
+import { askSecond, tellFirst } from './releases';
 import { quarters } from './transparency';
 
 /**
@@ -53,14 +53,14 @@ export async function reportsFor(me: Me, sponsor: string): Promise<Report[]> {
 export async function sendReport(me: Me, sponsor: string, quarter: string): Promise<Said> {
   if (!(await isAdmin(me))) return no('forbidden'); if (!quarters().includes(quarter)) return no('not_yet'); const t = await totals(sponsor, quarter); if (!t) return no('gone'); if (t.joined === null) return no('small');
   const r = (await op().query('INSERT INTO operational.sponsor_reports (sponsor_id, quarter, joined, sessions, huddles, sent_by) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING RETURNING id', [sponsor, quarter, t.joined, t.sessions, t.huddles, me.accountId])).rows[0];
-  if (!r) return no('already'); await auditEvent(me.accountId, 'sponsor.report_sent', { report: r.id }); await tellAdmins(me.accountId); return { ok: true };
+  if (!r) return no('already'); await auditEvent(me.accountId, 'sponsor.report_sent', { report: r.id }); await askSecond(me.accountId); return { ok: true };
 }
 /** a different admin agrees or says no; the one who sent it may only take it back */
 export async function decideReport(me: Me, id: string, outcome: 'agreed' | 'refused' | 'withdrawn', note = ''): Promise<Said> {
   const why = note.trim(); if (!(await isAdmin(me))) return no('forbidden'); if (outcome === 'refused' && (!why || why.length > NOTE)) return no('no_reason');
-  const ok = (await op().query(`UPDATE operational.sponsor_reports SET outcome = $2, decided_by = $3, decided_at = now(), note = $4 WHERE id = $1 AND outcome IS NULL AND (sent_by IS NOT DISTINCT FROM $3) = ($2 = 'withdrawn')`, [id, outcome, me.accountId, outcome === 'refused' ? why : null])).rowCount;
-  if (!ok) return no((await op().query('SELECT 1 FROM operational.sponsor_reports WHERE id = $1 AND outcome IS NULL AND sent_by = $2', [id, me.accountId])).rowCount ? 'own' : 'gone');
-  await auditEvent(me.accountId, `sponsor.report_${outcome}`, { report: id }); return { ok: true };
+  const r = (await op().query(`UPDATE operational.sponsor_reports SET outcome = $2, decided_by = $3, decided_at = now(), note = $4 WHERE id = $1 AND outcome IS NULL AND (sent_by IS NOT DISTINCT FROM $3) = ($2 = 'withdrawn') RETURNING sent_by`, [id, outcome, me.accountId, outcome === 'refused' ? why : null])).rows[0];
+  if (!r) return no((await op().query('SELECT 1 FROM operational.sponsor_reports WHERE id = $1 AND outcome IS NULL AND sent_by = $2', [id, me.accountId])).rowCount ? 'own' : 'gone');
+  await auditEvent(me.accountId, `sponsor.report_${outcome}`, { report: id }); tellFirst(r.sent_by, me.accountId); return { ok: true };
 }
 /** A new link, shown this once. The one before it stops working. */
 export async function makeLink(me: Me, id: string): Promise<{ ok: true; code: string } | { ok: false; reason: No }> {

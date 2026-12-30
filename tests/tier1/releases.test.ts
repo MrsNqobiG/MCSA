@@ -31,6 +31,18 @@ describe.skipIf(!HAVE_DB)('data releases', () => {
     const no = await table(s.id); await R.setResult(a, no, 'm', 'C, 20'); expect(await R.refuse(b, no, 'Not this one.')).toEqual({ ok: true }); expect((await find(b)).decided.find((x) => x.id === no)).toMatchObject({ state: 'refused', second: null });
     await db.query(`UPDATE operational.transparency_reports SET outcome = 'withdrawn', note = NULL WHERE id = $1`, [t]); expect((await find(b)).decided.map((x) => x.kind), 'one taken back never left and was never decided').not.toContain('report');
   });
+  it('F479: when one is put forward the other admins are told and led to this list; the first one hears when somebody else decided, never of his own doing', async () => {
+    const [me, other, mod] = [await one('admin'), await one('admin'), await one('moderator')], { hrefFor } = await import('../../src/lib/server/notifications');
+    const told = async (w: Me) => (await db.query(`SELECT why FROM operational.notifications WHERE account_id = $1 AND why LIKE 'release%' ORDER BY why`, [w.accountId])).rows.map((r) => r.why);
+    const s = await T.startStudy(me, 'B', 'Releases made-up study'); if (!s.ok) throw new Error(s.reason); await T.saveStudy(me, s.id, 1, { title: 'Releases made-up study', about: 'x', collects: 'x', ethicsBy: 'x', ethicsRef: 'x' }); await letterRead(me, other, s.id); await T.openStudy(other, s.id, 2, 'Read it.');
+    const ready = async () => { const id = await table(s.id); expect(await R.setResult(me, id, 'm', 'A, 12\nB, 31')).toEqual({ ok: true }); return id; };
+    const out = await ready(); await expect.poll(() => told(other)).toEqual(['releaseAsked']); await R.release(other, out); await expect.poll(() => told(me)).toEqual(['releaseDone']);
+    await R.refuse(other, await ready(), 'Not this one.'); await expect.poll(() => told(me)).toEqual(['releaseDone', 'releaseDone']);
+    expect(await F.writeFinding(me, s.id, { quarter: F.quarters()[0], found: 'Most slept badly.', did: 'Quiet hours start earlier.' })).toEqual({ ok: true }); await expect.poll(() => told(other)).toEqual(['releaseAsked', 'releaseAsked', 'releaseAsked']);
+    const f = (await F.findingsOf(me, s.id))[0]; expect(await F.dropFinding(other, s.id, f.id)).toBe(true); await expect.poll(async () => (await told(me)).length).toBe(3);
+    await R.refuse(me, await ready(), 'My own mistake.'); await expect.poll(async () => (await told(other)).length).toBe(4); expect(await told(me)).toHaveLength(3); expect(await told(mod)).toEqual([]);
+    for (const why of ['releaseAsked', 'releaseDone'] as const) expect(hrefFor(why, null)).toBe('/admin/releases');
+  });
   it('pages: the count is of all of them and no release is on two pages', async () => {
     const s = await T.startStudy(a, 'B', 'Releases made-up study'); if (!s.ok) throw new Error(s.reason);
     await db.query(`INSERT INTO operational.research_requests (study_id, code_hash, team, state, note, question, code, sent_at, runs_out_at) SELECT $1, 'rl' || gen_random_uuid(), 'Team ' || i, 'refused', 'x', 'q', 'c', now(), now() FROM generate_series(1, 25) i`, [s.id]);

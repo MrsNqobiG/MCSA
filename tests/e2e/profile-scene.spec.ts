@@ -117,3 +117,16 @@ test('from My avatar through the ready-made pictures and the scene, he ends back
   }
   await a.ctx.close();
 });
+
+test('F477: a scene picked before the code arrives is not put back to the one he saved earlier', async ({ browser }) => {
+  const a = await visitor(browser), JS = '**/_app/immutable/**/*.js'; expect(await join(a.page, a.handle)).toBe(200);
+  expect(await call(a.page, '/api/profile/scene', { scene: 'table-mountain' })).toBe(200);
+  let go!: () => void; const held = new Promise<void>((r) => { go = r; });
+  await a.page.route(JS, async (route) => { await held; await route.continue(); });
+  await a.page.goto('/avatar/scene', { waitUntil: 'commit' });
+  const pick = a.page.locator('[data-scene-opt] input').last(); await pick.check();
+  const asked = a.page.waitForResponse('**/api/me'); go(); await (await asked).finished();
+  await expect(a.page.locator('html')).toHaveAttribute('data-ready', ''); await a.page.waitForLoadState('networkidle');
+  await expect(pick).toBeChecked(); await expect(a.page.getByRole('radio', { name: /Mountain ridge/ })).not.toBeChecked();
+  await a.ctx.close();
+});

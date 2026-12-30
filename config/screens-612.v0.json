@@ -923,8 +923,8 @@
     },
     "N31": {
       "status": "partly",
-      "evidence": "/access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026), tests/e2e/access-no-code.spec.ts",
-      "note": "size, spacing, font, line length, contrast, calm screen, focus mode, a steady layout and read-aloud work. Not there: captions and sign language clips (there is no video yet), voice input (X-18), and next-lesson autoplay (no recorded lessons)"
+      "evidence": "/access — tests/e2e/access-settings.spec.ts (chromium, 22 Dec 2026), tests/e2e/access-no-code.spec.ts, tests/e2e/access-early-pick.spec.ts",
+      "note": "size, spacing, font, line length, contrast, calm screen, focus mode, a steady layout and read-aloud work. Not there: captions and sign language clips (there is no video yet), voice input (X-18), and next-lesson autoplay (no recorded lessons). F477: a choice made before the page has finished loading counts"
     },
     "N2": {
       "status": "partly",
@@ -1679,7 +1679,7 @@
     "PR-44": {
       "status": "partly",
       "evidence": "/expert/thanks, /admin/thanks, /expert/check-in, /admin/sessions/check-in — tests/tier1/staff-thanks.test.ts, tests/e2e/staff-thanks.spec.ts, tests/tier1/quality-checkin.test.ts, tests/e2e/quality-checkin.spec.ts",
-      "note": "F247, F358: thanks and awards from the team, his own month and fullest month for him alone, where ratings go, and a check-in from staff he answers once. Not built: the line below which he can't go on (not decided)"
+      "note": "F247, F358, F478: thanks and awards from the team, his own month and fullest month for him alone, where ratings go, and a check-in from staff he answers once. Not built: the line below which he can't go on (not decided)"
     },
     "X-10": {
       "status": "partly",

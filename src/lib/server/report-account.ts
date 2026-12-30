@@ -4,6 +4,7 @@ import { decryptField, encryptField } from './crypto';
 import { lines, notify } from './notifications';
 import { manOfReport } from './report-detail';
 import { MODERATORS } from './reports';
+import { tellAsker } from './tell-asker';
 
 /**
  * PR-54 (F218) — a professional hears, in words a moderator writes, that something about him was reported, and gives his side once.
@@ -52,7 +53,7 @@ export async function giveMySide(me: string, id: string, words: string): Promise
       WHERE s.id::text = $2 AND s.account_id = $1 AND s.answer_enc IS NULL AND r.id = s.report_id AND r.status = 'open' RETURNING s.report_id, s.asked_by`, [me, id, encryptField(answer)]);
   if (r.rowCount) {
     await auditEvent(me, 'report.side_given', { reportId: r.rows[0].report_id });
-    if (r.rows[0].asked_by) void notify(r.rows[0].asked_by, 'System', lines.sideGiven(), r.rows[0].report_id, 'side_given');
+    void tellAsker(r.rows[0].asked_by, 'moderator', lines.sideGiven(), r.rows[0].report_id, 'side_given').catch(() => {});
     return { ok: true };
   }
   const mine = (await mySides(me)).find((s) => s.id === id);

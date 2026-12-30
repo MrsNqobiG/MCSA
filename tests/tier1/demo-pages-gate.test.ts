@@ -13,7 +13,7 @@ describe('G65: who may open the staff demos', () => {
     expect(await status(admin, who('admin'), page)).toBe(200);
     expect(await status(admin, who('admin', false), page), 'no second factor yet').toBe(303);
   });
-  for (const page of [undefined, 'report']) it(`moderator demos, ${page ?? 'the list'}: a moderator or an admin`, async () => {
+  for (const page of [undefined, 'training']) it(`moderator demos, ${page ?? 'the list'}: a moderator or an admin`, async () => {
     for (const s of [null, who('member'), who('expert')]) expect(await status(moderate, s, page), s?.role ?? 'signed out').toBe(403);
     for (const r of ['moderator', 'admin']) expect(await status(moderate, who(r), page), r).toBe(200);
   });

@@ -15,9 +15,9 @@ test('a professional edits what men see; a man reads it and is offered only thos
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
   }
-  await page.getByLabel('How I work').fill('Write to me on 082 000 0000'); await page.getByRole('checkbox', { name: 'isiXhosa' }).check(); await page.getByRole('checkbox', { name: 'Call' }).uncheck(); await page.getByRole('checkbox', { name: 'Video' }).uncheck();
+  await page.getByLabel('How I work').fill('Write to me on 5555555555'); await page.getByRole('checkbox', { name: 'isiXhosa' }).check(); await page.getByRole('checkbox', { name: 'Call' }).uncheck(); await page.getByRole('checkbox', { name: 'Video' }).uncheck();
   await page.getByRole('button', { name: 'Save my profile' }).click();
-  await expect(page.getByRole('alert')).toContainText('Take out the number'); await expect(page.getByLabel('How I work')).toHaveValue('Write to me on 082 000 0000'); await expect(page.getByRole('checkbox', { name: 'Call' })).not.toBeChecked(); // what they typed and ticked is kept
+  await expect(page.getByRole('alert')).toContainText('Take out the number'); await expect(page.getByLabel('How I work')).toHaveValue('Write to me on 5555555555'); await expect(page.getByRole('checkbox', { name: 'Call' })).not.toBeChecked(); // what they typed and ticked is kept
   await page.getByLabel('How I work').fill('I listen first. Then we make a plan you can keep.'); await page.getByRole('button', { name: 'Save my profile' }).click();
   await expect(page.getByRole('status')).toContainText('Saved.'); await expect(page.getByRole('region', { name: 'What men see' })).toContainText('I listen first.');
 

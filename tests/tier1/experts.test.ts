@@ -187,7 +187,7 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     await owner.query(`UPDATE operational.accounts SET expert_status = 'verified' WHERE id = $1`, [e.accountId]);
     const seen = async () => (await ex.listVerifiedExperts()).find((x) => x.handle === e.handle);
     expect(await seen()).toEqual({ handle: e.handle, profession: 'Counsellor', languages: ['English'], how: null, modes: ['Call', 'Video', 'Text'], verified: true });
-    for (const [part, reason] of [[{ how: 'Call me on 082 000 0000' }, 'contact'], [{ how: 'me@example.test' }, 'contact'], [{ how: 'see example.co.za' }, 'contact'], [{ how: 'x'.repeat(401) }, 'long'], [{ languages: [] }, 'language'], [{ modes: ['Fax'] }, 'mode']] as const)
+    for (const [part, reason] of [[{ how: 'Call me on 5555555555' }, 'contact'], [{ how: 'me@example.test' }, 'contact'], [{ how: 'see example.co.za' }, 'contact'], [{ how: 'x'.repeat(401) }, 'long'], [{ languages: [] }, 'language'], [{ modes: ['Fax'] }, 'mode']] as const)
       expect(await ex.saveShown(e.accountId, { ...good, ...(part as object) }), reason).toEqual({ ok: false, reason });
     expect((await seen())!.how).toBeNull();
     expect(await ex.saveShown(e.accountId, { ...good, how: 'I have worked for 12 years, since 2014. 45 minutes each time.' })).toEqual({ ok: true }); // numbers that are not a contact

@@ -17,7 +17,7 @@ describe.skipIf(!HAVE_DB)('shift handover (Tier 1)', () => {
   };
   it('refuses a name, a contact, nothing and too much; keeps the rest', async () => {
     const a = await person(), man = await person('member');
-    for (const [text, reason] of [['  ', 'empty'], ['x'.repeat(501), 'long'], ['ring 082 000 0000', 'contact'], ['me@example.test', 'contact'], [`Watch ${man.handle}.`, 'name'], [`ask @${man.handle.toUpperCase()}`, 'name']] as const)
+    for (const [text, reason] of [['  ', 'empty'], ['x'.repeat(501), 'long'], ['ring 5555555555', 'contact'], ['me@example.test', 'contact'], [`Watch ${man.handle}.`, 'name'], [`ask @${man.handle.toUpperCase()}`, 'name']] as const)
       expect(await shift.leaveNote(a, text), text.slice(0, 30)).toMatchObject({ ok: false, reason });
     expect(await shift.shiftNotes(a)).toEqual([]);
     expect(await shift.leaveNote(a, ' Two reports in Money look alike.\r\nRead them together. ')).toEqual({ ok: true });

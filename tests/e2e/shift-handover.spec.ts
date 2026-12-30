@@ -11,8 +11,8 @@ test('a shift note goes from one moderator to the next, once', async ({ browser,
   await page.goto('/moderate'); await page.getByRole('link', { name: /^Shift handover/ }).click(); await page.waitForURL('**/moderate/handover');
   await page.keyboard.press('Tab'); await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
   const tag = Math.random().toString(36).slice(2, 7), words = `Two reports look alike, read them together ${tag}`;
-  await page.getByLabel('For the next moderator').fill('Phone him on 082 000 0000'); await page.getByRole('button', { name: 'Leave this note' }).click();
-  await expect(page.getByRole('alert')).toContainText('Take out the number'); await expect(page.getByLabel('For the next moderator')).toHaveValue('Phone him on 082 000 0000');
+  await page.getByLabel('For the next moderator').fill('Phone him on 5555555555'); await page.getByRole('button', { name: 'Leave this note' }).click();
+  await expect(page.getByRole('alert')).toContainText('Take out the number'); await expect(page.getByLabel('For the next moderator')).toHaveValue('Phone him on 5555555555');
   await page.getByLabel('For the next moderator').fill(words); await page.getByRole('button', { name: 'Leave this note' }).click();
   await expect(page.getByRole('status')).toContainText('Saved.'); await expect(page.locator('.mine', { hasText: words })).toContainText('Nobody has read it yet');
   for (const dark of [false, true]) {

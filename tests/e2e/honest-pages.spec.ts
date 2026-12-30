@@ -142,9 +142,7 @@ test('what is planned, sample or unsigned says so', async ({ page }) => {
     await page.goto(url);
     await expect(page.locator('main').getByText(words, { exact: false }), url).toBeVisible();
   }
-  await page.goto('/welcome/someone-else');
-  // L1105: shown now (operator's order, 27 Dec: build it, marked, until the clinician signs), and it says itself that it is a draft
-  await expect(page.getByRole('heading', { name: 'How to talk to him' })).toBeVisible();
-  await expect(page.locator('main')).toContainText('Draft advice. A clinician has not checked it yet.');
+  await page.goto('/for-family');
+  await expect(page.locator('main')).toContainText('No clinician has checked this advice yet.');
   await expect(page.locator('main a[href="/help"]').first()).toBeVisible();
 });

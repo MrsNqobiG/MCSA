@@ -19,7 +19,7 @@ const bar = (page: Page) => page.locator('#staff-idle');
 test('a moderator is warned, stays, and is signed out when nobody answers; help stays open', async ({ page, browser }) => {
   test.slow();
   test.skip(!(await signInAsDemoModerator(page, { fresh: true })), 'NO DATABASE or no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
-  await page.goto('/moderate/rules'); await quiet(page, 59); await wake(page);
+  await page.goto('/moderate/decisions'); await quiet(page, 59); await wake(page);
   await expect(bar(page)).toContainText('Are you still there?');
   expect(await page.evaluate(() => document.activeElement === document.body), 'the warning took the focus').toBe(true);
   await page.keyboard.press('Tab'); await expect(page.locator(':focus')).toHaveAttribute('href', '/help');
@@ -32,13 +32,13 @@ test('a moderator is warned, stays, and is signed out when nobody answers; help 
   }
   await bar(page).getByRole('button', { name: 'Stay signed in' }).click(); await expect(bar(page)).toHaveCount(0); expect(await seenAgo(page)).toBeLessThan(20);
 
-  await quiet(page, 61); await wake(page); await page.waitForURL('**/session-expired?next=%2Fmoderate%2Frules'); // the page they left is off the screen
-  await expect(page.locator('main')).toContainText('Nobody used this page for a while'); await expect(page.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/signin?next=%2Fmoderate%2Frules');
+  await quiet(page, 61); await wake(page); await page.waitForURL('**/session-expired?next=%2Fmoderate%2Fdecisions'); // the page they left is off the screen
+  await expect(page.locator('main')).toContainText('Nobody used this page for a while'); await expect(page.getByRole('link', { name: 'Sign in again' })).toHaveAttribute('href', '/signin?next=%2Fmoderate%2Fdecisions');
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/idle-ended.png' });
-  expect((await page.request.get('/help')).status()).toBe(200); expect((await page.request.get('/moderate/rules', { headers: { accept: 'application/json' }, maxRedirects: 0 })).status()).toBe(403);
+  expect((await page.request.get('/help')).status()).toBe(200); expect((await page.request.get('/moderate/decisions', { headers: { accept: 'application/json' }, maxRedirects: 0 })).status()).toBe(403);
   // the same with no scripts: the next page they open says so
   const off = await (await browser.newContext({ javaScriptEnabled: false, storageState: { cookies: await page.context().cookies(), origins: [] } })).newPage();
-  await off.goto('/moderate/rules'); await expect(off).toHaveURL(/session-expired\?next=%2Fmoderate%2Frules/); await off.goto('/help'); await expect(off).toHaveURL(/\/help$/);
+  await off.goto('/moderate/decisions'); await expect(off).toHaveURL(/session-expired\?next=%2Fmoderate%2Fdecisions/); await off.goto('/help'); await expect(off).toHaveURL(/\/help$/);
 });
 
 test('a professional on call is never signed out for it; off call the limit is back', async ({ page }) => {

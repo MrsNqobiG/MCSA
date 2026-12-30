@@ -3,13 +3,12 @@
      own; what he typed and the codes live in MockupApp, which keeps them through Help and Back. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import '$lib/look/look.css';
-  import ReadAloud from '$lib/look/ReadAloud.svelte';
+  import SpareKeysTools from '$lib/SpareKeysTools.svelte';
   let { handle = $bindable(''), passphrase = $bindable(''), saved = $bindable(false), error, busy, codes, submit, finish }:
     { handle: string; passphrase: string; saved: boolean; error: string; busy: boolean; codes: string[] | null; submit: (e: SubmitEvent) => void; finish: () => void } = $props();
 
   let show = $state(false);
   let free = $state<{ name: string; is: boolean } | null>(null);
-  let copied = $state('');
   const name = $derived(handle.trim());
   const good = $derived(/^[A-Za-z0-9_]{3,24}$/.test(name));
   $effect(() => {
@@ -32,11 +31,6 @@
     : left > 0 ? `${left} more ${left === 1 ? 'character' : 'characters'}.`
     : passphrase.length < 14 ? 'Long enough. Another word makes it stronger.' : 'Good and long.');
 
-  async function copyAll() {
-    try { await navigator.clipboard.writeText((codes ?? []).join('\n')); copied = 'Copied. Paste them somewhere only you can open.'; }
-    catch { copied = "Your phone didn't let us copy. Take a screenshot or write them down."; }
-  }
-  const spoken = $derived((codes ?? []).map((c, i) => `Code ${i + 1}. ${c.split('').map((x) => (x === '-' ? ',' : x)).join(' ')}.`));
 </script>
 
 {#if !codes}
@@ -72,10 +66,7 @@
     <ol class="codes">
       {#each codes as c (c)}<li>{c}</li>{/each}
     </ol>
-    <button type="button" class="lk-btn ghost wide" data-action="codes.copy" onclick={copyAll}>Copy all</button>
-    <p class="hint" role="status">{copied}</p>
-    <ReadAloud lines={spoken} label="Read my codes aloud" />
-    <p class="hint">Anyone near you can hear them too.</p>
+    <SpareKeysTools {codes} />
     <label class="check">
       <input type="checkbox" bind:checked={saved} />
       <span>I've saved my codes</span>

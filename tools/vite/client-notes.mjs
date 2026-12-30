@@ -17,7 +17,6 @@ export const NOTES = {
   'help-safety.v0.json': ['status', 'checkNotes.status', 'n22.status', 'n23.status'],
   'ask-expert.v0.json': ['status', 'note', 'typesNote'],
   'booking-followups.v0.json': ['status', 'source', 'share._note'],
-  'family-guidance.v0.json': ['status'],
   'man-power.v0.json': ['status'],
   'moderation.v0.json': ['status'],
   'walls.v0.json': ['_note'],

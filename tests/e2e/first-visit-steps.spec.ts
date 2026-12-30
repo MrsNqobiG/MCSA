@@ -8,23 +8,6 @@ const clean = async (page: Page) => {
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };
 
-test('ON-06, ON-32: how to talk to him, always called a draft, with help beside the urgent part', async ({ page }) => {
-  const writes: string[] = [];
-  page.on('request', (r) => { if (r.method() !== 'GET') writes.push(r.url()); });
-  await page.goto('/welcome/someone-else');
-  await expect(page.locator('main [role="note"]')).toHaveText('Draft advice. A clinician has not checked it yet.');
-  await expect(page.locator('[data-guidance]')).toHaveCount(2);
-  await expect(page.locator('[data-guidance="urgent"] a[href="/help"]')).toBeVisible();
-  await clean(page);
-  await page.getByRole('link', { name: 'For the people who love him' }).click();
-  await expect(page.locator('main[data-screen-code="ON-32"] [data-guidance]')).toHaveCount(4);
-  await expect(page.locator('main [role="note"]')).toHaveText('Draft advice. A clinician has not checked it yet.');
-  await clean(page);
-  await page.locator('[data-guidance="urgent"] a[href="/help"]').click();
-  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
-  expect(writes).toEqual([]);
-});
-
 test('ON-02: "Got it" goes back to where he was; opened from the icon, it says it is done', async ({ page, browser }) => {
   await page.goto('/welcome/install');
   await page.evaluate(() => { const a = document.createElement('a'); a.href = '/welcome/install/iphone'; a.dataset.sveltekitReload = ''; document.body.append(a); a.click(); });

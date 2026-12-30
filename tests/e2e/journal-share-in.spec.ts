@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
 import { settled } from './targets';
@@ -30,6 +31,7 @@ signalTest('with no signal: shared words land in the box, are his to save or lea
   await page.goto('/journal');
   const worker = await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true).then(() => true, () => false);
   expect(worker, 'the worker is running').toBe(true);
+  await appSaved(page); // G63
   await page.reload();
   await expect(page.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
   await signal.cut(page);

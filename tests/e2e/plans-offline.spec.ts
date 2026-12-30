@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import AxeBuilder from './axe';
 import { test, expect, openFresh } from './signal';
 
@@ -55,6 +56,7 @@ test('no signal: deleting a Plan keeps him in the app and says a copy he shared 
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('heading', { name: 'Sleep by ten' })).toBeVisible();
   await page.waitForLoadState('networkidle');
+  await appSaved(page); // G63: the card comes first, the app after it
   await signal.cut(page);
   await tap(page, '/better-man/plans'); // opened with no signal, so whether he is signed in, or shared it, is not known
   await page.locator('a.plan', { hasText: 'Sleep by ten' }).click();

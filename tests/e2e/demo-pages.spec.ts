@@ -14,7 +14,7 @@ type P = { code: string; title: string; blocks: { h: string; optional?: boolean;
 const SETS: { name: string; set: { base: string; pages: unknown }; from: string; enter?: (p: Page) => Promise<unknown> }[] = [
   { name: 'men', set: men, from: '/settings/about' },
   { name: 'grootmen', set: grootman, from: '' }, // the grootman home needs a real grootman; the list is opened by its address
-  { name: 'professionals', set: expert, from: '/expert/sessions', enter: signInAsSyntheticExpert },
+  { name: 'professionals', set: expert, from: '/expert', enter: signInAsSyntheticExpert },
   { name: 'moderators', set: moderator, from: '/moderate', enter: (p) => signInAsDemoModerator(p) },
   { name: 'admins', set: admin, from: '/admin', enter: signInAsSyntheticAdmin }
 ];

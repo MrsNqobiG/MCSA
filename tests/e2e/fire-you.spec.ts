@@ -7,7 +7,7 @@ test.use({ serviceWorkers: 'block' });
 const ID = '00000000-0000-4000-8000-000000000001', now = new Date().toISOString(), LONG = 'synthetic_thabo_with_a_long_name';
 const API: Record<string, object> = {
   '/api/me': { signedIn: true, handle: LONG, avatarRecipe: { preset: 'p1' } },
-  '/api/me/public': { public: { handle: LONG, avatarRecipe: {}, joinedAt: now, rooms: ['Fatherhood'], province: 'Gauteng', languages: ['English', 'isiZulu'], scene: null, crews: [{ id: ID, name: 'Synthetic Early Risers', hidden: false }],
+  '/api/me/public': { public: { handle: LONG, avatarRecipe: {}, joinedAt: now, rooms: ['Fatherhood'], province: 'Gauteng', languages: ['English', 'isiZulu'], aims: { labels: ['Better sleep'], who: 'everyone' }, scene: null, crews: [{ id: ID, name: 'Synthetic Early Risers', hidden: false }],
     shoutouts: [{ from: 'synthetic_sipho', line: 'Showed up when it counted.', reason: null }], posts: [{ id: ID, room: 'Fatherhood', body: 'Synthetic words.', at: now }] } },
   '/api/me/awards': { awards: [{ crewId: ID, crew: 'Synthetic Early Risers', month: '2026-12-01', name: 'The Steady One' }], inCrew: true },
   '/api/me/progress': { progress: { days: ['2026-12-20', '2026-12-21'], weekStart: '2026-12-21', backedThisWeek: 0, milestones: [{ kind: 'first-plan-step', reachedOn: '2026-12-21' }] } },

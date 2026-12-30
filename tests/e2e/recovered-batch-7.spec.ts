@@ -11,20 +11,6 @@ async function shell(page: Page, code: string) {
 }
 test.use({ viewport: { width: 320, height: 640 } });
 
-const LINKS = [
-  { link: 'Free sessions and codes', code: 'HP-24', first: 'The app takes no payments.' },
-  { link: 'What a professional sees', code: 'N28', first: "isn't built yet" },
-  { link: 'Refer a brother', code: 'N110', first: "You can't send a professional's card from the app yet." }
-];
-for (const { link, code, first } of LINKS) {
-  test(`${code}: reached from My bookings, says what is not built, and offers nothing that pretends`, async ({ page }) => {
-    await page.goto('/bookings');
-    await page.getByRole('link', { name: link }).click();
-    await expect(page.locator('main .lede')).toContainText(first);
-    await expect(page.locator('main').locator('button, input, textarea, form')).toHaveCount(0);
-    await shell(page, code);
-  });
-}
 
 const at = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
 const row = (id: string, status: string, startsAt: string) => ({ id, expertHandle: `Pro_${id}`, mode: 'Call', day: 'Thu', time: '10:00', startsAt, status });

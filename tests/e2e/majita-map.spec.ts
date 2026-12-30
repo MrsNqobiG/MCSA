@@ -63,7 +63,7 @@ test('his yes with a province is saved; his check-in is counted once; he changes
     // other men's check-ins (synthetic), then his own from the app
     await seed('Gauteng', 22); await seed('Western Cape', 14); await seed('KwaZulu-Natal', 31); await seed('none', 12);
     await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home&overlay=checkin')]);
-    await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
+    await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await page.getByRole('button', { name: 'Check in', exact: true }).click();
     await expect.poll(async () => (await db.query(`SELECT n FROM analytics.map_today WHERE province = 'Gauteng'`)).rows[0]?.n, { timeout: 15_000 }).toBe(23);
 
     // after his check-in the map shows by itself, rounded, and says his check-in was counted

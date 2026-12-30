@@ -58,9 +58,9 @@ test('N3: the answer is lost as his account is made; he taps again and gets five
   await expect(rows).toHaveCount(5);
   const codes = await rows.allTextContents();
   await panel.getByRole('button', { name: 'Copy all' }).click();
-  await expect(panel).toContainText('Copied. Paste them somewhere only you can open.');
+  await expect(panel).toContainText('Copied. Paste them somewhere only you can open');
   expect((await page.evaluate(() => navigator.clipboard.readText())).split('\n')).toEqual(codes);
-  await expect(panel.getByRole('button', { name: 'Read my codes aloud' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Read them aloud' })).toBeVisible();
   await expect(panel.locator('button.primary')).toBeDisabled();
   await clean(page);
   await panel.locator('input[type="checkbox"]').check(); await panel.locator('button.primary').click();
@@ -77,7 +77,7 @@ test('N3: when the phone refuses to copy, it says so', async ({ page }) => {
   await page.getByLabel('Handle').fill(name()); await page.locator('input[name="passphrase"]').fill(PASS);
   await joinForm(page).locator('button.primary').click();
   await page.getByRole('button', { name: 'Copy all' }).click();
-  await expect(page.locator('[data-host-screen="codes"]')).toContainText("Your phone didn't let us copy.");
+  await expect(page.locator('[data-host-screen="codes"]')).toContainText("This phone wouldn't copy them. Write them down or take a screenshot.");
 });
 
 test('the joining page cannot load: he is told, help is there, and Try again brings it', async ({ page }) => {

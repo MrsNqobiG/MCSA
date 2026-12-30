@@ -15,7 +15,7 @@ test('an admin makes a code; its link fills it in; it is used up when he joins, 
   test.setTimeout(90_000);
   const ad = await (await browser.newContext()).newPage();
   test.skip(!(await signInAsSyntheticAdmin(ad)), 'NO DATABASE / no staff passphrase — this test DID NOT RUN');
-  await ad.goto('/admin/invites');
+  await ad.goto('/admin/invite-codes');
   const group = `Test ${randomBytes(3).toString('hex')}`;
   await ad.getByLabel('Who they are for').fill(group); await ad.getByLabel('How many').fill('1');
   await ad.getByRole('button', { name: 'Make codes' }).click();
@@ -30,7 +30,7 @@ test('an admin makes a code; its link fills it in; it is used up when he joins, 
   await man.getByRole('button', { name: 'Continue' }).click();
   await expect(man).toHaveURL(/\/welcome\/age$/);
   expect(lookups.some((u) => u.split('#')[0]!.includes(link.hash.slice(1))), 'the code never stands in an address we are sent').toBe(false);
-  await ad.goto('/admin/invites');
+  await ad.goto('/admin/invite-codes');
   const row = ad.locator('li', { hasText: group });
   await expect(row).toContainText('0 used, 1 left');
 
@@ -67,5 +67,5 @@ test('it works with JavaScript off, and the staff page opens for admins only', a
   await box(page).fill('22222-33333'); await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText("We don't know that code")).toBeVisible();
   await expect(box(page)).toHaveValue('22222-33333');
-  expect((await page.goto('/admin/invites'))?.status()).toBe(403);
+  expect((await page.goto('/admin/invite-codes'))?.status()).toBe(403);
 });

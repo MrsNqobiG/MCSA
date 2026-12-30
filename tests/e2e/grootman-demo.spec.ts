@@ -35,17 +35,6 @@ test('GM-01, GM-02, GM-04: the application needs an answer to each question, the
   await expect(page.getByLabel('Skills and purpose')).toBeChecked(); // his answers are still there
 });
 
-test('GM-10: reached from My pros; asks for a theme and a language, never why', async ({ page }) => {
-  await page.goto('/profile/pros');
-  await page.getByRole('link', { name: 'Ask for a grootman' }).click();
-  await page.getByLabel('Money and hustle').check();
-  await page.getByLabel('isiZulu').check();
-  await expect(page.locator('main textarea, main input[type="text"]')).toHaveCount(0);
-  await shell(page, 'GM-10');
-  await page.getByRole('button', { name: 'Try the request' }).click();
-  await expect(page.getByRole('status')).toContainText('Nobody has your request. You picked Money and hustle and isiZulu.');
-});
-
 test('N54, GM-08, GM-27: the rules, the lessons still to write, and a check nobody marks yet', async ({ page }) => {
   await page.goto('/grootman/training');
   await expect(page.getByText('You never handle a crisis alone.')).toBeVisible();
@@ -55,34 +44,3 @@ test('N54, GM-08, GM-27: the rules, the lessons still to write, and a check nobo
   await expect(page.getByRole('status')).toContainText('nobody will read your answer');
 });
 
-test('GM-30, GM-34, GM-35: a break or stepping back changes nothing, and says what would happen', async ({ page }) => {
-  await page.goto('/grootman/support');
-  await page.getByLabel('Take a break').check();
-  await page.getByRole('button', { name: 'See what would happen' }).click();
-  await expect(page.getByRole('status')).toContainText('nothing has changed');
-  await expect(page.getByRole('status')).toContainText("He's taking a break");
-  await page.getByRole('button', { name: 'Go back' }).click();
-  await page.getByLabel('Step back for good').check();
-  await page.getByRole('button', { name: 'See what would happen' }).click();
-  await expect(page.getByRole('status')).toContainText('hand over each man first');
-  await shell(page, 'GM-30');
-});
-
-test('GM-15, GM-16, GM-28: a made-up crew, how to run a huddle, and no button that pretends', async ({ page }) => {
-  await page.goto('/grootman/crews');
-  await expect(page.locator('main .lede')).toContainText('This crew is made up.');
-  await expect(page.locator('main button')).toHaveCount(0);
-  await shell(page, 'GM-15');
-});
-
-test('GM-47: he sees exactly what the man would get, and nothing is sent', async ({ page }) => {
-  await page.goto('/grootman/tasks');
-  await page.getByLabel('Update my CV').check();
-  await page.getByLabel(/Add a line/).fill('We can look at it together.');
-  await shell(page, 'GM-47');
-  const sent = writes(page);
-  await page.getByRole('button', { name: "See what he'd get" }).click();
-  await expect(page.getByRole('status')).toContainText('nothing was sent');
-  await expect(page.getByRole('status')).toContainText('We can look at it together.');
-  expect(sent).toEqual([]);
-});

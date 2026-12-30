@@ -1,3 +1,4 @@
+import { appSaved } from './offline';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from './axe';
 import { test as signalTest, expect as signalExpect } from './signal';
@@ -47,7 +48,7 @@ signalTest.describe('no signal', () => {
   signalTest('a phone that has the app opens the advice with no signal, though this page was never opened before', async ({ page, signal }) => {
     await page.goto('/welcome/someone-else');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-    await signalExpect.poll(() => page.evaluate(async () => { let n = 0; for (const c of await caches.keys()) n += (await (await caches.open(c)).keys()).length; return n; })).toBeGreaterThan(100);
+    await appSaved(page); // G63
     await page.waitForLoadState('networkidle');
     await signal.cut(page);
     await page.getByRole('link', { name: 'For the people who love him' }).click();

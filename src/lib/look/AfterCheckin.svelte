@@ -58,12 +58,15 @@
 </details>
 
 <style>
-  .after { padding: 4px 16px; }
+  .after { padding: 4px 0; border-radius: 0; background: none; box-shadow: none; }
+  .after > summary { font: 500 min(calc(24px * var(--lk-a)), 12vw) / 1.15 var(--lk-display); }
   details details { padding: 0; }
   .after[open] { padding-bottom: 16px; }
   summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
   summary::after { content: '+'; margin-left: auto; font-size: calc(20px * var(--lk-a)); }
   details[open] > summary::after { content: '–'; }
   ul { list-style: none; margin: 0; padding: 0; }
+  .after > .lk-btn { margin-top: 12px; }
+  li { border-bottom: 1px solid var(--lk-hair); }
   li a, li button { width: 100%; min-height: 48px; display: flex; align-items: center; padding: 0; border: 0; background: none; color: var(--t-text); font: inherit; text-align: left; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere; }
 </style>

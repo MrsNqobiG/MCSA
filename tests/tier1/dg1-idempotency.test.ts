@@ -93,7 +93,9 @@ describe.skipIf(!HAVE_DB)('DG1: duplicate-proof check-ins and tickets (Tier 1)',
     const ref = randomUUID();
     const a = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', clientRef: ref });
     const b = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', clientRef: ref });
-    expect(b.ticketId).toBe(a.ticketId);
+    expect(b.ticketId).toBe(a.ticketId); expect([a.tier, a.broadcast, b.tier, b.broadcast], 'the alert is looked at again now').toEqual([1, true, 1, true]);
+    const heavy = { raisedBy: null, source: 'checkin' as const, hint: 'heavy' as const, clientRef: randomUUID() }, one = await triage.raiseTicket(heavy), two = await triage.raiseTicket(heavy);
+    expect([one.tier, one.broadcast, two.ticketId === one.ticketId, two.broadcast], 'one that rings nobody').toEqual([2, false, true, false]);
     expect(await count(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).toBe(1);
     expect(await count(`SELECT count(*)::int n FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'broadcast'`, [a.ticketId])).toBe(a.broadcast ? 1 : 0);
     expect(await auditCount('ticket.created', a.ticketId)).toBe(1);

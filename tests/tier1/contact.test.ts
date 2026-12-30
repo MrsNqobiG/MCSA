@@ -68,6 +68,8 @@ describe.skipIf(!process.env.PG_URL_OPERATIONAL || !process.env.PG_URL_OWNER)('C
     try {
       const lost: string[] = []; for (let i = 0; i < 7; i++) lost.push(await add(() => randomBytes(60)));
       expect([(await Promise.all([c.tellLost(admin.accountId, lost[0]), c.tellLost(admin.accountId, lost[0].toUpperCase())])).sort(), await line()], 'a second press').toEqual([[false, true], 1]);
+      expect((await owner.query(`SELECT kind, why FROM operational.notifications WHERE account_id = $1`, [a])).rows, 'who it is from, and what about').toEqual([{ kind: 'System', why: 'contact' }]);
+      const opens = await add((n) => seal('contact.note.body', n, words)); expect([await c.tellLost(admin.accountId, opens), await line()], 'a note that opens is not lost: nothing is said').toEqual([false, 1]); await owner.query('DELETE FROM operational.contact_notes WHERE id = $1', [opens]);
       const record = await (await import('../../src/lib/server/db')).getPool('audit').query(`SELECT 1 FROM audit.log WHERE event_type = 'contact.lost_told' AND meta->>'noteId' = $1`, [lost[0]]); expect(record.rowCount).toBe(1);
       for (const id of lost.slice(1)) expect(await c.tellLost(admin.accountId, id)).toBe(true);
       await add((n) => seal('contact.note.body', n, words)); // same moment as the lost ones: the id decides which comes first

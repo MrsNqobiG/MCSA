@@ -48,6 +48,8 @@ describe('with whose name it goes', () => {
     f.byRef.mockResolvedValue({ tier: 2, raisedBy: null }); expect(await press({ consented: true, clientRef: REF })).toEqual([200, { ...noReply, tier: 2 }]);
     f.byRef.mockResolvedValue({ tier: 1, raisedBy: 'me' }); expect(await press({ consented: true, clientRef: REF }, NOBODY)).toEqual([200, { ...noReply, named: true, line: 'sentOnly' }]);
     expect(f.raise).not.toHaveBeenCalled();
+    expect((await press({ consented: true, clientRef: REF }))[1], 'his own, and he is signed in: it goes on as his, with its number').toMatchObject({ ticketId: 't1' }); expect(f.raise).toHaveBeenCalledTimes(1);
+    f.byRef.mockClear(); await press({ clientRef: REF }); expect(f.byRef, 'nobody said yes: not looked up').not.toHaveBeenCalled();
   });
 });
 

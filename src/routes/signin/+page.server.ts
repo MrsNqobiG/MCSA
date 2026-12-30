@@ -28,7 +28,7 @@ export const actions: Actions = {
     }
     const sessionId = await createSession(who.accountId);
     await auditEvent(who.accountId, 'auth.signin', {});
-    setSessionCookie(cookies, sessionId);
+    setSessionCookie(cookies, sessionId, who.handle);
     // a pending expert lands on the design's E3 wall (M3.0); verified staff go to their surface (or to MFA enrolment first, via authz)
     throw redirect(303, '/signin/next');
   }

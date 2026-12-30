@@ -66,4 +66,4 @@ The full text is in `00_MCSA_UI_Build_Prompt_v1.md`, section "Details that leave
 - No AI on the crisis path.
 - Synthetic data only.
 - Never fill gaps: OPEN and UNSIGNED items are built as marked, and listed in your report.
-- Commits are made as MrsNqobiG (mmope.nsl15@gmail.com) on a new branch, with no AI co-author lines, and only when the operator asks.
+- Commits are made as MrsNqobiG (131915232+MrsNqobiG@users.noreply.github.com) on a new branch, with no AI co-author lines, and only when the operator asks.

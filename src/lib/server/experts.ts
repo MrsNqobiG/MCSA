@@ -53,6 +53,9 @@ export async function saveProfile(accountId: string, p: ProfileInput): Promise<{
   return { ok: true };
 }
 
+/** F231 (s24): his papers on the disk; the database rows go with his account, the files do not. Throws when the disk refuses. */
+export const forgetPapers = (accountId: string): void => fs.rmSync(path.join(credentialDir(), accountId), { recursive: true, force: true });
+
 export async function addCredential(accountId: string, kind: CredentialKind, originalName: string, buf: Buffer)
   : Promise<{ ok: true; id: string } | { ok: false; reason: string }> {
   if (!(CREDENTIAL_KINDS as readonly string[]).includes(kind)) return { ok: false, reason: 'bad_kind' };
@@ -180,10 +183,11 @@ export async function decideVerification(staff: { accountId: string; role: strin
   return { ok: true };
 }
 
-/** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. Never a name, never a registration. */
+/** A22/A23 — what MEMBERS may see of an expert: handle, profession, languages, the outlined badge. Never a name, never a registration.
+ *  All of them, by name (L823): the page and search have only this list, so a man cut from its end could never be found. Each is let in by a person, so it stays short. */
 export async function listVerifiedExperts() {
   const { rows } = await getPool('operational').query(
     `SELECT a.handle, p.profession, p.languages FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
-      WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL ORDER BY a.handle LIMIT 100`);
+      WHERE a.role = 'expert' AND a.expert_status = 'verified' AND a.deletion_requested_at IS NULL ORDER BY lower(a.handle), a.handle`); // L829: small and capital letters together
   return rows.map((r) => ({ handle: r.handle, profession: r.profession, languages: r.languages as string[], verified: true }));
 }

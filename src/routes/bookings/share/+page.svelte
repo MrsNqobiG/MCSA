@@ -7,6 +7,7 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import { loadRoomSwitches, read, send } from '$lib/recovered-client';
@@ -89,6 +90,7 @@
     <p class="said" role="status">{said}</p>
     {#if done}
       <h2 id="share-done" tabindex="-1">{done.line}</h2>
+      <HeavyOffer text={words} verb={null}/>
       <a class="lk-btn" href={done.href}>See it</a>
       <a class="lk-btn ghost" href="/bookings">See my bookings</a>
     {:else if view === 'ok' && !kinds.length}
@@ -100,6 +102,7 @@
         <label for="share-words">Your words</label>
         <textarea id="share-words" rows="4" maxlength={MAX} bind:value={words} aria-describedby="share-name"></textarea>
         <p id="share-name" class="small">Leave the professional's name out.</p>
+        <HeavyOffer text={words} verb="share"/>
         <fieldset>
           <legend>Where does it go?</legend>
           {#each kinds as k (k)}<label class="pick"><input type="radio" name="kind" value={k} checked={kind === k} onchange={() => pick(k)} />{SHARE.kinds[k].label}</label>{/each}

@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 import fs from 'node:fs';
 import { signInAsSyntheticExpert, submitForm } from './targets';
+import { findOpenTicket } from './expert-queue';
 
 /**
  * L301 (post-demo prompt, workstream 1 item 2; light gate L141-148 blocker): the expert's queue showed at most 50 open
@@ -28,15 +29,19 @@ const HELP_TIER = triageCfg.sourceDefaults?.help_not_safe;
  */
 async function closeOwnTickets(ids: string[]) {
   if (!ids.length) return;
+  const db = await throwawayDb();
+  try { await db.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
+  finally { await db.end(); }
+}
+async function throwawayDb(): Promise<pg.Client> {
   const url = process.env.PG_URL_CLINICAL;
-  if (!url) throw new Error('PG_URL_CLINICAL is not set: this test raised tickets it cannot close');
+  if (!url) throw new Error('PG_URL_CLINICAL is not set: this test cannot reach its own tickets');
   const name = new URL(url).pathname.slice(1);
   const throwaway = name.includes('test') || (process.env.GITHUB_ACTIONS === 'true' && name === 'mcsa');
   if (!throwaway) throw new Error(`refused: "${name}" is not a throwaway test database`);
   const db = new pg.Client({ connectionString: url });
   await db.connect();
-  try { await db.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
-  finally { await db.end(); }
+  return db;
 }
 
 /** The open queue as the database has it now (ids and tiers), read-only. */
@@ -225,6 +230,37 @@ test('the last ticket in a Next link is gone, or is nonsense: he still gets a re
     const res = await ex.goto('/expert?page=2&after=' + encodeURIComponent(a));
     expect(res?.status(), a).toBe(200);
     if ((await totals(ex)).total > 0) await expect(ex.locator(ROWS).first(), a).toBeVisible();
+  }
+  await exCtx.close();
+});
+
+test('L969: others leave the queue while he is looking for his ticket, and it moves to a page he has passed: it is still found', async ({ browser }) => {
+  const exCtx = await browser.newContext({ serviceWorkers: 'block' }); // the page load below is held, and a worker would hide it
+  const ex = await exCtx.newPage();
+  test.skip(!(await signInAsSyntheticExpert(ex)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  // 55 ahead of him, his own, and at least 55 behind, so the page he goes to is still there when the 55 have left
+  const db = await throwawayDb();
+  const ids: string[] = [];
+  try {
+    for (let i = 0; i < 116; i++) ids.push((await db.query(`INSERT INTO clinical.crisis_tickets (source, severity_tier, created_at) VALUES ('help', $1, clock_timestamp()) RETURNING id`, [HELP_TIER])).rows[0].id);
+    const order = (await db.query(`SELECT id FROM clinical.crisis_tickets WHERE status IN ('open','broadcast','fallback') ORDER BY severity_tier NULLS LAST, created_at, id`)).rows.map((r) => r.id as string);
+    const his = ids.slice(55, 61).find((id) => order.indexOf(id) % 50 >= 5)!; // not at a page's top: one claimed by a spec beside this one must not move him over the edge
+    const on = Math.floor(order.indexOf(his) / 50) + 1; // the page his row is on now
+    expect(on, 'his row is past page 1').toBeGreaterThan(1);
+    let left = false; // the 55 leave just as he goes to it, and his row is then a page or two back
+    await ex.route((u) => u.pathname === '/expert' && u.searchParams.get('page') === String(on), async (r) => { left = true; await closeOwnTickets(ids.slice(0, 55)); await r.continue(); }, { times: 1 });
+    await ex.goto('/expert');
+    await expect(await findOpenTicket(ex, his)).toHaveCount(1);
+    expect(left, 'the 55 left during the walk').toBe(true);
+    // on a queue nobody leaves, a ticket that isn't there is a failure after one walk
+    await closeOwnTickets([his]);
+    let loads = 0; ex.on('request', (r) => { if (r.isNavigationRequest() && new URL(r.url()).search === '') loads++; });
+    await ex.goto('/expert');
+    await expect(findOpenTicket(ex, his)).rejects.toThrow(/on no page of the open queue/);
+    expect(loads, 'page 1 was opened once').toBe(1);
+  } finally {
+    await db.end();
+    await closeOwnTickets(ids);
   }
   await exCtx.close();
 });

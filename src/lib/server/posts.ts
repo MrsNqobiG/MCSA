@@ -1,3 +1,4 @@
+import { finishing } from './shutdown';
 import lexicon from '../../../config/lexicon.v2.json';
 import gbv from '../../../config/gbv.v0.json';
 import wallsCfg from '../../../config/walls.v0.json';
@@ -198,13 +199,13 @@ export async function createPost(input: { accountId: string; roomId: string; bod
   }
   // M5.1: a reply tells the parent's author — handle and room, never the text
   if (input.parentId) {
-    void (async () => {
+    void finishing((async () => {
       const p = (await getPool('operational').query(
         `SELECT p.account_id, a.handle AS author, r.id AS room_id, r.name AS room, r.sensitive, (SELECT handle FROM operational.accounts WHERE id = $2) AS replier
            FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id JOIN operational.rooms r ON r.id = p.room_id WHERE p.id = $1`, [input.parentId, input.accountId])).rows[0];
       if (p && p.account_id !== input.accountId && (await notifyAllowed(p.account_id, p.room_id))) await notify( // L607: his "Notify me"
         p.account_id, 'Mentions', lines.reply(p.replier, roomForLine({ id: p.room_id, name: p.room, sensitive: p.sensitive })), postId, 'your_post', input.accountId);
-    })().catch(() => {});
+    })()).catch(() => {});
   }
   // the design has no join button: posting in a room is what makes it one of "his" rooms (never a private Fireside)
   if (!fireside && !known.wall) await getPool('operational').query(

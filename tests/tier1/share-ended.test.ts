@@ -162,6 +162,7 @@ describe.skipIf(!HAVE_DB)('a share that ended', async () => {
         expect(all).not.toContain(p.g.handle);
         expect(cosignState({ title: GOAL.title }, await gm.mySharedGoals(p.a.id)).state).toBe('gone');
         expect((await gm.grootmanExport(p.a.id)).sharedGoals).toMatchObject([{ title: GOAL.title, noLongerShared: true }]);
+        expect((await gm.grootmanExport(p.a.id)).grootman, 'his data copy says what his screens say (L1001)').toBeNull();
         seen.add(all);
         const next = await man();
         await owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [p.a.id, next.id]);
@@ -170,6 +171,19 @@ describe.skipIf(!HAVE_DB)('a share that ended', async () => {
         expect((await gm.sharedForGrootman(next.id)).map((x) => x.title)).toEqual([GOAL.title]);
       }
       expect(seen.size).toBe(1);
+    }, 60_000);
+
+    it('L1001: a grootman\'s data copy lists his men by alias: no handle, and the same whether a man is there, is leaving or no longer walks with him', async () => {
+      const copies = new Set<string>();
+      for (const change of [null, (p: Awaited<ReturnType<typeof pair>>) => rights.requestDeletion(p.a.id), (p: Awaited<ReturnType<typeof pair>>) => end(p.link)]) {
+        const p = await pair(), second = await man();
+        await owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [second.id, p.g.id]);
+        await change?.(p);
+        const his = (await gm.grootmanExport(p.g.id)).mentees;
+        for (const m of [p.a, second]) expect(JSON.stringify(his)).not.toContain(m.handle);
+        copies.add(JSON.stringify(his));
+      }
+      expect([...copies]).toEqual([JSON.stringify([{ alias: 'Man 1' }, { alias: 'Man 2' }])]);
     }, 60_000);
 
     it('the grootman gets one line, whether it was taken back, the man is leaving, or it was never one of his men\'s', async () => {

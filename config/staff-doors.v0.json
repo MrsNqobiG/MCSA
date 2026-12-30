@@ -418,6 +418,10 @@
     }
   ],
   "nothingPrivate": [
+    "admin/demos/[[page]]",
+    "admin/invite-codes",
+    "expert/demo/[[page]]",
+    "moderate/demo/[[page]]",
     "admin",
     "admin/man-power",
     "admin/roles",
@@ -458,6 +462,7 @@
     "admin/studies/request/[id]"
   ],
   "ownAccount": [
+    "api/staff/still-here",
     "expert/registration",
     "expert/agreement",
     "expert/talks",

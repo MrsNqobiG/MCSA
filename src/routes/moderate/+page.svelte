@@ -241,7 +241,7 @@
         {#if item.target}
           <p class="body">{item.target.body}</p>
           <p class="meta">Posted by {item.target.handle}</p>
-          {#if !item.isDemo}<p><a href="/moderate/member/{item.id}" data-sveltekit-reload aria-label="Warn {item.target.handle}, or see what was decided before">Warn him, or see what was decided before</a></p>{/if}
+          {#if !item.isDemo}<p><a href="/moderate/member/{item.id}" data-sveltekit-reload aria-label="Warn him, or see what was decided before: {item.target.handle}">Warn him, or see what was decided before</a></p>{/if}
           {#each item.target.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
         {:else if item.kind === 'post'}
           <p class="body muted">(post no longer available)</p>

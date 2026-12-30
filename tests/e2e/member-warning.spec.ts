@@ -16,7 +16,7 @@ test('a moderator warns a man, and the next one sees it', async ({ browser, requ
   const other = await (await browser.newContext()).newPage(); await other.goto('/'); await join('w_rep_' + tag(), other);
   for (const ref of ids) expect((await post(other, '/api/reports', { kind: 'post', ref, reason: 'synthetic' })).status).toBe(200);
 
-  const open = async (p: Page) => { await p.goto('/moderate?why=e2e%20warning'); await p.getByRole('link', { name: `Warn ${man}, or see what was decided before` }).first().click(); };
+  const open = async (p: Page) => { await p.goto('/moderate?why=e2e%20warning'); await p.getByRole('link', { name: `Warn him, or see what was decided before: ${man}` }).first().click(); };
   await open(mod); await mod.waitForURL('**/moderate/member/*'); await expect(mod.getByRole('heading', { level: 1 })).toHaveText(man); await expect(mod.locator('main')).toContainText('This is the first time.');
   await mod.keyboard.press('Tab'); await expect(mod.locator(':focus')).toHaveAttribute('href', '/help');
   await mod.getByLabel('The rule it broke').selectOption('other'); await mod.getByLabel('Your note for the team').fill('first one'); await mod.getByRole('button', { name: 'Send the warning' }).click();

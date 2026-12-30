@@ -34,6 +34,8 @@ test('F170: he looks a rule up, then practises on made-up reports to the end', a
   await expect(page.getByRole('status')).toContainText('What holds "scam"'); await expect(page.getByRole('heading', { name: 'What you never do' })).toHaveCount(0); await clean(page);
   await page.getByRole('link', { name: 'Practise on made-up reports' }).click(); await expect(page.locator('main')).toContainText('PRACTICE. Not a real person.');
   await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.locator('[data-last]')).toContainText('The guidance says: Remove it.'); await clean(page);
-  while (await page.getByRole('button', { name: 'Keep it' }).isVisible()) { const h = await page.getByRole('heading', { name: /^Report \d/ }).innerText(); await page.getByRole('button', { name: 'Keep it' }).click(); await expect(page.getByRole('heading', { name: h })).toHaveCount(0); }
+  // F472: by number, each one waited for. "Is the button there?" asked once while the next page is loading says no, and the walk stopped at report 3
+  const of = Number((await page.getByRole('heading', { name: /^Report 2 of \d+$/ }).innerText()).split(' ').pop()); expect(of).toBeGreaterThan(2);
+  for (let i = 2; i <= of; i++) { await expect(page.getByRole('heading', { name: `Report ${i} of ${of}`, exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Keep it' }).click(); }
   await expect(page.getByRole('heading', { name: /^Done/ })).toBeVisible(); await clean(page);
 });

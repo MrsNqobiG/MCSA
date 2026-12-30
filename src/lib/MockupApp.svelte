@@ -428,7 +428,7 @@ import { createRequestWatch } from './request-watch.js';
       put({ state: 'loading', said: '' });
       api('/api/members/' + encodeURIComponent(h)).then((r) => {
         logic.setState({ x_memberRooms: { ...(logic.state.x_memberRooms ?? {}), [h]: r?.ok ? r.rooms : [] } });
-        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [], scene: r.scene, about: [r.province, r.languages?.length && 'Speaks ' + r.languages.join(', '), r.towards].filter(Boolean).join(' · ') } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
+        put(r?.ok ? { state: 'ok', blocked: !!r.blockedByMe, shoutouts: r.shoutouts ?? [], scene: r.scene, about: [r.province, r.languages?.length && 'Speaks ' + r.languages.join(', ')].filter(Boolean).join(' · ') } : { state: r?.reason === 'not_found' ? 'gone' : 'error' });
       }).catch(() => put({ state: 'error' }));
     },
     info: (/** @type {string} */ text, title = 'Room settings') => { infoNotice = text; infoTitle = title; },

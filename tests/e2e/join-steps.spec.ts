@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
+import { openGate } from './gate';
 
 /** N2 and N3 (L1107): his handle and passphrase, then his five codes. */
 test.use({ viewport: { width: 320, height: 760 }, serviceWorkers: 'block' });
@@ -7,6 +8,7 @@ const PASS = 'correct horse battery', name = () => 'join_' + Math.random().toStr
 const joinForm = (page: Page) => page.locator('[data-host-screen="join"]');
 async function toJoin(page: Page) {
   test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN');
+  await openGate(page);
   await page.goto('/?screen=popia');
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');
   for (const c of await page.locator('[data-action="pc.toggle"]').all()) await c.click();
@@ -82,7 +84,7 @@ test('N3: when the phone refuses to copy, it says so', async ({ page }) => {
 
 test('the joining page cannot load: he is told, help is there, and Try again brings it', async ({ page }) => {
   test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN');
-  await page.goto('/?screen=popia'); await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');
+  await openGate(page); await page.goto('/?screen=popia'); await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'popia');
   await page.waitForLoadState('networkidle');
   let block = true;
   await page.route('**/_app/**/*.js', (r) => (block ? r.abort() : r.continue()));

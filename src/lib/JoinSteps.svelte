@@ -1,4 +1,3 @@
-<svelte:options css="injected" />
 <!-- N2 and N3 (L1107): his handle and passphrase, then his five recovery codes. The words and the order are the app's
      own; what he typed and the codes live in MockupApp, which keeps them through Help and Back. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">

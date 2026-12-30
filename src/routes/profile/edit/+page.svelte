@@ -43,7 +43,6 @@
     {#if view !== 'signed_out'}<section aria-labelledby="n14-about">
       <h2 id="n14-about">About you</h2>
       <ProfileDetails/>
-      <p><a class="back" href="/welcome/working-towards">What you're working towards</a></p>
     </section>{/if}
 
     <section aria-labelledby="n14-rooms">

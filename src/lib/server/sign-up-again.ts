@@ -5,7 +5,7 @@ import { canonicalHandle } from './handle';
 import { SWITCH_PURPOSES } from './consent-wording';
 
 /** L1107 (N3: "lost reply, the codes shown again for 10 minutes"). */
-const AGAIN_MINUTES = 10;
+export const AGAIN_MINUTES = 10;
 
 /**
  * His account was made but the answer never reached him: the same handle and passphrase, typed again within ten minutes,

@@ -16,6 +16,8 @@ test('a moderator finds a rule', async ({ browser, request }) => {
     expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
   }
   if (process.env.SHOT) { await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); await settled(page); await page.screenshot({ path: process.env.SHOT + '/rules.png', fullPage: true }); }
+  await page.getByRole('link', { name: 'Write to the operator' }).click(); await page.waitForURL('**/settings/contact');
+  await expect(page.getByRole('heading', { name: 'Say it to us.' })).toBeVisible(); await expect(page.getByText('What it is about').or(page.getByRole('group')).first()).toBeVisible(); // signed in as staff, he can write here
   const off = await (await browser.newContext({ javaScriptEnabled: false, storageState: { cookies: await ctx.cookies(), origins: [] } })).newPage();
   await off.goto('/moderate/rules'); await off.getByLabel('Find a word').fill('headphones'); await off.getByRole('button', { name: 'Search' }).click();
   await expect(off.getByRole('heading', { level: 2 })).toHaveCount(1); await expect(off.getByLabel('Find a word')).toHaveValue('headphones');

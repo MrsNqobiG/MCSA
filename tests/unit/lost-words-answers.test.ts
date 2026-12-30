@@ -110,9 +110,9 @@ describe('what the Plans pages are given', () => {
     m.shares.mockRejectedValue(new Error('down')); expect(await load(path)).toEqual({ signedIn: true, grootman: null, brothers: [], shares: [], sharesFailed: true });
   });
   it('Plans to back: the day is given only for a copy whose title is lost, and nothing of the step', async () => {
-    m.asks.mockResolvedValue([{ id: 'a', handle: 'h', title: 'A', answer: null, step: 'no' }]); m.backers.mockResolvedValue([backed, { ...backed, shareId: 's4', titleLost: true }]);
+    m.asks.mockResolvedValue([{ id: 'a', handle: 'h', title: 'A', answer: null, step: 'no', titleLost: false, at: backed.createdAt }, { id: 'b', handle: 'h', title: 'T', answer: null, step: 'no', titleLost: true, at: backed.createdAt }]); m.backers.mockResolvedValue([backed, { ...backed, shareId: 's4', titleLost: true }]);
     const path = '../../src/routes/cosign/+page.server.ts', got = (await load(path)) as { mine: { since: string | null }[] };
-    expect(got).toEqual({ failed: false, asks: [{ id: 'a', handle: 'h', title: 'A', answer: null }], mine: [{ shareId: 's2', title: 'B', by: 'brother', since: null }, { shareId: 's4', title: 'B', by: 'brother', since: expect.stringMatching(/20.*10:00/) }, { shareId: 's1', title: 'T', by: 'his_grootman', since: null }, { shareId: 's3', title: 'T', by: 'his_grootman', since: expect.stringMatching(/20.*10:00/) }] });
+    expect(got).toEqual({ failed: false, asks: [{ id: 'a', handle: 'h', title: 'A', answer: null, since: null }, { id: 'b', handle: 'h', title: 'T', answer: null, since: expect.stringMatching(/20.*10:00/) }], mine: [{ shareId: 's2', title: 'B', by: 'brother', since: null }, { shareId: 's4', title: 'B', by: 'brother', since: expect.stringMatching(/20.*10:00/) }, { shareId: 's1', title: 'T', by: 'his_grootman', since: null }, { shareId: 's3', title: 'T', by: 'his_grootman', since: expect.stringMatching(/20.*10:00/) }] });
     m.groot.mockResolvedValue(null); expect(((await load(path)) as { mine: { by: string | null }[] }).mine.map((x) => x.by)).toEqual(['brother', 'brother', null, null]);
     m.asks.mockRejectedValue(new Error('down')); expect(await load(path)).toEqual({ failed: true, asks: [], mine: [] });
   });

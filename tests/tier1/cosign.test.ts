@@ -53,7 +53,7 @@ describe.skipIf(!HAVE_DB)('F12: a brother backs a Plan', async () => {
     expect(await s.openAsk(c.id, r1.id)).toBeNull();
     expect(await s.openAsk(a.id, r1.id)).toBeNull();
     expect((await s.myBackers(a.id))[0]).toMatchObject({ by: b.handle, seen: false, cosignedAt: null });
-    expect(await s.askedOfMe(b.id)).toEqual([{ id: r1.id, handle: a.handle, ...PLAN, answer: null, tweak: null, tweakLost: false, lost: false }]);
+    expect(await s.askedOfMe(b.id)).toEqual([{ id: r1.id, handle: a.handle, ...PLAN, answer: null, tweak: null, tweakLost: false, lost: false, titleLost: false, at: expect.stringMatching(/^20\d\d-.*Z$/) }]);
     await s.openAsk(b.id, r1.id);
     expect((await s.myBackers(a.id))[0].seen).toBe(true);
     expect(await s.answerAsk(c.id, r1.id, { as: 'cosigned' })).toEqual({ ok: false, reason: 'not_found' });

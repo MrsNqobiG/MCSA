@@ -150,7 +150,7 @@ const DETECTORS = {
     return stuck.length ? { stuck: stuck.map((s) => ({ ageBucket: s.ageBucket, deviceClass: s.deviceClass, n: s.n })), oldestBucket: stuck[stuck.length - 1].ageBucket, windowSeconds: c.windowSeconds } : null; // written out: monitor-boundary.mjs reads the names
   },
   // L951: a phone said that a request had waited a day. Its own incident, which stays open until a person writes down what stops it.
-  /** @param {{ q: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }>, now: Date, c: { windowSeconds: number, ageBucket: string, threshold: number } }} o */
+  /** @param {{ q: (sql: string, params?: unknown[]) => Promise<{ rows: { n: number }[] }>, now: Date, c: { windowSeconds: number, ageBucket: string, threshold: number } }} o */
   async help_waited_a_day({ q, now, c }) {
     const over = new Date(Math.floor(now.getTime() / 900_000) * 900_000); // as above: read once its quarter is over
     const { rows } = await q(

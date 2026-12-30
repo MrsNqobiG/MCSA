@@ -3,9 +3,24 @@
   import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import Waiting from '$lib/look/Waiting.svelte';
+  import type { SubmitFunction } from '$app/forms';
+  import { page } from '$app/state';
+  import { noAnswer } from '$lib/jobs';
   import ReadAloud from '$lib/look/ReadAloud.svelte';
   import { FMT_DATE_TIME, FMT_DAY } from '$lib/sa-time';
   let { data, form } = $props();
+  let old = $state(false), waiting = $state<Waiting>();
+  /** F500: leaving, or his no, waits on his phone when nothing answers. A yes never does: he says yes to the words as they stand when MCSA has them. */
+  const out = (what: string): SubmitFunction => async ({ formData, action, submitter }) => {
+    const job = `study:${page.params.id}:${formData.get('session') ?? ''}`; await waiting?.fresh(job); // his yes now, too, ends a no that waits
+    if (submitter?.getAttribute('value') === 'yes') return;
+    old = true;
+    return async ({ result, update }) => {
+      if (noAnswer(result) && await waiting?.keep(what, job, action, formData)) return;
+      old = false; await update();
+    };
+  };
   const s = $derived(data.s), code = $derived(s?.said === 'yes' ? 'ST-13' : s?.tier === 'C' ? 'ST-12' : 'ST-11');
   const WHO = 'Nobody at MCSA can see that you joined. Staff see only how many men did, and no number under 10. The study would know you by a random number, never by your name here.', LEAVE = 'You can leave on this page at any time. No reason is asked. Your answers are then deleted, and so is the link between you and the study. Group totals that are published already can’t be changed.', NOTHING = 'MCSA collects nothing for this study yet. If that starts, you read it here first.', ASKS = 'MCSA asks these on Home, once a day each, for 7 days from the day after you join. Never in your quiet hours. You can skip any of them. Your answers are kept under a random number, apart from your account.';
   const kept = $derived(!!s?.questions.length), say = $derived(kept ? ASKS : NOTHING);
@@ -17,10 +32,10 @@ const lines = $derived(s ? [s.title, s.about, 'What would be collected.', s.coll
 {#snippet leave(session: string, what: string)}
   <details><summary>Leave {what}</summary>
     <p>Your answers are deleted now, and nothing of yours is used for it again. What is published already as a group total stays. We don’t ask you again.</p>
-    <form method="POST" action="?/leave" use:enhance><input type="hidden" name="session" value={session} /><button class="lk-btn wide" aria-label="Yes, leave {what}">Yes, leave</button></form></details>
+    <form method="POST" action="?/leave" use:enhance={out(`that you leave ${what}`)}><input type="hidden" name="session" value={session} /><button class="lk-btn wide" aria-label="Yes, leave {what}">Yes, leave</button></form></details>
 {/snippet}
 {#snippet answer(session: string, yes: string, what: string)}
-  <form method="POST" action="?/answer" use:enhance class="two"><input type="hidden" name="session" value={session} /><input type="hidden" name="version" value={s?.version} />
+  <form method="POST" action="?/answer" use:enhance={out(`your no to this study`)} class="two"><input type="hidden" name="session" value={session} /><input type="hidden" name="version" value={s?.version} />
     <button class="lk-btn wide" name="say" value="yes" aria-label="{yes}{what}">{yes}</button><button class="lk-btn wide" name="say" value="no" aria-label="No thanks{what}">No thanks</button></form>
 {/snippet}
 
@@ -30,7 +45,8 @@ const lines = $derived(s ? [s.title, s.about, 'What would be collected.', s.coll
     {#if !s}<h1>A study</h1><p role="alert">This study could not be loaded. Check your signal and open this page again.</p>
     {:else}
       <h1>{s.title}</h1>
-      {#if form?.message}<p class="said" role="alert">{form.message}</p>{/if}
+      {#if form?.message && !old}<p class="said" role="alert">{form.message}</p>{/if}
+      <Waiting bind:this={waiting} href={page.url.pathname} />
       {#if s.closed}<p class="said">This study is closed.</p>{/if}
       <ReadAloud {lines} label="Listen (uses your phone's voice, no data)" />
       <p class="body">{s.about}</p>

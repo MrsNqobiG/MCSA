@@ -124,7 +124,8 @@ test('he can skip; he shares; the one professional opens it once it is confirmed
     await page.getByRole('button', { name: 'Yes, stop sharing' }).click();
     await expect(page.locator('main .said')).toContainText('may still be able to open it');
     await page.unroute('**/api/share-details');
-    await page.getByRole('button', { name: 'Yes, stop sharing' }).click();
+    await expect(page.locator('main [data-waiting="1"]')).toContainText('that you stop sharing'); await page.getByRole('button', { name: /^Take it back/ }).click(); // F500: it waits on his phone; here he takes it back and presses again
+    await page.getByRole('button', { name: `Stop sharing with ${pro}` }).click(); await page.getByRole('button', { name: 'Yes, stop sharing' }).click();
     await expect(page.locator('main .said')).toContainText('Stopped. Our copy is deleted');
     await expect(st).toContainText("You don't share your name or area with anybody.");
     expect([await rows(), await said()]).toEqual([[], [true, false]]);

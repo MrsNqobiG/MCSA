@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 /** F157 (GM-47, BM-31, BM-32) — a grootman sets one of his men a task. Real database, synthetic men. */
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.CLINICAL_FIELD_KEY);
@@ -40,7 +40,7 @@ describe.skipIf(!HAVE_DB)('setting a man a task', () => {
     expect(raw.toString('latin1')).not.toContain('brother');
     expect(await t.confirmTask(g.id, m, mine.id)).toEqual({ ok: false, reason: 'changed' }); // nothing to confirm yet
     expect(await t.answerTask(man.id, mine.id, 'done', true)).toEqual({ ok: false, reason: 'changed' }); // not before his yes
-    expect((await Promise.all([1, 2, 3].map(() => t.answerTask(man.id, mine.id, 'yes')))).filter((r) => r.ok)).toHaveLength(1);
+    expect((await Promise.all([1, 2, 3].map(() => t.answerTask(man.id, mine.id, 'yes'))))).toEqual([{ ok: true }, { ok: true }, { ok: true }]); await expect.poll(() => heard(g, 'taskAnswer')).toBe(1); await new Promise((d) => setTimeout(d, 200)); expect(await heard(g, 'taskAnswer')).toBe(1); // F500: a yes again is a yes, told once
     expect(await stage(g, m)).toEqual(['yes']);
     expect(await t.answerTask(man.id, mine.id, 'done', true)).toEqual({ ok: true });
     expect(await stage(g, m)).toEqual(['told']);
@@ -95,6 +95,16 @@ describe.skipIf(!HAVE_DB)('setting a man a task', () => {
     await expect.poll(() => heard(g, 'taskAnswer')).toBe(2);
     const log = (await audit.query(`SELECT * FROM audit.audit_log ORDER BY 1 DESC LIMIT 40`).catch(() => ({ rows: [] as unknown[] }))).rows;
     expect(JSON.stringify(log)).not.toMatch(/Fix the gate|Phone your brother/);
+  });
+
+  it('F500: the same press twice, its first answer lost: one task, one yes, one done, one confirm, and each is told once', async () => {
+    const { man, g, m } = await pair(), two = await pair(), ref = randomUUID();
+    expect(await t.setTask(g.id, m, task, ref)).toEqual({ ok: true }); expect(await t.setTask(g.id, m, task, ref)).toEqual({ ok: true }); expect(await t.myTasks(man.id)).toHaveLength(1);
+    expect(await t.setTask(g.id, m, { ...task, line: 'Something else' }, ref)).toEqual({ ok: false, reason: 'changed' }); expect(await t.setTask(two.g.id, two.m, task, ref)).toEqual({ ok: false, reason: 'changed' });
+    expect(await t.answerTask(two.man.id, ref, 'yes')).toEqual({ ok: false, reason: 'changed' });
+    for (const as of ['yes', 'done', 'tell'] as const) for (let i = 0; i < 2; i++) expect(await t.answerTask(man.id, ref, as), as).toEqual({ ok: true });
+    for (let i = 0; i < 2; i++) expect(await t.confirmTask(g.id, m, ref)).toEqual({ ok: true });
+    await new Promise((d) => setTimeout(d, 300)); expect([await heard(man, 'taskSet'), await heard(g, 'taskAnswer'), await heard(man, 'taskConfirmed')]).toEqual([1, 2, 1]);
   });
 
   it('only this pair: another man, another grootman or another pair\'s id can do nothing', async () => {

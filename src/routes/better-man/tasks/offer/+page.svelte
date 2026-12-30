@@ -8,6 +8,8 @@
   import type { SubmitFunction } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import Waiting from '$lib/look/Waiting.svelte';
+  import { noAnswer } from '$lib/jobs';
   import ReportSheet from '$lib/components/ReportSheet.svelte';
   import { addGoal } from '$lib/goals-store.js';
   import { dayOf } from '$lib/sa-time';
@@ -16,7 +18,7 @@
 
   let { data, form } = $props();
   const offer = T.demo;
-  let mounted = $state(false), busy = $state(false), lost = $state(false), said = $state(''), error = $state('');
+  let mounted = $state(false), busy = $state(false), lost = $state(false), said = $state(''), old = $state(false), waiting = $state<Waiting>(), error = $state('');
   let answer = $state<'open' | 'declined'>('open');
   let report = $state(false), about = $state('');
   let head = $state<HTMLElement>();
@@ -31,14 +33,17 @@
     finally { busy = false; }
   }
   /** `plan`: his yes also makes it one of his Plans, which live on this phone only */
-  const send = (words: string, plan?: Task): SubmitFunction => () => {
-    busy = true; lost = false; said = '';
+  const planned = (t: Task) => addGoal(planFromOffer({ type: t.kind, line: t.line, theme: t.theme, when: t.day ? `it is ${dayOf(t.day)}, or before` : 'I have the time' })).then(() => true, () => false);
+  const send = (words: string, plan?: Task): SubmitFunction => async ({ formData, action }) => {
+    busy = true; lost = false; said = ''; old = true; await waiting?.fresh(`offer:${formData.get('task')}`);
     return async ({ result, update }) => {
-      if (result.type === 'error') lost = true;
-      else {
+      const t = data.tasks.find((x) => x.id === formData.get('task'));
+      // F500: his answer to his grootman waits on his phone. One to a professional never does: nothing from care is kept there
+      if (noAnswer(result) && t && t.from !== 'pro' && await waiting?.keep(`your answer to a task from ${t.by}`, `offer:${t.id}`, action, formData)) { if (plan && (await planned(plan))) said = "It's in My plans on this phone now."; }
+      else if (result.type === 'error') lost = true;
+      else { old = false;
         if (result.type === 'success' && plan) {
-          words = await addGoal(planFromOffer({ type: plan.kind, line: plan.line, theme: plan.theme, when: plan.day ? `it is ${dayOf(plan.day)}, or before` : 'I have the time' }))
-            .then(() => "It's yours now, and it's in My plans on this phone.", () => "It's yours now. This phone's private storage didn't keep it in My plans, so find it here.");
+          words = (await planned(plan)) ? "It's yours now, and it's in My plans on this phone." : "It's yours now. This phone's private storage didn't keep it in My plans, so find it here.";
         }
         await update({ reset: false });
         if (result.type === 'success') { said = words; await tick(); head?.focus(); }
@@ -59,10 +64,11 @@
 <main class="to" data-screen-code="BM-31">
   <h1 tabindex="-1" bind:this={head}>Tasks offered to you</h1>
   {#if lost}<p class="said" role="alert">MCSA didn't answer, so this may not have been saved. When you have signal, open this page again to see.</p>
-  {:else if form && 'message' in form}<p class="said" role="alert">{form.message}</p>
+  {:else if form && 'message' in form && !old}<p class="said" role="alert">{form.message}</p>
   {:else if said}<p class="said" role="status">{said}</p>{/if}
 
   {#if data.signedIn}
+    <Waiting bind:this={waiting} href="/better-man/tasks/offer" />
     {#if data.failed}<p role="status">Your tasks can't load right now. Try again in a moment.</p>
     {:else if !data.tasks.length}<p>{T.emptyLine}</p>
     {:else}

@@ -114,7 +114,7 @@
     "N100": {
       "status": "partly",
       "evidence": "/welcome/card + /majita/new-brothers — tests/e2e/welcome-card.spec.ts (sees it, shares it, is welcomed, takes it back), tests/tier1/welcome.test.ts",
-      "note": "F11. The card and the strip work. F23: a card opens his profile. Missing: nothing is queued offline (it says so); no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99)"
+      "note": "F11. The card and the strip work. F23: a card opens his profile. Missing: no line from a grootman on duty (grootman design); after joining he finds it in Your places and on the strip, not through the walk-out (N99). F500: with no signal his welcome, his share and his take-back wait on his phone"
     },
     "N4": {
       "status": "stub",
@@ -563,8 +563,8 @@
     },
     "N116": {
       "status": "partly",
-      "evidence": "/better-man/plans/cosign/choose — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts",
-      "note": "F12: a crew brother or his grootman. His Net can be offered once the Net, which is on the Crisis builder's branch, is in main. A moderator and \"myself\" are not offered; nothing is queued offline (it says so)"
+      "evidence": "/better-man/plans/cosign/choose — tests/e2e/cosign-brother.spec.ts (ask, seen, a line, co-signed, passed, changed), tests/tier1/cosign.test.ts, tests/unit/plans.test.ts, tests/e2e/kept-answers.spec.ts",
+      "note": "F12: a crew brother or his grootman. His Net can be offered once the Net, which is on the Crisis builder's branch, is in main. A moderator and \"myself\" are not offered. F500: with no signal his ask waits on his phone and goes once; it goes with the Plan if he deletes it"
     },
     "BM-07": {
       "status": "works",
@@ -582,9 +582,9 @@
       "note": "F12 a brother's view, F144 a grootman's"
     },
     "BM-31": {
-      "status": "partly",
-      "evidence": "/better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts",
-      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop, report; F256: earns Man Power once confirmed; F360: a professional's tasks too. Left: an answer given with no signal is not kept on the phone (the operator's yes is needed)"
+      "status": "works",
+      "evidence": "/better-man/tasks/offer — tests/e2e/grootman-task.spec.ts, tests/e2e/plans-batch-12-part2.spec.ts, tests/tier1/grootman-task.test.ts, tests/e2e/kept-answers.spec.ts",
+      "note": "F157: a grootman's task is real: accept (also in My plans), pass, done, drop, report; F256: earns Man Power once confirmed; F360: a professional's tasks too. F500: an answer to his grootman with no signal waits on his phone and goes once; one to a professional is never kept there"
     },
     "N29": {
       "status": "partly",
@@ -1127,9 +1127,9 @@
       "note": "F152: one step at a time, unsaved words kept, works with no signal; no voice input (operator has not decided)"
     },
     "GM-13": {
-      "status": "partly",
-      "evidence": "/grootman/check-in/[id] — tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts",
-      "note": "F153: suggest, yes, another time, call off, opt-in reminder in the app; needs signal (no offline queue yet)"
+      "status": "works",
+      "evidence": "/grootman/check-in/[id] — tests/e2e/grootman-check-in.spec.ts, tests/tier1/grootman-check-in.test.ts, tests/e2e/kept-answers.spec.ts",
+      "note": "F153: suggest, yes, another time, call off, opt-in reminder in the app. F500: with no signal his choice waits on his phone, encrypted, and goes once; it never takes the place of a time he has not seen"
     },
     "N53": {
       "status": "partly",
@@ -1142,14 +1142,14 @@
       "note": "F155: his real name and area, one professional, Skip as easy as Share. Synthetic only until the lawyer has signed the consent words"
     },
     "ST-18": {
-      "status": "partly",
-      "evidence": "/privacy/details, /bookings/details, /expert/bookings — tests/tier1/detail-asks.test.ts, tests/e2e/detail-asks.spec.ts, tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts",
-      "note": "F155, F445: who has his name or area, and stop. A professional he has a confirmed booking with can ask once: Allow, Allow less, Say no, or Something feels off, which a moderator reads. Silence counts as a no after 7 days (stand-in). They see one line for every kind of no. Left: an answer with no signal is not kept to send later (the operator's yes)"
+      "status": "works",
+      "evidence": "/privacy/details, /bookings/details, /expert/bookings — tests/tier1/detail-asks.test.ts, tests/e2e/detail-asks.spec.ts, tests/e2e/share-details.spec.ts, tests/tier1/share-details.test.ts, tests/unit/jobs.test.ts",
+      "note": "F155, F445: who has his name or area, and stop. A professional he has a confirmed booking with can ask once: Allow, Allow less, Say no, or Something feels off, which a moderator reads. Silence counts as a no after 7 days (stand-in). They see one line for every kind of no. F500: his no, \"something feels off\" and his stop wait on his phone, encrypted, with no signal and go once; an Allow never does (it holds his name)"
     },
     "GM-47": {
       "status": "partly",
-      "evidence": "/grootman/task/[id] — tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts",
-      "note": "F157: set, take back, his answer, confirm; needs signal (the list wants it queued), and the fixed list of tasks is a stand-in for the operator"
+      "evidence": "/grootman/task/[id] — tests/e2e/grootman-task.spec.ts, tests/tier1/grootman-task.test.ts, tests/e2e/kept-answers.spec.ts",
+      "note": "F157: set, take back, his answer, confirm. F500: with no signal it waits on his phone and goes once. Left: the fixed list of tasks is a stand-in, and staff confirming after a wait is open (operator)"
     },
     "GM-27": {
       "status": "works",
@@ -1317,9 +1317,9 @@
       "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. F446: crew link-ups are real: suggested by a man in the crew, read by a moderator, then seen by the crew. Not kept for no signal. F423: a community partner can be named as the one who runs it"
     },
     "BM-19": {
-      "status": "partly",
-      "evidence": "/events/on/[id] — tests/e2e/events.spec.ts, tests/tier1/events.test.ts",
-      "note": "F174: the host's code works from 15 minutes after the start; once per event; counts as showing up if Man Power is on; no location. Needs signal: not kept to send later"
+      "status": "works",
+      "evidence": "/events/on/[id] — tests/e2e/events.spec.ts, tests/tier1/events.test.ts, tests/e2e/kept-answers.spec.ts",
+      "note": "F174: the host's code works from 15 minutes after the start; once per event; counts as showing up if Man Power is on; no location. F500: typed with no signal it waits on his phone and still counts up to 24 hours after the end (stand-in)"
     },
     "GM-43": {
       "status": "partly",
@@ -1393,23 +1393,23 @@
     },
     "GM-48": {
       "status": "partly",
-      "evidence": "/grootman/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
-      "note": "F203: the thread, the purpose line, the monthly question with a skip nobody sees; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
+      "evidence": "/grootman/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts, tests/e2e/kept-huddle.spec.ts",
+      "note": "F203: the thread, the purpose line, the monthly question with a skip nobody sees. F498: words written with no signal wait on his phone, encrypted, and go once. Left: the support line outside MCSA is not set up"
     },
     "PR-53": {
       "status": "partly",
-      "evidence": "/expert/huddle — tests/tier1/staff-huddle.test.ts",
-      "note": "F203: as GM-48, for checked professionals; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
+      "evidence": "/expert/huddle — tests/tier1/staff-huddle.test.ts, tests/e2e/kept-huddle.spec.ts",
+      "note": "F203: as GM-48, for checked professionals; the outside line is not set up and it says so. F498: words written with no signal wait on his phone, encrypted, and go once"
     },
     "X-42": {
       "status": "partly",
-      "evidence": "/staff/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
-      "note": "F203: one huddle for all three; the outside line is not set up and it says so; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
+      "evidence": "/staff/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts, tests/e2e/kept-huddle.spec.ts",
+      "note": "F203: one huddle for all three; the outside line is not set up and it says so. F498: words written with no signal wait on his phone, encrypted, and go once"
     },
     "N59": {
       "status": "partly",
-      "evidence": "/moderate/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts",
-      "note": "F203: the thread and the monthly question; pinned guidance and supervision times are not built; words written with no signal stay in the box and are not queued (keeping them on the phone needs its own yes)"
+      "evidence": "/moderate/huddle — tests/e2e/staff-huddle.spec.ts, tests/tier1/staff-huddle.test.ts, tests/e2e/kept-huddle.spec.ts",
+      "note": "F203: the thread and the monthly question; pinned guidance and supervision times are not built. F498: words written with no signal wait on his phone, encrypted, and go once"
     },
     "MD-27": {
       "status": "works",
@@ -1872,9 +1872,9 @@
       "note": "F270, F429: the research switch with its exact words, the studies he can join and is in, none open says why. The same switch as in the privacy centre; a press needs signal here (the privacy centre's waits on the phone). The words of the switch wait for the lawyer's signature"
     },
     "ST-13": {
-      "status": "partly",
-      "evidence": "/privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts",
-      "note": "F270: leaving destroys the link at once. Not built: leaving with no signal, sent later"
+      "status": "works",
+      "evidence": "/privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts, tests/e2e/kept-answers.spec.ts",
+      "note": "F270: leaving destroys the link at once. F500: with no signal it waits on his phone, encrypted, and goes once"
     },
     "RS-04": {
       "status": "partly",

@@ -57,17 +57,25 @@ async function tell(p: Pair, mentorshipId: string, why: Extract<Why, 'checkInAsk
   if (mine) void notify(p.other, 'Mentions', lines[why](mine.handle), mentorshipId, why, p.me).catch(() => {});
 }
 
-/** Suggest a time, or another one: it takes the place of what was there, and the other's yes is asked again. */
-export async function suggest(me: string, mentorshipId: string, day: string, time: string, remind: boolean): Promise<Result> {
+/**
+ * Suggest a time, or another one: it takes the place of what was there, and the other's yes is asked again.
+ * F500: `seen` is the plan he had in front of him ('' for none), so a time that waited on his phone never takes the place of one he
+ * has not seen. The same time from him again is the same press: it asks nobody twice and a yes to it stands.
+ */
+export async function suggest(me: string, mentorshipId: string, day: string, time: string, remind: boolean, seen?: string): Promise<Result> {
   const p = await ready(me, mentorshipId);
   if ('ok' in p) return p;
   const at = new Date(`${day}T${time}:00+02:00`); // South Africa has one clock, all year
   if (!TIMES.includes(time) || Number.isNaN(at.getTime()) || at.getTime() <= Date.now() || at.getTime() > Date.now() + (RULES.mostDaysAhead + 1) * 86_400_000) return { ok: false, reason: 'bad_time' };
   const r = await getPool('operational').query(
     `INSERT INTO operational.grootman_check_ins (mentorship_id, proposed_by, starts_at, remind_proposer) SELECT id, $2, $3, $4 FROM operational.mentorship WHERE id = $1 AND status = 'active'
-     ON CONFLICT (mentorship_id) DO UPDATE SET id = gen_random_uuid(), proposed_by = $2, starts_at = $3, remind_proposer = $4, remind_other = false, accepted_at = NULL, reminded_at = NULL, captured_at = now()`,
-    [mentorshipId, me, at, remind]);
-  if (!r.rowCount) return { ok: false, reason: 'closed' };
+     ON CONFLICT (mentorship_id) DO UPDATE SET id = gen_random_uuid(), proposed_by = $2, starts_at = $3, remind_proposer = $4, remind_other = false, accepted_at = NULL, reminded_at = NULL, captured_at = now()
+       WHERE NOT (operational.grootman_check_ins.proposed_by = $2 AND operational.grootman_check_ins.starts_at = $3) AND ($5::text IS NULL OR operational.grootman_check_ins.id::text = $5)`,
+    [mentorshipId, me, at, remind, seen ?? null]);
+  if (!r.rowCount) {
+    const now = (await getPool('operational').query('UPDATE operational.grootman_check_ins SET remind_proposer = CASE WHEN proposed_by = $2 AND starts_at = $3 THEN $4 ELSE remind_proposer END WHERE mentorship_id = $1 RETURNING proposed_by = $2 AND starts_at = $3 AS same', [mentorshipId, me, at, remind])).rows[0];
+    return now?.same ? { ok: true } : { ok: false, reason: now ? 'changed' : 'closed' };
+  }
   await auditEvent(me, 'grootman.check_in_suggested', {});
   await tell(p, mentorshipId, 'checkInAsked');
   return { ok: true };
@@ -79,7 +87,10 @@ export async function sayYes(me: string, mentorshipId: string, planId: string, r
   if ('ok' in p) return p;
   const r = await getPool('operational').query(
     `UPDATE operational.grootman_check_ins SET accepted_at = now(), remind_other = $4 WHERE mentorship_id = $1 AND id = $2 AND proposed_by <> $3 AND accepted_at IS NULL AND starts_at > now()`, [mentorshipId, planId, me, remind]);
-  if (!r.rowCount) return { ok: false, reason: 'changed' };
+  if (!r.rowCount) { // F500: the same yes again (its answer was lost) is a yes, told once
+    const mine = await getPool('operational').query('UPDATE operational.grootman_check_ins SET remind_other = $4 WHERE mentorship_id = $1 AND id = $2 AND proposed_by <> $3 AND accepted_at IS NOT NULL', [mentorshipId, planId, me, remind]);
+    return mine.rowCount ? { ok: true } : { ok: false, reason: 'changed' };
+  }
   await auditEvent(me, 'grootman.check_in_agreed', {});
   await tell(p, mentorshipId, 'checkInYes');
   return { ok: true };

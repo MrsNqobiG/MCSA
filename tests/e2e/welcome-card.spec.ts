@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { waitsHere } from './jobs-kept';
 
 /** F11 (N100) through the real screens: he sees his card first, shares it, a brother welcomes him, he hears of it, he takes it back. */
 test.use({ viewport: { width: 320, height: 640 } });
@@ -33,8 +34,9 @@ test('his card: seen first, shared by his tap, welcomed, taken back', async ({ p
   // a share that fails says so and shows him as not shared
   await a.route('**/api/welcome', (r) => (r.request().method() === 'POST' ? r.abort() : r.fallback()));
   await a.locator('[data-action="n100.share"]').click();
-  await expect(a.getByRole('alert')).toBeVisible();
+  await expect(a.locator('main [data-waiting="1"]')).toContainText('that you share your card'); // F500: it waits on his phone
   await expect(a.locator('main')).toHaveAttribute('data-shared', 'false');
+  await a.getByRole('button', { name: /^Take it back/ }).click(); await expect(a.locator('main [data-waiting="0"]')).toHaveCount(1);
   await a.unroute('**/api/welcome');
   await a.getByRole('switch', { name: /Show my Firesides/ }).click();
   await expect(a.locator('.welcome-card')).toContainText('Fatherhood');
@@ -52,6 +54,7 @@ test('his card: seen first, shared by his tap, welcomed, taken back', async ({ p
   await a.getByRole('switch', { name: /Show my Firesides/ }).click();
   await a.locator('[data-action="n100.takeBack"]').click();
   await expect(a.locator('main')).toHaveAttribute('data-shared', 'false');
+  await a.reload(); await expect(a.locator('main')).toHaveAttribute('data-state', 'ok'); expect(await waitsHere(a)).toEqual([]); await expect(a.locator('main')).toHaveAttribute('data-shared', 'false'); // F501: the share that waited never lands after he took it back
   await a.locator('[data-action="n100.share"]').click();
   await expect(a.locator('#n100-said')).toBeFocused();
   await a.reload();
@@ -61,7 +64,10 @@ test('his card: seen first, shared by his tap, welcomed, taken back', async ({ p
   await b.getByRole('link', { name: 'New majita' }).click();
   await expect(his).toContainText('Fatherhood');
   await clean(b);
-  await his.getByRole('button', { name: /^Aweh, welcome/ }).click();
+  // F500: with no signal his welcome waits, and is said once
+  await b.route('**/api/welcome', (r) => (r.request().method() === 'POST' ? r.abort() : r.fallback()));
+  await his.getByRole('button', { name: /^Aweh, welcome/ }).click(); await expect(b.locator('main [data-waiting="1"]')).toContainText('your welcome to'); await clean(b);
+  await b.unroute('**/api/welcome'); await b.getByRole('button', { name: 'Send what waits' }).click();
   await expect(his.getByRole('button', { name: /^You welcomed him/ })).toBeVisible();
   await b.reload();
   await expect(his.getByRole('button', { name: /^You welcomed him/ })).toBeVisible();

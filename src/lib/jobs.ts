@@ -6,14 +6,17 @@
  * Whose it is: each job carries the short mark of the man who pressed it (private-wipe.js tagOf); the server refuses it if somebody else is
  * signed in by then (src/lib/server/as-guard.ts). Nothing is logged, and no other page is told what waits.
  */
-import { deserialize } from '$app/forms';
+import { deserialize, type SubmitFunction } from '$app/forms';
 import { inTurn, privateStore } from './private-store.js';
 import { cookieMan, whose } from './private-wipe.js';
 
 const store = privateStore('mcsa-drafts'), FLAG = 'mcsa.jobs.v1', MOST = 40;
 /** `job`: what it answers, so a later choice about the same thing takes its place. `no`: MCSA said no, in its own words. */
-export type Job = { job: string; what: string; href: string; url: string; fields: [string, string][]; json?: true; as: string; at: number; tried?: true; no?: string };
+export type Job = { job: string; what: string; href: string; url: string; fields: [string, string][]; json?: true; /** another way than POST */ via?: 'DELETE'; /** a no that means it had gone already */ fine?: string; as: string; at: number; tried?: true; no?: string };
 export type Kept = Job & { id: number };
+type Result = Parameters<Exclude<Awaited<ReturnType<SubmitFunction>>, void>>[0]['result'];
+/** Nothing came back, or MCSA fell over: only then is a press kept. A clear no never is. */
+export const noAnswer = (r: Result): boolean => r.type === 'error' && !(r.status && r.status < 500);
 const flag = (on: boolean) => { try { if (on) { localStorage.setItem(FLAG, '1'); dispatchEvent(new Event('mcsa:later')); } else localStorage.removeItem(FLAG); } catch { /* storage is blocked: it goes when he opens the page */ } };
 export const jobs = async (): Promise<Kept[]> => (await store.list()).records.flatMap((r) => (typeof r.value.job === 'string' ? [{ ...(r.value as Job), id: r.id }] : [])).sort((a, b) => a.id - b.id);
 const inStore = <T>(job: () => Promise<T>): Promise<T> => inTurn('mcsa-drafts', job);
@@ -36,17 +39,19 @@ export async function keepJob(j: Omit<Job, 'as' | 'at' | 'no'>): Promise<boolean
 }
 /** He takes it back, or has read the no. false: it had gone already. */
 export const dropJob = (id: number): Promise<boolean> => inTurn('mcsa-jobs', async () => { const there = (await jobs()).some((j) => j.id === id); await store.remove(id); return there; });
+/** What it was about is gone from his phone (a Plan he deletes): an ask about it goes too, sent or refused. */
+export const dropJobsAbout = (job: string): Promise<void> => inTurn('mcsa-jobs', async () => { for (const j of await jobs()) if (j.job === job) await store.remove(j.id); });
 
 /** 'ok': MCSA has it. 'later': no answer, or not now. 'stop': he has to sign in first. Anything else is MCSA's no. */
 async function once(f: typeof fetch, j: Job): Promise<'ok' | 'later' | 'stop' | { no: string }> {
   try {
     const body = new FormData(); for (const [k, v] of j.fields) body.append(k, v);
-    const r = await f(j.url, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(12_000), body: j.json ? j.fields[0][1] : body,
+    const r = await f(j.url, { method: j.via ?? 'POST', cache: 'no-store', signal: AbortSignal.timeout(12_000), body: j.json ? j.fields[0][1] : body,
       headers: { accept: 'application/json', 'x-mcsa-as': j.as, ...(j.json ? { 'content-type': 'application/json' } : { 'x-sveltekit-action': 'true' }) } });
     if (r.status >= 500 || r.status === 429 || r.status === 408) return 'later';
     const text = await r.text(), a = JSON.parse(text) as { ok?: boolean; reason?: string; message?: string; type?: string; status?: number; location?: string };
     if (a.reason === 'signed_out' || a.reason === 'other_man' || r.status === 401) return 'stop';
-    if (a.type === undefined) return a.ok === true ? 'ok' : { no: a.message ?? '' };
+    if (a.type === undefined) return a.ok === true || (j.fine && a.reason === j.fine) ? 'ok' : { no: a.message ?? '' };
     if (a.type === 'redirect') return /^\/(signin|mfa|banned)/.test(a.location ?? '') ? 'stop' : 'ok';
     if (a.type === 'success') return 'ok';
     if ((a.status ?? 0) >= 500 || a.status === 429) return 'later';

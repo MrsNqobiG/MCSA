@@ -48,17 +48,20 @@ export async function tasksFor(grootman: string, mentorshipId: string): Promise<
 }
 
 export type Result = { ok: true } | { ok: false; reason: 'not_yours' | 'closed' | 'full' | 'bad' | 'changed' };
-export async function setTask(grootman: string, mentorshipId: string, input: { kind: string; line: string; day: string | null }): Promise<Result> {
+/** `ref`: the page's own number for this press (F500). The same press again is the same task, and he is told of it once. */
+export async function setTask(grootman: string, mentorshipId: string, input: { kind: string; line: string; day: string | null }, ref: string = randomUUID()): Promise<Result> {
   const line = input.line.replace(/\s+/g, ' ').trim();
   if (!kindOf(input.kind) || !line || [...line].length > TASKS.mostLetters) return { ok: false, reason: 'bad' };
   const man = await manOf(grootman, mentorshipId);
   if (!man) return { ok: false, reason: 'not_yours' };
   if ((await gate(grootman, man.id)) !== 'yes') return { ok: false, reason: 'closed' };
-  const id = randomUUID(), client = await getPool('operational').connect();
+  const id = ref, client = await getPool('operational').connect();
   try {
     await client.query('BEGIN');
     // the pair is held, so two taps at once can't pass the limit and a pair that ends meanwhile gets no task
     const still = await client.query(`SELECT 1 FROM operational.mentorship WHERE id = $1 AND grootman_id = $2 AND status = 'active' FOR UPDATE`, [mentorshipId, grootman]);
+    const there = still.rowCount ? (await client.query<Row & { m: string }>(`SELECT ${COLS}, t.mentorship_id AS m FROM operational.grootman_tasks t WHERE t.id = $1`, [id])).rows[0] : undefined;
+    if (there) { await client.query('ROLLBACK'); return there.m === mentorshipId && there.kind === input.kind && open(WHAT, id, there.line_enc) === line ? { ok: true } : { ok: false, reason: 'changed' }; }
     const has = still.rowCount ? (await client.query('SELECT count(*)::int AS n FROM operational.grootman_tasks WHERE mentorship_id = $1', [mentorshipId])).rows[0].n as number : 0;
     if (!still.rowCount || has >= TASKS.mostAtOnce) { await client.query('ROLLBACK'); return { ok: false, reason: still.rowCount ? 'full' : 'not_yours' }; }
     await client.query('INSERT INTO operational.grootman_tasks (id, mentorship_id, kind, line_enc, on_day) VALUES ($1, $2, $3, $4, $5)', [id, mentorshipId, input.kind, seal(WHAT, id, line), input.day]);
@@ -69,6 +72,8 @@ export async function setTask(grootman: string, mentorshipId: string, input: { k
   if (me) void notify(man.id, 'Mentions', lines.taskSet(me.handle), null, 'taskSet', grootman).catch(() => {});
   return { ok: true };
 }
+/** F500: the same press again, its first answer lost, is not a change: it is as he asked, and nobody is told twice. */
+const already = async (where: string, values: unknown[]): Promise<Result> => ((await getPool('operational').query(`SELECT 1 FROM operational.grootman_tasks t JOIN operational.mentorship m ON ${MINE} WHERE t.id = $1 AND ${where}`, values)).rowCount ? { ok: true } : { ok: false, reason: 'changed' });
 /** Off his list and the man's, whatever its stage. What the man put in his Plans is his and stays. */
 export async function removeTask(grootman: string, mentorshipId: string, id: string): Promise<Result> {
   const r = await getPool('operational').query(`DELETE FROM operational.grootman_tasks t USING operational.mentorship m WHERE ${MINE} AND t.id = $1 AND m.id = $2 AND m.grootman_id = $3 AND NOT ${paused('$3::uuid')}`, [id, mentorshipId, grootman]);
@@ -79,7 +84,7 @@ export async function removeTask(grootman: string, mentorshipId: string, id: str
 export async function confirmTask(grootman: string, mentorshipId: string, id: string): Promise<Result> {
   const r = await getPool('operational').query(`UPDATE operational.grootman_tasks t SET confirmed_at = now() FROM operational.mentorship m
     WHERE ${MINE} AND t.id = $1 AND m.id = $2 AND m.grootman_id = $3 AND t.told_at IS NOT NULL AND t.confirmed_at IS NULL AND NOT ${paused('$3::uuid')} RETURNING m.member_id`, [id, mentorshipId, grootman]);
-  if (!r.rowCount) return { ok: false, reason: 'changed' };
+  if (!r.rowCount) return already(`m.id = $2 AND m.grootman_id = $3 AND t.confirmed_at IS NOT NULL AND NOT ${paused('$3::uuid')}`, [id, mentorshipId, grootman]);
   await auditEvent(grootman, 'grootman.task_confirmed', {});
   await earn(r.rows[0].member_id, 'action'); // F256 (operator, 25 Oct): once a day, only if his is on; what it did is never told to his grootman
   const me = await account('id', grootman);
@@ -102,6 +107,7 @@ export async function myTasks(man: string): Promise<MyTask[]> {
   return rows.map((r) => ({ ...shown(r), theme: kindOf(r.kind)?.theme ?? 'skills', by: r.by, stage: r.confirmed ? 'confirmed' : r.told ? 'told' : r.done ? 'done' : r.accepted ? 'yes' : 'offered' }));
 }
 const FROM = { yes: `t.accepted_at IS NULL AND t.declined_at IS NULL`, no: `t.accepted_at IS NULL AND t.declined_at IS NULL`, done: `t.accepted_at IS NOT NULL AND t.done_at IS NULL`, tell: `t.done_at IS NOT NULL AND t.told_at IS NULL` };
+const IS = { yes: 't.accepted_at IS NOT NULL AND t.done_at IS NULL', no: 't.declined_at IS NOT NULL', done: 't.done_at IS NOT NULL AND (t.told_at IS NOT NULL OR NOT $3::boolean)', tell: 't.told_at IS NOT NULL' };
 const TO = { yes: 'accepted_at = now()', no: 'declined_at = now()', done: 'done_at = now(), told_at = CASE WHEN $3 THEN now() END', tell: 'told_at = CASE WHEN $3 THEN now() END' };
 /** His answer. His grootman hears a yes or a no without a reason, and that it is done only if he says so (`tell`). */
 export async function answerTask(man: string, id: string, as: keyof typeof TO, tell = false): Promise<Result> {
@@ -109,7 +115,7 @@ export async function answerTask(man: string, id: string, as: keyof typeof TO, t
   const told = as === 'tell' || (as === 'done' && tell);
   const r = await getPool('operational').query(`UPDATE operational.grootman_tasks t SET ${TO[as]} FROM operational.mentorship m
     WHERE ${MINE} AND t.id = $1 AND m.member_id = $2 AND ${FROM[as]} RETURNING m.grootman_id, m.id`, as === 'done' || as === 'tell' ? [id, man, told] : [id, man]);
-  if (!r.rowCount) return { ok: false, reason: 'changed' };
+  if (!r.rowCount) return already(`m.member_id = $2 AND ${IS[as]}`, as === 'done' ? [id, man, told] : [id, man]);
   await auditEvent(man, 'grootman.task_answered', {});
   const me = as === 'done' && !told ? null : await account('id', man);
   if (me) void notify(r.rows[0].grootman_id, 'Mentions', as === 'yes' ? lines.taskYes(me.handle) : as === 'no' ? lines.taskNo(me.handle) : lines.taskDone(me.handle), r.rows[0].id, 'taskAnswer', man).catch(() => {});

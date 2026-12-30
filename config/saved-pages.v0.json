@@ -124,7 +124,7 @@
     "/bookings/change": "his booking",
     "/bookings/confirmation": "his booking",
     "/bookings/details": "his booking and who has his name; never kept on the phone",
-    "/privacy/details": "who can see his name and area; never kept on the phone",
+    "/privacy/details": "who can see his name and area; the list is never kept on the phone, his no or his stop is until it goes (F500)",
     "/better-man/share-tools": "who he works with, and the tool count he sent them; never kept on the phone",
     "/journal/send": "what a professional asked him, and the entries he sent; never kept on the phone",
     "/pros/[handle]": "whom he looked up; never kept on the phone",

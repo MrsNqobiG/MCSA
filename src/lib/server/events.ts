@@ -49,9 +49,11 @@ export async function setComing(me: string, id: string, on: boolean): Promise<bo
 }
 
 /** BM-19: he types the code the host shows. Once per event; what he earns is his Man Power's own rule. */
+/** F500, stand-in: a code typed with no signal still counts for this long after the end, when his phone gets it out. */
+export const LATE_CODE_HOURS = 24;
 export async function checkInAt(me: string, id: string, typed: string): Promise<{ ok: true; earned: Earned | null } | { ok: false; reason: 'wrong_code' | 'not_open' | 'already' }> {
   const op = getPool('operational'), code = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const e = (await op.query('SELECT code = $2 AS right_code, off_at IS NULL AND now() BETWEEN starts_at + make_interval(mins => $3) AND ends_at AS open FROM operational.events WHERE id = $1', [id, code, PRESENT_MIN])).rows[0];
+  const e = (await op.query('SELECT code = $2 AS right_code, off_at IS NULL AND now() BETWEEN starts_at + make_interval(mins => $3) AND ends_at + make_interval(hours => $4) AS open FROM operational.events WHERE id = $1', [id, code, PRESENT_MIN, LATE_CODE_HOURS])).rows[0];
   if (!e?.open) return { ok: false, reason: 'not_open' };
   if (!e.right_code) return { ok: false, reason: 'wrong_code' };
   const first = await op.query(`INSERT INTO operational.event_coming AS c (event_id, account_id, came_at) VALUES ($1, $2, now()) ON CONFLICT (event_id, account_id) DO UPDATE SET came_at = now() WHERE c.came_at IS NULL`, [id, me]);

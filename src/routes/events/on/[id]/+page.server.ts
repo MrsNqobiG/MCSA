@@ -4,8 +4,6 @@ import type { Actions, PageServerLoad } from './$types';
 import { checkInAt, oneEvent, setComing } from '$lib/server/events';
 import { limited } from '$lib/server/ratelimit';
 
-// plain page: the app's own code is not loaded here
-export const csr = false;
 const known = (id: string) => z.uuid().safeParse(id).success;
 
 /** N12 (F173): one event. Anyone may read it; saying "I'm coming" needs his account. */
@@ -17,7 +15,7 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) 
   return { state: 'ok' as const, e, over: Date.parse(e.to) < Date.now(), ahead: Date.parse(e.from) > Date.now(), signedIn: !!locals.session, saved: url.searchParams.has('saved') };
 };
 const Here = z.object({ code: z.string().trim().min(1).max(20) });
-const WHY_NOT = { wrong_code: 'That is not the code. Check the code at the venue, or ask the host.', not_open: 'Codes work from 15 minutes after the start until the end.', already: 'You are already checked in.' };
+const WHY_NOT = { wrong_code: 'That is not the code. Check the code at the venue, or ask the host.', not_open: 'Codes work from 15 minutes after the start until the end.' };
 const Form = z.object({ coming: z.enum(['yes', 'no']) });
 export const actions: Actions = {
   here: async ({ locals, params, request }) => {
@@ -26,7 +24,8 @@ export const actions: Actions = {
     if (!p.success || !known(params.id)) return fail(400, { message: 'Type the code the host shows. Nothing was saved.' });
     if (await limited(`event-code:${locals.session.accountId}`, 10, 60 * 60 * 1000)) return fail(429, { message: 'Too many tries. Ask the host, and try again in an hour.' });
     let r; try { r = await checkInAt(locals.session.accountId, params.id, p.data.code); } catch { return fail(503, { message: 'MCSA could not save that. Nothing changed. Try again.' }); }
-    return r.ok ? { here: true, earned: r.earned } : fail(r.reason === 'wrong_code' ? 400 : 409, { message: WHY_NOT[r.reason] });
+    if (r.ok) return { here: true, earned: r.earned };
+    return r.reason === 'already' ? { here: true, earned: null } : fail(r.reason === 'wrong_code' ? 400 : 409, { message: WHY_NOT[r.reason] }); // F500: "already" is the same code again, its answer lost
   },
   coming: async ({ locals, params, request }) => {
     if (!locals.session) return fail(401, { message: 'Sign in first. Nothing was saved.' });

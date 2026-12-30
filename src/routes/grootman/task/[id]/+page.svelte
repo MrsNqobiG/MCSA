@@ -1,21 +1,28 @@
 <!-- GM-47 Set a task (F157): a type from a fixed list, one short line, a day if he likes. The man decides; no reason is asked.
      A task he finished without saying so still reads "He said yes" here. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
+  import { page } from '$app/state';
   import { enhance } from '$lib/enhance';
   import type { SubmitFunction } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import Waiting from '$lib/look/Waiting.svelte';
+  import { noAnswer } from '$lib/jobs';
   import { dayOf } from '$lib/sa-time';
   let { data, form } = $props();
-  let busy = $state(false), lost = $state(false), said = $state('');
+  let busy = $state(false), lost = $state(false), said = $state(''), old = $state(false), waiting = $state<Waiting>();
   let head = $state<HTMLElement>();
+  let ref = $state(''); onMount(() => { ref = crypto.randomUUID(); }); // one number for one press
   const STAGE = { sent: 'Sent. He has not answered yet.', yes: 'He said yes.', no: "He passed on this one. That's his call.", told: 'He says it is done.', confirmed: 'Done. You confirmed it.' } as const;
-  const send = (done: string): SubmitFunction => ({ formElement }) => {
-    busy = true; lost = false; said = '';
+  /** `what`: how it reads while it waits on his phone (F500) */
+  const send = (done: string, what: string, fresh = false): SubmitFunction => async ({ formElement, formData, action }) => {
+    const job = `task:${formData.get('task') ?? formData.get('ref')}`;
+    busy = true; lost = false; said = ''; old = true; await waiting?.fresh(job);
     return async ({ result, update }) => {
-      if (result.type === 'error') lost = true; // no answer: what he wrote stays in the form
-      else { await update({ reset: false }); if (result.type === 'redirect') { formElement.reset(); said = done; await tick(); head?.focus(); } }
+      if (noAnswer(result) && await waiting?.keep(what, job, action, formData)) { if (fresh) { formElement.reset(); ref = crypto.randomUUID(); } }
+      else if (result.type === 'error') lost = true; // what he wrote stays in the form
+      else { old = false; await update({ reset: false }); if (result.type === 'redirect') { formElement.reset(); if (fresh) ref = crypto.randomUUID(); said = done; await tick(); head?.focus(); } }
       busy = false;
     };
   };
@@ -29,8 +36,10 @@
   <h1 tabindex="-1" bind:this={head}>Set {data.handle} a task</h1>
   <p>Something small he can do in real life. He decides. It's only active once he says yes, and he can drop it any time.</p>
   {#if lost}<p class="err" role="alert">MCSA didn't answer, so this may not have gone. When you have signal, open this page again to see.</p>
-  {:else if form?.message}<p class="err" role="alert">{form.message}</p>
+  {:else if form?.message && !old}<p class="err" role="alert">{form.message}</p>
   {:else if said}<p class="ok" role="status">{said}</p>{/if}
+
+  <Waiting bind:this={waiting} href={page.url.pathname} words="line" />
 
   {#if data.tasks.length}
     <section aria-labelledby="gt-now">
@@ -42,8 +51,8 @@
             <p>{t.line}</p>
             {#if t.day}<p class="small">By {dayOf(t.day)}</p>{/if}
             <p class="stand">{STAGE[t.stage]}</p>
-            {#if t.stage === 'told'}<form method="POST" action="?/confirm" use:enhance={send('Confirmed. He can see it.')}><input type="hidden" name="task" value={t.id} /><button class="lk-btn wide" disabled={busy} aria-label="Confirm he did it: {t.line}">Confirm he did it</button></form>{/if}
-            <form method="POST" action="?/remove" use:enhance={send('Taken off. He is not told.')}><input type="hidden" name="task" value={t.id} /><button class="lk-btn wide ghost" disabled={busy} aria-label="{t.stage === 'sent' ? 'Take it back' : 'Take it off'}: {t.line}">{t.stage === 'sent' ? 'Take it back' : 'Take it off'}</button></form>
+            {#if t.stage === 'told'}<form method="POST" action="?/confirm" use:enhance={send('Confirmed. He can see it.', 'that you confirm he did it')}><input type="hidden" name="task" value={t.id} /><button class="lk-btn wide" disabled={busy} aria-label="Confirm he did it: {t.line}">Confirm he did it</button></form>{/if}
+            <form method="POST" action="?/remove" use:enhance={send('Taken off. He is not told.', 'a task taken off')}><input type="hidden" name="task" value={t.id} /><button class="lk-btn wide ghost" disabled={busy} aria-label="{t.stage === 'sent' ? 'Take it back' : 'Take it off'}: {t.line}">{t.stage === 'sent' ? 'Take it back' : 'Take it off'}</button></form>
           </li>
         {/each}
       </ul>
@@ -54,7 +63,8 @@
   {:else if data.open === 'break'}<p>You're on a break. Set him one when you're back.</p>
   {:else if data.open === 'full'}<p>He has {data.most} from you. That's enough for now: take one off to set another.</p>
   {:else}
-    <form method="POST" action="?/set" use:enhance={send('Sent. He sees it on his tasks page.')} class="lk-card lk-pad">
+    <form method="POST" action="?/set" use:enhance={send('Sent. He sees it on his tasks page.', 'a task for him', true)} class="lk-card lk-pad">
+      <input type="hidden" name="ref" value={ref} />
       <label for="gt-kind">What kind of task?</label>
       <select id="gt-kind" name="kind" required>
         <option value="" selected={!form?.kind}>Pick one</option>

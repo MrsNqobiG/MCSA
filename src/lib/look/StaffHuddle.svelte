@@ -9,6 +9,7 @@
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import Waiting from '$lib/look/Waiting.svelte';
   import { refForContent } from '$lib/client-ref.js';
+  import { noAnswer } from '$lib/jobs';
   import { WHEN } from '$lib/sa-time';
 
   interface Word { id: string; who: string; as: string; body: string | null; at: string; mine: boolean; round: string | null; down: 'self' | 'other' | null }
@@ -25,7 +26,7 @@
     if (r) formData.set('ref', r);
     return async ({ result, update }) => {
       // F498: no answer, or a fault there: kept on his phone, and it goes once. A clear no (he serves here no more) is never kept
-      const none = result.type === 'error' && !(result.status && result.status < 500), kept = none && which !== 'skip' && (r || which !== 'say' && which !== 'round') && await waiting?.keep(which === 'say' ? 'your words to the huddle' : which === 'round' ? 'your answer to the month’s question' : 'taking words down', r ? 'huddle:' + r : 'down:' + which, action, formData);
+      const kept = noAnswer(result) && which !== 'skip' && (r || which !== 'say' && which !== 'round') && await waiting?.keep(which === 'say' ? 'your words to the huddle' : which === 'round' ? 'your answer to the month’s question' : 'taking words down', r ? 'huddle:' + r : 'down:' + which, action, formData);
       if (kept) { if (which === 'say') words = ''; if (which === 'round') answer = ''; }
       else if (result.type === 'error') cut = which === 'say' || which === 'round' ? "MCSA didn't answer, so it may not be sent. Your words are still here." : "MCSA didn't answer. Look again before you try once more.";
       else { await update({ reset: false }); old = false; if (result.type === 'success') { if (which === 'say') words = ''; if (which === 'round') answer = ''; } }

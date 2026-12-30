@@ -4,31 +4,44 @@
   import { onMount, tick } from 'svelte';
   import { invalidateAll } from '$app/navigation';
   import { hisPhone } from '$lib/his-phone.js';
-  import { dropJob, jobs, keepJob, sendJobs, type Kept } from '$lib/jobs';
+  import { dropJob, dropJobsAbout, jobs, keepJob, sendJobs, type Kept } from '$lib/jobs';
   import { FMT_DATE_TIME } from '$lib/sa-time';
 
-  /** `href`: the page these belong to. `back`: he takes one back, so his words can go into their box again. */
-  let { href, back = () => {} }: { href: string; back?: (j: Kept) => void } = $props();
+  /** `sent`: some of it went, for a page that reads its own addresses. `href`: the page these belong to. `words`: the field that holds what he wrote, shown to him here. `back`: he takes one back, so his words can go into their box again. */
+  let { href, words: box = 'body', back, sent }: { href: string; words?: string; back?: (j: Kept) => void; sent?: () => void } = $props();
   let list = $state<Kept[]>([]), said = $state(''), busy = $state(false), line = $state<HTMLElement>();
-  const words = (j: Kept) => j.fields.find(([k]) => k === 'body')?.[1] ?? '';
+  const words = (j: Kept) => j.fields.find(([k]) => k === box)?.[1] ?? '';
 
   async function show() {
     const now = (await jobs().catch(() => [])).filter((j) => j.href === href), ids = new Set(now.map((j) => j.id));
     const gone = list.filter((j) => !ids.has(j.id) && j.no === undefined).length;
     list = now;
-    if (gone) { said = gone === 1 ? 'What waited on your phone was sent.' : 'What waited on your phone was sent. All of it that is not listed here has gone.'; await invalidateAll(); }
+    if (gone) { said = gone === 1 ? 'What waited on your phone was sent.' : 'What waited on your phone was sent. All of it that is not listed here has gone.'; await invalidateAll(); sent?.(); }
+  }
+  /**
+   * F501: before he presses anything about the same thing again. What waited goes first (and one that is on its way is let through first), so an
+   * old choice can never land after a newer one.
+   */
+  export async function fresh(job: string): Promise<void> {
+    if (!(await jobs().catch(() => [])).some((j) => j.job === job)) return;
+    await dropJobsAbout(job).catch(() => {});
+    list = list.filter((j) => j.job !== job); said = '';
   }
   /** The answer to a form that got none: kept here, or false when this phone can't. */
   export async function keep(what: string, job: string, action: URL, fields: FormData): Promise<boolean> {
-    const own = [...fields].flatMap(([k, v]) => (typeof v === 'string' ? [[k, v] as [string, string]] : []));
-    if (!(await keepJob({ job, what, href, url: action.pathname + action.search, fields: own, tried: true }))) return false;
+    return hold({ job, what, url: action.pathname + action.search, fields: [...fields].flatMap(([k, v]) => (typeof v === 'string' ? [[k, v] as [string, string]] : [])) });
+  }
+  /** The same for a page that sends to an address of MCSA's with no form. */
+  export const keepCall = (what: string, job: string, url: string, body: unknown, how: { via?: 'DELETE'; fine?: string } = {}): Promise<boolean> => hold({ job, what, url, fields: [['json', JSON.stringify(body)]], json: true, ...how });
+  async function hold(j: Pick<Kept, 'job' | 'what' | 'url' | 'fields' | 'json' | 'via' | 'fine'>): Promise<boolean> {
+    if (!(await keepJob({ ...j, href, tried: true }))) return false;
     list = (await jobs().catch(() => [])).filter((j) => j.href === href);
     said = 'MCSA did not answer, so this is kept on your phone, encrypted. It goes once, by itself, when you have signal.';
     return true;
   }
   async function take(j: Kept) {
     const there = await dropJob(j.id).catch(() => false);
-    if (there) { list = list.filter((x) => x.id !== j.id); back(j); said = j.no !== undefined ? '' : 'Taken back. If it had reached MCSA already, this page shows it when you have signal.'; } else await show();
+    if (there) { list = list.filter((x) => x.id !== j.id); back?.(j); said = j.no !== undefined ? '' : 'Taken back. If it had reached MCSA already, this page shows it when you have signal.'; } else await show();
     await tick(); if (said) line?.focus();
   }
   async function now() {
@@ -55,7 +68,7 @@
           <strong>{j.no === undefined ? 'Not sent yet' : 'Not sent'}: {j.what}</strong>
           {#if words(j)}<span class="words">{words(j)}</span>{/if}
           <span class="small">{j.no === undefined ? `On this phone only since ${FMT_DATE_TIME.format(j.at)}. Logging out deletes it.` : j.no || 'MCSA did not take it.'}</span>
-          <button type="button" class="lk-btn ghost wide" onclick={() => void take(j)}>{j.no === undefined ? 'Take it back' : words(j) ? 'Put it back in the box' : 'OK, remove it'}<span class="vh">: {j.what}</span></button>
+          <button type="button" class="lk-btn ghost wide" onclick={() => void take(j)}>{j.no === undefined ? 'Take it back' : words(j) && back ? 'Put it back in the box' : 'OK, remove it'}<span class="vh">: {j.what}</span></button>
         </li>
       {/each}
     </ul>

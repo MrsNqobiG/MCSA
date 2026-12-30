@@ -43,10 +43,10 @@ test('a task goes from the grootman to his man and into his Plans; that it is do
     await groot.getByLabel('Your line to him').fill('Phone your brother this week');
     await groot.route('**/grootman/task/**', (r) => (r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.continue()));
     await groot.getByRole('button', { name: 'Send to him' }).click();
-    await expect(groot.getByRole('alert')).toContainText('may not have gone');
-    await expect(groot.getByLabel('Your line to him')).toHaveValue('Phone your brother this week'); expect(await rows()).toEqual([]);
+    await expect(groot.locator('main [data-waiting="1"]')).toContainText('Phone your brother this week'); // F500: it waits on his phone
+    await expect(groot.getByLabel('Your line to him')).toHaveValue(''); expect(await rows()).toEqual([]);
     await groot.unroute('**/grootman/task/**'); await clean(groot);
-    await groot.getByRole('button', { name: 'Send to him' }).click();
+    await groot.getByRole('button', { name: 'Send what waits' }).click();
     await expect(groot.locator('[data-task="sent"]')).toContainText('Phone your brother this week');
     await expect(groot.getByLabel('Your line to him')).toHaveValue(''); expect(await rows()).toHaveLength(1);
 

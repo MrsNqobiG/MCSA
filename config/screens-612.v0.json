@@ -1402,9 +1402,9 @@
       "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-20": {
-      "status": "partly",
-      "evidence": "/moderate/practice — tests/e2e/practice-shift.spec.ts, tests/unit/practice-shift.test.ts (chromium pass 30 Dec 2026, Postgres 16)",
-      "note": "Six made-up reports, deciding on each, and a suggested answer with its reason. No log is kept, and claiming is not practised, as reports are not claimed in the app. One item is CLINICIAN-UNSIGNED."
+      "status": "demo",
+      "evidence": "/moderate/demo/practice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, behind the moderator check; nothing is sent or kept"
     },
     "MD-03": {
       "status": "partly",
@@ -2146,9 +2146,9 @@
       "note": "same page as MD-02"
     },
     "X-30": {
-      "status": "partly",
-      "evidence": "/moderate/practice — tests/e2e/practice-shift.spec.ts (chromium pass 30 Dec 2026)",
-      "note": "The marker is on every step of the moderator's practice shift. The professionals' practice (PR-19) has none yet."
+      "status": "demo",
+      "evidence": "/moderate/demo/practice — tests/e2e/demo-pages.spec.ts",
+      "note": "the marker shows on the practice page only; not on every practice item"
     },
     "X-24": {
       "status": "demo",

@@ -31,7 +31,6 @@
         <p>Not written yet. A clinician has to write this part.</p>
       </section>
     {/if}
-    <p><a class="back" href="/moderate/practice" data-sveltekit-reload>Practice shift</a></p>
     <p><a class="back" href="/settings/contact" data-sveltekit-reload>Write to the operator</a></p>
     <p><a class="back" href="/moderate" data-sveltekit-reload>Reports</a></p>
   </main>

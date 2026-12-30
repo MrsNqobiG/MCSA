@@ -22,6 +22,7 @@ describe('the content-free net-health line', () => {
   });
   it('a stuck help request comes from the open page, and is stored as that', async () => {
     expect(await send(JSON.stringify({ event: 'help_queue_stuck', deviceClass: 'android', ageBucket: '2h' }))).toEqual([200, { ok: true }]);
+    expect(rate.limited.mock.calls, 'failed refreshes from the same address never use up its count').toEqual([['beacon:stuck:198.51.100.7', 30, 10 * 60 * 1000]]);
     expect(db.query.mock.calls[0][1]).toEqual(['help_queue_stuck', JSON.stringify({ deviceClass: 'android', ageBucket: '2h' })]);
     expect(db.query.mock.calls[0][0]).toMatch(/^INSERT INTO analytics\.events \(id, event, props, source, at, captured_at\) OVERRIDING SYSTEM VALUE VALUES \(-1 - floor\(random\(\) \* 9e15\)::bigint, \$1, \$2, 'page-beacon', date_bin\('15 minutes', now\(\), 'epoch'\), date_bin\('15 minutes', now\(\), 'epoch'\)\)$/);
   });

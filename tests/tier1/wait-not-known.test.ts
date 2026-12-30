@@ -56,28 +56,35 @@ describe.skipIf(!HAVE_DB)('a wait nobody can date (Tier 1)', () => {
     expect((await owner.query(`SELECT count(*)::int AS n FROM operational.consent_records c JOIN operational.accounts o ON o.id = c.account_id WHERE c.account_id = $1 AND c.captured_at < o.created_at`, [a])).rows[0].n).toBe(0);
   });
   it('his yes for one help request: a time we cannot use is not made up, and the record says so', async () => {
-    const a = await man(), of = async (at: Date | null, unknown?: boolean) => { const ref = randomUUID(); await id.recordOnceConsent(a, 'crisis_request_once', ref, at, unknown); return (await owner.query(`SELECT source, captured_at FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_request_once' ORDER BY id DESC LIMIT 1`, [a])).rows[0]; };
+    const a = await man(), version = (await import('../../src/lib/server/consent-wording')).wordings().get('crisis_request_once')!.version, of = async (at: Date | null, unknown?: boolean, shown: string | undefined = version) => { const ref = randomUUID(); await id.recordOnceConsent(a, 'crisis_request_once', ref, at, unknown, shown); return (await owner.query(`SELECT source, wording_version, captured_at FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_request_once' ORDER BY id DESC LIMIT 1`, [a])).rows[0]; };
     const NOT = 'asked-in-the-moment, time not known', YES = 'asked-in-the-moment';
     const known = await of(new Date(Date.now() - 600_000)); expect(known.source).toBe(YES); expect(recent(known.captured_at)).toBe(false);
     expect((await of(null)).source, 'pressed now').toBe(YES);
     expect((await of(null, true)).source).toBe(NOT);
+    // SG2: the words his phone showed, where we published them for this question; else ours of today, and never a claim that he saw those
+    await owner.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ('older-once', 'crisis_request_once', 'older words'), ('older-other', 'crisis_features', 'other words') ON CONFLICT DO NOTHING`);
+    expect(await of(null, false, 'older-once')).toMatchObject({ source: YES, wording_version: 'older-once' });
+    for (const bad of ['made up', 'older-other', '']) expect(await of(null, true, bad)).toMatchObject({ source: 'asked-in-the-moment, words on his phone not known, time not known', wording_version: version });
+    { const ref = randomUUID(); await id.recordOnceConsent(a, 'crisis_request_once', ref, null); expect((await owner.query(`SELECT source FROM operational.consent_records WHERE derived_from = $1`, [ref])).rows).toEqual([{ source: 'asked-in-the-moment, words on his phone not known' }]); }
     for (const ago of [25 * 3600, YEAR]) { const r = await of(new Date(Date.now() - ago * 1000)); expect(r.source, 'a wait that is known').toBe(YES); expect(recent(new Date(r.captured_at).getTime() + ago * 1000)).toBe(true); }
     for (const [at, u] of [[new Date(Date.now() - (YEAR + 3600) * 1000), false], [new Date(Date.now() + 60_000), false], [new Date(Date.now() - 5000), true]] as const) { const r = await of(at, u); expect(r.source).toBe(NOT); expect(recent(r.captured_at)).toBe(true); }
   });
   it('his own file: no time where none is known, how long his request and check-in waited, and nothing else kept beside them', async () => {
     const a = await man(); await say(a, false, { ageUnknown: true }); await id.recordOnceConsent(a, 'crisis_request_once', randomUUID(), null, true);
     const { raiseTicket } = await import('../../src/lib/server/triage'), { storeCheckin } = await import('../../src/lib/server/checkin');
-    for (const meta of [{ attemptedSeconds: 7200, floodGroup: 'not-for-him' }, { ageUnknown: true }, {}]) await raiseTicket({ source: 'help', raisedBy: a, hint: 'not_safe', clientRef: randomUUID(), meta } as never);
+    for (const meta of [{ attemptedSeconds: 7200, floodGroup: 'not-for-him' }, { ageUnknown: true, yesSeconds: 60 }, { yesSeconds: -1 }]) await raiseTicket({ source: 'help', raisedBy: a, hint: 'not_safe', clientRef: randomUUID(), meta } as never);
     for (const [ref, wait] of [[randomUUID(), 600], [randomUUID(), 'unknown'], [randomUUID(), undefined]] as const) await storeCheckin(a, 'okay', wait as never, ref);
     const file = (await rights.exportData(a))!, text = JSON.stringify(file);
     expect(text).not.toContain('not-for-him'); expect(file.notice, 'nor that nothing of his is counted').toContain('a request for a person had waited on a phone'); expect(file.notice).toContain('we cannot list them here');
     const waits = (rows: unknown) => (rows as { waitedOnYourPhone?: string }[]).map((r) => r.waitedOnYourPhone);
     expect(waits(file.helpRequests)).toEqual(['7200 seconds', 'yes, we do not know for how long', undefined]);
+    const yes = (file.helpRequests as { at: Date; youSaidYesToSendingIt?: string }[]).map((r) => r.youSaidYesToSendingIt && Date.parse(r.youSaidYesToSendingIt) ? (r.at.getTime() - Date.parse(r.youSaidYesToSendingIt)) / 1000 : r.youSaidYesToSendingIt);
+    expect(yes, 'the staff see when he said yes, so he does').toEqual([undefined, 60, 'we do not know when']); expect(file.notice).toContain('the kind of phone, about how long it had waited, and the quarter of an hour');
     expect(waits(file.checkIns)).toEqual(expect.arrayContaining(['600 seconds', 'yes, we do not know for how long', undefined]));
     const said = (file.consentHistory as { purpose: string; granted: boolean; said_at: unknown; note: string }[]);
     const late = said.find((r) => r.purpose === 'crisis_features' && r.said_at === null)!, once = said.find((r) => r.purpose === 'crisis_request_once')!;
     expect([late.said_at, late.note]).toEqual([null, 'we do not know when you said this: it waited on your phone']);
-    expect([once.said_at, once.note]).toEqual([null, 'asked in the moment, for one help request; not a setting; we do not know when you said this: it waited on your phone']);
+    expect([once.said_at, once.note]).toEqual([null, 'asked in the moment, for one help request; not a setting; we do not know when you said this: it waited on your phone; these are our words of that day: we do not know which words your phone showed']);
     const plain = said.find((r) => r.purpose === 'notice_read')!; expect(recent(plain.said_at)).toBe(true); expect(plain.note || null).toBeNull();
   });
   it('a receipt says "When we got it", so it shows when it came, not when he said it', async () => {

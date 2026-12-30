@@ -33,7 +33,7 @@
     {:else if !data.down}<p>No messages yet. You can write first.</p>{/if}
     {#if data.thread.closed}<p class="box"><b>You stopped these messages.</b> Nobody from MCSA can write to you here. The on-call team can still see that you asked for help. To start again, write a message.</p>{/if}
     <form method="POST" action="?/send&t={data.thread.id}#messages" class="fields">
-      <input type="hidden" name="id" value={data.thread.id} /><input type="hidden" name="ref" value={data.ref} />
+      <input type="hidden" name="id" value={data.thread.id} /><input type="hidden" name="ref" value={form?.ref || data.ref} />
       <label>Write a message<textarea name="text" rows="4" maxlength="2000" required>{form?.text ?? ''}</textarea></label>
       <button>Send</button>
     </form>

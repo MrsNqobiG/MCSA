@@ -68,7 +68,7 @@ describe('his messages with a professional', () => {
     expect(f.post).toHaveBeenCalledWith({ ticketId: ID, senderId: 'a', text: 'SYNTH', clientRef: TWO });
     for (const [reason, message] of [['empty', 'Write something first.'], ['too_long', 'Not sent: that is over 2000 letters. Send it in two parts.'], ['closed', 'Not sent. Please try again.']]) { f.post.mockResolvedValue({ ok: false, reason }); expect(await send()).toEqual([400, { ...kept, message }]); }
     f.post.mockImplementation(down);
-    expect(await send()).toEqual([503, { ...kept, message: 'Not sent. Please try again.' }]);
+    expect(await send(), 'it may have been saved, with only the answer lost').toEqual([503, { ...kept, message: "We can't tell if that was sent. The fault is on our side. Please use a number above now. Your words are still here to try again." }]);
     expect(await send(unknown)).toEqual([503, { ...kept, message: 'Not sent. Please try again.' }]);
     expect(await send(out), 'on a shared phone the thread is not named again').toEqual([401, { text: 'SYNTH', id: '', ref: '', message: 'Not sent: you are signed out. Sign in, then send it again.' }]);
   });

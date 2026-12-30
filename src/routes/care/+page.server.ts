@@ -44,7 +44,8 @@ export const actions: Actions = {
       if (r.ok) return { done: 'Sent.' };
       return fail(400, { text, id, ref, message: r.reason === 'empty' ? 'Write something first.' : r.reason === 'too_long' ? 'Not sent: that is over 2000 letters. Send it in two parts.' : 'Not sent. Please try again.' });
     } catch {
-      return fail(503, { text, id, ref, message: 'Not sent. Please try again.' });
+      // it may have been saved, with only the answer lost. The same words sent again are the same message (ref) ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+      return fail(503, { text, id, ref, message: "We can't tell if that was sent. The fault is on our side. Please use a number above now. Your words are still here to try again." });
     }
   },
   close: async ({ locals, request }) => {

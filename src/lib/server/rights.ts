@@ -30,6 +30,10 @@ export const deletionGraceDays = (): number => retention.deletionGraceDays;
 const waitOf = (late: { seconds?: number | null; unknown?: boolean | null } | null) =>
   late?.unknown ? { waitedOnYourPhone: 'yes, we do not know for how long' } : late?.seconds ? { waitedOnYourPhone: `${late.seconds} seconds` } : {};
 
+/** When he said yes to a request he had pressed on an earlier visit: the staff see that too. -1: his phone could not say. */
+const saidYes = (at: Date, ago?: number | null) =>
+  typeof ago !== 'number' ? {} : { youSaidYesToSendingIt: ago < 0 ? 'we do not know when' : new Date(at.getTime() - ago * 1000).toISOString() };
+
 /** s23 — everything we hold about him, in plain form, for HIM. Never secrets. */
 export async function exportData(accountId: string) {
   const op = getPool('operational');
@@ -40,7 +44,7 @@ export async function exportData(accountId: string) {
   const profile = (await op.query(`SELECT avatar_recipe, scene, shown_province AS "provinceOnProfile", province AS "provinceForTheMap", languages, updated_at FROM operational.profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const consentHistory = (await op.query(
     // L133: a once-only Yes is labelled as such (one request, asked in the moment), never read as a standing consent
-    `SELECT r.purpose, r.granted, r.at, CASE WHEN r.derived_from LIKE '%wait not known%' OR r.source LIKE '%time not known' THEN NULL ELSE r.captured_at END AS said_at, concat_ws('; ', CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' END, CASE WHEN r.derived_from LIKE '%wait not known%' OR r.source LIKE '%time not known' THEN 'we do not know when you said this: it waited on your phone' END) AS note, w.wording FROM operational.consent_records r
+    `SELECT r.purpose, r.granted, r.at, CASE WHEN r.derived_from LIKE '%wait not known%' OR r.source LIKE '%time not known' THEN NULL ELSE r.captured_at END AS said_at, concat_ws('; ', CASE WHEN r.purpose = 'crisis_request_once' THEN 'asked in the moment, for one help request; not a setting' END, CASE WHEN r.derived_from LIKE '%wait not known%' OR r.source LIKE '%time not known' THEN 'we do not know when you said this: it waited on your phone' END, CASE WHEN concat(r.derived_from, r.source) LIKE '%words on his phone not known%' THEN 'these are our words of that day: we do not know which words your phone showed' END) AS note, w.wording FROM operational.consent_records r
        JOIN operational.consent_wordings w ON w.version = r.wording_version
       WHERE r.account_id = $1 ORDER BY r.id`, [accountId])).rows;
   const rooms = (await op.query(`SELECT room_id, joined_at FROM operational.room_members WHERE account_id = $1`, [accountId])).rows;
@@ -163,9 +167,9 @@ export async function exportData(accountId: string) {
   const checkRows = (await cl.query(`SELECT at, mood_enc, on_map, captured_at, derived_from FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
   const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc), countedOnMap: r.on_map, ...waitOf(r.derived_from ? { unknown: r.derived_from.includes('wait not known'), seconds: Math.round((r.at - r.captured_at) / 1000) } : null) }));
   const ticketRows = (await cl.query(
-    `SELECT id, created_at, source, status, content_enc, (SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown') FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late
+    `SELECT id, created_at, source, status, content_enc, (SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds') FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late
        FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
-  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, ...waitOf(r.late) }));
+  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, ...waitOf(r.late), ...saidYes(r.created_at, r.late?.yes) }));
   // #44: the care thread of every ticket he raised — his lines AND the expert's replies to him, labelled by role, never the
   // expert's identity. The whole thread is deleted with his ticket (s24), so the whole thread is his to see (s23).
   // ⟦LAWYER: confirm the s23 scope of a counsellor's replies⟧
@@ -192,7 +196,7 @@ export async function exportData(accountId: string) {
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
   return {
     generatedAt: new Date().toISOString(),
-    notice: 'This is everything Men’s Conference SA holds about this handle. The numbers we count hold no name, handle or number of yours, so we cannot list them here. One of them is that a request for a person had waited on a phone: the kind of phone and the quarter of an hour. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.', // ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ the two sentences about the numbers we count (28 Dec)
+    notice: 'This is everything Men’s Conference SA holds about this handle. The numbers we count hold no name, handle or number of yours, so we cannot list them here. One of them is that a request for a person had waited on a phone: the kind of phone, about how long it had waited, and the quarter of an hour. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.', // ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ the two sentences about the numbers we count (28 Dec)
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     reportsYouMade, lessons, ralliesYouAskedFor, notifications, signIn, staffDuty,

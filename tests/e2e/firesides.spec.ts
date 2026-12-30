@@ -184,5 +184,6 @@ test('L946: MCSA did it and something on the way hid the answer: never "not sent
   await expect(main).toContainText("We can't tell if it was sent."); await a.page.unroute('**/api/posts'); await send.click(); await expect(main).toContainText('Sent to the Fireside.');
   await a.page.route('**/api/firesides/leave', (r) => r.fulfill({ json: { ok: false } })); await a.page.getByRole('button', { name: /^leave/i }).first().click(); await expect(main).toContainText('That did not work. You are still in it.');
   await a.page.unroute('**/api/firesides/leave'); await hidden('/api/firesides/leave'); await a.page.route('**/api/firesides', (r) => r.abort()); await a.page.getByRole('button', { name: /^leave/i }).first().click();
-  await expect(main).toContainText("We can't tell if that went through. Try again to see if you are in it."); await expect(main).not.toContainText(/The list below|still in it/); await a.ctx.close();
+  await expect(main).toContainText("We can't tell if that went through. Try again to see if you are in it."); await expect(main).not.toContainText(/The list below|still in it/);
+  await a.page.unroute('**/api/firesides'); await a.page.getByRole('button', { name: 'Try again' }).click(); await expect(main).toContainText("We can't tell if that went through. The list below is what we hold."); await expect(main, 'the button it named is gone').not.toContainText('Try again to see'); await a.ctx.close();
 });

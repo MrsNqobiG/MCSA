@@ -15,8 +15,8 @@ describe('whose name', () => {
   it('his switch is on: his, and nothing more is recorded', async () => { f.has.mockResolvedValue(true); expect(await ask({ consented: true, askedNow: true })).toEqual(his); expect([f.has.mock.calls, f.once.mock.calls]).toEqual([[['me', 'crisis_features']], []]); });
   it('his switch can not be read: "try again", never "no"', async () => { f.has.mockRejectedValue(new Error('down')); expect(await ask({ consented: true })).toEqual(no('store_unavailable')); });
   it('a yes in the moment: recorded for this one request, with when he said it, or that this is not known', async () => {
-    expect(await ask({ askedNow: true, askedAt: at })).toEqual(his); expect(await ask({ askedNow: true, askedAt: undefined, ageUnknown: true })).toEqual(his); await ask({ askedNow: true, ageUnknown: false });
-    expect(f.once.mock.calls).toEqual([['me', 'crisis_request_once', REF, at, false], ['me', 'crisis_request_once', REF, null, true], ['me', 'crisis_request_once', REF, null, false]]);
+    expect(await ask({ askedNow: true, askedAt: at })).toEqual(his); expect(await ask({ askedNow: true, askedAt: undefined, ageUnknown: true })).toEqual(his); await ask({ askedNow: true, ageUnknown: false, wordingVersion: 'v1' });
+    expect(f.once.mock.calls).toEqual([['me', 'crisis_request_once', REF, at, false, undefined], ['me', 'crisis_request_once', REF, null, true, undefined], ['me', 'crisis_request_once', REF, null, false, 'v1']]);
     f.once.mockRejectedValue(new Error('down')); expect(await ask({ askedNow: true })).toEqual(no('store_unavailable'));
   });
   it('a yes that belongs to no request: nothing is recorded, and it goes without a name', async () => { expect(await ask({ askedNow: true, ref: null })).toEqual(nameless); expect(f.once).not.toHaveBeenCalled(); });

@@ -17,7 +17,7 @@ export function kitForm(data, o = {}) {
     delayMs: 300, // "Sending…" only shows when it is really taking a moment
     timeoutMs: 15000, // every network call has an explicit timeout (CLAUDE.md §4)
     taintedMessage: null,
-    ...(o.onNoAnswer ? { onError: () => o.onNoAnswer?.() } : {}),
+    ...(o.onNoAnswer ? { onError: () => o.onNoAnswer?.(), applyAction: /** @type {const} */ ('never') } : {}), // 'never': reading the page again ("Check now") leaves what he typed; the server's answer to a send still counts
     onUpdated: ({ form }) => { if (form.valid) o.onDone?.(); }
   });
   return f;

@@ -50,6 +50,17 @@ describe.skipIf(!HAVE_DB)('/api/me doors', () => {
     expect(await doors(groot)).not.toContain('/grootman');
   });
 
+  it.each([['its tables are locked', true], ['every connection to it is taken', false]])('the clinical store stands still, %s: he is still known here, long before his phone gives up', async (_w, locked) => {
+    const man = await join(), session = { id: 's', accountId: man.accountId, handle: man.handle, role: 'member', expertStatus: 'none', mfaEnrolled: false }, { getPool } = await import('../../src/lib/server/db');
+    const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }), pool = getPool('clinical'), taken: pg.PoolClient[] = [];
+    await owner.connect();
+    try {
+      if (locked) await owner.query('BEGIN; LOCK TABLE clinical.checkins, clinical.crisis_tickets IN ACCESS EXCLUSIVE MODE'); else while (taken.length < (pool.options.max ?? 10)) taken.push(await pool.connect());
+      const from = Date.now(), r = await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session } });
+      expect([r.status, await r.json()]).toEqual([200, expect.objectContaining({ signedIn: true, handle: man.handle, checkedInToday: null })]); expect(Date.now() - from).toBeLessThan(6000);
+    } finally { if (locked) await owner.query('ROLLBACK'); await owner.end(); for (const c of taken) c.release(); }
+  });
+
   it('one read fails: a small one leaves only its own part out; one he needs makes it "ask again", never a guess', async () => {
     const man = await join();
     const session = { id: 's', accountId: man.accountId, handle: man.handle, role: 'member', expertStatus: 'none', mfaEnrolled: false };

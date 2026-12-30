@@ -881,7 +881,7 @@ export function wire(logic, host) {
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
           if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); else if (host.noAnswer?.() && !host.requestOpen?.()) logic.setState({ x_ticket: 'notTried' }); return; } // we could not check who is here, and the phone knows nobody: nothing goes, so he is told
           const c = logic.state.consents;
-          if (Array.isArray(c) && c[1]) raise(undefined, true);
+          if (Array.isArray(c) && c[1]) { logic.setState({ x_askNow: '' }); raise(undefined, true); } // an older one's question is not about this press
           else logic.setState({ x_askNow: 'asking' });
         });
       };
@@ -898,11 +898,12 @@ export function wire(logic, host) {
       v.askNow = (always || s.x_askNow === 'asking') && s.screen === 'help' && (host.signedIn() ? always || !(Array.isArray(s.consents) && s.consents[1]) : gone || Boolean(host.hintedOffline?.()));
       // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
       // switch on, the question goes and the button comes back, so HELP is never left with neither
-      v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && !WAITING.includes(s.x_ticket) && !v.askNow;
+      v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && !WAITING.includes(s.x_ticket) && (!v.askNow || s.x_askNow === 'kept'); // asked about an older one, he can still press for now
       v.helpNotSafeTap = () => v.crisisNotSafe();
       const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
       v.askNowQuestion = askCopy[gone ? 'askNowNoName' : 'askNowQuestion'].value;
       v.askNowEarly = why ? askCopy[why].value : '';
+      v.askNowWhy = why ? 'ask-now-why' : undefined; // read out with the question: which press it is about
       v.askNowYesLabel = askCopy.askNowYes.value;
       v.askNowNoLabel = askCopy.askNowNo.value;
       v.askNowYes = () => {
@@ -928,6 +929,8 @@ export function wire(logic, host) {
       const kept = s.x_ticket === 'sentOnly' && s.x_off ? 'ticketStillNamed' : '';
       const line = kept || WHERE[/** @type {keyof typeof WHERE} */ (where?.state)] || key;
       v.ticketLine = line ? askCopy[line].value : '';
+      v.gap = ' '; // written out: the compiler drops a space at the edge of a block, and two sentences ran together
+      v.ticketAbout = line ? s.x_about ?? '' : ''; // one from an earlier visit: what it was and how old, in the server's words
       v.ticketDemo = s.x_demo && key && s.x_ticket !== 'signedOut' ? askCopy.ticketDemo.value : ''; // X-29
       v.ticketLink = s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
       v.helpMore = s.screen === 'help' ? {

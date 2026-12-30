@@ -21,7 +21,7 @@ const emptyQueue = () => q.flush(async () => 'retry', '');
 
 it('the stand-in keeps a request, and it is sent once', async () => {
   await keep(); const sent: string[] = [];
-  expect(await q.flush(async (p) => { sent.push(p); return 'sent'; }, 'made_up_man')).toEqual({ sent: 1, left: 0 }); expect(sent).toEqual([HELP]);
+  expect(await q.flush(async (p) => { sent.push(p); return 'sent'; }, 'made_up_man')).toEqual({ sent: 1, asked: 0, left: 0 }); expect(sent).toEqual([HELP]);
 });
 it('a request for a person kept while the queue is being sent is still there, and is sent', async () => {
   await emptyQueue(); pressedMeanwhile(); const sent: string[] = [], send = async (p: string) => { sent.push(p); return 'sent' as const; };

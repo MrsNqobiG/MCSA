@@ -12,10 +12,10 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 type Body = Record<string, unknown>;
 const busy = () => Response.json({ ok: false, reason: 'store_unavailable' }, { status: 503 }), took = () => Response.json({ ok: true, line: 'sent' });
-function make(o: { answer?: () => Response | Promise<Response>; keeps?: boolean; page?: () => string; ask?: (b: object) => void } = {}) {
-  const states: string[] = [], bodies: Body[] = [], kept: Body[] = [], drops: ((p: string, b: unknown) => boolean)[] = [], at = { answer: o.answer ?? busy, keeps: o.keeps ?? true };
-  const r = createHelpRequester({ enqueue: async (_p: string, b: Body) => { if (!at.keeps) throw new Error('full'); kept.push(b); }, removeQueued: async (f: (p: string, b: unknown) => boolean) => { drops.push(f); }, ...(o.page ? { pageHandle: o.page } : {}), ...(o.ask ? { askNow: o.ask } : {}), setState: (s: string) => { states.push(s); }, fetchImpl: (async (_p: string, i: RequestInit) => { bodies.push(JSON.parse(String(i.body))); return at.answer(); }) as typeof fetch });
-  return { r, at, states, bodies, kept, drops, last: () => states.at(-1), spend: () => vi.advanceTimersByTimeAsync(600_000), online: () => { for (const f of [...(heard.online ?? [])]) f(); return vi.advanceTimersByTimeAsync(0); }, listens: () => heard.online?.size ?? 0 };
+function make(o: { answer?: () => Response | Promise<Response>; keeps?: boolean; page?: () => string; ask?: (b: object) => void; who?: () => string; words?: () => Promise<string | undefined> } = {}) {
+  const states: string[] = [], abouts: unknown[] = [], calls: string[] = [], bodies: Body[] = [], kept: Body[] = [], drops: ((p: string, b: unknown) => boolean)[] = [], at = { answer: o.answer ?? busy, keeps: o.keeps ?? true };
+  const r = createHelpRequester({ enqueue: async (_p: string, b: Body) => { if (!at.keeps) throw new Error('full'); kept.push(b); }, removeQueued: async (f: (p: string, b: unknown) => boolean) => { drops.push(f); }, ...(o.page ? { pageHandle: o.page } : {}), ...(o.ask ? { askNow: o.ask } : {}), ...(o.who ? { whoIsHere: o.who } : {}), ...(o.words ? { version: o.words } : {}), later: () => { calls.push('later'); }, notHere: () => { calls.push('notHere'); }, setState: (s: string, about?: string) => { states.push(s); abouts.push(about); }, fetchImpl: (async (_p: string, i: RequestInit) => { bodies.push(JSON.parse(String(i.body))); return at.answer(); }) as typeof fetch });
+  return { r, at, states, abouts, calls, bodies, kept, drops, last: () => states.at(-1), spend: () => vi.advanceTimersByTimeAsync(600_000), online: () => { for (const f of [...(heard.online ?? [])]) f(); return vi.advanceTimersByTimeAsync(0); }, listens: () => heard.online?.size ?? 0 };
 }
 
 describe('asked about a request from before', () => {
@@ -31,6 +31,51 @@ describe('asked about a request from before', () => {
     expect([a.r.noYes(ref), a.last(), a.r.unanswered(), a.r.open()]).toEqual(['mine', '', false, false]); const n = a.bodies.length; await a.spend(); await a.online(); expect(a.bodies).toHaveLength(n);
     const b = make(); await b.r.start(); await b.r.notHim(); const m = b.states.length; expect([b.r.noYes(b.r.ref()), b.states.length, b.r.unanswered()]).toEqual(['going', m, true]);
     const c = make({ answer: took }); await c.r.start({ notHim: true }); expect(c.r.noYes(c.r.ref()), 'answered').toBe('mine');
+  });
+  it('the copy that was refused had been read before his yes was written into it: his yes is on its way, or has arrived; he is not asked again', async () => {
+    const say = { clientRef: 'r1', tappedAt: Date.now(), askedNow: true, yesAt: Date.now() };
+    const on = make(); await on.r.again(say, true); const n = on.states.length; expect([on.r.noYes('r1', { clientRef: 'r1' }), on.r.unanswered(), on.states.length]).toEqual(['going', true, n]);
+    const there = make({ answer: took }); await there.r.again(say, true); expect([there.r.noYes('r1', {}), there.last()]).toEqual(['going', 'sent']);
+    expect([on.r.noYes('r1', { askedNow: true }), on.last()], 'refused with his yes in it').toEqual(['mine', '']);
+  });
+  const old = () => ({ clientRef: 'old', tappedAt: Date.now() - 86_400_000, askedNow: true, yesAt: Date.now(), fromBefore: true });
+  it('one from an earlier visit: he is told what it was and how old, whichever way it went; not of one he made here', async () => {
+    const said = () => Response.json({ ok: true, notice: 'how old' });
+    const a = make({ answer: said }); await a.r.again(old(), true); expect([a.bodies[0].fromBefore, a.last(), a.abouts.at(-1)]).toEqual([true, 'sent', 'how old']);
+    const q = make(); await q.r.again(old(), true); q.r.settledByQueue('old', true, undefined, {}, 'how old'); expect([q.last(), q.abouts.at(-1)]).toEqual(['sent', 'how old']);
+    const no = make(); await no.r.again(old(), true); no.r.settledByQueue('old', false, undefined, {}, 'how old'); expect([no.last(), no.abouts.at(-1)]).toEqual(['notTaken', undefined]);
+    const own = make({ answer: said }); await own.r.start(); expect([own.bodies[0].fromBefore, own.abouts.at(-1)]).toEqual([undefined, undefined]);
+    const mine = make(); await mine.r.start(); mine.r.settledByQueue(mine.r.ref(), true, undefined, {}, 'how old'); expect(mine.abouts.at(-1)).toBeUndefined();
+  });
+  it.each([['nobody is signed in', 401, 'signed_out'], ['another man is', 409, 'queued_by_someone_else']])('%s: one from an earlier visit is not sent from here, and its copy stays', async (_w, status, reason) => {
+    const a = make({ answer: () => Response.json({ ok: false, reason }, { status }) }); await a.r.again(old(), true);
+    expect([a.last(), a.calls, a.drops.length, a.r.unanswered(), a.listens()]).toEqual(['signedOut', ['notHere'], 0, false, 0]); await a.spend(); await a.online(); expect(a.bodies).toHaveLength(1);
+    const lost = make({ answer: () => Response.json({ ok: false, reason }, { status }) }); await lost.r.again(old(), false); expect([lost.last(), lost.calls], 'nothing is kept, so nothing is said to be').toEqual(['signedOut', []]);
+  });
+  it('another man is named on this phone since: one from an earlier visit is not even tried; one made here goes without a name', async () => {
+    let here = 'a'; const a = make({ page: () => '', who: () => here }); await a.r.again(old(), true); here = 'b'; await a.online(); expect([a.bodies.length, a.last(), a.r.unanswered()]).toEqual([1, 'signedOut', false]); await a.spend(); expect(a.bodies).toHaveLength(1);
+    here = 'a'; const o = make({ page: () => '', who: () => here }); await o.r.start(); here = 'b'; await o.online(); expect(o.bodies.at(-1)).toMatchObject({ notHim: true });
+  });
+  it('he presses again while an older one is still being tried: that is a new request, and the older one goes by the queue once this is answered or spent', async () => {
+    for (const opts of [{ askedNow: true }, { notHim: true }]) {
+      const a = make(); await a.r.again(old(), true); expect([a.r.open(), a.r.unanswered()]).toEqual([false, true]);
+      await a.r.start(opts); expect([a.bodies.at(-1)!.clientRef === 'old', a.bodies.at(-1)!.fromBefore, a.r.open(), a.calls]).toEqual([false, undefined, true, []]);
+      a.at.answer = took; await a.spend(); expect([a.last(), a.calls]).toEqual(['sent', ['later']]); expect(a.kept.filter((b) => b.clientRef === 'old')).toEqual([]);
+    }
+    const spent = make(); await spent.r.again(old(), true); await spent.r.start(); await spent.spend(); expect(spent.calls).toEqual(['later']);
+    const done = make({ answer: took }); await done.r.again(old(), true); await done.r.start(); expect(done.calls, 'the older one was answered').toEqual([]);
+    const own = make({ answer: took }); await own.r.start(); await own.r.start(); expect(own.calls).toEqual([]);
+    const off = make(); await off.r.again(old(), true); await off.r.start(); off.r.cancel(); expect(off.calls, 'logged out').toEqual([]);
+  });
+  it('the older one had lost its copy: it is kept again, with all it says, before this page lets go of it', async () => {
+    const a = make(), o = { ...old(), wordingVersion: 'v1' }; await a.r.again(o, false); await a.r.start();
+    expect(a.kept[0]).toEqual({ source: 'help', hint: 'not_safe', clientRef: 'old', consented: true, askedNow: true, wordingVersion: 'v1', fromBefore: true, tappedAt: o.tappedAt, yesAt: o.yesAt });
+    const full = make({ keeps: false }); await full.r.again(old(), false); await full.r.start(); expect(full.last()).toBe('notTaken');
+  });
+  it('the words he said yes to go with the request and with its copy; none is no reason to wait or not to send', async () => {
+    const a = make({ answer: took, words: async () => 'v1' }); await a.r.start({ askedNow: true }); expect([a.bodies[0].wordingVersion, a.kept[0].wordingVersion]).toEqual(['v1', 'v1']);
+    const plain = make({ answer: took, words: async () => 'v1' }); await plain.r.start(); expect(plain.bodies[0]).not.toHaveProperty('wordingVersion');
+    for (const words of [() => Promise.reject(new Error('x')), () => new Promise<undefined>(() => {})]) { const b = make({ answer: took, words }); void b.r.start({ askedNow: true }); await vi.advanceTimersByTimeAsync(200); expect([b.last(), 'wordingVersion' in b.bodies[0]]).toEqual(['sent', false]); }
   });
   it('a try from the queue got no answer: this page stops saying "not sent"; not for another request, nor once it was answered', async () => {
     const a = make(); await a.r.start(); const ref = a.r.ref(); expect(a.last()).toBe('queuedOurs');
@@ -96,7 +141,7 @@ describe('one try', () => {
   });
   it('his consent is asked for on that one refusal only; a page that can not ask falls over nothing', async () => {
     const no = (reason: string, status = 403) => () => Response.json({ ok: false, reason }, { status }), ask = vi.fn();
-    const a = make({ answer: no('consent_required'), ask }); await a.r.start(); expect([a.last(), ask.mock.calls]).toEqual(['', [[{ clientRef: a.r.ref(), tappedAt: Date.now() }]]]);
+    const a = make({ answer: no('consent_required'), ask }); await a.r.start(); expect([a.last(), ask.mock.calls]).toEqual(["", [[{ clientRef: a.r.ref(), tappedAt: Date.now(), kept: true, fromBefore: false }]]]);
     const b = make({ answer: no('consent_required', 400), ask }); await b.r.start(); expect([b.last(), ask.mock.calls.length]).toEqual(['notTaken', 1]);
     const c = make({ answer: no('consent_required') }); await c.r.start(); expect(c.last()).toBe('');
   });

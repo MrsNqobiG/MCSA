@@ -68,8 +68,11 @@ test('share a goal → grootman co-signs → the man sees it → he stops sharin
     };
     await drop('Suggest one line (optional)', 'Suggest a tweak'); const his = groot.url();
     await groot.getByRole('link', { name: 'Walk every morning' }).click(); await drop('Suggest a tweak (one line)', 'Send the suggestion'); await groot.goto(his);
+    // a slow line: he reads that it is on its way, and pressing again sends nothing twice
+    let posts = 0; await groot.route('**/grootman/**', async (r) => { if (r.request().method() === 'POST') { posts++; await new Promise((ok) => setTimeout(ok, 1200)); } await r.continue(); });
+    await groot.getByRole('button', { name: 'Co-sign this goal' }).click(); await expect(groot.getByRole('status').first()).toHaveText('Sending…'); await expect(groot.getByRole('button', { name: 'Check now' })).toHaveCount(0);
     await groot.getByRole('button', { name: 'Co-sign this goal' }).click();
-    await expect(groot.getByText('Co-signed.')).toBeVisible();
+    await expect(groot.getByText('Co-signed.')).toBeVisible(); expect(posts).toBe(1); await groot.unroute('**/grootman/**');
 
     // the man reloads and sees the co-sign, then stops sharing
     await man.reload();

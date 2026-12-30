@@ -34,6 +34,8 @@
       if (!j.ok) throw new Error(String(r.status));
       list = j.firesides; mine = j.mine; phase = 'ready';
     } catch (e) { cut = noSignal(e) && !online; phase = 'error'; }
+    // read again, by itself or by "Try again": the ending says what is on the screen now
+    finally { if (said.startsWith(LATE)) said = LATE + (phase === 'ready' ? ' The list below is what we hold.' : phase === 'error' ? ' Try again to see if you are in it.' : ''); }
   }
   onMount(load);
 
@@ -57,7 +59,6 @@
     asking = null;
     said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : r.reason === 'late' ? LATE : 'That did not work. Nothing was saved.';
     await load();
-    if (said === LATE) said = LATE + (phase === 'ready' ? ' The list below is what we hold.' : ' Try again to see if you are in it.');
   }
   // L415: the conversation, for members only (the server refuses anyone else). Sent means the server said so; nothing
   // is kept on the phone yet, so with no signal it says "not sent" and the words stay in the box.
@@ -94,7 +95,6 @@
     const r = await post('/api/firesides/leave', { roomId: f.id });
     said = r.ok ? 'You left. Your membership is deleted.' : r.reason === 'late' ? LATE : 'That did not work. You are still in it.';
     await load();
-    if (said === LATE) said = LATE + (phase === 'ready' ? ' The list below is what we hold.' : ' Try again to see if you are in it.');
   }
 </script>
 

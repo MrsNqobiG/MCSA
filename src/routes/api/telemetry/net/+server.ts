@@ -28,11 +28,13 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false }, { status: 400 });
   if (!storeConfigured('analytics')) return json({ ok: false }, { status: 503 });
-  if (await limited(`beacon:${getClientAddress()}`, 30, 10 * 60 * 1000)) return json({ ok: true, dropped: true }); // the address is used for the limiter only, never stored
+  // a stuck request has its own count: men behind one address, or one phone's failed refreshes, can't use it up
+  const lane = parsed.data.event === 'help_queue_stuck' ? 'beacon:stuck' : 'beacon';
+  if (await limited(`${lane}:${getClientAddress()}`, 30, 10 * 60 * 1000)) return json({ ok: true, dropped: true }); // the address is used for the limiter only, never stored
   const { event, ...props } = parsed.data; // the strict schema allows only deviceClass (and ageBucket for help_queue_stuck)
   const row = [event, JSON.stringify(props)];
   // a random number below zero, not the next one: the numbers on either side have their exact times, and would give his back.
-  // Whoever owns the database can still see in which order lines were written; the app's roles can't (0195)
+  // Not a promise: whoever can read this table, the analytics and monitor roles too, can see in which order lines came, and by watching it about when
   if (event === 'help_queue_stuck') await getPool('analytics').query(`INSERT INTO analytics.events (id, event, props, source, at, captured_at) OVERRIDING SYSTEM VALUE VALUES (-1 - floor(random() * 9e15)::bigint, $1, $2, 'page-beacon', date_bin('15 minutes', now(), 'epoch'), date_bin('15 minutes', now(), 'epoch'))`, row);
   else await getPool('analytics').query(`INSERT INTO analytics.events (event, props, source) VALUES ($1, $2, 'sw-beacon')`, row);
   return json({ ok: true });

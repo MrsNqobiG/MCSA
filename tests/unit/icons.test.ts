@@ -13,15 +13,6 @@ import { FILES, favicon } from '../../tools/gen-icons.mjs';
 const manifest = JSON.parse(fs.readFileSync('static/manifest.webmanifest', 'utf8'));
 const pngSize = (buf: Buffer) => ({ w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) });
 
-const plain = JSON.parse(fs.readFileSync('static/plain.webmanifest', 'utf8'));
-describe('ST-24: the plain name and icon (L1120)', () => {
-  it('say nothing about MCSA, open the same app, and have an id of their own', () => {
-    expect(JSON.stringify(plain)).not.toMatch(/mcsa|conference|majita/i);
-    expect([plain.start_url, plain.display, plain.id]).toEqual([manifest.start_url, manifest.display, '/plain']);
-    expect(plain.icons.map((i: { sizes: string; purpose?: string }) => [i.sizes, i.purpose])).toEqual(manifest.icons.map((i: { sizes: string; purpose?: string }) => [i.sizes, i.purpose]));
-  });
-});
-
 describe('install icons (L118)', () => {
   it('the manifest names a 192, a 512 and a maskable 512 icon', () => {
     const sizes = manifest.icons.map((i: { sizes: string }) => i.sizes);
@@ -38,7 +29,7 @@ describe('install icons (L118)', () => {
   });
 
   it('each icon file exists, is a PNG of the size it claims, and matches a fresh generator run', () => {
-    for (const icon of [...manifest.icons, ...plain.icons] as { src: string; sizes: string; type: string }[]) {
+    for (const icon of manifest.icons as { src: string; sizes: string; type: string }[]) {
       const file = path.join('static', icon.src.replace(/^\//, ''));
       const buf = fs.readFileSync(file);
       if (icon.type === 'image/png') {

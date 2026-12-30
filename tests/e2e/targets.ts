@@ -133,7 +133,6 @@ export const TARGETS: Target[] = [
   { name: '/settings/waiting', url: '/settings/waiting', group: 'native' }, // F43
   { name: '/settings/devices', url: '/settings/devices', group: 'native' }, // F41
   { name: '/settings/keep-account', url: '/settings/keep-account', group: 'native' }, // F34
-  { name: '/settings/app-icon', url: '/settings/app-icon', group: 'native' }, // L1120
   { name: '/settings/shared-phone', url: '/settings/shared-phone', group: 'native' }, // G36
   { name: '/settings/low-battery', url: '/settings/low-battery', group: 'native' }, // G36
   { name: '/better-man/downloads', url: '/better-man/downloads', group: 'native' }, // G36

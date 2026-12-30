@@ -10,7 +10,6 @@
   import Icon from '$lib/look/Icon.svelte';
   import { Toaster, toast } from '$lib/look/kit/index.js';
   import { ONBOARDING_CONFIG } from '$lib/onboarding.js';
-  import { iconPicked } from '$lib/app-icon.js';
   import { notNow } from '$lib/install-offer';
   import { resolveInstallSurface } from '$lib/welcome-flow.js';
 
@@ -30,7 +29,6 @@
   let detectedOffline = $state(false);
   let dismissed = $state(false);
   let installedNow = $state(false);
-  let plain = $state(false); // ST-24: he picked the plain name and icon
 
   const surface = $derived(
     resolveInstallSurface({
@@ -42,7 +40,6 @@
   );
 
   onMount(() => {
-    plain = iconPicked() === 'plain';
     detectedOffline = navigator.onLine === false;
     detectedInstalled = window.matchMedia?.('(display-mode: standalone)').matches === true;
     detectedIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -108,14 +105,13 @@
     {:else}
       <section class="panel tile">
         <div class="app-tile" aria-hidden="true">
-          <img src={plain ? '/icons/plain.svg' : '/icons/icon.svg'} alt="" width="56" height="56" />
+          <img src="/icons/icon.svg" alt="" width="56" height="56" />
         </div>
         <div class="tile-txt">
-          <strong>{plain ? 'Notes' : "Men's Conference SA"}</strong>
+          <strong>Men's Conference SA</strong>
           <p class="meta">{copy.whyLine}</p>
         </div>
       </section>
-      <p class="small"><a href="/settings/app-icon">{plain ? 'Change the name and icon' : 'Someone might see it? Pick a plain name and icon'}</a></p>
 
       {#if surface === 'ios'}
         <section class="panel" role="note">

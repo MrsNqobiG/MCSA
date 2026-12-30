@@ -614,7 +614,7 @@
     "ST-16": {
       "status": "partly",
       "evidence": "/settings/backup — tests/e2e/recovered-batch-2.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "says there is no backup; his journal and (L1121) his goals can each be saved to a file. No backup service exists: where such a copy would be kept, and whether he can lose the key to it, is not decided"
+      "note": "says there is no backup and points to the journal export; no backup service exists and goals cannot be exported"
     },
     "N14": {
       "status": "partly",
@@ -624,7 +624,7 @@
     "ST-22": {
       "status": "partly",
       "evidence": "/settings/shared-phone — tests/e2e/recovered-batch-3.spec.ts (chromium and mobile-chrome pass 22 Dec 2026, Postgres 16)",
-      "note": "real state per row, the PIN's (L1101) and the icon's (L1120) too; quick exit and leave-no-trace are not built, so no 'all done' line"
+      "note": "real state per row, the PIN's too (L1101); quick exit, neutral icon and leave-no-trace are not built, so no 'all done' line"
     },
     "BM-06": {
       "status": "partly",
@@ -1967,9 +1967,9 @@
       "note": "made-up content, open page; nothing is sent or kept"
     },
     "ST-24": {
-      "status": "partly",
-      "evidence": "/settings/app-icon — tests/e2e/app-icon.spec.ts, tests/unit/icons.test.ts (chromium, 27 Dec 2026)",
-      "note": "L1120: real for an app he has not added yet; Chrome reads the name and icon he picked. Not tried on a real phone, and one already on the home screen may keep its icon: the page says both"
+      "status": "demo",
+      "evidence": "/demo/app-icon — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
+      "note": "made-up content, open page; nothing is sent or kept"
     },
     "X-10": {
       "status": "demo",

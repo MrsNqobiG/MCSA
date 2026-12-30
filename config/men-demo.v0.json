@@ -242,8 +242,35 @@
       "act": "Save my choice",
       "after": "This is a demo, so nothing was turned on.",
       "notes": [
-        "The PIN lock works now: set it under Settings, Shared phone check-up. A plain name and icon works too: Settings, Shared phone check-up, Name and icon. The rest of this page is still a sample."
+        "The PIN lock works now: set it under Settings, Shared phone check-up. The rest of this page is still a sample."
+      ],
+      "link": [
+        "app-icon",
+        "A plain icon"
       ]
+    },
+    "app-icon": {
+      "code": "ST-24",
+      "group": "You and your phone",
+      "title": "A plain icon",
+      "lede": "So nobody reads “Men’s Conference” over your shoulder.",
+      "blocks": [
+        {
+          "h": "Which one?",
+          "choices": [
+            "The MCSA icon",
+            "A plain one, called “Notes”"
+          ]
+        },
+        {
+          "h": "Will it work on my phone?",
+          "text": [
+            "We don’t know yet. Some phones don’t let an app change its icon once it’s there."
+          ]
+        }
+      ],
+      "act": "Try it",
+      "after": "This is a demo, so your icon did not change."
     },
     "power-cut": {
       "code": "X-10",

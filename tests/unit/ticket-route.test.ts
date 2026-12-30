@@ -55,7 +55,7 @@ describe('what it answers', () => {
     expect(await ask(kept, {})).toEqual([401, { ok: false, helpUrl: '/help', reason: 'signed_out' }]); expect(await ask(kept, { sessionUnknown: true })).toEqual(later);
     expect(await ask(kept, other)).toEqual([409, expect.objectContaining({ ok: false, reason: 'queued_by_someone_else' })]); expect(f.raise).not.toHaveBeenCalled();
   });
-  it.each([[undefined, 'Your request for help has reached the on-call team.'], [20, 'Your request for help from 1 minute ago has reached the on-call team.'], [5399, 'Your request for help from 90 minutes ago has reached the on-call team.'], [5400, 'Your request for help from 2 hours ago has reached the on-call team.'],
+  it.each([[undefined, "Your request for help that was saved on this phone earlier has reached the on-call team. We can't tell how old it is."], [20, 'Your request for help from 1 minute ago has reached the on-call team.'], [5399, 'Your request for help from 90 minutes ago has reached the on-call team.'], [5400, 'Your request for help from 2 hours ago has reached the on-call team.'],
     [129_599, 'Your request for help from 36 hours ago has reached the on-call team.'], [129_600, 'Your request for help from 2 days ago has reached the on-call team.']])('a kept one that waited %s s says how old it was', async (attemptedSeconds, notice) => {
     expect(await ask(help({ queuedBy: 'a_man', consented: true, attemptedSeconds }))).toEqual([200, { ok: true, ticketId: 't1', tier: 1, notice, helpUrl: '/help' }]);
     f.who.mockResolvedValueOnce({ ok: true, raisedBy: null }); expect((await ask(help({ queuedBy: 'a_man', attemptedSeconds })))[1].notice).toBe(notice.replace('team.', 'team, without your name.'));
@@ -64,9 +64,9 @@ describe('what it answers', () => {
 
 describe('one kept on his phone that he was asked about since', () => {
   const from = (o: object = {}) => help({ queuedBy: 'a_man', askedNow: true, attemptedSeconds: 172_800, ...o });
-  it('it went as his: he is told how old it was; where nobody knows, only that it has gone', async () => {
+  it('it went as his: he is told how old it was; where nobody knows, he is told that too', async () => {
     expect((await ask(from()))[1]).toEqual({ ok: true, ticketId: 't1', tier: 1, notice: 'Your request for help from 2 days ago has reached the on-call team.', helpUrl: '/help' });
-    expect((await ask(from({ attemptedSeconds: undefined })))[1].notice).toBe('Your request for help has reached the on-call team.'); expect(raised().at(-1).meta).toEqual({ ageUnknown: true });
+    expect((await ask(from({ attemptedSeconds: undefined })))[1].notice).toBe("Your request for help that was saved on this phone earlier has reached the on-call team. We can't tell how old it is."); expect(raised().at(-1).meta).toEqual({ ageUnknown: true });
     expect((await ask(help({ consented: true, attemptedSeconds: 172_800 })))[1], 'one made on this page').not.toHaveProperty('notice');
   });
   it('kept by a phone that could make no reference: his yes needs one to be written down, so it gets one here; no other request does', async () => {

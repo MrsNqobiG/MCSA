@@ -39,8 +39,7 @@
       </form>
       {#each got.crews as c (c.id)}<CrewCard crew={c}><a class="lk-btn wide" href="/crews/charter?crew={c.id}">Read the charter</a></CrewCard>
       {:else}<p class="panel" role="status">No crew has a place open right now. You can start one, or join the wait list.</p>{/each}
-      <a class="lk-btn ghost wide" href="/crews/start">Start one</a>
-      <a class="lk-btn ghost wide" href="/crews/join">Match me instead</a>
+      <div class="links"><a class="go" href="/crews/start">Start one</a><a class="go" href="/crews/join">Match me instead</a></div>
     {:else}<PageState state={got?.state ?? 'loading'} what="open crews" retry={load}/>{/if}
     <p class="small"><a href="/crews">Back to My crew</a></p>
   </main>
@@ -50,7 +49,9 @@
   .crew-browse { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   .small a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; }
+  .links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .go { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 </style>

@@ -165,6 +165,7 @@ export const lines = {
   bookingRequested: (member: string, day: string, time: string) => `${member} asked for a session: ${day}, ${time}.`,
   bookingMoved: (member: string, day: string, time: string) => `${member} moved his session. New time to answer: ${day}, ${time}.`,
   bookingCancelled: (member: string, day: string, time: string) => `${member} cancelled: ${day}, ${time}.`,
+  bookingGone: (day: string, time: string) => `A session you confirmed is off: ${day}, ${time}. That time is free again.`, // F468: his account is gone, so nobody is named
   freeSession: () => 'Something you asked to be told about is open. Look under your bookings.',
   bookingSoon: () => 'You have something booked soon. Open it for the time.',
   notesAsked: () => 'A man asked about the notes you keep.', // F352: never which man, nor what about

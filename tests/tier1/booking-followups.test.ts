@@ -169,6 +169,16 @@ describe.skipIf(!HAVE_DB)('after a booking (Tier 1, F21)', () => {
     for (const t of ['bookings WHERE member_account_id', 'booking_ratings WHERE account_id', 'asked_once WHERE account_id']) expect((await owner.query(`SELECT 1 FROM operational.${t} = $1`, [m.id])).rowCount).toBe(0);
   });
 
+  it('F468: a session the professional said yes to, after the day his account goes: the professional is told once that it is off, with nobody named', async () => {
+    const m = await account('member'), e = await account('expert'), yes = await ask(m, e, 48); await bk.decideBooking(e.id, yes, 'confirmed');
+    const b = await row(yes); await ask(m, e, 96); await done(m, e);
+    await owner.query(`UPDATE operational.accounts SET deletion_requested_at = now() - interval '400 days' WHERE id = $1`, [m.id]);
+    await expect.poll(async () => { await rights.purgeDueDeletions(); return (await owner.query(`SELECT 1 FROM operational.accounts WHERE id = $1`, [m.id])).rowCount; }).toBe(0);
+    const off = async () => (await notes(e.id)).filter((x) => / is off: /.test(x.text)).map((x) => x.text);
+    await expect.poll(off).toEqual([`A session you confirmed is off: ${b.day}, ${b.time}. That time is free again.`]); // not the one he only asked for, nor the one that has been
+    expect(JSON.stringify(await notes(e.id))).not.toContain(m.handle);
+  });
+
   it('48 hours without an answer reaches the admin, without saying which man; his data copy has his sessions', async () => {
     const m = await account('member'), e = await account('expert'), b = await ask(m, e, 100);
     const mine = async () => (await fu.sessionsDesk(e.id)).waiting.filter((w) => w.expert === e.handle);

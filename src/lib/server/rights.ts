@@ -59,6 +59,7 @@ import { looksExport } from './grootman-look';
 import { warningsExport } from './grootman-warn';
 import { roleEndedExport, stayAfterAll, stepBack, steppingBack } from './grootman-step-back';
 import { leaveOffer, matchExport } from './grootman-match';
+import { lines, notify } from './notifications';
 import { checkInsExport } from './grootman-check-in';
 import { rulesRead } from './grootman-rules';
 import { tasksExport } from './grootman-task';
@@ -321,19 +322,21 @@ export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purge
   // rows are removed on their own pool (two stores, two credentials); audit entries follow the commit, once each.
   const run = await runOnce('operational', 'deletion-purge', (op) => purgeOnce(op, now));
   if (!run.ran) return { purged: [], held: [], failed: [] };
-  const { purged, held, failed } = run.result;
+  const { purged, held, failed, off } = run.result;
+  for (const b of off) void notify(b.expert, 'Mentions', lines.bookingGone(b.day, b.time), null, 'booking_for_you').catch(() => {}); // F468
   for (const id of held) await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
   for (const id of purged) await auditEvent('system', 'subject.deleted', { accountRef: id });
   if (purged.length || held.length) log.info('deletion_sweep', { count: purged.length });
   return { purged, held, failed };
 }
 
-async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[]; held: string[]; failed: string[] }> {
+type Off = { expert: string; day: string; time: string };
+async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[]; held: string[]; failed: string[]; off: Off[] }> {
   const cl = getPool('clinical');
   const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
   const due = (await op.query(
     `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1 FOR UPDATE`, [cutoff])).rows;
-  const purged: string[] = [], held: string[] = [], failed: string[] = [];
+  const purged: string[] = [], held: string[] = [], failed: string[] = [], off: Off[] = [];
   for (const { id } of due) {
     if (retention.holds.openCrisisTicket) {
       const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
@@ -344,14 +347,14 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     }
     // F380: one man at a time. If something of his can't be deleted, his account stays, the others are still deleted, and the next run tries again
     await op.query('SAVEPOINT one_man');
-    try { await eraseOne(op, cl, id); await op.query('RELEASE SAVEPOINT one_man'); purged.push(id); }
+    try { const his = await eraseOne(op, cl, id); await op.query('RELEASE SAVEPOINT one_man'); purged.push(id); off.push(...his); }
     catch { await op.query('ROLLBACK TO SAVEPOINT one_man'); log.error('deletion_sweep_failed', { count: 1 }); recordFailOpen('deletion_sweep_failed'); failed.push(id); }
   }
-  return { purged, held, failed };
+  return { purged, held, failed, off };
 }
 
-/** everything of one man, his account last */
-async function eraseOne(op: pg.PoolClient, cl: pg.Pool, id: string): Promise<void> {
+/** everything of one man, his account last. Gives back the sessions ahead that go with him, so that the professionals who said yes to them are told (F468) */
+async function eraseOne(op: pg.PoolClient, cl: pg.Pool, id: string): Promise<Off[]> {
   // F231: his papers first. If the disk refuses, nothing of his is deleted yet and the next run tries again: his row is the only thing that knows where they are
   try { forgetPapers(id); } catch (e) { log.error('papers_not_deleted', { count: 1 }); throw e; }
   await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
@@ -372,5 +375,7 @@ async function eraseOne(op: pg.PoolClient, cl: pg.Pool, id: string): Promise<voi
   await forgetBookingNotices(op, id); // F21
   await letGoOfPartners(op, id); // F263
   await forgetAnswers(op, id); // F395: last before his account, which holds the number that finds them
+  const off = (await op.query(`SELECT expert_account_id AS expert, day, time FROM operational.bookings WHERE member_account_id = $1 AND status = 'confirmed' AND starts_at > now()`, [id])).rows as Off[];
   await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
+  return off;
 }

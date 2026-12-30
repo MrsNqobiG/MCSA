@@ -41,7 +41,8 @@
     {/if}
     <h2>Your lessons</h2>
     {#if data.lessons === null}<p class="box" role="alert">Your lessons could not be loaded. Open this page again in a moment.</p>
-    {:else if data.lessons.length}<ul class="rows">{#each data.lessons as l (l.id)}<li><a class="back" href="/partner/lessons/{l.id}">{l.title}</a><span>{LESSON[l.status]}.{l.status === 'live' ? ` ${times(l.n)}` : ''}</span></li>{/each}</ul>
+    {:else if data.lessons.length}<ul class="rows">{#each data.lessons as l (l.id)}<li id="l-{l.id}"><a class="back" href="/partner/lessons/{l.id}">{l.title}</a><span>{LESSON[l.status]}.{l.status === 'live' ? ` ${times(l.n)}` : ''}</span></li>{/each}</ul>
+      {#if data.next}<a class="back" href="/partner?pages={data.next}#l-{data.lessons.at(-1)?.id}">Show older lessons</a>{/if}
     {:else}<p>None yet.</p>{/if}
     {#if p.status === 'live'}<form method="POST" action="?/lesson" class="fields"><label>Name of a new lesson<input name="title" required maxlength={data.most.title} value={form && 'title' in form ? form.title : ''} /></label><button class="ghost">Start the lesson</button></form>
     {:else}<p>You can write a lesson when your listing is live. Men see your lessons only while it is.</p>{/if}

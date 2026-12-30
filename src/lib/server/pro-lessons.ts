@@ -142,9 +142,9 @@ export async function partnersWithLessons(): Promise<{ name: string; lessons: { 
   const by = new Map<string, { id: string; title: string }[]>(); for (const l of await liveLessons(undefined, 1000)) if (l.partner && !l.partnerId) by.set(l.by, [...(by.get(l.by) ?? []), { id: l.id, title: l.title }]);
   return [...by].map(([name, lessons]) => ({ name, lessons })).sort((a, b) => a.name.localeCompare(b.name));
 }
-/** CP-05, N122 (F268): one partner's own lessons: all of them for himself, the live ones for men */
-export async function partnerLessons(partnerId: string, all = false): Promise<{ id: string; title: string; status: Status }[]> {
-  return (await op().query(`SELECT l.id, l.title, l.status FROM operational.pro_lessons l WHERE l.partner_id = $1 AND ($2 OR (l.status = 'live' AND NOT l.sensitive AND ${LISTED})) ORDER BY l.updated_at DESC LIMIT 100`, [partnerId, all])).rows;
+/** CP-05, N122 (F268): one partner's own lessons, last changed first: all of them for himself, the live ones for men. Ask for one more than you show to know if there are older ones (F493) */
+export async function partnerLessons(partnerId: string, all = false, most = LESSONS_PAGE): Promise<{ id: string; title: string; status: Status }[]> {
+  return (await op().query(`SELECT l.id, l.title, l.status FROM operational.pro_lessons l WHERE l.partner_id = $1 AND ($2 OR (l.status = 'live' AND NOT l.sensitive AND ${LISTED})) ORDER BY l.updated_at DESC, l.id LIMIT $3`, [partnerId, all, most])).rows;
 }
 /** s23: his own lessons and what he said about others' */
 export const lessonsExport = async (accountId: string) => ({

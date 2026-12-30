@@ -1,9 +1,10 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { limited } from '$lib/server/ratelimit';
+import { pagesOf } from '$lib/server/http';
 import type { Actions, PageServerLoad } from './$types';
 import { complete, DAYS, FEWEST, opened, send, takeBack } from '$lib/server/partners';
-import { MOST, newLesson, partnerLessons } from '$lib/server/pro-lessons';
+import { LESSONS_PAGE, MOST, newLesson, partnerLessons } from '$lib/server/pro-lessons';
 import { partnerHere, signedIn } from '$lib/server/partner-form';
 import { DOWN, NO } from '$lib/partner-says';
 import { NO as LESSON_NO } from '$lib/lesson-says';
@@ -13,9 +14,10 @@ export const csr = false;
 /** CP-05 (F268): a community partner's own page. Totals only; nothing here names or counts a man. */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'private, no-store' }); const id = signedIn(locals, '/partner'), base = { did: url.searchParams.get('did'), days: DAYS, fewest: FEWEST, most: MOST }, p = await partnerHere(id);
-  if (!p) throw error(404, 'This page is for community partners. Men find them under Community partners.'); if (p === 'down') return { ...base, p: null, ready: false, lessons: [], seen: [] };
-  try { const lessons = await partnerLessons(p.id, true), n = new Map((await opened(p.id, [p.id, ...lessons.map((l) => l.id)])).map((o) => [o.what, o.n])); return { ...base, p, ready: complete(p), lessons: lessons.map((l) => ({ ...l, n: n.get(l.id) ?? null })), seen: [n.get(p.id) ?? null] }; }
-  catch { return { ...base, p, ready: complete(p), lessons: null, seen: [] }; }
+  if (!p) throw error(404, 'This page is for community partners. Men find them under Community partners.'); if (p === 'down') return { ...base, p: null, ready: false, lessons: [], next: null, seen: [] };
+  const pages = pagesOf(url), most = LESSONS_PAGE * pages;
+  try { const all = await partnerLessons(p.id, true, most + 1), lessons = all.slice(0, most), n = new Map((await opened(p.id, [p.id, ...lessons.map((l) => l.id)])).map((o) => [o.what, o.n])); return { ...base, p, ready: complete(p), lessons: lessons.map((l) => ({ ...l, n: n.get(l.id) ?? null })), next: all.length > most ? pages + 1 : null, seen: [n.get(p.id) ?? null] }; }
+  catch { return { ...base, p, ready: complete(p), lessons: null, next: null, seen: [] }; }
 };
 const Send = z.object({ version: z.coerce.number().int() }), Start = z.object({ title: z.string().max(5000).catch('') });
 export const actions: Actions = {

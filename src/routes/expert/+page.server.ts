@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { FMT_DATE_TIME } from '$lib/sa-time';
 import type { Actions, PageServerLoad } from './$types';
-import { getPool } from '$lib/server/db';
+import { getPool, giveBack } from '$lib/server/db';
 import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
@@ -13,6 +13,7 @@ import { beforeDecrypt, isHeld } from '$lib/server/decrypt-guard';
 import { queueMark, type QueueMark } from '$lib/server/queue-watch';
 import { log } from '$lib/server/log';
 import { recordFailOpen } from '$lib/server/metrics';
+import retryCfg from '../../../config/crisis-retry.v0.json';
 
 /**
  * E4 Expert dashboard (M1 slice: the Tier-1 claim view).
@@ -30,12 +31,12 @@ const OPEN = `status IN ('open','broadcast','fallback')`;
 const LATE = `(SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown') FROM clinical.ticket_events e
               WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late`;
 type Late = { seconds: number | null; unknown: boolean | null } | null;
-/** Said only when it changes what he should think: a minute or more, or not known. ⟦COPY-UNREVIEWED⟧ */
+/** Said only when it changes what he should think: config/crisis-retry.v0.json says from how long, or not known. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
 function lateLine(late: Late, source: string | undefined, created: Date): string {
   const what = source === 'checkin' ? 'This check-in' : 'This';
   if (late?.unknown === true) return `${what} waited on his phone before it reached us. We can't tell for how long.`;
   const s = late?.seconds ?? 0;
-  return s < 60 ? '' : `${what} waited on his phone before it reached us. It is from ${FMT_DATE_TIME.format(new Date(created.getTime() - s * 1000))}.`;
+  return s < retryCfg.sayLateFromSeconds ? '' : `${what} waited on his phone before it reached us. It is from ${FMT_DATE_TIME.format(new Date(created.getTime() - s * 1000))}.`;
 }
 
 async function waitingList(url: URL) {
@@ -63,15 +64,15 @@ async function waitingList(url: URL) {
       [PAGE_SIZE, (page - 1) * PAGE_SIZE]
     )).rows;
     await client.query('COMMIT');
+    client.release();
     return { counts, mark, rows, page, pages };
   } catch (e) {
-    await client.query('ROLLBACK').catch(() => {});
+    await giveBack(client, e);
     throw e;
-  } finally {
-    client.release();
   }
 }
 
+const SWEEP_MS = 4000, CLINICAL_MS = 12_000;
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // L306 (review, 10 Nov): never kept by the browser, so Back on a shared device cannot bring a man's words back
   setHeaders({ 'cache-control': 'no-store' });
@@ -81,15 +82,23 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // A failure is counted for the monitor, and the page says which part it could not load; it never guesses.
   const miss = (name: 'sweep_failed' | 'expert_queue_failed' | 'expert_page_part_failed') => () => { log.error(name, {}); recordFailOpen(name); return null; };
   const part = <T>(p: Promise<T>) => p.then((value) => ({ value }), miss('expert_page_part_failed'));
-  await sweepTimeouts().catch(miss('sweep_failed'));
-  // together, so several slow reads never add up. ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted.
+  // the clinical reads one after another: that store has five connections, and a request for a person needs one of them. ST5: HIS claimed tickets, each a lease he renews with a progress event — metadata only, nothing decrypted.
+  // One time limit for all of it, the sweep included: each read alone may take 8 seconds, and the phone gives up on the page at 30. What is
+  // stopped or not begun counts as not loaded, and the rest of the page still comes.
+  const until = Date.now() + CLINICAL_MS;
+  const inTime = <T>(f: () => Promise<T>, ms = until - Date.now()): Promise<T> => ms <= 0 ? Promise.reject(new Error('no time left')) : new Promise<T>((ok, no) => { const t = setTimeout(() => no(new Error('took too long')), ms); f().then(ok, no).finally(() => clearTimeout(t)); });
   // L812: never cut, Tier 1 first: one that is not listed cannot be read or kept
-  const [held, list, booked, onCallRead, returnedRead, devices] = await Promise.all([
-    part(getPool('clinical').query(
+  const clinical = async () => ({
+    swept: await inTime(sweepTimeouts, SWEEP_MS).catch(miss('sweep_failed')),
+    list: await inTime(() => waitingList(url)).catch(miss('expert_queue_failed')),
+    held: await part(inTime(() => getPool('clinical').query(
       `SELECT id, created_at, severity_tier, lease_until, source, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
               WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care, ${LATE} FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId]).then((r) => r.rows)),
-    waitingList(url).catch(miss('expert_queue_failed')),
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId]).then((r) => r.rows))),
+    returnedRead: await part(inTime(() => returnedFor(me.accountId)))
+  });
+  const [{ list, held, returnedRead }, booked, onCallRead, devices] = await Promise.all([
+    clinical(),
     // M3.6: his session requests. L350, N33: the men's ids stay on the server, and nothing is shown that was not recorded as read
     part((async () => {
       const all = await expertBookingsWithMembers(me.accountId);
@@ -97,7 +106,6 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
       return all;
     })()),
     part(onCallState(me.accountId)), // M3.7: his on-call switch (plain forms; work without JS)
-    part(returnedFor(me.accountId)),
     pushPublicKey() ? part(devicesOf(me.accountId)) : { value: [] }
   ]);
   // no list, no baseline: the live banner then counts from nothing, so a ticket that is waiting shows as new, never hidden

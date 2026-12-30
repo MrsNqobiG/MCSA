@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
+import { saysNoSignal } from './offline';
 
 /**
  * F287: the phone remembers "someone was signed in here", so that his "I'm not safe" can be kept with no signal (L309). A second tab whose
@@ -44,7 +45,7 @@ async function underHisName(handle: string) {
 async function pressOffline(page: Page) {
   await page.route('**/api/**', (r) => r.abort());
   await page.goto('/?screen=crisis'); await page.waitForTimeout(2000); // longer than the app waits for the phone's own note (1.5 s)
-  await page.locator('[data-action="crisisNotSafe"]').first().click(); await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await saysNoSignal(page); await page.locator('[data-action="crisisNotSafe"]').first().click(); await expect(page.locator(NUMBERS).first()).toBeVisible();
   const yes = page.locator('[data-action="askNowYes"]'); if (await yes.isVisible()) await yes.click();
   await page.waitForTimeout(1500);
 }

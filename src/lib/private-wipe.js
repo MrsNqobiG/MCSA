@@ -174,12 +174,15 @@ export function whose() {
 export const cookieMan = () => new RegExp(`(?:^|; )${NAMED}=([0-9a-f]{16})(?:;|$)`).exec(document.cookie)?.[1];
 /** Whose page this is: his hash ('': nobody has signed in yet, null: not known yet). One for the whole page, whichever store it opens. `left`: a log-out was heard here on Home, and nobody has come since (F285). @type {{ man: string | null, left: boolean }} */
 export const thisPage = { man: null, left: false };
-let leaving = false;
-/** This page is not for whoever is at the phone now: after a log-out it leaves for the first page, for another man it opens again as his. Once: a second
- *  order to leave would call off the first (L949: the layout and private-store.js both hear the Back button). @param {boolean} out */
-export const leavePage = (out) => { if (leaving) return; leaving = true; if (out) location.replace('/'); else location.reload(); };
 /** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
 export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
+/** F320: this page again, for another man. Not reload(): Firefox then puts back what the man before him had typed in it */
+export const startAgain = (/** @type {boolean | undefined} */ out) => {
+  if (leaving) return; // two parts of the page can see it in the same moment (Back): one word, or the second undoes the first
+  leaving = true; setTimeout(() => { leaving = false; });
+  location.replace(out ? '/' : location.pathname + location.search);
+};
+let leaving = false;
 /** F299: one per handle and page, shared while it is still being worked out: a slow phone pays for it once, not at every look. In memory only.
  *  Who is here now is never kept with it; that is read from the phone each time (private-store.js notHim). @type {Map<string, Promise<string>>} */
 const tags = new Map();
@@ -278,6 +281,7 @@ export function beginClearing(everything = false, ended = false) {
     for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && k !== WHOSE && !keep.includes(k)) localStorage.removeItem(k);
     if (back) localStorage.setItem(WHOSE, back); else localStorage.removeItem(WHOSE);
     localStorage.setItem(BEGUN, '1');
+    if (ended && location.pathname === '/') { thisPage.man = null; dispatchEvent(new Event('mcsa:cleared')); } // F315: nobody's page from here: a later check must not take whoever is joining for the man who left. Only here: his journal, opened from this page before the answer, is still sent away (moved)
     if (ended) localStorage.setItem(OUT, 'w'); // last: closed before this, it is done again and his request still stays
     clearTab();
     return true;

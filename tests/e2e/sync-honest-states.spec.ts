@@ -40,7 +40,7 @@ test('a check-in made with no signal: a server error never shows "Sent."; the se
   await context.setOffline(false);
   await failed;
   await page.waitForTimeout(1500);
-  await expect(page.locator(STATUS)).toContainText('not sent yet');
+  await expect(page.locator(STATUS)).toContainText("Saved on this phone. We can't tell if it was sent yet."); // a 500 may come after it was stored
   await page.unroute('**/api/checkin');
   // now our server takes it
   const landed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/checkin' && r.status() === 200, { timeout: 20_000 });

@@ -1,4 +1,4 @@
-import { getPool } from './db';
+import { getPool, giveBack } from './db';
 import { auditEvent } from './audit';
 
 /**
@@ -53,12 +53,11 @@ async function walk(): Promise<ChainResult> {
             WHERE (b.s IS NOT NULL AND l.chain_seq < b.s) OR (b.s IS NULL AND (l.chain_seq IS NOT NULL OR l.id < b.i))`,
           [brokenAt])).rows[0].n as number);
     await client.query('COMMIT');
+    client.release();
     return { state: brokenAt == null ? 'intact' : 'broken', brokenAt, rowsChecked, checkedAt: new Date().toISOString() };
   } catch (e) {
-    await client.query('ROLLBACK').catch(() => {});
+    await giveBack(client, e);
     throw e;
-  } finally {
-    client.release();
   }
 }
 

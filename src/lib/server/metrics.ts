@@ -47,6 +47,12 @@ export type MetricsSnapshot = {
   auditQueue: { buffered: number; replayed: number; lost: number; depth: number; oldestAgeSeconds: number };
   load: { eventLoopLagMs: number; maxLagMs: number; shed: Record<ShedTier, number> };
 };
+/** A tick that failed has told nobody what it had counted: the counts of its window go back, and the next tick sees them with its own. */
+export function putBack(snap: MetricsSnapshot): void {
+  ticketEndpoint.requests += snap.ticketEndpoint.requests; ticketEndpoint.errors += snap.ticketEndpoint.errors;
+  for (const [k, n] of Object.entries(snap.failOpen)) failOpen[k as keyof typeof failOpen] += n as number;
+  for (const [k, n] of Object.entries(snap.load.shed)) shedWindow[k as keyof typeof shedWindow] += n as number;
+}
 export function snapshotAndReset(): MetricsSnapshot {
   const snap = { ticketEndpoint, failOpen, auditQueue: { ...auditQueue, ...auditQueueGauge() }, load: { ...lagGauge(), shed: shedWindow } };
   ticketEndpoint = { requests: 0, errors: 0 };

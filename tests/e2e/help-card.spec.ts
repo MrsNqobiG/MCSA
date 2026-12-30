@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import fs from 'node:fs';
 import { NUMBERS } from './lines';
+import { saysNoSignal } from './offline';
 import AxeBuilder from '@axe-core/playwright';
 
 /**
@@ -57,7 +58,7 @@ test.describe('N20: is this you?', () => {
   test('no signal, "I\'m not him", then the button again: it is still the request without the name, and the screen never says otherwise', async ({ page }) => {
     await join(page, true);
     await open(page, '/?screen=crisis');
-    await page.route(TICKETS, (r) => r.abort());
+    await page.route(TICKETS, (r) => r.abort()); await saysNoSignal(page);
     await page.locator('[data-action="crisisNotSafe"]').click();
     await page.locator('[data-action="notHim"]').click();
     await expect(status(page)).toContainText('not sent yet');
@@ -138,7 +139,7 @@ test('HP-04: no signal: kept, said so, and the way to write a message himself is
   await join(page, true);
   await open(page, '/?screen=crisis');
   if (browserName === 'chromium') await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await page.route(TICKETS, (r) => r.abort());
+  await page.route(TICKETS, (r) => r.abort()); await saysNoSignal(page);
   await page.locator('[data-action="crisisNotSafe"]').click();
   await expect(status(page)).toContainText('Saved on this phone, not sent yet');
   await expect(status(page)).not.toContainText('Sent to');

@@ -23,3 +23,13 @@ export async function goTrulyOffline(context: BrowserContext, page: Page, browse
   });
   if (reached !== null) throw new Error(`not offline: an uncached request still reached the server (HTTP ${reached})`);
 }
+
+/**
+ * A route that aborts looks to the page like a line that broke while the phone still says "online", and then nobody can say whether his request
+ * left. For "no signal", the phone must say so itself: from here until the next 'online' event.
+ */
+export const saysNoSignal = (page: Page): Promise<void> => page.evaluate(() => {
+  let on = false;
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
+  addEventListener('online', () => { on = true; }, { capture: true, once: true });
+});

@@ -1,6 +1,7 @@
 import { error, redirect, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { notKnown, NOT_SENT } from '$lib/server/authz';
 import { menteeShares, coSign, suggestTweak } from '$lib/server/grootman';
 
 /**
@@ -22,6 +23,7 @@ const Tweak = z.object({ shareId: z.string().uuid(), line: z.string().min(1).max
 
 export const actions: Actions = {
   cosign: async ({ locals, request }) => {
+    if (notKnown(locals)) return fail(503, { message: NOT_SENT });
     if (!locals.session) throw redirect(303, '/signin');
     const parsed = CoSign.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'That goal is no longer there.' });
@@ -29,6 +31,7 @@ export const actions: Actions = {
     return ok ? { message: 'Co-signed.' } : fail(400, { message: 'That goal was already co-signed, or it is not one of your men\'s.' });
   },
   tweak: async ({ locals, request }) => {
+    if (notKnown(locals)) return fail(503, { message: NOT_SENT });
     if (!locals.session) throw redirect(303, '/signin');
     const parsed = Tweak.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'Write one line to suggest.' });

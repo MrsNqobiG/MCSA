@@ -16,7 +16,7 @@
 <LookPage>
   <main class="receipt" data-screen-code="ST-19" data-state={data.state}>
     {#if data.state === 'failed'}
-      <h1>Receipt</h1><p role="alert">We couldn't load this just now. It may be our side. <a href={page.url.pathname} data-sveltekit-reload>Try again</a></p>
+      <h1>Receipt</h1><p role="alert" class="failed">We couldn't load this just now. It may be our side. <a href={page.url.pathname} data-sveltekit-reload>Try again</a></p>
     {:else if !r}
       <h1>Receipt</h1><p>Sign in to see your receipts. Help never needs an account.</p><a class="lk-btn wide" href="/signin">Sign in</a>
     {:else}
@@ -40,6 +40,7 @@
 </LookPage>
 
 <style>
+  .failed a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
   .receipt { display: flex; flex-direction: column; gap: var(--rel-md); }
   p, h2, dd, blockquote { margin: 0; overflow-wrap: anywhere; }
   dl { margin: 0; display: grid; gap: 4px; }

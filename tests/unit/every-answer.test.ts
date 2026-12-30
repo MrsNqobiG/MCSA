@@ -23,13 +23,16 @@ function ask(path: string, o: { data?: boolean; enhanced?: boolean; method?: str
 }
 
 describe('an answer that does not say it may be kept is never kept by his browser', () => {
-  it.each(['/', '/tools', '/welcome/story', '/settings/contact', '/goals', '/goodbye', '/better-man/lookback', '/wins/new', '/messages/ask', '/bookings/share', '/bookings/questions', '/firesides'])('%s is the same for everyone: asked about again each time, but Back may bring it back with his typed words', async (path) => {
+  it.each(['/', '/tools', '/welcome/story', '/settings/contact', '/goals', '/better-man/lookback', '/wins/new', '/bookings/share', '/bookings/questions'])('%s is the same for everyone: asked about again each time, but Back may bring it back with his typed words', async (path) => {
     expect((await ask(path)).res.headers.get('cache-control')).toBe('private, no-cache');
     expect((await ask(path, { method: 'POST', origin: 'https://mcsa.test' })).res.headers.get('cache-control'), 'an answer to a form').toBe('private, no-store');
     expect((await ask(path, { answer: () => new Response('', { status: 500 }) })).res.headers.get('cache-control'), 'an error').toBe('private, no-store');
   });
-  it.each(['/api/me', '/api/dm', '/api/notifications', '/messages', '/tools/private', '/firesides/request', '/wins', '/recover', '/mfa'])('%s: private, no-store', async (path) => {
+  it.each(['/firesides', '/messages/ask', '/messages', '/tools/private', '/firesides/request', '/goodbye', '/wins', '/recover', '/mfa'])('%s: private, no-store', async (path) => {
     expect((await ask(path)).res.headers.get('cache-control')).toBe('private, no-store');
+  });
+  it.each(['/api/me', '/api/dm', '/%61pi/notifications'])('%s: no-store', async (path) => {
+    expect((await ask(path)).res.headers.get('cache-control')).toBe('no-store');
   });
   it('what is public keeps its own words', async () => {
     const answer = () => new Response('', { headers: { 'cache-control': 'public, max-age=86400' } });
@@ -53,6 +56,26 @@ describe('a write to /api from another site is refused, however the address is w
   });
   it('an address that cannot be decoded is passed on for the router to refuse, never a crash', async () => {
     expect((await ask('/%E0%A4%A')).resolve).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the page list in the security map is the one the code uses', () => {
+  it('each page may be kept, and no page that may is missing there', async () => {
+    const { readFileSync } = await import('node:fs');
+    const one = (p: string) => p.replace(/^\/welcome\/.+/, '/welcome/…');
+    const row = readFileSync('docs/security/ws6-asvs-map.md', 'utf8').split('\n').find((l) => l.startsWith('| V14.3.2'))!, said = row.slice(row.indexOf('These pages say'), row.indexOf('(L949)'));
+    const listed = [...said.matchAll(/`(\/[^`]*)`/g)].map((x) => x[1]), pages = Object.keys(import.meta.glob('../../src/routes/**/+page.svelte')).map((f) => f.slice('../../src/routes'.length, -'/+page.svelte'.length).replace(/\[\w+\]/g, 'story') || '/');
+    const may = []; for (const x of pages) if ((await ask(x)).res.headers.get('cache-control') === 'private, no-cache') may.push(one(x));
+    expect([...new Set(may)].sort()).toEqual([...new Set(listed)].sort());
+  });
+  it('a page on it is made without looking at who he is, and says nothing of its own about keeping', async () => {
+    const loads = import.meta.glob('../../src/routes/**/+page.server.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>; let seen = 0;
+    for (const [f, src] of Object.entries(loads)) {
+      const at = f.slice('../../src/routes'.length, -'/+page.server.ts'.length).replace(/\[\w+\]/g, 'story') || '/', load = /export const load[\s\S]*?(?=\nexport |$)/.exec(src)?.[0] ?? '';
+      if ((await ask(at)).res.headers.get('cache-control') !== 'private, no-cache') continue;
+      seen++; expect(load, at).not.toMatch(/locals|cookies|setHeaders/);
+    }
+    expect(seen).toBeGreaterThan(1);
   });
 });
 
@@ -170,8 +193,10 @@ describe('the session lookup failed: that is not "signed out"', () => {
   it('and if that fails too, it says so and leaves the cookie, so the phone asks again', async () => {
     auth.getSession.mockRejectedValue(new Error('down'));
     auth.signOut.mockRejectedValue(new Error('down'));
+    const m = await import('../../src/lib/server/metrics'); m.snapshotAndReset();
     const { res, cookies } = await ask('/api/auth/signout', { ...post, sid: 's1' });
     expect([res.status, await res.json(), cookies.cleared]).toEqual([503, { ok: false, reason: 'unavailable' }, []]);
+    expect(m.snapshotAndReset().failOpen.sign_out_failed, 'and the monitor hears of it').toBe(1);
   });
   it('signed in: his session is ended; signed out, or no cookie: nothing to end', async () => {
     auth.getSession.mockResolvedValueOnce({ id: 's2' });

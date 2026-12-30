@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { saysNoSignal } from './offline';
 import pg from 'pg';
 import { submitForm } from './targets';
 
@@ -25,7 +26,7 @@ async function asked(page: Page, context: BrowserContext, signal: boolean) {
   const other = await context.newPage(); await open(other, '/?screen=settings'); await other.waitForLoadState('networkidle');
   const bodies: Record<string, unknown>[] = []; page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) bodies.push(r.postDataJSON()); });
   if (!signal) await context.route(TICKETS, (r) => r.abort());
-  await open(page, '/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click();
+  await open(page, '/?screen=crisis'); if (!signal) await saysNoSignal(page); await page.locator('[data-action="crisisNotSafe"]').click();
   await expect(status(page)).toContainText(signal ? 'Sent to the on-call team' : 'not sent yet');
   return { next, other, bodies };
 }
@@ -38,9 +39,9 @@ const oneMarked = (bodies: Record<string, unknown>[]) => { expect(new Set(bodies
 test('logged out in another tab, then "I\'m not him" with no signal: one request, marked; the next man never sends it and it is gone from the phone', async ({ page, context }) => {
   const { next, other, bodies } = await asked(page, context, true);
   await logOut(other);
-  await context.route(TICKETS, (r) => r.abort());
+  await context.route(TICKETS, (r) => r.abort()); await saysNoSignal(page);
   await page.locator('[data-action="notHim"]').click();
-  await expect(status(page)).toContainText('Not sent: no connection, and this phone could not keep it.');
+  await expect(status(page), 'the team has it, with that name still on it').toContainText('The on-call team has your request. The name of the person signed in here may still be on it');
   await expect.poll(() => bodies.length).toBeGreaterThan(1); oneMarked(bodies);
   expect(await waiting(page), 'nothing is kept again on a phone another tab has cleared').toBe(0);
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
@@ -115,10 +116,10 @@ test('F289: the queue is sending the first copy when he says "I\'m not him": its
     if (b.queuedBy && !b.notHim) { const answer = await r.fetch(); expect((await answer.json()).ok).toBe(true); taken(); await go; return r.fulfill({ response: answer }); }
     if (!signal) return r.abort(); if (b.notHim) marked.push(b); return r.fallback();
   });
-  await open(page, '/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(status(page)).toContainText('not sent yet');
-  await page.evaluate(() => window.dispatchEvent(new Event('online'))); await sending;
-  await page.locator('[data-action="notHim"]').click(); await expect(status(page)).toContainText('not sent yet'); await page.waitForTimeout(500);
-  let_go(); await page.waitForTimeout(1000); await expect(status(page), 'the first copy\'s answer is not about him').not.toContainText('Sent to the on-call team');
+  await open(page, '/?screen=crisis'); await saysNoSignal(page); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(status(page)).toContainText('not sent yet');
+  await page.evaluate(() => window.dispatchEvent(new Event('online'))); await sending; await saysNoSignal(page);
+  await page.locator('[data-action="notHim"]').click(); await expect(status(page)).toContainText('Saved on this phone'); await page.waitForTimeout(500);
+  let_go(); await page.waitForTimeout(1000); await expect(status(page), 'the first copy\'s answer is not about him').toContainText('The on-call team has your request. The name of the person signed in here may still be on it');
   signal = true; await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(status(page)).toContainText('without your name'); expect(marked.length).toBeGreaterThan(0); await expect.poll(() => waiting(page)).toBe(0);
 });

@@ -5,7 +5,8 @@
   import { version } from '$app/env';
   import { readParts } from '$lib/phone-mode.js';
   import { owes, settleOut } from '$lib/log-out-owed.js';
-  import { beginClearing, cookieMan, finishClearing, leavePage, markNow, seenHere } from '$lib/private-wipe.js';
+  import { beginClearing, finishClearing, seenHere } from '$lib/private-wipe.js';
+  import { emptyForTheNext } from '$lib/typed-by.js';
   import { ACCESS_STORE, load, applyToDocument } from '$lib/access-prefs.js';
   let { children } = $props();
 
@@ -29,16 +30,7 @@
     }
   }
 
-  // L949: Back can bring a page here exactly as it was left, with his typed words, and with what it showed about him. After a log-out
-  // on this phone the next person must not see that, so the page is emptied and opened again. The help pages are never touched.
-  if (typeof window !== 'undefined' && !/^\/help(\/|$)/.test(location.pathname)) {
-    // every log-out takes this phone's marker away, and each sign-in names its man. Storage is blocked: nobody can tell, so it opens again
-    const here = () => { try { return localStorage.length >= 0 && `${markNow()}|${cookieMan() ?? ''}`; } catch { return null; } };
-    let was = here();
-    // he can sign up on the first page itself, and that page sees to a log-out while it is open: there it counts from when he left it
-    window.addEventListener('pagehide', () => { if (location.pathname === '/') was = here(); });
-    window.addEventListener('pageshow', (e) => { if (e.persisted && (was === null || here() !== was)) { document.body.hidden = true; leavePage(was !== null && !markNow()); } });
-  }
+  if (typeof window !== 'undefined') emptyForTheNext(); // F320: a page brought back never holds what another man typed in it
 
   // F280: whose page this is, from the moment it opens. Not on the app's own page: he can sign up there, and it sees to a log-out by itself
   // (+page.svelte does the same as he leaves it for another page without a reload).

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { submitForm } from './targets';
+import { saysNoSignal } from './offline';
 
 /**
  * What a page still open under his name keeps, and says, after he has logged out in another tab. "Saved on this phone" is said only when
@@ -45,7 +46,7 @@ async function hisPage(page: Page, kind: Kind, heard: boolean, signal: boolean) 
   const other = await page.context().newPage();
   if (!heard) await other.addInitScript(() => { const real = window.addEventListener.bind(window) as (...x: unknown[]) => void; window.addEventListener = globalThis.addEventListener = ((...x: unknown[]) => { if (x[0] !== 'storage') real(...x); }) as typeof window.addEventListener; });
   if (!signal) await other.route('**' + ACTS[kind].path, (r) => r.abort());
-  await at(other, ACTS[kind].screen); await other.waitForTimeout(800); return other;
+  await at(other, ACTS[kind].screen); await other.waitForTimeout(800); if (!signal) await saysNoSignal(other); return other;
 }
 
 for (const kind of Object.keys(ACTS) as Kind[]) for (const heard of [true, false])
@@ -69,8 +70,8 @@ test(`${kind}: pressed after a log-out this page did not hear, with ${signal ? '
 });
 
 test('nobody is known on this phone, and there is no signal: "I\'m not safe" shows the numbers and says that nothing was sent', async ({ page }) => {
-  await page.route('**/api/**', (r) => r.abort()); await page.goto('/?screen=crisis'); await page.waitForTimeout(2000); await ACTS.help.press(page);
-  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(page.locator('body')).toContainText(NOBODY); expect(await waiting(page)).toBe(0);
+  await page.route('**/api/**', (r) => r.abort()); await page.goto('/?screen=crisis'); await page.waitForTimeout(2000); await saysNoSignal(page); await ACTS.help.press(page);
+  await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(page.locator('body')).toContainText("Not sent: we can't check who is signed in on this phone. Please use a number above now."); expect(await waiting(page)).toBe(0);
 });
 
 for (const kind of Object.keys(ACTS) as Kind[])
@@ -95,7 +96,7 @@ test(`the check: a slow phone and no log-out, ${how}: his "I'm not safe" is kept
   await his.route('**' + ACTS.help.path, async (r) => { if (!signal) return r.abort(); sent.push(r.request().postData()!); return r.fallback(); });
   if (none) { await page.goto('/works-offline.html'); await page.evaluate((k) => localStorage.removeItem(k), MARK); await his.addInitScript((k) => { const real = Storage.prototype.setItem; Storage.prototype.setItem = function (n, v) { if (n === k) throw new Error('full'); real.call(this, n, v); }; }, MARK); }
   await at(his, 'crisis'); await his.waitForTimeout(800); if (none) expect(await marker(his)).toBeNull();
-  await slowNow(his); await ACTS.help.press(his); await his.waitForFunction(() => (globalThis as unknown as Held).at);
+  await saysNoSignal(his); await slowNow(his); await ACTS.help.press(his); await his.waitForFunction(() => (globalThis as unknown as Held).at);
   if (meanwhile) await page.evaluate((k) => localStorage.setItem(k, crypto.randomUUID()), MARK);
   await his.waitForTimeout(300); await his.evaluate(() => { (globalThis as unknown as Held).go!(); });
   await expect(his.locator('body')).toContainText('Saved on this phone, not sent yet.'); expect(await waiting(his)).toBe(1);
@@ -108,7 +109,7 @@ for (const then of ['signal is back', 'the page is opened again with signal'] as
 test(`the check: another tab's first marker replaces his after his copy is written, and ${then}: his "I'm not safe" is still there, and goes`, async ({ page }) => {
   await join(page); const his = await page.context().newPage(), sent: string[] = []; let signal = false;
   await page.context().route('**' + ACTS.help.path, async (r) => { if (!signal) return r.abort(); sent.push(r.request().postData()!); return r.fallback(); });
-  await at(his, 'crisis'); await his.waitForTimeout(800); await ACTS.help.press(his); await expect(his.locator('body')).toContainText('Saved on this phone, not sent yet.');
+  await at(his, 'crisis'); await his.waitForTimeout(800); await saysNoSignal(his); await ACTS.help.press(his); await expect(his.locator('body')).toContainText('Saved on this phone, not sent yet.');
   await page.evaluate((k) => localStorage.setItem(k, crypto.randomUUID()), MARK); await his.waitForTimeout(1000);
   await expect(his.locator('body')).toContainText('Saved on this phone, not sent yet.'); expect(await waiting(page), 'his copy is not taken for an old one').toBe(1);
   signal = true;

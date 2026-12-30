@@ -4,6 +4,7 @@
 // relative to the base path, and version from $app/env; asset() turns each into the same absolute URL as before
 // ((paths.assets || base) + '/' + path). Not resolve(): that treats its input as a route ID ((group) and [param]
 // segments), and a file name shaped like one would throw at worker start and leave the help card uncached.
+import '$lib/time-limit.js';
 import { immutable, assets } from '$app/manifest';
 import { version } from '$app/env';
 import { asset } from '$app/paths';
@@ -129,7 +130,9 @@ self.addEventListener('install', (event) => {
       try {
         // the card MUST cache or install fails loudly; 'reload': never the copy the browser itself kept from before a correction
         // a minute is long for a card this small: past it the line is dead, and an install that hangs would never be told or tried again
-        await help.add(new Request(HELP_URL, { cache: 'reload', redirect: 'error', signal: AbortSignal.timeout(60_000) }));
+        // (a timer of its own: older phones have no AbortSignal.timeout, and without the card nothing here installs)
+        const line = new AbortController(), t = setTimeout(() => line.abort(), 60_000);
+        try { await help.add(new Request(HELP_URL, { cache: 'reload', redirect: 'error', signal: line.signal })); } finally { clearTimeout(t); }
       } catch (e) {
         beacon('sw_install_failed'); // …and the people running this must hear about it
         throw e;
@@ -245,7 +248,7 @@ self.addEventListener('fetch', (event) => {
           const res = await fetch(event.request, { signal: ctrl.signal });
           clearTimeout(t);
           // L164: a gateway, server or rate-limit page (a proxy's 502/530/429, or our own 5xx) is treated as no signal:
-          // he gets the kept app or the card, never that page. Our own 4xx pages (a wrong address, sign in) still show.
+          // he gets the kept app or the card, never that page. Our own "busy" page is the one that does show, where nothing is kept: the numbers are on it. Our own 4xx pages (a wrong address, sign in) still show.
           if (failedAnswer(res.status)) { answeredBadly = true; if (res.headers.get('x-mcsa-busy')) busy = res; // our own "try again" page (hooks.server.ts), not a proxy's
             throw new Error('failed answer'); }
           // the app page (any ?screen=) and the few KEPT_PAGE pages are kept under their own address for the next open with
@@ -260,7 +263,7 @@ self.addEventListener('fetch', (event) => {
           const [page, app, card] = look();
           const kept = (await page) ?? (await app);
           if (kept) return kept;
-          if (busy) return busy; // it says what happened and has the help link; the card would leave him no way back to his page
+          if (busy) return busy; // it says what happened, has the numbers on it, and a way back to his page, which the card has not
           const numbers = await card;
           return numbers ? askMeNextTime(numbers) : numbersPage(); // under this address too, the browser must not keep the card
         } finally {

@@ -65,6 +65,7 @@ export default defineConfig({
     // Tier-1 suites share one real database, and two of them (LF1, AD1) revoke the audit role's
     // INSERT for a moment — run files one at a time so no other suite's audit write lands in that window
     fileParallelism: false,
+    setupFiles: ['tests/tier1/test-database-only.ts'], // L945: never a real or demo database, whoever starts the run
     // L74b: these are correctness tests against a real database, and several sign accounts up (argon2id is
     // deliberately slow). Vitest's 5 s default tripped once on this laptop (a notifications test at 5,032 ms,
     // passing in well under a second when re-run) — a timeout is not a finding about the code. 20 s keeps a

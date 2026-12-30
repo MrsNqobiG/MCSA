@@ -40,7 +40,7 @@ test('no signal: a note, a block and a consent change are listed with when; with
   const rows = page.locator('main li');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('A change to what you agreed to');
-  await expect(rows.nth(1)).toContainText('Block ' + other); await expect(rows.nth(1)).toContainText(/Not sent yet · saved \d/);
+  await expect(rows.nth(1)).toContainText('Block ' + other); await expect(rows.nth(1)).toContainText(/Waiting on this phone · saved \d/);
   await expect(rows.nth(2)).toContainText('Your note to the team');
   await expect(page.locator('main')).not.toContainText('secret idea');
   await clean(page);

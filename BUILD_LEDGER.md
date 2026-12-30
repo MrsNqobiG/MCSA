@@ -8170,6 +8170,22 @@ Limits first: it goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list, so worse w
 **FIX:** the phone remembers the terms matched when he tapped. Any other term on the list brings the card back, on the heavy card and all three home-safety cards. The terms stay in memory on his phone: never stored, logged or sent, and the pre-sort the server uses does not return them.
 GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-now-terms.test.ts`
 
+### F320 — What a man was still typing came back for the next man (27 Dec)
+
+**Limits first:** a page the browser kept whole was tested with the browser's own event made by the test, because this tool turns that feature off; a closed tab opened again, and a browser restored after closing, can't be driven here: both need a person with a real phone. If a phone blocks storage nobody can be told apart: words put back are emptied, and he loses his own too. An ended sign-in is noticed only once MCSA answers; without signal his words stay up to 12 hours after he typed them ("Only with signal"). A box that opens only after a press (goals, a private message, the check-in) is not filled by a browser; seen on two such pages, read for the rest. Staff who log in as the same person get their own words back.
+
+**DEFECT (on main, seen in Chromium, Firefox and WebKit):** he types without sending and logs out, or another man signs in; whoever holds the phone presses Back and reads it. Shown today: the journal, Ask an expert, the post composer, a room's box, and the handle on the sign-in page. Clean today: a new plan, starting a crew, contact, search. In Firefox also without Back (2 of 2): a page left open in another tab was reloaded, and Firefox refills boxes then.
+
+**DEFECT (on main, seen in Firefox):** going Back, the browser used its own old copy of `/api/me`: "signed in", after the sign-in was gone.
+
+**Now:** the tab notes who was here when a page was typed in (his short hash and a random word that every log-out clears, never a word of his), and a page that comes back is emptied unless he still is; once MCSA says nobody is signed in it is emptied too. His own Back button keeps his words, signed in or never signed in. Every API answer without its own rule is now `no-store`. The help numbers wait for none of it.
+
+**Weight:** Home's first visit had 610 bytes left under its 140 kB limit, and this needs about 600. Builder notes about the word list (`source`) and two wordings (`status`) were still sent to every phone; they are left out of the download now, the files themselves are unchanged and every word in the list still arrives (`tests/unit/client-copy.test.ts`). 139.59 kB with this in.
+
+**Measured:** `autocomplete="off"` alone was clean in Chromium and Firefox but not in WebKit (journal, Ask an expert, composer), so it isn't the repair.
+
+GUARD: `tests/e2e/next-man-typing.spec.ts`, `tests/unit/private-store-place.test.ts`
+
 ### F289 — The queue's answer to the first copy ended the request he had just said was not that man's (26 Dec 2026)
 **Limits first:**
 - If the queue delivered the first copy, the request is under that man's name until the marked one reaches MCSA. If he closes the page before signal is back and the phone kept nothing, the name stays on it.
@@ -8219,6 +8235,69 @@ GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/e2e/log-out-help-closed.spec.
 - **The queue's copy already agreed:** `flush()` compares the copy with the man signed in and deletes another man's unsent, and MCSA refuses one that says it is another man's (409, L94). Only the open page's own road was wrong.
 GUARD: `tests/e2e/log-out-help-closed.spec.ts`, `tests/unit/help-queue-answer.test.ts`
 
+### F300 — A help request kept on the phone was deleted because its man was signed out (27 Dec 2026)
+**Limits first:**
+- While he is signed out the request waits on the phone, and nobody has it. He is told "Not sent: you're signed out. It's saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.", with the help numbers and Sign in beside it. The words are ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. If the help or crisis page is up, that notice waits until he leaves it; the numbers are already in front of him. The notice does not say what was kept: somebody else may be holding the phone.
+- If another man signs in on that phone first, the request is lost: it is dropped, as before (L94), and nobody sees it. The notice says it goes only if he signs in first, and not to wait for it; nothing tells him afterwards that it was dropped. Whether it should then reach the team without a name is on the clinical lead's list.
+- The same on `main` (f873c290), by reading, not run. The older crisis session has its own fix, local (caf2a623); this one was made separately and the two must not both go in.
+
+**DEFECT (found by another session, by reading; confirmed here in a browser):** a request kept from an earlier visit was sent just after his session ended, with the page still open. The server answered 409, "someone else's", which the phone takes as final: it deleted the request, no person had seen it, and he was told nothing. The same happened when the server could not look his session up at that moment. A Tier 1 test held that 409 in place.
+**FIX:** nobody signed in is now 401, and a look-up that failed is 503. The phone keeps the request for both. It asks once, and again at the next sign of signal, the next opening or his sign-in; never in a loop. Another man signed in is still the 409, and nothing is stored. The old test asked for the 409 and now asks for the 401; the rest of it is unchanged. The app's own text size setting did not reach these notices or their buttons (fixed sizes); now it does, checked at 320 px and 200%.
+GUARD: `tests/tier1/signed-out-help.test.ts`, `tests/e2e/signed-out-help.spec.ts`
+
+### F304 — A help request kept under his name could outlive a log-out on a phone that keeps no marker (27 Dec 2026)
+
+F300 and F304 on their own, on F307 and the log-out work, without the rest of `gemini/second-step-faults`: they need no database change. F300 never goes in after the log-out work without F304.
+
+**Limits first.** A phone that can keep neither the marker nor the list of who is here (its storage is full or blocked) can't tell a log-out from a session that ended: there the kept copy goes, as it did before F300. A request still open on the page goes on without his name; one left from an earlier visit is then lost.
+
+F300 made a kept request survive when nobody is signed in. The repair of L883 relied on the refusal it replaced: that refusal is also what took his copy away after a log-out. Where the phone keeps its marker nothing changes, because a press after a log-out keeps nothing.
+
+DEFECT: on a phone that could not keep the marker, he was logged out in another tab, pressed "I'm not safe" with Help open, and the copy with his name stayed on the phone. Found by the supervisor's question, on the join only. Now, when MCSA says that nobody is signed in, the page first asks whether he logged out on this phone (`loggedOutHere`, `src/lib/offline-queue.js`). If so, the copy goes and the request goes on without a name. If his session merely ended, the copy stays his.
+
+What he reads: he is never told that it is saved once it was dropped. With Help open the line changes at once to "Not sent: you're signed out on this phone. Please use a number above now.", and then to how the request without his name went. For one left from an earlier visit the page says "Something saved on this phone was removed, because nobody is signed in. We can't tell if it was sent before. If you need help, call a number now.", under "Removed from this phone", with the help numbers. That request may have reached MCSA with only the answer lost, so the line claims neither, and it does not say what it was, because somebody else may be holding the phone. The first line existed already, the second is new; both are ⟦COPY-UNREVIEWED⟧ and the second ⟦CLINICIAN-UNSIGNED⟧. Limit: with Help open, "Not sent" can stand for a moment over a request whose answer was lost, until the try without his name is answered. The same is now true after F41, when another man has signed in: until now "Saved on this phone" could stand there until the next try.
+
+Also shown: once the live request has gone without his name, the kept copy is taken away, signing in sends nothing more, and there is one request under that reference.
+GUARD: `tests/e2e/logged-out-kept.spec.ts`
+
+### F315 — A man who joined quickly on a shared phone was put back on the first screen (27 Dec)
+
+**Limits first:** checked with synthetic men in browsers, not on a real shared phone. The old request was still gone unsent and never shown to him: this was a lost step, not a leak. One case is left on purpose: if MCSA's answer comes only when he is already on the story, he is still sent back to the start (seen 3 times of 3). That is the safe side: another page may be showing what the man who left wrote.
+
+**DEFECT:** one run of 380 in Chromium put the next man back on the first screen while he was joining (`log-out-help-closed.spec.ts`). A log-out stopped for a request for a person is finished later by the app's own first page, once MCSA says nobody is signed in. That page kept its note of whose page it was. The note lives on when he goes to the story without a reload, so a store that answered late took him for the man who had left, and sent him to `/`. Made late on purpose it happened 6 times of 6 without F300 and F304 (31ee55c1), so it is older than they are. Seen on main as well (cba102d6): the new test fails there 4 times of 4.
+
+**Now:** the page forgets the man who left in the same step that clears him, and so do the stores it has open (`mcsa:cleared`). Only on the first page itself: the first version of this fix (3d56cb81, never joined) did it wherever he was, and then the journal of the man who left, opened from the first page before MCSA answered, stayed on the screen. Found by asking what a late write could do; that page is sent away as before. Nothing else about a log-out changes: a log-out in another tab still takes a page away from whoever is reading it.
+
+**Can a write that was waiting land under the next man's name? No.** This road is only taken by a page on which nobody was ever known: a man the phone or MCSA knows is told that his log-out was stopped, and then none is owed. Such a page keeps no draft and no check-in. A write that began in another tab holds the old marker and is refused (F279).
+
+**Checks:** "a slow phone" red 4 of 4 without the fix; the journal test red on 3d56cb81.
+
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("a slow phone": the stores answer 0.7 and 2.5 seconds late while he joins; "F315": nothing written before the answer is kept, and his journal is still taken away)
+
+### F316 — A log-out he had asked for was called off, unread, when he went to another page (27 Dec)
+
+**Limits first:** checked with synthetic men in browser engines, not on a real phone. An iPhone doesn't say that a page will be left; there it is judged by time, so if the next page takes longer than two seconds to come, the log-out is still called off as before. The other way round: a man who sees "nothing was deleted from this phone" and leaves within two seconds has the log-out he asked for finished on the next page, so his records do go. For the operator to know. Phones already in this state are not cleared: they can't be told apart from a man who read the message and chose not to log out again. For the operator.
+
+**DEFECT (in main):** he confirmed a log-out and asked for a person on HELP meanwhile, so it waited; MCSA had ended his sign-in. The app was opened again and somebody went to another page before MCSA answered. Safari and Firefox cut that question off, the page took it for "no signal", and called the log-out off with a message on a page that was going. Nothing was ever cleared: his journal, check-ins and messages stayed on the phone, and his journal could be opened by whoever held it, without signing in. On main (cba102d6) 4 of 4 in WebKit, 4 of 4 in Firefox, 0 of 4 in Chromium.
+
+**Now:** on a page that is being left, that is not "no signal": the log-out stays owed and the next page finishes it, or tells him there. With no signal on a page he can read, nothing changes: he is told, and nothing is deleted. His request for a person stays on the phone for him alone, as before.
+
+**A tap on a number is not leaving.** Chromium and Firefox say "this page will be left" for a tel: or sms: link too, and then it stays; the first version (171f23ab) believed that for good, and a real "no signal" after it was never told. Found by the supervisor's question. It now counts for one second: when a page really is left, the question is cut off within 0.05 seconds (measured). Safari cuts the question off at such a tap without saying anything, and he is told, on a page he can read.
+
+**Not changed, for the operator:** a sign-in that simply ends also leaves the journal readable on that phone (F37's design, still "OPERATOR TO CONFIRM").
+
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit and Firefox; and "with no signal he reads that the log-out was stopped, and leaves: that stays true"; "he taps a link that opens the phone": red on ffd40f70 2 of 2 in Firefox and 1 of 2 in Chromium)
+
+### F317 — Signal came back during a try that was failing, and his kept request was not tried again (27 Dec)
+
+**Limits first:** shown by holding an answer back in a browser, not on a real network. How often it happens to men is not known.
+
+**DEFECT (in main, same lines there):** a signed-in man has a request for a person kept on his phone. The app tries to send it as it opens, or as signal returns. While that try is still failing, signal comes back; the app joined the failing try and made no new one. The request then waited until signal changed again or he opened the app again. Found through one failure in 180 in WebKit ("F300: left on the phone from before…"); 45 of 45 passed when that test was repeated, so that this was its cause is likely, not shown.
+
+**Now:** when signal comes back during a try, and something is still waiting after it, there is one more try. Never two at once, and the server still keeps one request.
+
+GUARD: `tests/e2e/signed-out-help.spec.ts` ("F317": red 6 of 6 without the fix, in three engines; it counts the tries)
+
 ### F310 — Just signed in, no signal: the phone did not know him, or took him for the last man (27 Dec 2026)
 **Limits first:**
 - He must have reached MCSA once: the sign-in answer itself carries the mark. With cookies blocked there is no sign-in either.
@@ -8247,6 +8326,18 @@ GUARD: `tests/e2e/just-joined-hint.spec.ts`
 **DEFECT:** the word HELP in the tab bar was cut off at the right edge from 130% text on phones up to 360 px wide, and from 150% at 412 px. The bar was wider than the phone, so it could also push the page sideways.
 **FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
 GUARD: `tests/e2e/help-tab-large-text.spec.ts`
+
+### F321 — On a completely full phone the name cookie outlived a log-out (28 Dec 2026)
+
+**Limits first:** seen only with a phone made to refuse every write in a test; how often that happens to men is not known. A phone that can't write anything down and is closed half-way through a log-out still can't know that it owes one.
+
+**DEFECT (in main, by the same lines; shown here, not run on main):** a log-out writes down what it owes and then takes away the name cookie. Where the writing fails, the cookie stayed, up to 30 days. Found while joining F304 with batch 2: since batch 2 every new session leaves that cookie, so the phone took the log-out for a sign-in that had merely ended, and his kept help request stayed.
+
+**Now:** the cookie goes first, whether or not anything can be written down.
+
+**Also, F304 with batch 2:** a phone that keeps neither marker nor list, but still has the name cookie, now knows that his sign-in merely ended: his help request stays and goes once when he signs in. Before, it was taken away. Without that cookie it still goes, with the same words.
+
+GUARD: `tests/e2e/logged-out-kept.spec.ts` ("a full phone": red 2 of 2 without the fix)
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
@@ -8788,7 +8879,7 @@ GUARD: `tests/e2e/expert-queue-paging.spec.ts`, `tests/e2e/expert-queue.ts`
 ## L941 — When the server cannot look his session up, it says so (27 Dec, security builder)
 **Limits first:** wording ⟦COPY-UNREVIEWED⟧; not tried on a real phone or in Firefox here. Database time limits are not in this unit (L819 has them), so a database that hangs still holds up every page but the numbers.
 **DEFECTS:** (1) on a failed lookup 60-odd API answers and ten pages said "signed out", "someone else's" or "nothing here", so his phone forgot him, hid his inbox and deleted a waiting help request, block or report; now "busy" or "could not load", forms keep his words, and staff are never told "not allowed". (2) Log-out said "ok" while the session lived on. (3) 22 personal API answers could be kept by the browser. (4) The app asked again only when signal returned; now after 10, 30 and 90 s. (5) Nobody on our side heard of it; it is now counted.
-GUARD: `tests/unit/every-answer.test.ts`, `tests/unit/not-known-is-not-signed-out.test.ts` (asks every page and form there is), `tests/unit/background-failures.test.ts`, `tests/tier1/own-record-pages.test.ts`, `tests/e2e/session-lookup.spec.ts`.
+GUARD: `tests/unit/every-answer.test.ts`, `tests/unit/every-api-not-known.test.ts` (asks every API route), `tests/unit/not-known-is-not-signed-out.test.ts` (asks every page and form there is), `tests/unit/background-failures.test.ts`, `tests/tier1/own-record-pages.test.ts`, `tests/e2e/session-lookup.spec.ts`.
 
 ### L941, addition — "I'm not him" never waits for a name (27 Dec, security builder)
 **Limits first:** seen when this was joined with N20 on main, not in use. If the team already has the request under the wrong name, the name comes off only once his sign-in can be checked; his phone asks again on its schedule until then.
@@ -8801,30 +8892,40 @@ GUARD: `tests/unit/clock-jump.test.ts`
 GUARD: `tests/tier1/expert-queue-fails.test.ts`, `tests/tier1/sw-stall.test.ts`, `tests/unit/every-answer.test.ts`, `tests/unit/background-failures.test.ts`, `tests/e2e/help-card-current.spec.ts`, `tests/unit/sw-look-photos.test.ts`.
 
 ## L945 — A help request stuck on a man's phone shows on the monitor (27 Dec, crisis builder)
-**Limits first:** no signal or a closed app says nothing; the incident itself calls nobody (L951 rings the admins); anyone can send this line, so false ones are possible (UCA-28). One more try to send at each age step is the build's proposal: the operator owns the schedule.
-**DEFECT:** a request that could not leave his phone was invisible to us. The open app now tries again at each age step (5 min, 30 min, 2 h, 1 day) and, if it is still kept, sends one content-free line, also when his sign-in has ended or cannot be checked. Sent up to a minute late and stored to the quarter hour, so it cannot be matched to one man.
+**Limits first:** no signal or a closed app says nothing; the incident itself calls nobody (L951 rings the admins); anyone can send this line, so false ones are possible (UCA-28); the incident opens up to 15 minutes after the report, so that its time gives nothing away. One more try to send at each age step is the build's proposal: the operator owns the schedule.
+**DEFECT:** a request that could not leave his phone was invisible to us. The app's own page, while it is open, now tries again at each age step (5 min, 30 min, 2 h, 1 day) and, if it is still kept, sends one content-free line, also when his sign-in has ended or cannot be checked. Sent up to a minute late and stored to the quarter hour; with few users it could still be matched to one man by somebody who reads both stores.
 GUARD: `tests/tier1/help-queue-stuck.test.ts`, `tests/unit/help-stuck.test.ts`, `tests/unit/help-queue-age.test.ts`, `tests/unit/net-beacon.test.ts`, `tests/e2e/help-queue-stuck.spec.ts`.
 
 ## L946 — "No connection" is said only when we could not be reached (27 Dec, crisis builder)
 **DEFECTS:** a check-in our own busy server turned away, a failed sign-in check, a slow staff page, the Firesides, co-signing, and a help request that could not even be kept all said "no connection". Each now says what is known. The help request has two new lines, `ticketNotTaken` and `ticketNotSure`, the build's own words: ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. An earlier version of this entry called `ticketNotSaved` the operator's wording; its status line says it was the build's (L93).
-GUARD: `tests/unit/help-request-answers.test.ts`, `tests/e2e/offline-queue.spec.ts`, `tests/e2e/stalled-worker.spec.ts`.
+GUARD: `tests/unit/help-request-answers.test.ts`, `tests/unit/server-answer.test.ts`, `tests/e2e/offline-queue.spec.ts`, `tests/e2e/firesides.spec.ts`, `tests/e2e/stalled-worker.spec.ts`.
 
 ## L948 — A wrong clock never costs him his help request (27 Dec, crisis builder)
 **Limits first:** a clock moved forward still gives a wrong age, and nothing can tell. A "yes" of unknown age never undoes an earlier "no", so he may have to say it again.
 **DEFECTS:** (1) if the phone's clock moved back or more than a year on after he pressed "I'm not safe", our server refused the request because its age was nonsense, and the phone then deleted it. The same for a check-in. (2) The phone turned a time ahead of its clock into "just now", so an old request looked new to the team. Now it says the age is not known, and the expert page shows that, or when he pressed if it waited a minute or more.
 GUARD: `tests/unit/clock-jump.test.ts`, `tests/tier1/offline-queue.test.ts`, `tests/tier1/consent-trail.test.ts`, `tests/tier1/expert-queue-fails.test.ts`.
 
-## L949 — Back keeps what he typed, and shows the next person nothing (27 Dec, security builder)
-**Limits first:** pages whose own HTML holds something of his are still never kept, so Back loads them again and typed words there are lost. The browsers used for testing never keep a page for Back; the test sends the browser's signal itself. It reads the marker the log-out fix keeps (L795), so nothing new is stored. On the first page, a log-out in another tab while it is open is that page's own work (L795).
-**DEFECT:** keeping nothing (L941) also threw away half-written goals and messages on Back; letting the browser keep them would have shown the next person on a shared phone what was open. Eight more pages may be kept, and after any log-out on that phone they open afresh.
-GUARD: `tests/e2e/back-after-log-out.spec.ts`, `tests/unit/every-answer.test.ts`.
+## L949 — Back keeps what he typed on pages that are the same for everyone (27 Dec, security builder)
+**Limits first:** ten addresses, `/` among them, say `no-cache` instead of `no-store`, which departs from the plan's "no-store on every signed-in answer": for the operator to confirm. What such a page fetched for him can come back with it on the same phone while nobody has logged out there and his sign-in ended by itself. A private Fireside and a message to the team are never kept, so half-written words there are lost on Back. What the next man may see on Back is guarded by F320, which must be in main first.
+**DEFECT:** keeping nothing (L941) threw away half-written goals and contact messages on Back.
+GUARD: `tests/unit/every-answer.test.ts` (also compares the list with the security map), `tests/e2e/next-man-typing.spec.ts`.
 
 ### L945, L946 and L949, addition — what main's newer log-out rules brought out (27 Dec, security builder)
 **Limits first:** found by the browser tests after batch 2 came in, not in use. That a try "may have arrived" is all the phone can know; it says so also when it did not. Measured on the joined code: 97% of the changed statements are run by the unit tests, 83.7% if the three files only a browser runs are counted (`MockupApp.svelte`, `+layout.svelte`, `firesides/+page.svelte`); those are covered by the browser tests. Not run in Firefox here.
-**DEFECTS:** (1) Looking for a stuck help request made a new key in a store that a log-out had emptied; now whoever only looks makes none. (2) On Back after a log-out two parts of the page each told it to leave, and the second order could undo the first; now one does it, once, to the first page as elsewhere. (3) A try that got no answer in time, followed by one that surely failed, said "Not sent" although the first may have arrived.
-GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/e2e/back-after-log-out.spec.ts`, `tests/unit/help-request-answers.test.ts`
+**DEFECTS:** (1) Looking for a stuck help request made a new key in a store that a log-out had emptied; now whoever only looks makes none. (2) A try that got no answer in time, followed by one that surely failed, said "Not sent" although the first may have arrived.
+GUARD: `tests/e2e/slow-log-out.spec.ts`, `tests/unit/help-request-answers.test.ts`
+
+### L941 to L949, addition — what the third review found (28 Dec, security builder)
+**Limits first:** this branch now stands on two that are not in main, `gemini/next-man-typing-alone` (F320) and `gemini/kept-request-alone` (F300, F304), and must go in after them. A clock put forward looks like a real wait, so an early tap is then not asked about. "We can't tell if it was sent" is said also when it was not. New words: ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Not run in Firefox or on a real phone. Measured 28 Dec: planted faults caught in every changed server and script part 91 % or more, but 88 % for lines 113–134 of `src/service-worker.ts` before its last test; changed lines run by unit tests 76 % in all, as Svelte pages are run in browsers only, which measure nothing.
+**DEFECTS:** (1) after a 500, a proxy page or a line cut on the way he read "not sent" or "no connection", though his request may have arrived; now only what is known. (2) A "yes" of unknown age lost to the "no" that joining writes, was dated a year back, and his help request was deleted with it; now it counts, is dated when it came and says so, and a request it cannot carry goes without his name. (3) His data file left out how long things waited on his phone. (4) A failed monitor round lost its counts, a timed-out connection was handed on still busy, and the expert page could take every connection a request needs. (5) The planted-bug tool judged nothing: four of its places had moved. (6) A phone without `AbortSignal.timeout` could not keep the help card. (7) Logged out with the numbers still open, a check that failed made the page take him for signed in again; now it never asks again. (8) On a phone, Back after a log-out changed page twice (in F320's files `private-wipe.js` and `typed-by.js`, changed here).
+GUARD: `tests/e2e/watch-log-out.spec.ts`, `tests/e2e/slow-log-out.spec.ts`, `tests/tier1/wait-not-known.test.ts`, `tests/unit/help-request-answers.test.ts`, `tests/unit/help-stuck.test.ts`, `tests/unit/planted-bugs.test.ts`, `tests/tier1/help-queue-stuck.test.ts`, `tests/e2e/kept-help-consent-order.spec.ts`, `tests/e2e/help-queue-stuck.spec.ts`, `tests/tier1/sw-stall.test.ts`
+
+### L941 to L949, addition — what the fourth review found (28 Dec, security builder)
+**Limits first:** the operator said on 19 Oct that a request left on the phone from an earlier visit is not sent without a name, so he is now asked and it waits for his answer; whether it should rather go without his name is for the operator. A check that cannot run opens an incident after two rounds, a minute, and calls nobody. The expert page may leave out parts when the clinical store is slow (12 s), and what it gave up on can hold a second connection for up to 8 s. The operational store's own transactions still hand back a timed-out connection as before. The ten pages Back may keep still wait for the operator's yes. New words: ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Not run in Firefox or on a real phone.
+**DEFECTS:** (1) a help request kept on the phone was deleted when his yes was missing or not taken. (2) A monitor check the database refused was only counted, under a healthy light. (3) The drill for stuck requests could never detect one, and the line we store could be placed between its neighbours to the half minute. (4) A Fireside message, a join, a leave, a co-sign or a suggestion that arrived without an answer read as not sent, or lost his words. (5) The page for a busy app had no number on it. (6) One failed look at the phone's queue ended all later tries. (7) Two refused choices were not named. (8) The Tier-1 tests could be run on a real database.
+GUARD: `tests/unit/kept-request-asked.test.ts`, `tests/tier1/incidents.test.ts`, `tests/unit/background-failures.test.ts`, `tests/tier1/help-queue-stuck.test.ts`, `tools/fault-inject.mjs`, `tests/e2e/firesides.spec.ts`, `tests/e2e/grootman.spec.ts`, `tests/unit/keep-words.test.ts`, `tests/unit/sw-fallback.test.ts`, `tests/unit/help-stuck.test.ts`, `tests/e2e/offline-queue.spec.ts`, `tests/unit/test-database-only.test.ts`, `tests/tier1/expert-queue-fails.test.ts`
 
 ## L951 — A request stuck on a man's phone rings the admins (27 Dec, security builder)
-**Limits first:** a phone with no signal says nothing until it is back. The report needs no sign-in, so a false one can ring the admins, at most every 30 minutes for each kind; a second real one can wait that long for its own ring. No real phone was rung: the push service is a stand-in in the tests. While alerts are switched off on the server nobody is rung, and the page says so. "Three phones" is three reports in half an hour: one phone with several requests, or opened again and again, can count more than once. The panel is on the admin home until the system health page is on main. Times ⟦CLINICIAN-UNSIGNED⟧, words ⟦COPY-UNREVIEWED⟧, two people to be named (`stuck-alert-people` in the launch list).
+**Limits first:** a phone with no signal says nothing until it is back. The ring's own time tells an admin to the minute when a report came (the incident waits up to 15 minutes to hide that; a ring does not: for the lawyer). The report needs no sign-in, so a false one can ring the admins, at most every 30 minutes for each kind; a second real one can wait that long for its own ring. No real phone was rung: the push service is a stand-in in the tests. While alerts are switched off on the server nobody is rung, and the page says so. "Three phones" is three reports in half an hour: one phone with several requests, or opened again and again, can count more than once. The panel is on the admin home until the system health page is on main. Times ⟦CLINICIAN-UNSIGNED⟧, words ⟦COPY-UNREVIEWED⟧, two people to be named (`stuck-alert-people` in the launch list).
 **DEFECT:** a request stuck on a phone was only written on the monitor, which nobody watches at night. Operator, 27 Dec: "Yes, build it". Now 30 min rings the admins, 2 h rings them and the backup person, three at once rings all, a day opens an incident that must be written up; until a phone took it, it is tried again every 2 minutes.
 GUARD: `tests/tier1/stuck-alerts.test.ts`, `tests/tier1/staff-push.test.ts`, `tests/unit/staff-alert-on-phone.test.ts`, `tests/tier1/help-queue-stuck.test.ts`, `tests/e2e/stuck-phones.spec.ts`.

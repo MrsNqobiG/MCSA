@@ -2,6 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { submitForm } from './targets';
+import { saysNoSignal } from './offline';
 import { leftOf } from './left';
 
 /**
@@ -25,7 +26,8 @@ async function join(page: Page, handle: string) {
   expect(r.status).toBe(200); await open(page, 'home', handle); return r.codes;
 }
 async function signIn(page: Page, handle: string) {
-  await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
+  await page.goto('/signin'); await page.locator('html[data-ready]').waitFor({ state: 'attached' }); // F320 empties a name typed before the page's code runs, where this tab was signed in from before
+  await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
   await submitForm(page, page.locator('form button')); await open(page, 'home', handle);
 }
 async function write(page: Page, words: string) {
@@ -98,11 +100,11 @@ for (const asks of [false, true]) test(`another tab finishes the clearing while 
   await logOut(page); await page.locator('.help-badge').click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); go();
   const other = await context.newPage(); await other.goto('/'); await expect.poll(() => owed(other), { timeout: 15_000 }).toBe('o'); expect(await leftOf(other, /^mcsa-journal/)).toEqual([]);
   await page.waitForTimeout(500);
-  if (asks) { await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/not sent|sending/i); }
+  if (asks) { await saysNoSignal(page); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/not sent|sending/i); }
   await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await goHome(page);
   await expect(page.locator('body')).toContainText('This phone is cleared'); await expect(page.locator('body')).not.toContainText('nothing was deleted');
-  if (asks) await expect(page.locator('body')).toContainText('Your request for a person has not gone yet');
+  if (asks) await expect(page.locator('body')).toContainText('Your request for a person may not have gone yet');
   expect(await owed(page)).toBe('o');
 });
 
@@ -116,12 +118,12 @@ test('F305: the same, and every try is spent before he goes back from HELP: he i
   // counted where they are made: Firefox does not report a try that the page itself gave up on, as it does when its clock runs ahead of the refusal
   await page.evaluate(() => { const w = window as unknown as { tries: number }, real = window.fetch; w.tries = 0; window.fetch = (...a) => { if (String(a[0]).endsWith('/api/crisis/tickets')) w.tries++; return real(...a); }; });
   const tries = () => page.evaluate(() => (window as unknown as { tries: number }).tries);
-  await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText('Not sent: no connection');
+  await saysNoSignal(page); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText('Not sent: no connection');
   // the page's clock is in the test's hands, the refusal of each try is not: the next one is set only once the last has really failed
   for (let i = 0; i < 80 && (await tries()) < 6; i++) { await page.clock.runFor(15_000); await page.waitForTimeout(100); }
   for (let i = 0; i < 40; i++) await page.clock.runFor(15_000);
   expect(await tries(), 'every try in config/crisis-retry.v0.json').toBe(6);
-  await goHome(page); const notice = page.getByText('This phone is cleared. Your request for a person has not gone yet. Please use a number now.');
+  await goHome(page); const notice = page.getByText('This phone is cleared. Your request for a person may not have gone yet. Please use a number now.');
   await expect(notice).toBeVisible(); await page.waitForTimeout(1500); await expect(notice, 'the page does not leave under it').toBeVisible();
   await context.unroute('**/api/crisis/tickets');
   const [answer] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
@@ -185,7 +187,7 @@ for (const then of ['leaves HELP', 'closes the app']) test(`another tab has clea
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await context.route('**/api/auth/signout', async (r) => { await held; await r.abort().catch(() => {}); });
   await logOut(page); await page.locator('.help-badge').click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   const other = await context.newPage(); await other.goto('/'); await expect.poll(() => other.evaluate(() => localStorage.getItem('mcsa.begun.v1'))).toBe('1'); expect(await owed(other), 'one delete is still waiting').toContain('w');
-  await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/not sent|sending/i); await page.waitForTimeout(500);
+  await saysNoSignal(page); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/not sent|sending/i); await page.waitForTimeout(500);
   expect(await owed(page), 'his sign-in is still to be ended').toContain('o');
   if (then === 'leaves HELP') { go(); await goHome(page); await expect(page.locator('body')).toContainText('This phone is cleared'); await expect(page.locator('body')).not.toContainText('nothing was deleted'); expect(await owed(page)).toContain('o'); return; }
   await page.close(); go(); await context.unroute('**/api/auth/signout'); await context.unroute('**/api/crisis/tickets'); await other.close(); await holder.close();

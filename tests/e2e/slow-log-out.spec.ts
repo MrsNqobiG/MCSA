@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { saysNoSignal } from './offline';
 import { createHash } from 'node:crypto';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
@@ -424,7 +425,7 @@ test('his recovery codes are up when he is logged out in another tab: they stay 
 for (const how of ['goes', 'can not go']) test(`his request for a person is on its way when he is logged out in another tab, and it ${how}: he sees what became of it before this page leaves`, async ({ page, context }) => {
   await quietJoin(page, name()); await through(page, (await page.evaluate(async () => (await (await fetch('/api/me')).json()).handle)) as string);
   expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
-  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); if (how !== 'goes') await page.clock.install();
+  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); if (how !== 'goes') { await page.clock.install(); await saysNoSignal(page); }
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await context.route('**/api/crisis/tickets', async (r) => { await held; await (how === 'goes' ? r.continue() : r.abort()).catch(() => {}); });
   await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/Sending/i); await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await expect(homeOf(page)).toBeVisible();
   const other = await context.newPage(); await slowOut(other); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();

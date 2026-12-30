@@ -49,6 +49,7 @@ export const actions: Actions = {
     } catch { return fail(503, { ...kept, message: 'MCSA could not save that. Try again.' }); }
   },
   takeBack: async ({ locals, request }) => {
+    if (notKnown(locals)) return fail(503, { bad: true, message: 'MCSA could not do that. The request is still there. Try again.' });
     const me = await member(locals);
     if (typeof me !== 'string') return me;
     const p = Id.safeParse(Object.fromEntries(await request.formData()));

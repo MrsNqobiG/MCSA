@@ -59,6 +59,15 @@ test('share a goal → grootman co-signs → the man sees it → he stops sharin
     await groot.getByRole('link', { name: new RegExp(manHandle) }).click();
     await expect(groot.getByRole('heading', { name: 'Walk every morning' })).toBeVisible();
     await expect(groot.getByText('When before work, I will walk to the taxi rank.')).toBeVisible();
+    // his signal drops as he sends a line: the page and the line stay, on both pages that take one
+    const drop = async (label: string | RegExp, button: string) => {
+      await groot.route('**/grootman/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()));
+      await groot.getByLabel(label).fill('synthetic line'); await pressInView(groot.getByRole('button', { name: button }));
+      await expect(groot.getByRole('status').first()).toContainText("We can't tell if that was saved. What you typed is still here."); await expect(groot.getByLabel(label)).toHaveValue('synthetic line');
+      await groot.unroute('**/grootman/**');
+    };
+    await drop('Suggest one line (optional)', 'Suggest a tweak'); const his = groot.url();
+    await groot.getByRole('link', { name: 'Walk every morning' }).click(); await drop('Suggest a tweak (one line)', 'Send the suggestion'); await groot.goto(his);
     await groot.getByRole('button', { name: 'Co-sign this goal' }).click();
     await expect(groot.getByText('Co-signed.')).toBeVisible();
 

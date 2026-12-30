@@ -51,6 +51,13 @@ export function getPool(store: Store): pg.Pool {
   return pool;
 }
 
+/** After a failure inside a transaction. One that timed out may still be running there, and whoever gets the connection next would wait
+ *  behind it (that can be a request for a person), so it is closed instead of handed back. */
+export async function giveBack(client: pg.PoolClient, e: unknown): Promise<void> {
+  if (e instanceof Error && /timeout/i.test(e.message)) return client.release(true);
+  await client.query('ROLLBACK').then(() => client.release(), () => client.release(true));
+}
+
 /** F42: at shutdown only. Waits for queries still running. */
 export async function closePools(): Promise<void> {
   await Promise.allSettled([...pools.values()].map((p) => p.end()));

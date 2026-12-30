@@ -210,6 +210,16 @@ async function loggedOut(life, man) {
   const w = whose(); return (cookieMan() ?? w.men[w.now]) !== await manTag(man);
 }
 
+/** F304: MCSA says nobody is signed in. Did he log out on this phone (then nothing with his name stays on it), or did his session merely end
+ *  (then his kept request stays his, F300)? The marker says so; where the phone could keep none, its list of who is here does,
+ *  which every log-out takes him off. Limit: a phone that keeps neither can't tell, and then the copy goes. @param {string} handle */
+export async function loggedOutHere(handle) {
+  const man = ownerOf(handle);
+  if (await loggedOut(man && man === pageOf.man ? pageOf.life : null, man)) return true;
+  if (markNow()) return false;
+  const w = whose(); return (cookieMan() ?? w.men[w.now]) !== await manTag(man);
+}
+
 /**
  * Keep one write on the phone, encrypted. Refuses any path not in QUEUEABLE, and any write with no owner.
  * L309: with no owner known (no signal at start-up), ONLY his help request may be kept, and only under the hint's tag;
@@ -263,6 +273,30 @@ async function pending() {
 }
 
 /**
+ * His answer about a help request kept on this phone, written into the kept copy itself (same place, same reference), so closing the
+ * app now does not lose it. @param {unknown} ref @param {Record<string, unknown>} marks
+ * @returns {Promise<boolean>} false: it is not there any more
+ */
+export async function markKept(ref, marks) {
+  const db = await openExisting();
+  try {
+    const { k, items } = await sealed(db);
+    for (const it of items) {
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); } catch { continue; }
+      if (msg.path !== '/api/crisis/tickets' || msg.body?.clientRef !== ref) continue;
+      msg.body = { ...msg.body, ...marks };
+      const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(msg))));
+      const store = db.transaction(ITEMS, 'readwrite').objectStore(ITEMS);
+      if (!(await done(store.get(it.id)))) return false; // answered or cleared meanwhile: never put back
+      await done(store.put({ ...it, iv, ct }));
+      return true;
+    }
+    return false;
+  } finally { db.close(); }
+}
+
+/**
  * How long ago a moment on this phone's clock was, in whole seconds, rounded down. Undefined when it lies ahead of the clock by
  * more than a minute, or is no time at all: the clock was changed meanwhile, so nobody can say how old it is. Never 0 then: 0
  * would tell the on-call team he pressed just now.
@@ -273,6 +307,9 @@ export function secondsSince(at) {
   return Number(at) > 0 && s >= -60 ? Math.max(0, s) : undefined;
 }
 
+/** When he said yes to a request he had pressed earlier: that yes has its own age. -1: nobody can say (the clock was changed). @param {unknown} yesAt */
+export const saidAt = (yesAt) => yesAt === undefined ? {} : { yesSeconds: secondsSince(yesAt) ?? -1 };
+
 /**
  * What a kept item says when it is sent at last. A check-in (G1) and a consent answer (SG2) say how long they waited; a help
  * request says how long since he tapped (L93), without its raw time. L94: each says whose it was; the server refuses one that is
@@ -280,13 +317,13 @@ export function secondsSince(at) {
  * @param {{ path: string, queuedAt: number, owner: string, body?: Record<string, unknown> }} msg @returns {Record<string, unknown>}
  */
 export function bodyToSend(msg) {
-  const { tappedAt, ...rest } = msg.body ?? {}, mine = { ...rest, queuedBy: msg.owner };
+  const { tappedAt, yesAt, ...rest } = msg.body ?? {}, mine = { ...rest, queuedBy: msg.owner };
   if (msg.path !== '/api/crisis/tickets') {
     const waited = secondsSince(msg.queuedAt);
     return { ...mine, ...(waited === undefined ? { ageUnknown: true } : { queuedSeconds: waited }) };
   }
   const since = secondsSince(tappedAt || msg.queuedAt);
-  return { ...mine, ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
+  return { ...mine, ...saidAt(yesAt), ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
 }
 
 /**
@@ -296,7 +333,8 @@ export function bodyToSend(msg) {
  * L94: only items made by `owner` (the signed-in man) are sent; anyone else's are deleted unsent.
  * L315: 'after_consent' (his help request refused only because the server lacks a consent that is later in this queue)
  * keeps the item and asks once more, `last` = true, after the rest; the second answer is final.
- * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent'>} send
+ * 'ask' (it still lacks one): the item stays, the rest goes on, and he is asked (MockupApp.svelte askKept).
+ * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent' | 'ask'>} send
  * @param {string} owner
  * @returns {Promise<{ sent: number, left: number }>}
  */
@@ -339,7 +377,9 @@ export async function flush(send, owner) {
         const l = /** @type {{ id: number, path: string, body: Record<string, unknown> }} */ (later.shift());
         const still = await done(db.transaction(ITEMS).objectStore(ITEMS).get(l.id));
         if (!still) continue;
-        if ((await send(l.path, l.body, true)) === 'retry') { later.length = 0; return false; }
+        const answer = await send(l.path, l.body, true);
+        if (answer === 'retry') { later.length = 0; return false; }
+        if (answer === 'ask') continue;
         await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(l.id));
         sent++;
       }
@@ -351,6 +391,7 @@ export async function flush(send, owner) {
       const body = bodyToSend(msg);
       const answer = await send(msg.path, body, false);
       if (answer === 'retry') { stopped = true; break; }
+      if (answer === 'ask') continue;
       // L315: his help request went first (the canonical order), but the server does not have the consent he gave on
       // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
       if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body }); continue; }
@@ -399,14 +440,14 @@ export async function keptByPath() {
  * @param {number} now @returns {{ id: number, ageSeconds: number }[]}
  */
 export function helpAgesOf(items, now) {
-  /** @type {{ id: number, ageSeconds: number }[]} */
+  /** @type {{ ref: string, ageSeconds: number | null }[]} */
   const out = [];
   for (const { id, msg } of items) {
     if (msg?.path !== '/api/crisis/tickets') continue;
     const at = Number(msg.body?.tappedAt || msg.queuedAt);
     const age = Math.round((now - at) / 1000);
-    // ahead of the clock by more than the first step: the clock was changed, and the age is not known. It counts as just stuck, never as new
-    if (Number.isFinite(at) && at > 0) out.push({ id, ageSeconds: age < -300 ? 300 : Math.max(0, age) });
+    // ahead of the clock by more than the first step: the clock was changed, and the age is not known (help-stuck.js counts from there)
+    if (Number.isFinite(at) && at > 0) out.push({ ref: String(msg.body?.clientRef ?? id), ageSeconds: age < -300 ? null : Math.max(0, age) });
   }
   return out;
 }
@@ -470,6 +511,17 @@ export async function takeEarlyTap(owner, hinted, minutes) {
 }
 
 /**
+ * May he still be asked about it? L948: his phone's clock may have been set right since he pressed. Put back, the time can't be used: then he is
+ * asked if it is known who is here, and otherwise it goes, or a time far ahead would keep the note for as long. Limit: a clock put
+ * forward past the minutes looks exactly like a note that is old, so then he is not asked.
+ * @param {any} msg @param {number} minutes @param {boolean} known */
+export const freshTap = (msg, minutes, known) => {
+  if (!msg) return false;
+  const s = secondsSince(msg.at);
+  return s === undefined ? known : s <= minutes * 60;
+};
+
+/**
  * L826: the note kept beside the queue, because the last man's queue was still being deleted when he pressed. It is only for the man
  * whose short hash is in it, once the server has said it is him; until then it stays, and once its time is up it goes.
  * @param {string} owner @param {number} minutes @returns {Promise<boolean>}
@@ -490,7 +542,7 @@ async function takeSpareTap(owner, minutes) {
       const [k, note] = await Promise.all(['k', EARLY].map((n) => done(db.transaction(KEYS).objectStore(KEYS).get(n))));
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* none, or unreadable: it goes, below */ }
-      const age = Date.now() - Number(msg?.at), fresh = age >= 0 && age <= minutes * 60_000;
+      const fresh = freshTap(msg, minutes, Boolean(ownerOf(owner)));
       if (fresh && !ownerOf(owner)) return false;
       const tag = ownerOf(owner) ? await manTag(ownerOf(owner)) : '';
       const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
@@ -512,8 +564,7 @@ async function takeKeptTap(owner, hinted, minutes) {
     if (!note) return false;
     let msg;
     try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* unreadable: deleted below */ }
-    const age = Date.now() - Number(msg?.at);
-    const fresh = age >= 0 && age <= minutes * 60_000;
+    const fresh = freshTap(msg, minutes, Boolean(ownerOf(owner)) || hinted);
     if (fresh && !ownerOf(owner) && (!hinted || justIn())) return false; // F310: the note names the hint's man, who may not be the one who has just come in: it waits
     const mine = ownerOf(owner) ? await tagOf(db, owner) : (await done(db.transaction(KEYS).objectStore(KEYS).get(HINT)))?.tag;
     const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);

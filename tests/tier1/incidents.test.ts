@@ -82,4 +82,36 @@ describe.skipIf(!HAVE_DB)('incidents and evidence packs (Tier 1)', () => {
     }
     await expect(mon.query(`UPDATE monitor.evidence_packs SET status = 'assessed' WHERE status = 'open'`)).rejects.toThrow();
   });
+
+  it('a detector the database refuses twice running opens an incident that names it, and the rest of the round still counts', async () => {
+    const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
+    await mon.query(`DELETE FROM monitor.incidents WHERE detector = 'detector_blind'`);
+    const grants = (await owner.query(`SELECT column_name FROM information_schema.column_privileges WHERE grantee = 'mcsa_mon_role' AND table_schema = 'clinical' AND table_name = 'crisis_tickets' AND privilege_type = 'SELECT'`)).rows.map((r) => r.column_name).join(', ');
+    const open = async () => (await mon.query(`SELECT class, alert_summary FROM monitor.incidents WHERE detector = 'detector_blind' AND status = 'open'`)).rows;
+    await owner.query('REVOKE ALL ON clinical.crisis_tickets FROM mcsa_mon_role'); await owner.query(`REVOKE SELECT (${grants}) ON clinical.crisis_tickets FROM mcsa_mon_role`);
+    try {
+      await monitor.monitorTick(new Date()); expect(await open(), 'one bad round is not blindness').toEqual([]);
+      await monitor.monitorTick(new Date(Date.now() + 30_000));
+      expect(await open()).toEqual([{ class: 'net-health', alert_summary: { blindDetectors: ['tier1_unclaimed'] } }]);
+      expect((await monitor.monitorStatus()).lastTickAgeSeconds).toBeLessThan(5);
+    } finally { await owner.query(`GRANT SELECT (${grants}) ON clinical.crisis_tickets TO mcsa_mon_role`); await owner.end(); }
+    await mon.query(`DELETE FROM monitor.incidents WHERE detector = 'detector_blind'`);
+    await monitor.monitorTick(new Date(Date.now() + 60_000)); expect(await open(), 'it runs again').toEqual([]);
+  });
+
+  it('the second walk of the log is stopped for taking too long: the alert and the pack are still kept, only the row is missing', async () => {
+    const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
+    const { getPool } = await import('../../src/lib/server/db'), pool = getPool('monitor'), real = pool.connect.bind(pool);
+    await mon.query(`DELETE FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken'`);
+    const target = (await owner.query('SELECT id, actor FROM audit.log ORDER BY id DESC LIMIT 1')).rows[0];
+    const set = async (actor: string) => { await owner.query('ALTER TABLE audit.log DISABLE TRIGGER audit_no_update'); await owner.query('UPDATE audit.log SET actor = $2 WHERE id = $1', [target.id, actor]); await owner.query('ALTER TABLE audit.log ENABLE TRIGGER audit_no_update'); };
+    let walks = 0;
+    pool.connect = (async () => { const c = await real(), q = c.query.bind(c) as (...a: unknown[]) => unknown; c.query = ((...a: unknown[]) => (String(a[0]).includes('audit_chain_broken_at') && ++walks === 2 ? q('SELECT 1/0') : q(...a))) as never; return c; }) as never;
+    const at = new Date(Date.now() + 90_000);
+    try { await set('tampered-by-incidents-test'); await monitor.monitorTick(at); } finally { pool.connect = real as never; await set(target.actor); await owner.end(); }
+    expect(walks).toBe(2);
+    expect((await mon.query(`SELECT affected_record_ids FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken' AND status = 'open'`)).rows).toEqual([{ affected_record_ids: [] }]);
+    expect((await mon.query(`SELECT 1 FROM monitor.alerts WHERE detector = 'audit_chain_broken' AND at = $1`, [at])).rowCount).toBe(1);
+    await mon.query(`DELETE FROM monitor.evidence_packs WHERE trigger = 'audit_chain_broken'`);
+  });
 });

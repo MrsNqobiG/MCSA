@@ -1,4 +1,12 @@
 /**
+ * A try that was not settled: may it have arrived all the same? Not when the phone itself was offline before it, and not when
+ * it was turned away: a 4xx, or our own server's 503. A time limit, a line cut on the way, a 500 or a page from something in between: it may have.
+ * @param {{ aborted: boolean, online: boolean, status?: number, json?: unknown }} t `online`: read before the try, since a line that drops after it has left also reads offline
+ */
+export const mayHaveArrived = ({ aborted, online, status, json }) =>
+  aborted || (status === undefined ? online : !((status >= 400 && status < 500) || (status === 503 && /** @type {{ ok?: unknown } | null | undefined} */ (json)?.ok === false)));
+
+/**
  * Did OUR server settle this request, or must the phone try again? (Light gate L141-148 blocker: a 429, 404 or 413
  * from the demo link's proxy counted as answered, and the kept help request was deleted.)
  * Only our own app settles a kept request:

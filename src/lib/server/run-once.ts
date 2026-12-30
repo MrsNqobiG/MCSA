@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { getPool } from './db';
+import { getPool, giveBack } from './db';
 
 /**
  * L96 — Step-up item 5, run-once background jobs (operator 29 Oct; Master Plan §2.2 #5; pre-mortem A13). Every server
@@ -17,14 +17,12 @@ export async function runOnce<T>(store: Parameters<typeof getPool>[0], job: stri
   try {
     await client.query('BEGIN');
     const got = (await client.query(`SELECT pg_try_advisory_xact_lock(hashtext($1)) AS got`, ['mcsa.job.' + job])).rows[0]?.got === true;
-    if (!got) { await client.query('ROLLBACK'); return { ran: false }; }
-    const result = await body(client);
-    await client.query('COMMIT');
-    return { ran: true, result };
-  } catch (e) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw e;
-  } finally {
+    const result = got ? await body(client) : undefined;
+    await client.query(got ? 'COMMIT' : 'ROLLBACK');
     client.release();
+    return got ? { ran: true, result: result as T } : { ran: false };
+  } catch (e) {
+    await giveBack(client, e);
+    throw e;
   }
 }

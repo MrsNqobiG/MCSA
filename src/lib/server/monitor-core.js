@@ -107,8 +107,8 @@ const DETECTORS = {
     if (!f) return null;
     // L62: + dropped database connections (a restart/failover the pool survived — a person should know)
     // L95/L96: + the shared limiter falling back to per-process counts, and a failed rate-bucket purge
-    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0) + (f.expert_page_part_failed ?? 0) + (f.session_lookup_failed ?? 0) + (f.session_answer_failed ?? 0) + (f.sign_out_failed ?? 0) + (f.detector_failed ?? 0); // L943: an on-call expert's page could not load a part; L352: a blind decryption guard is a failure a person must see
-    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0, expertPagePartFailures: f.expert_page_part_failed ?? 0, sessionLookupFailures: f.session_lookup_failed ?? 0, sessionAnswerFailures: f.session_answer_failed ?? 0, signOutFailures: f.sign_out_failed ?? 0, detectorFailures: f.detector_failed ?? 0 } : null;
+    const n = (f.sweep_failed ?? 0) + (f.deletion_sweep_failed ?? 0) + (f.audit_drain_failed ?? 0) + (f.ensure_rooms_failed ?? 0) + (f.db_connection_dropped ?? 0) + (f.limiter_local_fallback ?? 0) + (f.rate_bucket_purge_failed ?? 0) + (f.decrypt_guard_unavailable ?? 0) + (f.expert_page_part_failed ?? 0) + (f.session_lookup_failed ?? 0) + (f.session_answer_failed ?? 0) + (f.sign_out_failed ?? 0) + (f.detector_failed ?? 0) + (f.monitor_tick_failed ?? 0); // L943: an on-call expert's page could not load a part; L352: a blind decryption guard is a failure a person must see
+    return n >= c.threshold ? { sweepFailures: f.sweep_failed ?? 0, monitorTickFailures: f.monitor_tick_failed ?? 0, deletionSweepFailures: f.deletion_sweep_failed ?? 0, auditDrainFailures: f.audit_drain_failed ?? 0, roomBootstrapFailures: f.ensure_rooms_failed ?? 0, dbConnectionsDropped: f.db_connection_dropped ?? 0, limiterLocalFallbacks: f.limiter_local_fallback ?? 0, rateBucketPurgeFailures: f.rate_bucket_purge_failed ?? 0, decryptGuardBlind: f.decrypt_guard_unavailable ?? 0, expertPagePartFailures: f.expert_page_part_failed ?? 0, sessionLookupFailures: f.session_lookup_failed ?? 0, sessionAnswerFailures: f.session_answer_failed ?? 0, signOutFailures: f.sign_out_failed ?? 0, detectorFailures: f.detector_failed ?? 0 } : null;
   },
   // L943: an on-call expert opened his page and could not see who is waiting. The list says so to him; this tells the people running it.
   async expert_queue_unreadable({ c, metrics }) {
@@ -134,25 +134,29 @@ const DETECTORS = {
   // O6: a help request kept on a man's phone is still unsent after a flush (the page's content-free beacon). Counts per
   // age bucket and device class only. A phone with no signal cannot say so: this sees only phones that reach us.
   /** @param {{ q: (sql: string, params?: unknown[]) => Promise<{ rows: { age_bucket: string, device_class: string, n: number }[] }>, now: Date, c: { windowSeconds: number } }} ctx */
+  // Only quarters of an hour that are over: an alert's own time would otherwise say to the half minute what the stored one was rounded
+  // to hide (when he pressed). So the monitor hears of it up to 15 minutes later. This incident calls nobody.
   async help_queue_stuck({ q, now, c }) {
+    const over = new Date(Math.floor(now.getTime() / 900_000) * 900_000);
     const { rows } = await q(
       `SELECT coalesce(props->>'ageBucket', 'unknown') AS age_bucket, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n
-         FROM analytics.events WHERE event = 'help_queue_stuck' AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1
-        GROUP BY 1, 2`, [now, c.windowSeconds]);
+         FROM analytics.events WHERE event = 'help_queue_stuck' AND at >= $1::timestamptz - make_interval(secs => $2) AND at < $1
+        GROUP BY 1, 2`, [over, c.windowSeconds]);
     if (!rows.length) return null;
     const order = /** @type {string[]} */ (AGE_BUCKETS.map((b) => b.label)); // the one list the page and the endpoint use (O9: no hand copy)
     /** @param {string} b */
     const rank = (b) => order.indexOf(b); // -1 for a bucket the list does not know: it sorts first
     const stuck = rows.map((r) => ({ ageBucket: r.age_bucket, deviceClass: r.device_class, n: r.n }))
       .sort((a, b) => rank(a.ageBucket) - rank(b.ageBucket) || a.deviceClass.localeCompare(b.deviceClass));
-    const oldestBucket = stuck.reduce((/** @type {string} */ o, s) => (rank(s.ageBucket) > rank(o) ? s.ageBucket : o), stuck[0].ageBucket);
+    const oldestBucket = stuck[stuck.length - 1].ageBucket; // sorted by age just above
     return { stuck, oldestBucket, windowSeconds: c.windowSeconds };
   },
   // L951: a phone said that a request had waited a day. Its own incident, which stays open until a person writes down what stops it.
   async help_waited_a_day({ q, now, c }) {
+    const over = new Date(Math.floor(now.getTime() / 900_000) * 900_000); // as above: read once its quarter is over
     const { rows } = await q(
       `SELECT count(*)::int AS n FROM analytics.events
-        WHERE event = 'help_queue_stuck' AND props->>'ageBucket' = $3 AND at > $1::timestamptz - make_interval(secs => $2) AND at <= $1`, [now, c.windowSeconds, c.ageBucket]);
+        WHERE event = 'help_queue_stuck' AND props->>'ageBucket' = $3 AND at >= $1::timestamptz - make_interval(secs => $2) AND at < $1`, [over, c.windowSeconds, c.ageBucket]);
     return rows[0].n >= c.threshold ? { n: rows[0].n, windowSeconds: c.windowSeconds } : null;
   },
   async audit_chain_broken({ q }) {
@@ -220,11 +224,15 @@ const DETECTORS = {
   }
 };
 
+/** Under the pool's own 8 seconds: the database stops a slow read itself, so the savepoint can take it back and the next detector runs. */
+export const USUAL_LIMIT = `SET LOCAL statement_timeout = '4s'`;
+
 /**
  * One monitoring tick. @returns the alerts raised (also written to monitor.alerts).
- * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean, inTransaction?: boolean, onFail?: (name: string) => void }} ctx
+ * @param {{ q: (sql: string, params?: any[]) => Promise<{rows: any[]}>, now: Date, cfg: any, metrics?: any, only?: string[], smsOff?: boolean, inTransaction?: boolean, onFail?: (name: string) => void, blind?: Map<string, number> }} ctx
+ * `blind`: how many rounds in a row each detector could not run, kept by the caller between rounds. From the second on it is an alert of its own.
  */
-export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTransaction = false, onFail = () => {} }) {
+export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTransaction = false, onFail = () => {}, blind = new Map() }) {
   const alerts = [];
   for (const [name, fn] of Object.entries(DETECTORS)) {
     if (only && !only.includes(name)) continue;
@@ -234,17 +242,28 @@ export async function runDetectors({ q, now, cfg, metrics, only, smsOff, inTrans
     // still run. Inside a transaction (the server's tick) the savepoint is what lets them.
     try {
       if (inTransaction) await q('SAVEPOINT detector');
+      if (inTransaction && c.maxSeconds) await q(`SET LOCAL statement_timeout = '${Number(c.maxSeconds)}s'`);
       const summary = await fn({ q, now, c, metrics, smsOff });
       if (summary) {
         await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, name, c.class, c.severity, JSON.stringify(summary)]);
         alerts.push({ detector: name, class: c.class, severity: c.severity, summary });
       }
+      if (inTransaction && c.maxSeconds) await q(USUAL_LIMIT);
       if (inTransaction) await q('RELEASE SAVEPOINT detector');
+      blind.delete(name);
     } catch (e) {
       if (!inTransaction) throw e;
       await q('ROLLBACK TO SAVEPOINT detector'); // if this fails too the connection is gone: the whole tick fails, and is counted
+      blind.set(name, (blind.get(name) ?? 0) + 1);
       onFail(name);
     }
+  }
+  // a detector that cannot run sees nothing, and nothing else would say which. Not at the first round: a store that hiccups once is not blindness
+  const c = cfg.detectors.detector_blind, names = c ? [...blind].filter(([, rounds]) => rounds >= c.threshold).map(([name]) => name) : [];
+  const summary = names.length ? { blindDetectors: names } : null; // names of our own checks, never of a person
+  if (summary) {
+    await q('INSERT INTO monitor.alerts (at, detector, class, severity, summary) VALUES ($1, $2, $3, $4, $5)', [now, 'detector_blind', c.class, c.severity, JSON.stringify(summary)]);
+    alerts.push({ detector: 'detector_blind', class: c.class, severity: c.severity, summary });
   }
   return alerts;
 }

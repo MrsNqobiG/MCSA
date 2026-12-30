@@ -2,8 +2,8 @@ import cfg from '../../../config/monitor.v0.json';
 import { runOnce } from './run-once';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
-import { snapshotAndReset, recordFailOpen } from './metrics';
-import { runDetectors } from './monitor-core.js';
+import { putBack, snapshotAndReset, recordFailOpen, type MetricsSnapshot } from './metrics';
+import { runDetectors, USUAL_LIMIT } from './monitor-core.js';
 
 /**
  * Block M — the monitor (observe-and-alert ONLY).
@@ -20,18 +20,28 @@ import { runDetectors } from './monitor-core.js';
  * changes a threshold, never contains anyone, never decides that a breach occurred.
  */
 const EVIDENCE_TRIGGERS = new Set(['audit_chain_broken', 'decrypt_volume']);
+/** rounds in a row that each detector could not run, in this process */
+const blind = new Map<string, number>();
 let lastTickAt: number | null = null; // LF2: the heartbeat an EXTERNAL check reads through /api/health
 
 export async function monitorTick(now: Date = new Date()): Promise<number> {
   if (!storeConfigured('monitor')) return 0;
   // L96: one tick at a time across every process; its incident and evidence-pack writes are check-then-insert
-  const run = await runOnce('monitor', 'monitor-tick', (client) => tickOnce(client, now));
-  return run.ran ? run.result : 0;
+  const taken: { counts?: MetricsSnapshot } = {};
+  try {
+    const run = await runOnce('monitor', 'monitor-tick', (client) => tickOnce(client, now, taken));
+    return run.ran ? run.result : 0;
+  } catch (e) {
+    if (taken.counts) putBack(taken.counts); // nothing it raised was kept, so nobody has been told
+    throw e;
+  }
 }
 
-async function tickOnce(client: import('pg').PoolClient, now: Date): Promise<number> {
+async function tickOnce(client: import('pg').PoolClient, now: Date, taken: { counts?: MetricsSnapshot }): Promise<number> {
+  await client.query(USUAL_LIMIT);
+  const metrics = taken.counts = snapshotAndReset();
   const q = (sql: string, params?: unknown[]) => client.query(sql, params);
-  const alerts = await runDetectors({ q, now, cfg, metrics: snapshotAndReset(), smsOff: process.env.SMS_SENDER !== 'winsms', inTransaction: true,
+  const alerts = await runDetectors({ q, now, cfg, metrics, smsOff: process.env.SMS_SENDER !== 'winsms', inTransaction: true, blind,
     onFail: (name: string) => { log.error('detector_failed', { name }); recordFailOpen('detector_failed'); } }); // counted now, seen by background_failures on the next tick
   lastTickAt = Date.now();
   for (const a of alerts) {
@@ -58,8 +68,14 @@ async function openEvidencePack(q: (s: string, p?: unknown[]) => Promise<{ rows:
   const history = (await q(`SELECT at, detector, severity, summary FROM monitor.alerts WHERE detector = $1 AND at > $2::timestamptz - interval '24 hours' ORDER BY at`, [trigger, now])).rows;
   const affected: unknown[] = [];
   if (trigger === 'audit_chain_broken') {
-    const b = (await q('SELECT monitor.audit_chain_broken_at() AS id')).rows[0]?.id;
-    if (b != null) affected.push({ auditLogId: Number(b) }); // the row id, so the person can look — never the row
+    // a second walk of the whole log: if this one is stopped for taking too long, the pack is still opened, without the row
+    await q('SAVEPOINT walk');
+    try {
+      await q(`SET LOCAL statement_timeout = '${cfg.detectors.audit_chain_broken.maxSeconds}s'`);
+      const b = (await q('SELECT monitor.audit_chain_broken_at() AS id')).rows[0]?.id;
+      if (b != null) affected.push({ auditLogId: Number(b) }); // the row id, so the person can look — never the row
+      await q(USUAL_LIMIT);
+    } catch { await q('ROLLBACK TO SAVEPOINT walk'); log.error('evidence_walk_failed', {}); }
   }
   await q(`INSERT INTO monitor.evidence_packs (opened_at, trigger, alert_history, affected_record_ids) VALUES ($1, $2, $3, $4)`, [now, trigger, JSON.stringify(history), JSON.stringify(affected)]);
   log.error('evidence_pack_opened', { name: trigger, count: 1 });

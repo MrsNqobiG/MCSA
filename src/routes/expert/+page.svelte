@@ -197,6 +197,7 @@
   .src, .status { color: var(--muted); font-size: 13.5px; }
   .late { flex-basis: 100%; color: var(--ink); }
   .err a { color: var(--ink); font-weight: 700; }
+  .err a, .empty a { min-height: 48px; display: inline-flex; align-items: center; }
   .meta { color: var(--line); font-size: 12.5px; }
   button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--ink); color: var(--white); font-weight: 700; font-size: 14px; }
   button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }

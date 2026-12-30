@@ -39,7 +39,7 @@ describe.skipIf(!HAVE_DB)('a request stuck on a phone rings the admins (Tier 1)'
     vi.spyOn(console, 'error').mockImplementation(() => {});
     names.STUCK_ALERT_MAIN = names.STUCK_ALERT_BACKUP = ''; takes = () => true; rung = [];
     await owner.query(`DELETE FROM analytics.events WHERE event = 'help_queue_stuck'`);
-    await owner.query(`UPDATE monitor.stuck_alerts SET last_id = (SELECT coalesce(max(id), 0) FROM analytics.events), n = 0, told_at = NULL, tried_at = NULL, took = 0`);
+    await owner.query(`UPDATE monitor.stuck_alerts SET seen_at = now() - interval '1 hour', seen_n = 0, n = 0, told_at = NULL, tried_at = NULL, took = 0`);
   });
   afterEach(() => vi.restoreAllMocks());
   afterAll(async () => {
@@ -65,6 +65,13 @@ describe.skipIf(!HAVE_DB)('a request stuck on a phone rings the admins (Tier 1)'
     await report('30m'); await tick(1); expect(heard()).toEqual([]);
     await tick(cfg.againMinutes - 1); expect(heard()).toEqual([]);
     await tick(cfg.againMinutes); expect(heard()).toEqual(all('30m', 1));
+  });
+  it('new ones are known by their quarter of an hour alone: also one written late into the quarter before, and after old reports were deleted', async () => {
+    const late = () => owner.query(`INSERT INTO analytics.events (id, event, props, source, at) OVERRIDING SYSTEM VALUE SELECT -7, 'help_queue_stuck', '{"ageBucket":"30m","deviceClass":"android"}', 'page-beacon', seen_at - interval '15 minutes' FROM monitor.stuck_alerts WHERE step = '30m'`);
+    await report('30m'); await tick(0); expect(heard()).toEqual(all('30m', 1)); await tick(100); expect(heard()).toEqual([]);
+    await late(); await tick(200); expect(heard(), 'late, into the quarter before').toEqual(all('30m', 1)); await tick(300); expect(heard()).toEqual([]);
+    await owner.query(`DELETE FROM analytics.events WHERE event = 'help_queue_stuck'`); await tick(400); expect(heard()).toEqual([]);
+    await owner.query(`UPDATE monitor.stuck_alerts SET seen_at = seen_at - interval '90 days'`); await report('30m'); await tick(500); expect(heard(), 'months later').toEqual(all('30m', 1));
   });
   it('three at once ring everybody straight away, whatever their age; two do not', async () => {
     await report('5m', 2); await tick(0); expect(heard()).toEqual([]);
@@ -124,12 +131,12 @@ describe.skipIf(!HAVE_DB)('a request stuck on a phone rings the admins (Tier 1)'
     const { runDetectors } = await import('../../src/lib/server/monitor-core.js'), monitor = (await import('../../config/monitor.v0.json')).default;
     const mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR }), q = (s: string, p?: unknown[]) => mon.query(s, p);
     try {
-      const run = () => runDetectors({ q, now: new Date(), cfg: monitor, only: ['help_waited_a_day'] });
+      const soon = new Date(Date.now() + 15 * 60_000), run = (now = soon) => runDetectors({ q, now, cfg: monitor, only: ['help_waited_a_day'] });
       await report('2h'); expect(await run()).toEqual([]);
-      await report('1d'); expect(await run()).toEqual([{ detector: 'help_waited_a_day', class: 'net-health', severity: 'page', summary: { n: 1, windowSeconds: 1800 } }]);
+      await report('1d'); expect(await run(new Date()), 'only once that quarter of an hour is over: the time of the incident gives nothing away').toEqual([]); expect(await run()).toEqual([{ detector: 'help_waited_a_day', class: 'net-health', severity: 'page', summary: { n: 1, windowSeconds: 1800 } }]);
     } finally { await mon.end(); }
     expect((await mod.stuckView()).dayOpenSince).toBeNull();
-    const { monitorTick } = await import('../../src/lib/server/monitor'); await monitorTick(); await monitorTick();
+    const { monitorTick } = await import('../../src/lib/server/monitor'); await monitorTick(new Date(Date.now() + 15 * 60_000)); await monitorTick(new Date(Date.now() + 15 * 60_000));
     expect((await owner.query(`SELECT status, severity FROM monitor.incidents WHERE detector = 'help_waited_a_day'`)).rows).toEqual([{ status: 'open', severity: 'page' }]);
     await expect(owner.query(`UPDATE monitor.incidents SET status = 'closed' WHERE detector = 'help_waited_a_day'`), 'never closed without what stops it').rejects.toThrow();
     const v = await mod.stuckView(); expect(v.dayOpenSince).not.toBeNull(); expect(page(v)).toContain('This is a serious failure: write down what happened');
@@ -143,10 +150,10 @@ describe.skipIf(!HAVE_DB)('a request stuck on a phone rings the admins (Tier 1)'
     expect(page({ ...none, named: true })).not.toContain('not named yet');
     const failed = page(null); expect(failed).toContain('role="alert"'); expect(failed).not.toMatch(/No phone reported|not named/);
   });
-  it('what is kept holds no account and nothing about a phone; the monitor can read a report\'s number and no more than before', async () => {
-    expect((await owner.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'monitor' AND table_name = 'stuck_alerts' ORDER BY 1`)).rows.map((r) => r.column_name)).toEqual(['last_id', 'n', 'step', 'told_at', 'took', 'tried_at']);
+  it('what is kept holds no account and nothing about a phone; the monitor can read no more of a report than before', async () => {
+    expect((await owner.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'monitor' AND table_name = 'stuck_alerts' ORDER BY 1`)).rows.map((r) => r.column_name)).toEqual(['n', 'seen_at', 'seen_n', 'step', 'told_at', 'took', 'tried_at']);
     const may = (await owner.query(`SELECT attname FROM pg_attribute WHERE attrelid = 'analytics.events'::regclass AND attnum > 0 AND has_column_privilege('mcsa_mon_role', attrelid, attnum, 'SELECT') ORDER BY 1`)).rows.map((r) => r.attname);
-    expect(may).toEqual(['at', 'event', 'id', 'props']);
+    expect(may).toEqual(['at', 'event', 'props']);
   });
 });
 

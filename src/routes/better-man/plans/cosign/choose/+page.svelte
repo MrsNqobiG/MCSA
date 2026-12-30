@@ -49,7 +49,7 @@
   {#if !data.signedIn}
     <p>Sign in to ask someone to co-sign. Your Plan works without one. <a href="/signin">Sign in</a></p>
   {:else if data.sharesFailed}
-    <p role="alert">We couldn't load your grootman and your brothers just now, so a co-signer can't be asked. Your Plan carries on.</p>
+    <p role="alert">We couldn't load your grootman and your brothers just now, so a co-signer can't be asked. Your Plan carries on. <a class="again" href={page.url.pathname + page.url.search} data-sveltekit-reload>Try again</a></p>
   {:else if view === 'loading'}
     <p role="status">Loading your Plan…</p>
   {:else if view === 'unavailable'}
@@ -88,6 +88,7 @@
 </LookPage>
 
 <style>
+  .again { display: inline-flex; align-items: center; min-height: 48px; }
   .cs { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px; }
   h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; }
   .lede { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }

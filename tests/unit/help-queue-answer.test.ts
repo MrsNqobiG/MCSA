@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createHelpRequester } from '../../src/lib/help-request.js';
 /**
  * "I'm not <name>" (N20) while the phone's queue is already sending the first copy, the one WITHOUT the mark. Its answer is about a request
@@ -6,8 +6,8 @@ import { createHelpRequester } from '../../src/lib/help-request.js';
  */
 type Body = { notHim?: boolean; clientRef: string };
 const g = globalThis as { window?: unknown }; let had: unknown, on = new Set<() => void>();
-beforeEach(() => { had = g.window; on = new Set(); g.window = { addEventListener: (_: string, l: () => void) => on.add(l), removeEventListener: (_: string, l: () => void) => on.delete(l) }; });
-afterEach(() => { g.window = had; });
+beforeEach(() => { vi.stubGlobal('navigator', { onLine: false }); had = g.window; on = new Set(); g.window = { addEventListener: (_: string, l: () => void) => on.add(l), removeEventListener: (_: string, l: () => void) => on.delete(l) }; });
+afterEach(() => { vi.unstubAllGlobals(); g.window = had; });
 const soon = () => new Promise((ok) => setTimeout(ok, 5)), backOnline = async () => { for (const l of [...on]) l(); await soon(); };
 /** a page whose own tries fail until `signal`; `full`: the phone keeps no marked copy */
 function page({ full = false } = {}) {
@@ -26,7 +26,7 @@ it.each([['the marked copy is kept', false], ['the phone keeps nothing', true]])
   const { p, r, says, first } = await notHimWhileQueueSends({ full }), before = says();
   expect(before).toBe(full ? 'notSaved' : 'queued');
   r.settledByQueue(first.clientRef, true, undefined, first);
-  expect(says(), 'it is not told as sent under that name').toBe(before); expect(p.kept).toHaveLength(full ? 0 : 1);
+  expect(says(), 'the team has it, under a name that is not his').toBe('nameStays'); expect(p.kept).toHaveLength(full ? 0 : 1);
   p.signal = true; await backOnline();
   expect(p.sent.map((b) => b.notHim)).toEqual([true]); expect(p.sent[0].clientRef).toBe(first.clientRef); expect(says()).toBe('sentNoReply'); r.cancel();
 });

@@ -69,11 +69,13 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (
     const quiet = await runDetectors({ q, now: new Date(base), cfg, only: ['help_queue_stuck'] });
     expect(quiet).toHaveLength(0);
     const ins = (bucket: string, dev: string, at: number) => owner.query(`INSERT INTO analytics.events (event, props, source, at) VALUES ('help_queue_stuck', $1, 'sw-beacon', $2)`, [JSON.stringify({ ageBucket: bucket, deviceClass: dev }), new Date(at)]);
-    await ins(AGE_BUCKETS[0].label, 'android', base + 60e3);
-    await ins(AGE_BUCKETS[0].label, 'android', base + 90e3);
-    await ins(AGE_BUCKETS[2].label, 'ios', base + 120e3);
-    await ins(AGE_BUCKETS[0].label, 'android', base - (c.windowSeconds + 60) * 1000); // outside the window
-    const alerts = await runDetectors({ q, now: new Date(base + 180e3), cfg, only: ['help_queue_stuck'] });
+    await ins(AGE_BUCKETS[0].label, 'ios', base + 60e3);
+    await ins(AGE_BUCKETS[0].label, 'ios', base + 90e3);
+    await ins(AGE_BUCKETS[2].label, 'android', base + 120e3);
+    await ins(AGE_BUCKETS[0].label, 'ios', base - (c.windowSeconds + 60) * 1000); // long before the window
+    const look = (after: number) => runDetectors({ q, now: new Date(base + after), cfg, only: ['help_queue_stuck'] });
+    expect([await look(180e3), await look(900e3 - 1)], 'the quarter is not over: an alert now would give away to the half minute when he pressed').toEqual([[], []]);
+    const alerts = await look(900e3);
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({ detector: 'help_queue_stuck', class: 'net-health', severity: 'page' });
     const s = alerts[0].summary as unknown as { stuck: { ageBucket: string; deviceClass: string; n: number }[]; oldestBucket: string; windowSeconds: number };
@@ -81,16 +83,26 @@ describe.skipIf(!HAVE_DB)('a help request stuck on the phone opens an incident (
     expect(s.windowSeconds).toBe(c.windowSeconds);
     expect(s.oldestBucket).toBe(AGE_BUCKETS[2].label);
     expect(s.stuck).toEqual([
-      { ageBucket: AGE_BUCKETS[0].label, deviceClass: 'android', n: 2 },
-      { ageBucket: AGE_BUCKETS[2].label, deviceClass: 'ios', n: 1 }
+      { ageBucket: AGE_BUCKETS[0].label, deviceClass: 'ios', n: 2 },
+      { ageBucket: AGE_BUCKETS[2].label, deviceClass: 'android', n: 1 }
     ]);
+  });
+
+  it('its place in the table does not give back the minute that was rounded away: the reports on either side keep theirs', async () => {
+    const top = async () => Number((await owner.query('SELECT coalesce(max(id), 0) m FROM analytics.events')).rows[0].m), before = await top();
+    await call({ event: 'help_refresh_failed', deviceClass: 'ios' });
+    for (let i = 0; i < 2; i++) await call({ event: 'help_queue_stuck', deviceClass: 'ios', ageBucket: AGE_BUCKETS[0].label });
+    await call({ event: 'help_refresh_failed', deviceClass: 'ios' });
+    expect((await owner.query('SELECT DISTINCT event FROM analytics.events WHERE id > $1', [before])).rows).toEqual([{ event: 'help_refresh_failed' }]);
+    const ids = (await owner.query("SELECT id FROM analytics.events WHERE event = 'help_queue_stuck' AND source = 'page-beacon'")).rows.map((r) => Number(r.id));
+    expect(ids.every((n) => n < 0)).toBe(true); expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('the monitor tick opens one incident for it (the staff surface: monitor.alerts, incidents, /api/health counts)', async () => {
     await call({ event: 'help_queue_stuck', deviceClass: 'desktop', ageBucket: AGE_BUCKETS[0].label });
     await owner.query(`UPDATE monitor.incidents SET status = 'closed', guard = 'tests/tier1/help-queue-stuck.test.ts' WHERE detector = 'help_queue_stuck' AND status = 'open'`); // one from another test proves nothing
     const { monitorTick } = await import('../../src/lib/server/monitor');
-    await monitorTick(new Date());
+    await monitorTick(new Date(Date.now() + 900_000)); // the quarter it came in is over
     const open = (await owner.query(`SELECT count(*)::int n FROM monitor.incidents WHERE detector = 'help_queue_stuck' AND status = 'open'`)).rows[0].n;
     expect(open).toBe(1);
   });

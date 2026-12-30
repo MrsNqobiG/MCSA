@@ -104,15 +104,16 @@ const MAX_QUEUED_SECONDS = 366 * 24 * 3600;
  *   wordingVersion — the words his phone showed. Kept if we published them for this purpose; otherwise our words of today
  *                    with a note that his phone's were not known (never a claim that he saw these).
  * A late YES never undoes a NO he gave after it. A NO always takes effect. A time too old to be true, or not known, counts as old for a
- * yes and as now for a no, so a wrong phone clock can only leave a purpose off.
+ * yes, so a wrong phone clock can only leave a purpose off; only then is the "no" that joining wrote for a switch he left off not counted.
+ * A yes whose time is known, and lies before he joined, is refused: that handle was somebody's before. Such a time is not made up either: the record is dated when we got it, and says so.
  * `also` (F70): something that must be saved with the answer or not at all; it runs in the same transaction.
  */
 export async function recordConsent(accountId: string, purpose: string, granted: boolean, phone: { clientRef?: string; queuedSeconds?: number; ageUnknown?: boolean; wordingVersion?: string } = {}, also?: (client: pg.PoolClient) => Promise<unknown>): Promise<void> {
   if (!(ALL_PURPOSES as readonly string[]).includes(purpose)) throw new Error(`unknown consent purpose: ${purpose}`);
   const word = wordings().get(purpose as Purpose)!;
   const queued = phone.queuedSeconds;
-  const old = granted ? MAX_QUEUED_SECONDS : 0; // for a time that is unknown or cannot be true
-  const waited = queued === undefined ? (phone.ageUnknown ? old : 0) : queued <= MAX_QUEUED_SECONDS ? queued : old;
+  const unknown = queued === undefined ? phone.ageUnknown === true : queued > MAX_QUEUED_SECONDS; // not known, or it cannot be true
+  const waited = unknown ? 0 : queued ?? 0, back = unknown && granted ? MAX_QUEUED_SECONDS : waited;
   const client = await getPool('operational').connect();
   let stored = false;
   try {
@@ -126,15 +127,16 @@ export async function recordConsent(accountId: string, purpose: string, granted:
     const shown = phone.wordingVersion;
     const known = shown === undefined || shown === word.version
       || Boolean((await client.query(`SELECT 1 FROM operational.consent_wordings WHERE version = $1 AND purpose = $2`, [shown, purpose])).rowCount);
-    const kept = queued !== undefined || phone.ageUnknown === true;
-    const notes = [!kept ? '' : queued === undefined ? 'queued on device, wait not known' : `queued on device ${queued}s`, known ? '' : 'words on his phone not known'].filter(Boolean).join('; ');
+    const kept = queued !== undefined || unknown;
+    const notes = [!kept ? '' : unknown ? 'queued on device, wait not known' : `queued on device ${queued}s`, known ? '' : 'words on his phone not known'].filter(Boolean).join('; ');
     const r = await client.query(
       `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, source, derived_from, client_ref)
        SELECT $1, $2, $3, $4, now() - make_interval(secs => $5), $6, $7, $8
         WHERE NOT ($3 AND EXISTS (SELECT 1 FROM operational.consent_records c
-                WHERE c.account_id = $1 AND c.purpose = $2 AND NOT c.granted AND c.captured_at > now() - make_interval(secs => $5)))
+                WHERE c.account_id = $1 AND c.purpose = $2 AND NOT c.granted AND c.captured_at > now() - make_interval(secs => $9)
+                  AND NOT ($10 AND c.captured_at = (SELECT created_at FROM operational.accounts WHERE id = $1))))
        ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING`,
-      [accountId, purpose, granted, known && shown ? shown : word.version, waited, kept ? 'offline_queue' : 'app', notes || null, phone.clientRef ?? null]
+      [accountId, purpose, granted, known && shown ? shown : word.version, waited, kept ? 'offline_queue' : 'app', notes || null, phone.clientRef ?? null, back, unknown]
     );
     if (also) await also(client);
     await client.query('COMMIT');
@@ -151,19 +153,20 @@ export async function recordConsent(accountId: string, purpose: string, granted:
 /**
  * L133 (N2): a Yes asked in the moment, for ONE request, identified by the request's own clientRef (required). At most
  * one row per (account, request), enforced by a unique index (migration 0030) so the in-app attempt and the queue flush
- * racing with the same request still write one. captured_at is when he said Yes (the phone's tap time, bounded: not in the future, not older than a day),
- * not when a kept copy finally arrived. Returns whether a row was written (the audit event only then).
+ * racing with the same request still write one. captured_at is when he said Yes (the phone's tap time, bounded: not in the future, not older than a phone may keep it),
+ * not when a kept copy finally arrived. A time we can't use is not made up: it is dated when it came, and `source` says so. Returns whether a row was written (the audit event only then).
  */
-export async function recordOnceConsent(accountId: string, purpose: 'crisis_request_once', ref: string, askedAt: Date | null): Promise<boolean> {
+export async function recordOnceConsent(accountId: string, purpose: 'crisis_request_once', ref: string, askedAt: Date | null, ageUnknown = false): Promise<boolean> {
   const word = wordings().get(purpose)!;
   const op = getPool('operational');
   await op.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, purpose, word.wording]);
-  const at = askedAt && askedAt.getTime() <= Date.now() && askedAt.getTime() > Date.now() - 24 * 3600 * 1000 ? askedAt : new Date();
+  const ago = askedAt === null ? 0 : Date.now() - askedAt.getTime(), unknown = ageUnknown || ago < 0 || ago > (MAX_QUEUED_SECONDS + 60) * 1000; // a minute: his wait was read a moment before this
+  const at = unknown || !askedAt ? new Date() : askedAt;
   const { rowCount } = await op.query(
     `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, derived_from, source)
-     VALUES ($1, $2, true, $3, $4, $5, 'asked-in-the-moment')
+     VALUES ($1, $2, true, $3, $4, $5, $6)
      ON CONFLICT (account_id, purpose, derived_from) WHERE purpose = 'crisis_request_once' AND derived_from IS NOT NULL DO NOTHING`,
-    [accountId, purpose, word.version, at.toISOString(), ref]
+    [accountId, purpose, word.version, at.toISOString(), ref, unknown ? 'asked-in-the-moment, time not known' : 'asked-in-the-moment']
   );
   if (rowCount) await auditEvent(accountId, 'consent.changed', { purpose, granted: true, once: true });
   return Boolean(rowCount);

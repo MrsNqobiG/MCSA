@@ -64,6 +64,7 @@ import copyOverrides from '../../../config/copy-overrides.v0.json';
 import lexicon from '../../../config/lexicon.v2.json';
 import triage from '../../../config/triage.v0.json';
 import { presortWith, termsIn } from '../lexicon.js';
+import { WAITING } from '../help-request.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
 import { searchResults, SEARCH_HIDDEN_ROOMS, PAGE } from './search.js';
@@ -877,7 +878,7 @@ export function wire(logic, host) {
         host.whenSessionKnown(() => {
           // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
-          if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); else if (host.noAnswer?.() && !host.requestOpen?.()) logic.setState({ x_ticket: 'notSaved' }); return; } // no signal, and nobody known here: nothing goes, so he is told
+          if (!host.signedIn()) { if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' }); else if (host.noAnswer?.() && !host.requestOpen?.()) logic.setState({ x_ticket: 'notTried' }); return; } // we could not check who is here, and the phone knows nobody: nothing goes, so he is told
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) raise(undefined, true);
           else logic.setState({ x_askNow: 'asking' });
@@ -889,33 +890,35 @@ export function wire(logic, host) {
       // hidden only while a request is sending or kept on the phone; after "sent" or "not sent" he can ask again, as on A7
       // never stale: only on the help screen, only while he is signed in and the switch is off
       // L309: known only by the hint (no signal at start-up), his switch is unknown, so the question stands
-      const early = s.x_askNow === 'early'; // F63: pressed before the app was running, so he is asked whatever his switch says
-      v.askNow = (early || s.x_askNow === 'asking') && s.screen === 'help' && (host.signedIn() ? early || !(Array.isArray(s.consents) && s.consents[1]) : Boolean(host.hintedOffline?.()));
+      // F63: pressed before the app was running, or kept from before, or while we couldn't check who is here: he is asked whatever his switch says.
+      // 'gone': the server has said nobody is signed in while he was being asked; a Yes goes without a name
+      const why = { early: 'askNowEarly', kept: 'askNowKept', again: 'askNowAgain', gone: '' }[/** @type {'early' | 'kept' | 'again' | 'gone'} */ (s.x_askNow)], gone = s.x_askNow === 'gone', always = why !== undefined;
+      v.askNow = (always || s.x_askNow === 'asking') && s.screen === 'help' && (host.signedIn() ? always || !(Array.isArray(s.consents) && s.consents[1]) : gone || Boolean(host.hintedOffline?.()));
       // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
       // switch on, the question goes and the button comes back, so HELP is never left with neither
-      v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && s.x_ticket !== 'sending' && s.x_ticket !== 'queued' && !v.askNow;
+      v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && !WAITING.includes(s.x_ticket) && !v.askNow;
       v.helpNotSafeTap = () => v.crisisNotSafe();
       const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
-      v.askNowQuestion = askCopy.askNowQuestion.value;
-      v.askNowEarly = early ? askCopy.askNowEarly.value : '';
+      v.askNowQuestion = askCopy[gone ? 'askNowNoName' : 'askNowQuestion'].value;
+      v.askNowEarly = why ? askCopy[why].value : '';
       v.askNowYesLabel = askCopy.askNowYes.value;
       v.askNowNoLabel = askCopy.askNowNo.value;
       v.askNowYes = () => {
         const on = host.signedIn() && Array.isArray(s.consents) && s.consents[1]; // his standing consent: no one-time one is recorded
         logic.setState({ x_askNow: '' });
-        raise(on ? undefined : { askedNow: true }, false);
+        raise(gone ? { notHim: true } : on ? undefined : { askedNow: true }, false);
       };
       // N20: whose phone is this? With the question on screen it is one more answer; with his switch on the request has
       // already gone (nothing is asked before help), so the same answer sits under the line and takes the name off.
       const me = (s.screen === 'help' && host.handle?.()) || '';
       const named = (/** @type {string} */ t) => t.replace('{handle}', me);
-      v.askNowWho = me ? named(askCopy.askNowWho.value) : '';
-      v.askNowNotHimLabel = me ? named(askCopy.askNowNotHim.value) : askCopy.askNowNotHimUnknown.value;
+      v.askNowWho = me && !gone ? named(askCopy.askNowWho.value) : '';
+      v.askNowNotHimLabel = gone ? '' : me ? named(askCopy.askNowNotHim.value) : askCopy.askNowNotHimUnknown.value;
       v.askNowNotHim = () => { logic.setState({ x_askNow: '' }); raise({ notHim: true }, false); };
-      v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
+      v.askNowNo = () => { host.askedNo?.(); logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
-      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', sentNoName: 'ticketSentNoName', sentNoReply: 'ticketSentNoReply', sentOnly: 'ticketSent', queued: 'ticketQueued', notTaken: 'ticketNotTaken', notSure: 'ticketNotSure', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', sentNoName: 'ticketSentNoName', sentNoReply: 'ticketSentNoReply', sentOnly: 'ticketSent', queued: 'ticketQueued', queuedOurs: 'ticketQueuedOurs', queuedOther: 'ticketQueuedOther', sentNamed: 'ticketSentNamed', queuedNotSure: 'ticketQueuedNotSure', nameStays: 'ticketNameStays', notTried: 'ticketNotTried', notTaken: 'ticketNotTaken', notSure: 'ticketNotSure', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       // N21: once it is sent as his, the line follows what the server says about it, and nothing else
       const WHERE = { alerted: 'ticketAlerted', taken: 'ticketTaken', nobody_yet: 'ticketNobodyYet', closed: 'ticketClosed' };
@@ -926,7 +929,7 @@ export function wire(logic, host) {
       v.ticketDemo = s.x_demo && key && s.x_ticket !== 'signedOut' ? askCopy.ticketDemo.value : ''; // X-29
       v.ticketLink = s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
       v.helpMore = s.screen === 'help' ? {
-        sentAs: s.x_unasked && me && ['sending', 'queued', 'sent'].includes(s.x_ticket) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,
+        sentAs: s.x_unasked && me && s.x_ticket !== 'nameStays' && [...WAITING, 'sent'].includes(s.x_ticket) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,
         again: s.x_ticket === 'sent' ? askCopy.lookAgain.value : '',
         looked: where ? askCopy.lookedAt.value.replace('{time}', new Date(where.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : '',
         write: askCopy.writeInstead.value,

@@ -17,7 +17,7 @@ afterEach(() => { g.fetch = real; vi.unstubAllGlobals(); vi.restoreAllMocks(); k
 
 describe('a help request stuck on the phone is reported', () => {
   it('the whole of what is sent: the event, the bucket, the kind of phone', async () => {
-    kept.mockResolvedValue([{ id: 7, ageSeconds: 301 }]);
+    kept.mockResolvedValue([{ ref: 'r7', ageSeconds: 301 }]);
     await (await fresh())();
     expect(sent.map((s) => [s.path, s.o.method, s.o.keepalive, s.o.headers, JSON.parse(String(s.o.body))])).toEqual([
       ['/api/telemetry/net', 'POST', true, { 'content-type': 'application/json' }, { event: 'help_queue_stuck', deviceClass: 'android', ageBucket: '5m' }]
@@ -25,13 +25,52 @@ describe('a help request stuck on the phone is reported', () => {
   });
   it('a young one says nothing; each one speaks for itself; the same bucket is said once, the next bucket again', async () => {
     const report = await fresh();
-    kept.mockResolvedValue([{ id: 1, ageSeconds: 299 }]); await report(); expect(sent).toHaveLength(0);
-    kept.mockResolvedValue([{ id: 1, ageSeconds: 299 }, { id: 2, ageSeconds: 400 }, { id: 3, ageSeconds: 400 }]); await report(); await settle(); await report(); expect(sent).toHaveLength(2);
-    kept.mockResolvedValue([{ id: 2, ageSeconds: 1800 }]); await report(); expect(sent).toHaveLength(3);
+    kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 299 }]); await report(); expect(sent).toHaveLength(0);
+    kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 299 }, { ref: 'r2', ageSeconds: 400 }, { ref: 'r3', ageSeconds: 400 }]); await report(); await settle(); await report(); expect(sent).toHaveLength(2);
+    kept.mockResolvedValue([{ ref: 'r2', ageSeconds: 1800 }]); await report(); expect(sent).toHaveLength(3);
+  });
+  it('his clock was put back, so the age is not known: just stuck at first, then counted here, and each step comes once', async () => {
+    vi.useFakeTimers();
+    try {
+      const report = await fresh(), buckets = () => sent.map((s) => JSON.parse(String(s.o.body)).ageBucket);
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: null }]);
+      await report(); expect(buckets()).toEqual(['5m']);
+      await vi.advanceTimersByTimeAsync(1_499_000); expect(buckets()).toEqual(['5m']);
+      await vi.advanceTimersByTimeAsync(3_000); expect(buckets()).toEqual(['5m', '30m']);
+      await vi.advanceTimersByTimeAsync(86_400_000); expect(buckets()).toEqual(['5m', '30m', '2h', '1d']);
+    } finally { vi.useRealTimers(); }
+  });
+  it('the clock is put back while it waits: the age never goes back, and a read that fails forgets nothing', async () => {
+    vi.useFakeTimers();
+    try {
+      const report = await fresh();
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 1790 }]); await report(); expect(sent).toHaveLength(1);
+      kept.mockRejectedValueOnce(new Error('storage')); await report();
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 0 }]);
+      await vi.advanceTimersByTimeAsync(11_000); await report();
+      expect(sent.map((s) => JSON.parse(String(s.o.body)).ageBucket)).toEqual(['5m', '30m']);
+    } finally { vi.useRealTimers(); }
+  });
+  it('two are kept while the clock is put back, and one of them goes: the other keeps its age; the first, seen again, starts anew', async () => {
+    vi.useFakeTimers();
+    try {
+      await vi.advanceTimersByTimeAsync(5_000_000); // the page has been open for a while
+      const report = await fresh(), told = () => sent.splice(0).map((s) => JSON.parse(String(s.o.body)).ageBucket);
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 1790 }, { ref: 'r2', ageSeconds: 1000 }]); await report(); expect(told()).toEqual(['5m', '5m']);
+      await vi.advanceTimersByTimeAsync(5_000); kept.mockResolvedValue([{ ref: 'r1', ageSeconds: null }, { ref: 'r2', ageSeconds: null }]); await report(); expect(told()).toEqual([]);
+      await vi.advanceTimersByTimeAsync(6_000); expect(told()).toEqual(['30m']);
+      kept.mockResolvedValue([{ ref: 'r2', ageSeconds: null }]); await report(); kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 0 }, { ref: 'r2', ageSeconds: null }]); await report();
+      await vi.advanceTimersByTimeAsync(790_000); expect(told(), 'r2 at half an hour; r1 at five minutes was said before').toEqual(['30m']);
+    } finally { vi.useRealTimers(); }
+  });
+  it('a new request under an old number is a new one: known by its own reference', async () => {
+    const report = await fresh();
+    kept.mockResolvedValue([{ ref: 'first', ageSeconds: 400 }]); await report(); await settle();
+    kept.mockResolvedValue([{ ref: 'second', ageSeconds: 400 }]); await report(); expect(sent).toHaveLength(2);
   });
   it.each([['no signal', async () => { throw new TypeError('x'); }], ['refused', async () => new Response('{}', { status: 503 })], ['dropped by the limit (one address can be many phones)', async () => Response.json({ ok: true, dropped: true })], ['a page from the network, not from us', async () => new Response('<p>Log in</p>')]])('%s: tried again at the next call', async (_w, bad) => {
     const report = await fresh();
-    kept.mockResolvedValue([{ id: 1, ageSeconds: 400 }]);
+    kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 400 }]);
     const good = answer; answer = bad; await report(); await settle();
     answer = good; await report(); await settle(); await report();
     expect(sent).toHaveLength(2);
@@ -40,7 +79,7 @@ describe('a help request stuck on the phone is reported', () => {
     vi.useFakeTimers();
     try {
       const report = await fresh();
-      kept.mockResolvedValue([{ id: 1, ageSeconds: 90_000 }]);
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 90_000 }]);
       const good = answer;
       answer = () => new Promise((_ok, no) => { sent.at(-1)!.o.signal!.addEventListener('abort', () => no(new Error('stopped'))); });
       await report(); await vi.advanceTimersByTimeAsync(11_999); await report(); expect(sent).toHaveLength(1);
@@ -51,7 +90,7 @@ describe('a help request stuck on the phone is reported', () => {
     vi.useFakeTimers();
     try {
       const report = await fresh(), t0 = Date.now();
-      kept.mockImplementation(async () => [{ id: 1, ageSeconds: Math.round((Date.now() - t0) / 1000) }]);
+      kept.mockImplementation(async () => [{ ref: 'r1', ageSeconds: Math.round((Date.now() - t0) / 1000) }]);
       await report(); await report(); expect([sent.length, vi.getTimerCount()]).toEqual([0, 1]);
       await vi.advanceTimersByTimeAsync(302_000); expect(sent.map((s) => JSON.parse(String(s.o.body)).ageBucket)).toEqual(['5m']);
       await vi.advanceTimersByTimeAsync(86_400_000); expect(sent.map((s) => JSON.parse(String(s.o.body)).ageBucket)).toEqual(['5m', '30m', '2h', '1d']);
@@ -63,7 +102,7 @@ describe('a help request stuck on the phone is reported', () => {
     vi.useFakeTimers();
     try {
       const report = await fresh(), t0 = Date.now(), since = (s: number) => s + Math.floor((Date.now() - t0) / 1000);
-      kept.mockImplementation(async () => [{ id: 1, ageSeconds: since(0) }, { id: 2, ageSeconds: since(290) }]);
+      kept.mockImplementation(async () => [{ ref: 'r1', ageSeconds: since(0) }, { ref: 'r2', ageSeconds: since(290) }]);
       await report(); await vi.advanceTimersByTimeAsync(10_999); expect(sent).toHaveLength(0);
       await vi.advanceTimersByTimeAsync(1); expect(sent).toHaveLength(1);
       kept.mockResolvedValue([]); await report(); expect(vi.getTimerCount(), 'an answered beacon leaves no clock running').toBe(0);
@@ -74,7 +113,7 @@ describe('a help request stuck on the phone is reported', () => {
     try {
       vi.resetModules();
       const { watchKept } = await import('../../src/lib/help-stuck.js');
-      kept.mockResolvedValue([{ id: 1, ageSeconds: 1795 }]);
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 1795 }]);
       await watchKept(); await vi.advanceTimersByTimeAsync(5_000); expect(sent).toHaveLength(0);
       await vi.advanceTimersByTimeAsync(1_000); expect(sent).toHaveLength(1);
     } finally { vi.useRealTimers(); }
@@ -84,9 +123,27 @@ describe('a help request stuck on the phone is reported', () => {
     await expect((await fresh())()).resolves.toBeUndefined();
     expect(sent).toHaveLength(0);
   });
+  it('the queue cannot be read at an age step: the later tries and the report still come, and a phone that never reads it again stops asking', async () => {
+    vi.useFakeTimers();
+    try {
+      const report = await fresh(); kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 1795 }]); await (await import('../../src/lib/help-stuck.js')).watchKept();
+      kept.mockRejectedValueOnce(new Error('storage')).mockResolvedValue([{ ref: 'r1', ageSeconds: 1801 }]);
+      await vi.advanceTimersByTimeAsync(6_000); expect(sent).toHaveLength(0); await vi.advanceTimersByTimeAsync(30_000); expect(sent).toHaveLength(1);
+      kept.mockReset().mockRejectedValue(new Error('storage')); await report(); expect(vi.getTimerCount(), 'the clock that is set stays').toBe(1); expect(kept).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(86_400_000); expect(kept).toHaveBeenCalledTimes(7); expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+  it('nothing was kept when it could last be read: a failed read starts nothing', async () => {
+    vi.useFakeTimers();
+    try { const report = await fresh(); kept.mockResolvedValue([]); await report(); kept.mockRejectedValue(new Error('storage')); await report(); expect(vi.getTimerCount()).toBe(0); } finally { vi.useRealTimers(); }
+  });
+  it('the limit we state is the true one: only the app\'s own page tries again', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs'), users = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(svelte|ts|js)$/.test(f) && /from ['"][^'"]*help-stuck\.js/.test(readFileSync(`src/${f}`, 'utf8')));
+    expect(users).toEqual(['lib/MockupApp.svelte']); expect(readFileSync('config/crisis-retry.v0.json', 'utf8')).toContain("while the app's own page is open");
+  });
   it.each([['iPhone; CPU iPhone OS 17', 'ios'], ['Windows NT 10.0', 'desktop'], ['something', 'other']])('%s is %s', async (ua, cls) => {
     vi.stubGlobal('navigator', { userAgent: ua });
-    kept.mockResolvedValue([{ id: 1, ageSeconds: 400 }]);
+    kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 400 }]);
     await (await fresh())();
     expect(JSON.parse(String(sent[0].o.body)).deviceClass).toBe(cls);
   });
@@ -95,8 +152,8 @@ describe('a help request stuck on the phone is reported', () => {
     try {
       vi.mocked(Math.random).mockReturnValue(0.5);
       const report = await fresh();
-      kept.mockResolvedValue([{ id: 1, ageSeconds: 299 }]); await report();
-      kept.mockResolvedValue([{ id: 1, ageSeconds: 400 }]);
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 299 }]); await report();
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 400 }]);
       await vi.advanceTimersByTimeAsync(31_999); expect(sent).toHaveLength(0);
       await vi.advanceTimersByTimeAsync(1); expect(sent).toHaveLength(1);
     } finally { vi.useRealTimers(); }
@@ -107,8 +164,8 @@ describe('a help request stuck on the phone is reported', () => {
       vi.resetModules();
       const m = await import('../../src/lib/help-stuck.js'), send = vi.fn(how);
       m.sendWith(send);
-      kept.mockResolvedValue([{ id: 1, ageSeconds: 299 }]); await m.watchKept(); expect(send).not.toHaveBeenCalled();
-      kept.mockResolvedValue([{ id: 1, ageSeconds: 301 }]); await vi.advanceTimersByTimeAsync(2_000);
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 299 }]); await m.watchKept(); expect(send).not.toHaveBeenCalled();
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 301 }]); await vi.advanceTimersByTimeAsync(2_000);
       expect([send.mock.calls.length, sent.length]).toEqual([1, told]);
     } finally { vi.useRealTimers(); }
   });
@@ -118,8 +175,8 @@ describe('a help request stuck on the phone is reported', () => {
       vi.resetModules();
       const m = await import('../../src/lib/help-stuck.js');
       m.sendWith(() => new Promise(() => {}));
-      kept.mockResolvedValue([{ id: 1, ageSeconds: 299 }]); await m.watchKept();
-      kept.mockResolvedValue([{ id: 1, ageSeconds: 90_000 }]);
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 299 }]); await m.watchKept();
+      kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 90_000 }]);
       await vi.advanceTimersByTimeAsync(31_999); expect(sent).toHaveLength(0);
       await vi.advanceTimersByTimeAsync(1); expect(sent).toHaveLength(1);
     } finally { vi.useRealTimers(); }

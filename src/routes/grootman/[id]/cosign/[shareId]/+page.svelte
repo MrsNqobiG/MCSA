@@ -8,7 +8,11 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
 
+  import { keepWords } from '$lib/keep-words.js';
+
   let { data, form } = $props();
+  let noAnswer = $state('');
+  const send = keepWords((line) => { noAnswer = line; });
 </script>
 
 <svelte:head><title>Co-sign request · Men's Conference SA</title></svelte:head>
@@ -23,12 +27,12 @@
     <p class="meta">Days he showed up: {data.share.daysShowedUp}</p>
   </section>
   <p class="meta">This is all he chose to share. You can't change or stop his goal.</p>
-  {#if form?.message}<p class="said" role="status">{form.message}</p>{/if}
+  <p class="said" role="status" class:empty={!noAnswer && !form?.message}>{noAnswer || (form?.message ?? '')}</p>
 
   {#if data.share.cosignedAt}
     <p class="said">You co-signed this Plan.</p>
   {:else}
-    <form method="POST" action="?/cosign" use:enhance>
+    <form method="POST" action="?/cosign" use:enhance={send}>
       <button type="submit" class="lk-btn wide">Co-sign</button>
     </form>
   {/if}
@@ -36,7 +40,7 @@
   {#if data.share.tweak}
     <p class="meta">You suggested: {data.share.tweak}</p>
   {:else}
-    <form method="POST" action="?/tweak" use:enhance class="tweak">
+    <form method="POST" action="?/tweak" use:enhance={send} class="tweak">
       <label for="n117-line">Suggest a tweak (one line)</label>
       <input id="n117-line" name="line" maxlength="300" required autocomplete="off" />
       <button type="submit" class="lk-btn ghost wide">Send the suggestion</button>
@@ -49,6 +53,7 @@
 </LookPage>
 
 <style>
+  .empty { margin-block: calc(var(--rel-md) * -0.5); }
   .cs { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
   .cs > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
   h1 { font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); margin: 0; overflow-wrap: anywhere; }

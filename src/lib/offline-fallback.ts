@@ -11,9 +11,14 @@ type Line = { readonly name: string; readonly number: string; readonly href: str
 const text = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 // ⟦COPY-UNREVIEWED⟧
+/** the numbers, each one a tap */
+const callList = (lines: readonly Line[]) => lines
+  .filter((l) => l.href.startsWith('tel:'))
+  .map((l) => `<li><p>${text(l.name)}${l.pending ? ' (Not yet checked by phone.)' : ''}<br><big><big><a href="${text(l.href)}">${text(l.number)}</a></big></big></p></li>`).join('');
+
+/** Our own server is under strain, or can't check who he is (hooks.server.ts): what happened, the way back to his page, and the numbers themselves. No script. ⟦COPY-UNREVIEWED⟧ */
+export const busyPage = (lines: readonly Line[]) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Busy right now</title></head><body><main><h1>The app is busy right now</h1><p>Try again in a few seconds.</p><p><a href="">Try again</a></p><h2>Need help now?</h2><ul>${callList(lines)}</ul><p><a href="/help">Open the help card</a></p></main></body></html>`;
+
 export function offlineFallbackPage(lines: readonly Line[]): string {
-  const calls = lines
-    .filter((l) => l.href.startsWith('tel:'))
-    .map((l) => `<li><p>${text(l.name)}${l.pending ? ' (Not yet checked by phone.)' : ''}<br><big><big><a href="${text(l.href)}">${text(l.number)}</a></big></big></p></li>`);
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Talk to someone now</title><body><main><h1>Talk to someone now</h1><p>The full help card could not be opened just now. You can still call:</p><ul>${calls.join('')}</ul></main></body></html>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Talk to someone now</title><body><main><h1>Talk to someone now</h1><p>The full help card could not be opened just now. You can still call:</p><ul>${callList(lines)}</ul></main></body></html>`;
 }

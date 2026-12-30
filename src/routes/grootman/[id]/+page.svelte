@@ -3,7 +3,12 @@
   // or block a goal. He sees only what the man chose to share: the goal, its step, and how many days he showed up.
   import HelpLink from '$lib/HelpLink.svelte';
   import { page } from '$app/state';
+  import { enhance } from '$app/forms';
+  import { keepWords } from '$lib/keep-words.js';
+
   let { data, form } = $props();
+  let noAnswer = $state('');
+  const send = keepWords((line) => { noAnswer = line; });
 </script>
 
 <svelte:head><title>{data.handle} · co-sign · Men's Conference SA</title></svelte:head>
@@ -16,7 +21,7 @@
   <h1 class="gm-h1">{data.handle}</h1>
   <p class="gm-lede">The goals he chose to share with you. Co-sign one, or suggest a single line. You can't change or stop his goal — it's his.</p>
 
-  <p class="gm-status" role="status" aria-live="polite">{form?.message ?? ''}</p>
+  <p class="gm-status" role="status" aria-live="polite">{noAnswer || (form?.message ?? '')}</p>
 
   {#if data.shares.length === 0}
     <p class="gm-empty">He hasn't shared a goal yet. When he does, it shows here for you to co-sign.</p>
@@ -30,7 +35,7 @@
           {#if s.cosignedAt}
             <p class="gm-done">You co-signed this.</p>
           {:else}
-            <form method="POST" action="?/cosign" class="gm-act">
+            <form method="POST" action="?/cosign" use:enhance={send} class="gm-act">
               <input type="hidden" name="shareId" value={s.shareId} />
               <button class="gm-primary">Co-sign this goal</button>
             </form>
@@ -38,7 +43,7 @@
           {#if s.tweak}
             <p class="gm-tweak">Your suggestion: {s.tweak}</p>
           {:else}
-            <form method="POST" action="?/tweak" class="gm-tweakform">
+            <form method="POST" action="?/tweak" use:enhance={send} class="gm-tweakform">
               <label for="line-{s.shareId}">Suggest one line (optional)</label>
               <input id="line-{s.shareId}" name="line" maxlength="300" />
               <input type="hidden" name="shareId" value={s.shareId} />

@@ -15,7 +15,10 @@ import { pushTo } from './staff-push';
  */
 type Step = keyof typeof cfg.steps;
 const STEPS = ['2h', 'many', '30m'] as const satisfies readonly Step[]; // the most serious first: who is due for two is told the first
-type Row = { step: Step; last_id: string; n: number; told_at: Date | null; tried_at: Date | null; took: number };
+/** Reports carry no running number (it would give his minute away), only the quarter of an hour they came in. So what was counted is kept as: up to which
+ *  quarter, and how many in it and the one before (one may still be written while the next quarter begins). Reports deleted later change nothing. */
+const QUARTER = `interval '15 minutes'`;
+type Row = { step: Step; seen_at: Date; seen_n: number; n: number; told_at: Date | null; tried_at: Date | null; took: number };
 type Tell = (accountId: string, text: string) => Promise<boolean>;
 const ring: Tell = (id, text) => pushTo(id, text, 'watch');
 const ago = (now: Date, at: Date | null, minutes: number) => !at || at.getTime() <= now.getTime() - minutes * 60_000;
@@ -37,13 +40,16 @@ export async function stuckTick(now: Date = new Date(), tell: Tell = ring): Prom
     for (const step of STEPS) {
       const was = (await cl.query(`SELECT * FROM monitor.stuck_alerts WHERE step = $1`, [step])).rows[0] as Row;
       const f = (await cl.query(
-        `SELECT coalesce(max(id), $2)::text AS last_id, count(*) FILTER (WHERE id > $2)::int AS fresh, count(*) FILTER (WHERE at > $3::timestamptz - make_interval(secs => $4))::int AS at_once
-           FROM analytics.events WHERE event = 'help_queue_stuck' AND props->>'ageBucket' = ANY($1) AND (id > $2 OR at > $3::timestamptz - make_interval(secs => $4))`,
-        [cfg.steps[step].buckets, was.last_id, now, cfg.atOnceSeconds])).rows[0] as { last_id: string; fresh: number; at_once: number };
+        `WITH r AS (SELECT at FROM analytics.events WHERE event = 'help_queue_stuck' AND props->>'ageBucket' = ANY($1) AND at >= least($2::timestamptz - ${QUARTER}, $4::timestamptz - make_interval(secs => $5))),
+              m AS (SELECT greatest(max(at), $2) AS seen_at FROM r)
+         SELECT m.seen_at, (SELECT count(*) FROM r WHERE at BETWEEN m.seen_at - ${QUARTER} AND m.seen_at)::int AS seen_n,
+                ((SELECT count(*) FROM r WHERE at > $2) + greatest((SELECT count(*) FROM r WHERE at BETWEEN $2::timestamptz - ${QUARTER} AND $2) - $3::int, 0))::int AS fresh,
+                (SELECT count(*) FROM r WHERE at > $4::timestamptz - make_interval(secs => $5))::int AS at_once FROM m`,
+        [cfg.steps[step].buckets, was.seen_at, was.seen_n, now, cfg.atOnceSeconds])).rows[0] as { seen_at: Date; seen_n: number; fresh: number; at_once: number };
       const unheard = was.told_at !== null && was.took === 0;
       const round = f.fresh > 0 && (step !== 'many' || f.at_once >= cfg.manyAtOnce) && (unheard || ago(now, was.told_at, cfg.againMinutes));
       if (!round && !(unheard && ago(now, was.tried_at, cfg.retryMinutes))) continue;
-      due.push({ ...was, last_id: f.last_id, n: step === 'many' ? Math.max(f.at_once, unheard ? was.n : 0) : f.fresh + (unheard ? was.n : 0), told_at: round && !unheard ? now : was.told_at });
+      due.push({ ...was, seen_at: f.seen_at, seen_n: f.seen_n, n: step === 'many' ? Math.max(f.at_once, unheard ? was.n : 0) : f.fresh + (unheard ? was.n : 0), told_at: round && !unheard ? now : was.told_at });
     }
     if (!due.length) return 0;
     const who = await people(), asked = new Map<string, Promise<boolean>>();
@@ -56,7 +62,7 @@ export async function stuckTick(now: Date = new Date(), tell: Tell = ring): Prom
       let took = (await Promise.all(say(row, first))).filter(Boolean).length;
       if (!took && first.length < who.all.length) took = (await Promise.all(say(row, who.all))).filter(Boolean).length; // the named phones did not take it: everybody
       if (!took) log.error('stuck_alert_no_phone', { count: row.n });
-      await cl.query(`UPDATE monitor.stuck_alerts SET last_id = $2, n = $3, told_at = $4, tried_at = $5, took = $6 WHERE step = $1`, [row.step, row.last_id, row.n, row.told_at, now, took]);
+      await cl.query(`UPDATE monitor.stuck_alerts SET seen_at = $2, seen_n = $3, n = $4, told_at = $5, tried_at = $6, took = $7 WHERE step = $1`, [row.step, row.seen_at, row.seen_n, row.n, row.told_at, now, took]);
     }
     return [...asked.values()].length;
   });

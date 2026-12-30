@@ -1,4 +1,4 @@
-import { getPool } from './db';
+import { getPool, giveBack } from './db';
 import { sealMood } from './mood-cipher';
 import { hasConsent } from './identity';
 import { auditEvent } from './audit';
@@ -48,11 +48,10 @@ export async function storeCheckin(accountId: string, moodId: string, waited?: n
       raised = await insertTicket(client, { raisedBy: accountId, source: 'checkin', hint: moodId, ...(queued ? { meta: waited === 'unknown' ? { ageUnknown: true } : { queuedSeconds } } : {}) });
     }
     await client.query('COMMIT');
-  } catch (e) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw e;
-  } finally {
     client.release();
+  } catch (e) {
+    await giveBack(client, e);
+    throw e;
   }
   if (fresh) void countOnMap(accountId, checkinId); // A13: he is saved by now; never waited for, never thrown
   if (fresh) await auditEvent(accountId, 'checkin.recorded', {}); // the event, never the value

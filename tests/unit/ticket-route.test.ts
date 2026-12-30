@@ -1,0 +1,103 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+/** The route a request for a person comes in by (L93, L948, F41, F43, N20): what it hands on, exactly, and what it answers. Only its neighbours are stand-ins. */
+const f = vi.hoisted(() => ({ store: vi.fn(), raise: vi.fn(), off: vi.fn(), byRef: vi.fn(), who: vi.fn(), flood: vi.fn(), tick: vi.fn() }));
+vi.mock('$lib/server/triage', () => ({ raiseTicket: f.raise, takeNameOff: f.off, ticketByRef: f.byRef }));
+vi.mock('$lib/server/db', () => ({ storeConfigured: f.store }));
+vi.mock('$lib/server/crisis-consent', () => ({ ticketIdentity: f.who }));
+vi.mock('$lib/server/flood', () => ({ floodMark: f.flood }));
+vi.mock('$lib/server/alert-outbox', () => ({ requestTick: f.tick }));
+import { POST } from '../../src/routes/api/crisis/tickets/+server';
+
+const REF = '11111111-1111-4111-8111-111111111111', NOW = new Date('2026-12-28T06:00:00Z'), me = { session: { accountId: 'me', handle: 'a_man' } };
+const ask = async (body: unknown, locals: object = me, address = () => '10.0.0.1') => {
+  const r = await (POST as unknown as (e: unknown) => Promise<Response>)({ request: { json: async () => { if (body === 'broken') throw new Error('x'); return body; } }, locals, getClientAddress: address });
+  return [r.status, await r.json()];
+};
+const help = (o: object = {}) => ({ source: 'help', clientRef: REF, ...o }), later = [503, { ok: false, helpUrl: '/help', reason: 'store_unavailable' }];
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); for (const m of Object.values(f)) m.mockReset();
+  f.store.mockReturnValue(true); f.raise.mockResolvedValue({ ticketId: 't1', tier: 1, broadcast: true }); f.byRef.mockResolvedValue(null); f.who.mockResolvedValue({ ok: true, raisedBy: 'me' }); f.flood.mockResolvedValue(null);
+});
+afterEach(() => vi.useRealTimers());
+const raised = () => f.raise.mock.calls.map((c) => c[0]);
+
+describe('what is handed on', () => {
+  it('his own, pressed now: his name is asked for with this request, and the team is told at once', async () => {
+    expect(await ask(help({ consented: true, hint: 'not_safe', text: 'hey' }))).toEqual([200, { ok: true, ticketId: 't1', tier: 1, helpUrl: '/help' }]);
+    expect(f.who.mock.calls).toEqual([[{ accountId: 'me', consented: true, askedNow: false, ref: REF, askedAt: null, ageUnknown: false }]]);
+    expect(raised()).toEqual([{ raisedBy: 'me', source: 'help', hint: 'not_safe', text: 'hey', clientRef: REF, meta: {} }]); expect([f.tick.mock.calls.length, f.off.mock.calls, f.store.mock.calls]).toEqual([1, [], [['clinical']]]);
+  });
+  it('a yes in the moment, two minutes old: when he said it goes along, and how long it took; a burst is marked; no alert where none is due', async () => {
+    f.raise.mockResolvedValue({ ticketId: 't2', tier: 3, broadcast: false }); f.flood.mockResolvedValue('g1'); await ask(help({ askedNow: true, attemptedSeconds: 120 }));
+    expect(f.who.mock.calls[0][0]).toEqual({ accountId: 'me', consented: false, askedNow: true, ref: REF, askedAt: new Date(NOW.getTime() - 120_000), ageUnknown: false });
+    expect(raised()[0].meta).toEqual({ attemptedSeconds: 120, floodGroup: 'g1' }); expect([f.flood.mock.calls, f.tick.mock.calls]).toEqual([[['10.0.0.1']], []]);
+  });
+  it('an age that cannot be true, or that his phone does not know: said, never made up; a bad reference is only not used', async () => {
+    for (const o of [{ attemptedSeconds: -4 }, { attemptedSeconds: 'x' }, { ageUnknown: true }]) { await ask({ source: 'help', clientRef: 'nope', consented: true, ...o }); expect(raised().at(-1)).toMatchObject({ clientRef: undefined, meta: { ageUnknown: true } }); expect(f.who.mock.lastCall![0]).toMatchObject({ ref: null, askedAt: null, ageUnknown: true }); }
+    await ask(help({ attemptedSeconds: 5, ageUnknown: true })); expect(raised().at(-1).meta).toEqual({ attemptedSeconds: 5 });
+  });
+  it('nobody signed in and nothing said about a name: it goes, and an address that cannot be read stops nothing', async () => {
+    f.who.mockResolvedValue({ ok: true, raisedBy: null }); expect((await ask(help(), {}, () => { throw new Error('no address'); }))[0]).toBe(200);
+    expect(f.who.mock.calls[0][0]).toMatchObject({ accountId: null, consented: false, askedNow: false }); expect(f.flood.mock.calls).toEqual([['unknown']]); expect(f.byRef).not.toHaveBeenCalled();
+  });
+});
+
+describe('what it answers', () => {
+  it.each([['consent_required', 403], ['signed_out', 401], ['store_unavailable', 503]])('no name could be settled: %s is %s, with the way to the numbers', async (reason, status) => {
+    f.who.mockResolvedValue({ ok: false, reason }); expect(await ask(help({ consented: true }))).toEqual([status, { ok: false, helpUrl: '/help', reason }]); expect(f.raise).not.toHaveBeenCalled();
+  });
+  it('not readable, or the store is not there', async () => {
+    expect([await ask('broken'), await ask({ source: 'x' })]).toEqual(Array(2).fill([400, { ok: false, helpUrl: '/help' }])); f.store.mockReturnValue(false); expect(await ask(help())).toEqual(later);
+  });
+  it('kept on his phone: nobody signed in is "keep it"; not known who is, "try again"; another man, "not yours"', async () => {
+    const kept = help({ queuedBy: 'a_man', consented: true }), other = { session: { accountId: 'b', handle: 'b_man' } };
+    expect(await ask(kept, {})).toEqual([401, { ok: false, helpUrl: '/help', reason: 'signed_out' }]); expect(await ask(kept, { sessionUnknown: true })).toEqual(later);
+    expect(await ask(kept, other)).toEqual([409, expect.objectContaining({ ok: false, reason: 'queued_by_someone_else' })]); expect(f.raise).not.toHaveBeenCalled();
+  });
+  it.each([[undefined, 'Your request for help has reached the on-call team.'], [20, 'Your request for help from 1 minute ago has reached the on-call team.'], [5399, 'Your request for help from 90 minutes ago has reached the on-call team.'], [5400, 'Your request for help from 2 hours ago has reached the on-call team.'],
+    [129_599, 'Your request for help from 36 hours ago has reached the on-call team.'], [129_600, 'Your request for help from 2 days ago has reached the on-call team.']])('a kept one that waited %s s says how old it was', async (attemptedSeconds, notice) => {
+    expect(await ask(help({ queuedBy: 'a_man', consented: true, attemptedSeconds }))).toEqual([200, { ok: true, ticketId: 't1', tier: 1, notice, helpUrl: '/help' }]);
+    f.who.mockResolvedValueOnce({ ok: true, raisedBy: null }); expect((await ask(help({ queuedBy: 'a_man', attemptedSeconds })))[1].notice).toBe(notice.replace('team.', 'team, without your name.'));
+  });
+});
+
+describe('without a name', () => {
+  const nameless = (line: string) => [200, { ok: true, tier: 1, named: false, line, helpUrl: '/help' }];
+  it('another man is signed in on that phone, or his sign-in has ended: at once, nothing asked, no request id', async () => {
+    expect(await ask(help({ consented: true, pageHandle: 'b_man' }))).toEqual(nameless('sentNoName')); expect(await ask(help({ askedNow: true }), {})).toEqual(nameless('sentNoReply'));
+    expect([f.who.mock.calls, raised().map((r) => r.raisedBy)]).toEqual([[], [null, null]]);
+    f.who.mockResolvedValue({ ok: true, raisedBy: null }); await ask(help({ pageHandle: 'b_man' }), {}); expect(f.who, 'nobody is signed in: no other man').toHaveBeenCalledTimes(1);
+  });
+  it('not known who is signed in: his own waits; one he says is not his goes', async () => {
+    const unknown = { session: null, sessionUnknown: true }; expect(await ask(help({ consented: true }), unknown)).toEqual(later); expect(await ask(help({ askedNow: true }), unknown)).toEqual(later);
+    expect(await ask(help({ consented: true, notHim: true }), unknown)).toEqual(nameless('sentNoReply'));
+  });
+  it('"not me": the name comes off before and after, only where there is one signed in and a reference; with another man here nothing of his is touched', async () => {
+    await ask(help({ notHim: true })); expect(f.off.mock.calls).toEqual([[REF, 'me'], [REF, 'me']]); f.off.mockClear();
+    await ask({ source: 'help', notHim: true }); await ask(help({ notHim: true }), {}); await ask(help({ notHim: true, pageHandle: 'b_man' })); expect(f.off).not.toHaveBeenCalled();
+  });
+  it('it is there already under a name nobody can check now: "with the team", so the phone tries again; also when it came in between', async () => {
+    const unknown = { sessionUnknown: true }, withTeam = [503, { ok: false, helpUrl: '/help', reason: 'with_team' }], his = { raisedBy: 'me', tier: 1 };
+    f.byRef.mockResolvedValue(his); expect(await ask(help({ consented: true, notHim: true }), unknown)).toEqual(withTeam); expect(f.raise).not.toHaveBeenCalled();
+    f.byRef.mockReset().mockResolvedValueOnce(null).mockResolvedValue(his); expect(await ask(help({ consented: true, notHim: true }), unknown)).toEqual(withTeam); expect(f.raise).toHaveBeenCalledTimes(1);
+    f.byRef.mockResolvedValue({ raisedBy: null, tier: 1 }); expect(await ask(help({ consented: true, notHim: true }), unknown)).toEqual(nameless('sentNoReply'));
+  });
+  it('the same request again, from another sign-in: it is there already, nothing is raised', async () => {
+    f.byRef.mockResolvedValue({ raisedBy: 'him', tier: 2 }); expect(await ask(help({ consented: true }))).toEqual([200, { ok: true, tier: 2, named: true, line: 'sentOnly', helpUrl: '/help' }]);
+    expect(await ask(help({ consented: true, pageHandle: 'b_man' }))).toEqual([200, { ok: true, tier: 2, named: true, line: 'sentOnly', helpUrl: '/help' }]); expect(f.raise).not.toHaveBeenCalled();
+    f.byRef.mockResolvedValue({ raisedBy: 'me', tier: 2 }); f.who.mockResolvedValue({ ok: false, reason: 'consent_required' }); expect(await ask(help({ consented: true })), 'his own is there already: never "not without your yes"').toEqual([200, { ok: true, ticketId: 't1', tier: 1, helpUrl: '/help' }]);
+    expect([raised()[0].raisedBy, f.who.mock.calls]).toEqual(['me', []]);
+  });
+  it('"not me", and the name is still on it: whose sign-in this is decides what he is told', async () => {
+    const line = async (locals: object, o = {}) => (await ask(help({ consented: true, notHim: true, ...o }), locals) as [number, { line: string }])[1].line; f.byRef.mockResolvedValue({ raisedBy: 'me', tier: 1 });
+    expect(await line(me), 'his own sign-in took no name off: there are messages').toBe('sentOnly');
+    expect([await line({}), await line({ session: { accountId: 'b', handle: 'b_man' } }), await line(me, { pageHandle: 'b_man' })], 'nobody here can take it off').toEqual(['sentNamed', 'sentNamed', 'sentNamed']);
+  });
+  it('asked later about one kept from before: the yes has its own time', async () => {
+    const said = async (o: object) => { await ask(help({ askedNow: true, ...o })); const { askedAt, ageUnknown } = f.who.mock.lastCall![0]; return [askedAt && (NOW.getTime() - askedAt.getTime()) / 1000, ageUnknown]; };
+    expect(await said({ attemptedSeconds: 7200, yesSeconds: 3 })).toEqual([3, false]); expect(await said({ ageUnknown: true, yesSeconds: 0 })).toEqual([0, false]);
+    expect(await said({ attemptedSeconds: 7200, yesSeconds: -1 })).toEqual([null, true]); expect(await said({ ageUnknown: true })).toEqual([null, true]);
+  });
+  it('the store fails half way: a fault, with the numbers; his phone cannot tell if it came', async () => { f.raise.mockRejectedValue(new Error('down')); const [status, said] = await ask(help({ consented: true })) as [number, object]; expect(status).toBe(500); expect(said).toMatchObject({ ok: false, helpUrl: '/help' }); });
+});

@@ -35,14 +35,14 @@ const MUTANTS = [
   ['A3', 'src/lib/server/authz.ts', "return !!session && isStaff(session, ['expert', 'moderator', 'admin']) && !session.mfaEnrolled;", 'return false;', 'staff are never sent to enrol a second factor'],
   ['C1', 'src/lib/server/identity.ts', 'return rows.length > 0 && rows[0].granted === true;', 'return rows.length > 0;', 'a withdrawn consent still counts as given'],
   ['C2', 'src/lib/server/checkin.ts', "  if (!(await hasConsent(accountId, 'special_info_feelings'))) return { ok: false, reason: 'consent_required' };\n", '', 'a check-in is stored without the health-data consent'],
-  ['C3', 'src/lib/server/posts.ts', "if (await hasConsent(input.accountId, 'crisis_features')) {", 'if (true) {', 'posts are pre-sorted without crisis-features consent'],
-  ['C4', 'src/lib/server/checkin.ts', 'if ((triageCfg.checkinEscalates as string[]).includes(moodId)) {', 'if (false) {', 'a heavy check-in never reaches the human queue'],
+  ['C3', 'src/lib/server/posts.ts', "if (!(await hasConsent(accountId, 'crisis_features'))) {", 'if (false) {', 'posts are pre-sorted without crisis-features consent'],
+  ['C4', 'src/lib/server/checkin.ts', 'if (fresh && (triageCfg.checkinEscalates as string[]).includes(moodId)) {', 'if (false) {', 'a heavy check-in never reaches the human queue'],
   ['C5', 'src/lib/lexicon.js', '      if (cat.legalOpen) legalOpen = true;\n', '', 'a GBV own-behaviour disclosure loses its legal-open flag'],
   ['R1', 'src/lib/server/rights.ts', '      if (live.rowCount) {', '      if (false) {', 'an account with an open crisis ticket is purged anyway'],
-  ['R2', 'src/lib/server/rights.ts', '  await op.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);\n', '', 'a deletion request leaves him signed in'],
+  ['R2', 'src/lib/server/rights.ts', '    await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]);\n', '', 'a deletion request leaves him signed in'],
   ['R3', 'src/lib/server/rights.ts', '    await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);\n', '', 'deletion leaves his check-ins in the clinical store'],
   ['E1', 'src/lib/server/crypto.ts', 'return Buffer.concat([iv, cipher.getAuthTag(), ct]);', "return Buffer.concat([iv, cipher.getAuthTag(), Buffer.from(plaintext, 'utf8')]);", 'clinical fields are stored in plain text'],
-  ['E2', 'src/lib/server/checkin.ts', "const queued = typeof queuedSeconds === 'number';", 'const queued = false;', 'a late (offline-queued) check-in is shown to the human as live']
+  ['E2', 'src/lib/server/checkin.ts', "const queued = waited !== undefined;", 'const queued = false;', 'a late (offline-queued) check-in is shown to the human as live']
 ];
 
 const files = [...new Set(MUTANTS.map((m) => m[1]))];

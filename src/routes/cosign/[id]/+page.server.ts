@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { answerAsk, openAsk, type Answer } from '$lib/server/plan-backers';
+import { notKnown, NOT_SENT } from '$lib/server/authz';
 import { limited } from '$lib/server/ratelimit';
 
 /** F12 · N117, a brother's view. openAsk finds only what was sent to HIM and is still his to answer; anything else is a 404. */
@@ -16,6 +17,7 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
 const Tweak = z.object({ line: z.string().trim().min(1).max(300) });
 async function answer(locals: App.Locals, id: string, a: Answer, said: string) {
   const line = a.as === 'tweak' ? a.line : ''; // given back with every "no", so his words are never lost
+  if (notKnown(locals)) return fail(503, { bad: true, line, message: NOT_SENT });
   if (!locals.session) throw redirect(303, '/signin');
   if (await limited(`cosign:${locals.session.accountId}`, 30, 10 * 60 * 1000)) return fail(429, { bad: true, line, message: 'That was a lot at once. Try again in a few minutes.' });
   try {

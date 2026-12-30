@@ -18,7 +18,7 @@ export function askNowWording(): string {
   return wordings().get('crisis_request_once')!.wording;
 }
 
-export async function ticketIdentity(input: { accountId: string | null; consented: boolean; askedNow: boolean; ref?: string | null; askedAt?: Date | null }): Promise<TicketIdentity> {
+export async function ticketIdentity(input: { accountId: string | null; consented: boolean; askedNow: boolean; ref?: string | null; askedAt?: Date | null; ageUnknown?: boolean }): Promise<TicketIdentity> {
   const { accountId, consented, askedNow } = input;
   if (!accountId) return consented || askedNow ? { ok: false, reason: 'signed_out' } : { ok: true, raisedBy: null };
   let standing: boolean;
@@ -29,7 +29,7 @@ export async function ticketIdentity(input: { accountId: string | null; consente
     // recorded and the ticket is raised as the help path always could — anonymous: never a refusal of help.
     if (!input.ref) return { ok: true, raisedBy: null };
     // one record per request, stamped when he said Yes — retries, a kept copy and a race never add another
-    try { await recordOnceConsent(accountId, 'crisis_request_once', input.ref, input.askedAt ?? null); } catch { return { ok: false, reason: 'store_unavailable' }; }
+    try { await recordOnceConsent(accountId, 'crisis_request_once', input.ref, input.askedAt ?? null, input.ageUnknown === true); } catch { return { ok: false, reason: 'store_unavailable' }; }
     return { ok: true, raisedBy: accountId };
   }
   if (consented) return { ok: false, reason: 'consent_required' };

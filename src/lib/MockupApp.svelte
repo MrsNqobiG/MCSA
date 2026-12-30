@@ -18,7 +18,7 @@
   import { attemptsAtSeconds, attemptTimeoutMs, earlyTapMinutes, jitterFraction, statusAtSeconds } from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, whose } from './private-wipe.js';
+  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, tagOf, whose } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
 import { createRequestWatch } from './request-watch.js';
   import { classifyAnswer } from './server-answer.js';
@@ -703,7 +703,6 @@ import { createRequestWatch } from './request-watch.js';
     const off = !gone && !out && leavingNow && left && !owes('w'); // stopped, here or by another tab that has told him so
     leavingNow = '';
     if (gone && !out && (asking() || helpRequester.unanswered())) { // the page keeps trying, then leaves (outElsewhere). F305: also for one the phone does not keep
-      told = true;
       infoTitle = 'Log out'; infoNotice = 'This phone is cleared. Your request for a person has not gone yet. Please use a number now.'; outElsewhere = true; goingOut = false; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
       return;
     }
@@ -811,17 +810,33 @@ import { createRequestWatch } from './request-watch.js';
   const LAST_TRY_MS = (/** @type {number} */ (attemptsAtSeconds.at(-1)) * (1 + jitterFraction)) * 1000 + attemptTimeoutMs;
   // F305: a request the phone could not keep ('notSaved') has only this page, so the page waits for it as well, off HELP too. The last try takes him to
   // the numbers once, with "Not sent" there; it is never called off, and goes if signal comes while he is on HELP. One whose kept copy the log-out took
-  // (taken) is told on HELP at once, and the page leaves with him, as before; not where "has not gone yet" was just said (told).
+  // (taken) is told on HELP at once; F306 (operator, 27 Dec 2026: "Yes, let it wait"): then it is waited for in the same way. ⟦CLINICIAN-UNSIGNED⟧
   let outElsewhere = $state(false), lastWord = $state(false), told = false, askedThen = false, tellBy = 0;
+  // F306: somebody else has signed in on this phone meanwhile. Nothing of his is shown to them: the numbers, then this page goes. His request still goes
+  // from HELP, and never as theirs.
+  let elseHere = $state(false);
+  /** his own short hash; null: not worked out yet, and then anybody named here counts as somebody else @type {string | null} */
+  let hisTag = $state(null);
+  /** asked anew each time the screen changes: a sign-in in another tab leaves its cookie some moments before anything tells this page */
+  const notHim = () => { const w = whose(), now = cookieMan() ?? w.men[w.now]; return !!now && now !== hisTag; };
+  $effect(() => {
+    if (!outElsewhere) { elseHere = false; return; }
+    const look = () => { if (hisTag !== null && !elseHere && notHim()) elseHere = true; };
+    void (myHandle ? tagOf(myHandle).catch(() => '') : Promise.resolve('')).then((tag) => { hisTag = tag; look(); });
+    addEventListener('storage', look); addEventListener('pageshow', look); document.addEventListener('visibilitychange', look);
+    return () => { removeEventListener('storage', look); removeEventListener('pageshow', look); document.removeEventListener('visibilitychange', look); };
+  });
   $effect(() => {
     if (!outElsewhere || codes || goingOut) return;
     const help = onHelp(); void v;
+    if (elseHere || (hisTag !== null && notHim())) { if (help) askedThen = false; else if (askedThen || asking() || (!lastWord && helpRequester.unanswered())) { askedThen = false; lastWord = true; takeToHelp(); } else location.replace('/'); return; }
     if (asking()) { askedThen = true; lastWord = false; tellBy ||= Date.now() + LAST_TRY_MS; const t = setTimeout(dropTicket, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); }
-    if (!lastWord && helpRequester.unanswered() && (told || !helpRequester.taken())) {
+    if (!lastWord && helpRequester.unanswered()) {
+      if (help) told = true; else if (helpRequester.taken() && !told) { told = true; takeToHelp(); return; }
       askedThen = true; tellBy ||= Date.now() + LAST_TRY_MS;
       const t = setTimeout(() => { if (onHelp()) askedThen = false; lastWord = true; }, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); // on HELP he has read it already
     }
-    tellBy = 0; // F261: settled. One he makes later gets its own time
+    tellBy = 0; told = false; // F261: settled. One he makes later gets its own time
     if (askedThen) { askedThen = false; if (!help) { takeToHelp(); return; } }
     if (!help) location.replace('/');
   });
@@ -1165,7 +1180,7 @@ import { createRequestWatch } from './request-watch.js';
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
+<main class="phone" style:visibility={outElsewhere && !codes && !v.is?.help && !v.is?.crisis && (elseHere || notHim()) ? 'hidden' : undefined} data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
   <div class="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
   <!-- E1 (accessibility addendum v3.4, 23 Sep): the help route is the FIRST focusable element on
        every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus

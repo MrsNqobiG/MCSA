@@ -1,3 +1,4 @@
+import { finishing } from './shutdown';
 import { isLeaving, notMuted } from './post-access';
 import cfg from '../../../config/walls.v0.json';
 import { getPool } from './db';
@@ -64,10 +65,10 @@ export async function sendShoutout(
   if (sent === 'again') return { ok: true };
   void earn(to.id, 'backed');
   await auditEvent(me.accountId, 'shoutout.sent', {}); // never to whom, never the line
-  void (async () => {
+  void finishing((async () => {
     const h = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [me.accountId])).rows[0];
     if (h) await notify(to.id, 'Mentions', lines.shoutout(h.handle), null, 'shoutout', me.accountId);
-  })().catch(() => {});
+  })()).catch(() => {});
   return { ok: true };
 }
 

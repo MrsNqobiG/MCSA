@@ -3,6 +3,9 @@ import pg from 'pg';
 import { createECDH, randomBytes } from 'node:crypto';
 import { generateVAPIDKeys } from 'web-push';
 
+const words = vi.hoisted(() => [] as string[]); // what goes to the phone, before it is encrypted
+vi.mock('web-push', async (real) => { const m = await real<typeof import('web-push')>(); return { ...m, generateVAPIDKeys: m.generateVAPIDKeys, generateRequestDetails: (...a: Parameters<typeof m.generateRequestDetails>) => { words.push(String(a[1])); return m.generateRequestDetails(...a); } }; });
+
 /**
  * SG4 (operator, 23 Dec: real staff push; SMS built, switched off) — the carrier under the alert ladder. The push service
  * is a stand-in (fetch), so nothing leaves this machine; the encryption, the ladder and the database are real.
@@ -94,9 +97,10 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
   });
 
   it('L951: each kind waits in its own place at the push service, so one never takes the place of another', async () => {
-    const id = await expert(); await add(id);
+    const id = await expert(); await add(id); words.length = 0;
     for (const kind of [undefined, 'reply', 'watch'] as const) expect(await push.pushTo(id, 'SYNTH', kind)).toBe(true);
     expect(calls.map((c) => Object.entries(c.init.headers).find(([k]) => k.toLowerCase() === 'topic')?.[1])).toEqual(['staff-alert', 'staff-reply', 'staff-watch']);
+    const t = expect.any(String); expect(words.map((w) => JSON.parse(w)), 'and the phone is told which kind it is').toEqual([{ t, b: 'SYNTH' }, { t, b: 'SYNTH', k: 'reply' }, { t, b: 'SYNTH', k: 'watch' }]);
   });
 
   it('sent, shown and opened are separate facts, each only for the newest alert, and only by its own token', async () => {

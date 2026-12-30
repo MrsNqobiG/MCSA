@@ -85,14 +85,15 @@ describe.skipIf(!HAVE_DB)('a request stuck on a phone rings the admins (Tier 1)'
     await report('30m', 2); await report('2h'); await tick(0); expect(heard()).toEqual(all('2h', 1));
   });
   it('nobody\'s phone took it: tried again until one does, the number grows, and the page says so', async () => {
-    takes = () => false; await report('30m'); await tick(0); expect(heard()).toEqual(all('30m', 1));
+    const logged = () => vi.mocked(console.error).mock.calls.splice(0).map((c) => String(c[0])).filter((l) => l.includes('stuck_alert_no_phone')).map((l) => JSON.parse(l).count);
+    takes = () => false; await report('30m'); await tick(0); expect(heard()).toEqual(all('30m', 1)); expect(logged(), 'and the log').toEqual([1]);
     const v = await mod.stuckView(at(1)); expect(v.unheardSince).toBe(at(0).toISOString());
     expect(page(v)).toContain("No admin's phone has taken the alert of");
     await tick(cfg.retryMinutes - 1); expect(heard()).toEqual([]);
     await tick(cfg.retryMinutes); expect(heard()).toEqual(all('30m', 1));
     await report('30m'); await tick(cfg.retryMinutes + 1); expect(heard(), 'a new one does not wait').toEqual(all('30m', 2));
     expect((await mod.stuckView(at(9))).unheardSince, 'since the first try').toBe(at(0).toISOString());
-    takes = (id) => id === admins[1].id; await tick(3000); expect(heard()).toEqual(all('30m', 2));
+    takes = (id) => id === admins[1].id; logged(); await tick(3000); expect(heard()).toEqual(all('30m', 2)); expect(logged()).toEqual([]);
     expect((await mod.stuckView(at(3000))).unheardSince).toBeNull();
     await tick(6000); expect(heard()).toEqual([]);
   });

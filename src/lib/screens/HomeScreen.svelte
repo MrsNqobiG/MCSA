@@ -155,7 +155,7 @@
   .time { white-space: nowrap; }
   .verified { font: 700 calc(9.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--t-accent); background: var(--t-wash); padding: 5px 7px; border-radius: 3px; }
   p.body { margin: 0; }
-  .body { display: block; width: 100%; min-height: 48px; border: 0; background: transparent; padding: 8px 0; text-align: left; font-size: calc(16.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); text-wrap: pretty; }
+  .body { display: block; width: 100%; min-height: 48px; border: 0; background: transparent; padding: 8px 0; text-align: left; font-size: calc(16.5px * var(--lk-a)); line-height: 1.5; color: var(--t-text); text-wrap: pretty; overflow-wrap: anywhere; }
   .rally { margin-top: 10px; display: flex; align-items: center; gap: var(--rel-sm); flex-wrap: wrap; width: 100%; min-height: 52px; padding: 10px 14px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-wash); text-align: left; }
   .rally .rl { flex: 1 1 calc(160px * var(--lk-a)); min-width: 0; font: 500 calc(18px * var(--lk-a)) / 1.15 var(--lk-display); color: var(--t-text); }
   .rally .open { color: var(--t-accent); font-weight: 600; font-size: calc(13px * var(--lk-a)); }

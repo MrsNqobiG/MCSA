@@ -49,7 +49,7 @@
   ol, ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
   /* the rules are the strong thing on the page: large lines, his place in them kept by the number */
   .panel ol { gap: 0; padding-left: min(calc(30px * var(--lk-a)), 14vw); }
-  .panel ol li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 10vw) / 1.2 var(--lk-display); font-synthesis: none; }
+  .panel ol li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 11.5vw) / 1.2 var(--lk-display); font-synthesis: none; }
   .panel ol li + li { border-top: 1px solid var(--lk-hair); }
   .panel ol li::marker { color: var(--w-ember-text); }
   .plain { padding: 0; list-style: none; }

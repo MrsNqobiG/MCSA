@@ -28,7 +28,7 @@
   .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   /* what he says yes to is the strong thing on the page: large lines with a thin line between them */
   .rules { margin: 0; padding: 0; list-style: none; }
-  .rules li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 10vw) / 1.2 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  .rules li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 11.5vw) / 1.2 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
   .rules li + li { border-top: 1px solid var(--lk-hair); }
   .links { display: flex; flex-wrap: wrap; gap: 0 24px; }
   .go { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; color: var(--w-ember-text); font: 700 calc(15px * var(--lk-a)) / 1.3 "DM Sans", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; }

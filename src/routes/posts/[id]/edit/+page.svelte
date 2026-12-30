@@ -78,5 +78,5 @@
 <style>
   .edit-post { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel {  display: flex; flex-direction: column; gap: 12px; }
-  .edit-post > p[role='status'] { margin: 0; font: 500 min(calc(24px * var(--lk-a)), 10.5vw) / 1.22 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  .edit-post > p[role='status'] { margin: 0; font: 500 min(calc(24px * var(--lk-a)), 12vw) / 1.22 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
 </style>

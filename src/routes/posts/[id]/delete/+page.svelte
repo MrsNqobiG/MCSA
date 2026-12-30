@@ -75,8 +75,8 @@
   .del-post { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel {  display: flex; flex-direction: column; gap: 12px; }
   /* his own words are the strong thing here, as on the rally pages */
-  blockquote { margin: 0; padding: 20px 0; border: 1px solid var(--lk-hair); border-width: 1px 0; font: 500 min(calc(24px * var(--lk-a)), 10.5vw) / 1.22 var(--lk-display); font-synthesis: none; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .del-post > p[role='status'], [role='status'] > p { margin: 0; font: 500 min(calc(24px * var(--lk-a)), 10.5vw) / 1.22 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  blockquote { margin: 0; padding: 20px 0; border: 1px solid var(--lk-hair); border-width: 1px 0; font: 500 min(calc(24px * var(--lk-a)), 12vw) / 1.22 var(--lk-display); font-synthesis: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .del-post > p[role='status'], [role='status'] > p { margin: 0; font: 500 min(calc(24px * var(--lk-a)), 12vw) / 1.22 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; line-height: 1.45; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
 </style>

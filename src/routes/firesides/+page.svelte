@@ -160,7 +160,7 @@
   ul > li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   ul > li h2 { margin: 0; font: 500 min(calc(34px * var(--lk-a)), 12.5vw) / 1.1 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .rules { gap: 0; }
-  .rules li { padding: 10px 0; border: 0; font: 500 min(calc(21px * var(--lk-a)), 10vw) / 1.22 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  .rules li { padding: 10px 0; border: 0; font: 500 min(calc(21px * var(--lk-a)), 11.5vw) / 1.22 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
   .rules li + li { border-top: 1px solid var(--lk-hair); }
   summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--t-text); }
   button:not(.primary) { min-height: 48px; padding: 0 16px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 600 calc(14px * var(--lk-a)) / 1.2 "DM Sans", system-ui, sans-serif; cursor: pointer; }

@@ -40,3 +40,12 @@ test('Find a Fireside: leaving and reporting are links he can still hit, and joi
   for (const name of ['Leave this Fireside', 'Report this post']) { const b = page.getByRole('button', { name }); await expect(b).toHaveCSS('text-decoration-line', 'underline'); await expect(b).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)'); expect((await b.boundingBox())!.height, name).toBeGreaterThanOrEqual(48); }
   await expect(page.getByRole('button', { name: 'Join this Fireside' })).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
+
+/** L1536: DM Sans letters are half their size high, Cormorant's two fifths. Text he had at 30px (15px at 200%) must not look smaller once it is set in Cormorant: 36px or more. */
+test('at 200% on a small phone the large lines read no smaller than the plain text did', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.addInitScript(() => localStorage.setItem('mcsa.access.v1', JSON.stringify({ textScale: 2 })));
+  for (const [url, sel] of [['/crews/first', 'main ul > li'], ['/crews/start', 'main ul > li'], ['/firesides/rules?room=fs-a', 'ol > li'], [`/posts/${ID}/delete`, 'blockquote']] as const) { await open(page, url); await expect(page.locator(sel).first(), url).toBeVisible();
+    expect(await size(page, sel), url).toBeGreaterThanOrEqual(36);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), url).toBeLessThanOrEqual(0); }
+});

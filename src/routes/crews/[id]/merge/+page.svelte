@@ -62,7 +62,7 @@
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
   /* what he says yes to is the strong thing on the page: large lines with a thin line between them */
   .rules { margin: 0; padding: 0; list-style: none; }
-  .rules li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 10vw) / 1.2 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  .rules li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 11.5vw) / 1.2 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
   .rules li + li { border-top: 1px solid var(--lk-hair); }
   .small a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

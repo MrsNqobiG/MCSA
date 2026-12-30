@@ -105,6 +105,14 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       expect(JSON.stringify(d), 'the raw facts stay on the server').not.toContain('"seconds"');
     } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
   });
+  it('a request whose first record is missing is still on the list, with nothing said about a wait', async () => {
+    const id = (await cl.query(`INSERT INTO clinical.crisis_tickets (severity_tier, source) SELECT severity_tier, source FROM clinical.crisis_tickets WHERE id = $1 RETURNING id`, [waiting])).rows[0].id as string;
+    try {
+      const d = (await open()) as unknown as { tickets: { id: string; late: string }[]; queue: { pages: number } };
+      for (let n = 2; n <= d.queue.pages; n++) d.tickets.push(...((await open(n)) as unknown as typeof d).tickets);
+      expect(d.tickets.find((t) => t.id === id)?.late).toBe('');
+    } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [id]); }
+  });
   it('the clinical store answers nobody: the page still comes long before the phone gives up on it, and says which parts are missing', async () => {
     const blocker = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await blocker.connect();
     const { snapshotAndReset } = await import('../../src/lib/server/metrics'); snapshotAndReset();

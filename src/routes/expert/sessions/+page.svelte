@@ -1,6 +1,6 @@
 <!-- N46 Bookings list, with the booking half of N45 Availability (idea from Gemini, batch 14; rebuilt 24 Dec 2026, G58).
      Everything is read from the server and the forms work without JavaScript. Gemini's page had open hours, a buffer, a cap
-     and "Save availability" that saved nothing: hours have a page of their own since L1140. Plain copy. -->
+     and "Save availability" that saved nothing: no professional can set hours yet, so the page says that. Plain copy. -->
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -78,8 +78,7 @@
 
     <section aria-labelledby="n45-open" data-screen-code="N45">
       <h2 id="n45-open">Times men can ask for</h2>
-      <p>{data.hours === null ? "You haven't set your hours, so men can ask for any time below." : data.hours === 0 ? "You've closed every time, so men can't ask for new sessions." : 'The next five days, from the hours you set.'}</p>
-      <a class="ghost" href="/expert/hours" data-sveltekit-reload>{data.hours === null ? 'Set my hours' : 'Change my hours'}</a>
+      <p>You can't set your own hours yet. Men can ask for any time below, so decline the ones you can't do.</p>
       <ul class="days">
         {#each data.days as d (d.date)}<li><strong>{d.label}</strong> <span>{d.times.length ? d.times.map((t) => t.time).join(', ') : 'Nothing open'}</span></li>{/each}
       </ul>

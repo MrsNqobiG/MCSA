@@ -74,7 +74,7 @@
   label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
   label input:not([type='checkbox']) { width: 100%; box-sizing: border-box; min-height: 52px; padding: 12px; font: inherit; font-weight: 400; border: 1.5px solid var(--t-line); border-radius: var(--lk-radius-btn); background: var(--t-surface); color: var(--t-text); }
   .tick { flex-direction: row; align-items: center; gap: 12px; min-height: 48px; font-weight: 400; }
-  .tick input { width: 22px; height: 22px; accent-color: var(--t-accent); }
+  .tick input { width: 22px; height: 22px; accent-color: var(--t-ink); }
   .small { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .said.bad { font-weight: 700; }
   .said:focus, h1:focus { outline: none; }

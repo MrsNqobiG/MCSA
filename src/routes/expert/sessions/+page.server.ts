@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
-import { availability, decideBooking, offerTime, expertBookingsWithMembers, MODES, openHours } from '$lib/server/bookings';
+import { availability, decideBooking, offerTime, expertBookingsWithMembers, MODES } from '$lib/server/bookings';
 import { recordStaffRead } from '$lib/server/staff-read';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -42,7 +42,6 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
     coming: shown.filter((b) => b.status === 'confirmed' && !b.over),
     past: shown.filter((b) => b.status === 'confirmed' && b.over).reverse(),
     full: rows.length >= LIMIT,
-    hours: (await openHours(me.accountId))?.length ?? null, // N45: how many times a week he opened; null: never set
     days: open.ok ? open.days.map((d) => ({ date: d.date, label: `${d.dow} ${d.d}`, times: d.times.filter((t) => !t.off).map((t) => ({ time: t.time, to: `${d.dow}|${t.time}|${t.at}` })) })) : []
   };
 };

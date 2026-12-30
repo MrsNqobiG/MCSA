@@ -67,22 +67,6 @@ describe.skipIf(!HAVE_DB)('booking availability (A24)', () => {
     expect(r.days.flatMap((d) => d.times).find((t) => t.at === at.toISOString())?.off).toBe(false);
   });
 
-  it('N45 (L1140): the hours a professional sets are the only ones men can ask for or move to; what is booked stays', async () => {
-    const m = await account('member'), ex = await account('expert'), now = new Date('2026-11-04T05:00:00Z');
-    const open = async () => { const r = await bk.availability(ex.handle, now); if (!r.ok) throw new Error('not ok'); return r.days.flatMap((d) => d.times.filter((t) => !t.off).map((t) => `${d.dow} ${t.time}`)); };
-    expect(await bk.openHours(ex.accountId)).toBeNull(); expect(await open()).toHaveLength(30);
-    const first = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day: 'Tue 1', time: '14:00' }); if (!first.ok) throw new Error('booking failed');
-    await bk.setOpenHours(ex.accountId, ['thu 18:00', 'fri 08:00', 'fri 08:00', 'someday 09:00', 'fri 03:00']);
-    expect(await bk.openHours(ex.accountId)).toEqual(['thu 18:00', 'fri 08:00']); expect(await open()).toEqual(['Thu 18:00', 'Fri 08:00']); // the hour is South African time
-    expect((await owner.query(`SELECT status FROM operational.bookings WHERE id = $1`, [first.id])).rows[0].status).toBe('requested');
-    const ask = (day: string, time: string) => bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day, time });
-    expect(await ask('Thu 1', '10:00')).toEqual({ ok: false, reason: 'bad_slot' }); expect((await ask('Thu 1', '18:00')).ok).toBe(true);
-    const at = (d: string, t: string) => bk.nextSlot(d, t)!.toISOString();
-    expect(await bk.moveBooking(m.accountId, first.id, { day: 'Wed 1', time: '08:00', at: at('Wed', '08:00') })).toEqual({ ok: false, reason: 'bad_slot' });
-    expect(await bk.moveBooking(m.accountId, first.id, { day: 'Fri 1', time: '08:00', at: at('Fri', '08:00') })).toEqual({ ok: true });
-    await bk.setOpenHours(ex.accountId, []); expect(await open()).toEqual([]); expect(await ask('Fri 1', '08:00')).toEqual({ ok: false, reason: 'bad_slot' });
-  });
-
   it('an expert who is not verified, or no such handle: not found (never a demo calendar)', async () => {
     const ex = await account('expert');
     await owner.query(`UPDATE operational.accounts SET expert_status = 'pending' WHERE id = (SELECT id FROM operational.accounts WHERE handle = $1)`, [ex.handle]);

@@ -334,14 +334,7 @@ export async function flush(send, owner) {
       }
       const answer = await send(msg.path, body, false, msg.told === true);
       if (answer === 'retry') { stopped = true; break; }
-      if (answer === 'kept') { // L942: our own server said, by name, that it can't store THIS one now. It stays; what is behind it still goes
-        if (!msg.told) { // he has been told why, and is not told again when the app is opened again. Beside the words, never sent
-          const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ ...msg, told: true }))));
-          const items = db.transaction(ITEMS, 'readwrite').objectStore(ITEMS);
-          if (await done(items.get(id))) await done(items.put({ ...it, iv, ct })); // gone meanwhile (a log-out, another tab): never put back
-        }
-        continue;
-      }
+      if (answer === 'kept') continue; // L942: our own server said, by name, that it can't store THIS one now. It stays; what is behind it still goes
       // L315: his help request went first (the canonical order), but the server does not have the consent he gave on
       // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
       if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body }); continue; }
@@ -353,6 +346,26 @@ export async function flush(send, owner) {
   } finally {
     db.close();
   }
+}
+
+/**
+ * L942: he has read that the requests of these kept check-ins are on the list, so he is not told again when the app is opened again. The mark lies
+ * beside the words and is never sent. Its own step, after he has read it: a phone that can't write it never holds back what is waiting.
+ * @param {string[]} refs
+ */
+export async function markTold(refs) {
+  const db = await openExisting();
+  try {
+    const { k, items } = await sealed(db);
+    for (const it of items) {
+      let msg;
+      try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); } catch { continue; }
+      if (msg.path !== '/api/checkin' || msg.told || !refs.includes(msg.body?.clientRef)) continue;
+      const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ ...msg, told: true }))));
+      const store = db.transaction(ITEMS, 'readwrite').objectStore(ITEMS);
+      if (await done(store.get(it.id))) await done(store.put({ ...it, iv, ct })); // gone meanwhile (a log-out, another tab): never put back
+    }
+  } finally { db.close(); }
 }
 
 /**

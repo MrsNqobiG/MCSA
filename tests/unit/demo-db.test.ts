@@ -1,10 +1,11 @@
+import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { generate } from 'otplib';
-import { ciphertextAt, withWriteFormat, assertDemoName, cleanEnv, demoEnvText, parseEnv, seedLogPath } from '../../tools/demo-db.mjs';
+import { ciphertextAt, addWriteFormat, withWriteFormat, assertDemoName, cleanEnv, demoEnvText, parseEnv, seedLogPath } from '../../tools/demo-db.mjs';
 import { staleBuild } from '../../tools/demo-start.mjs';
 
 /**
@@ -96,8 +97,17 @@ describe('L942: a build from before the demo database', () => {
       fs.mkdirSync(path.join(dir, 'build/tools'), { recursive: true }); fs.writeFileSync(path.join(dir, 'build/index.js'), '');
       expect(staleBuild(dir, now)).toContain('Run: npm run build'); expect(staleBuild(dir, {})).toBe('');
       fs.writeFileSync(path.join(dir, 'build/tools/field-reseal.mjs'), ''); expect(staleBuild(dir, now)).toBe('');
+      // the two tools themselves, before they touch a database, a port or a tunnel; the link is given its folder, and looks there
+      fs.rmSync(path.join(dir, 'build/tools/field-reseal.mjs')); fs.writeFileSync(path.join(dir, '.env.demo'), 'FIELD_WRITE_FORMAT=mcs2\nORIGIN=http://localhost:1\n');
+      const tool = (f: string) => path.resolve('tools', f), says = (cwd: string, ...args: string[]) => { const r = spawnSync(process.execPath, args, { cwd, encoding: 'utf8', timeout: 20_000, env: { PATH: process.env.PATH } }); return [r.status, r.stderr.trim()]; };
+      const OLD = [1, expect.stringContaining('This build is older than the demo database')], away = fs.mkdtempSync(path.join(os.tmpdir(), 'demo-away-'));
+      try { expect(says(dir, tool('demo-start.mjs'))).toEqual(OLD); expect(says(away, tool('demo-link.mjs'), '--env', '.env.demo', '--port', '1', '--gate', '2', '--name', 'x', '--dir', dir)).toEqual(OLD); expect(fs.readdirSync(away), 'nothing was made').toEqual([]); }
+      finally { fs.rmSync(away, { recursive: true, force: true }); }
+      // a reset adds the setting to a file from before it, once
+      fs.writeFileSync(path.join(dir, 'old.env'), 'A=1\n'); expect([addWriteFormat(path.join(dir, 'old.env')), addWriteFormat(path.join(dir, 'old.env')), fs.readFileSync(path.join(dir, 'old.env'), 'utf8')]).toEqual([true, false, 'A=1\nFIELD_WRITE_FORMAT=mcs2\n']);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-    for (const f of ['tools/demo-start.mjs', 'tools/demo-link.mjs']) expect(fs.readFileSync(f, 'utf8'), f).toMatch(/const stale = staleBuild\(.+\); if \(stale\) throw new Error\(stale\);/);
-    const day = fs.readFileSync('docs/runbooks/demo-usb-rehearsal.md', 'utf8').split('## On the day')[1]; expect(day.indexOf('npm run build')).toBeLessThan(day.indexOf('demo-db.mjs --reset'));
+    const page = fs.readFileSync('docs/runbooks/demo-usb-rehearsal.md', 'utf8'), day = page.split('## On the day')[1]; expect(day.indexOf('npm run build')).toBeLessThan(day.indexOf('demo-db.mjs --reset'));
+    for (const said of ['Stop the server first', 'Only if the code changed since the last build', 'If the build fails, stop: do not reset']) expect(day.slice(0, day.indexOf('demo-db.mjs --reset')), said).toContain(said);
+    expect(page).toContain('if that fails, do not reset'); expect(page.split('## Between the rehearsal and the show')[1]).toMatch(/^\s*Stop the server/);
   });
 });

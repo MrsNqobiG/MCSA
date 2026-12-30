@@ -19,8 +19,9 @@
 <main class="plain-page">
   <h1>Alerts on my phone</h1>
   <p>When someone is waiting for a person, MCSA can tell this phone, even when the app is closed. The alert never says who or why.</p>
-  {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
-  {#if form?.done}<p class="box" role="status">{form.done}</p>{/if}
+  <!-- the page loads anew after a form, and a screen reader does not say an alert that was there from the start -->
+  {#if form?.message}<!-- svelte-ignore a11y_autofocus --><p class="box" role="alert" tabindex="-1" autofocus>{form.message}</p>{/if}
+  {#if form?.done}<!-- svelte-ignore a11y_autofocus --><p class="box" role="status" tabindex="-1" autofocus={!form.message}>{form.done}</p>{/if}
 
   {#if !data.key}
     <p class="box"><b>Phone alerts are not switched on for this server.</b> Nobody's phone will be told. Keep the on-call queue open.</p>

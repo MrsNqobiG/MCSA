@@ -20,10 +20,10 @@
 
 ## Questions for the lawyer
 
-1. The basis for rows 1, 6, 11 when the professional is a volunteer rather than a contractor.
+1. The basis for rows 1, 6, 8, 11 and 12 when the professional is a volunteer rather than a contractor.
 2. Whether an SA ID or passport scan (row 2) is special personal information in any reading, and what that does to the basis and the retention.
 3. Row 3's duration — the operator will set it once advised; the privacy centre already shows "retention policy pending sign-off".
 4. Whether the notice (rows 1–8, 12 and 13) satisfies s18 as one document acknowledged at onboarding and re-acknowledged on change (SC4), or must be delivered per purpose.
-5. Cross-border: on 6 December the operator chose Render in Frankfurt, so staff data would leave South Africa. Until you sign off, only synthetic or demo data goes there. What does s72 ask of us for each row above, for staff as well as for the men?
+5. Cross-border: on 6 December the operator chose Render in Frankfurt, so staff data would leave South Africa. Until you sign off, only synthetic or demo data goes there. What does s72 ask of us for each row above, for staff as well as for the men? The same question for row 12: a phone alert goes through the push service of the phone's browser (Google, Mozilla or Apple: `pushHosts` in `config/alerting.v0.json`), and an SMS would go to WinSMS. Neither is switched on for real staff. What do s72, and s20 to 21 on operators, ask of us first?
 
 Until the lawyer answers, SC2–SC4 are not built; the notice screens exist only as the proposal in `docs/proposals/staff-notice-consent.md`.

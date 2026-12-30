@@ -14,17 +14,19 @@
   <h1>Messages</h1>
   {#if data.thread}<a class="back" href="#messages">Go to my messages</a>{/if}
   <PlainNumbersBlock heading="Need help right now? Call." showCopy={false} />
-  <div id="messages"></div>
-  {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
-  {#if form?.done}<p class="box" role="status">{form.done}</p>{/if}
-  {#if data.down}<p class="box" role="alert">Your messages could not be loaded. Please use a number above now, and try this page again.</p>{/if}
+  <!-- every form here ends in #messages: the page loads anew, and the jump puts the focus on what it has to say, so a screen reader says it (an alert that was there from the start is not said) -->
+  <div id="messages" class="said" tabindex="-1">
+    {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
+    {#if form?.done}<p class="box" role="status">{form.done}</p>{/if}
+    {#if data.down}<p class="box" role="alert">Your messages could not be loaded. Please use a number above now, and try this page again.</p>{/if}
 
-  {#if data.signedIn && !data.canWrite}
-    <!-- L942: this server has no field key. Trying again can't work, so nothing here invites it. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
-    <p class="box" role="alert">{form?.text ? 'Not sent. ' : ''}Messages can't be sent now. The fault is on our side. Please use a number above now.</p>
-    {#if form?.text}<p>What you wrote:</p><p class="msg">{form.text}</p>{/if}
-  {/if}
-  {#if data.messages.some((m) => m.lost)}<p class="box" role="alert">One or more messages could not be opened. Please use a number above now.</p>{/if}<!-- ⟦CLINICIAN-UNSIGNED⟧ -->
+    {#if data.signedIn && !data.canWrite}
+      <!-- L942: this server has no field key. Trying again can't work, so nothing here invites it. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+      <p class="box" role="alert">{form?.text ? 'Not sent. ' : ''}Messages can't be sent now. The fault is on our side. Please use a number above now.</p>
+      {#if form?.text}<p>What you wrote:</p><p class="msg">{form.text}</p>{/if}
+    {/if}
+    {#if data.messages.some((m) => m.lost)}<p class="box" role="alert">One or more messages could not be opened. Please use a number above now.</p>{/if}<!-- ⟦CLINICIAN-UNSIGNED⟧ -->
+  </div>
 
   {#if !data.signedIn}
     <p>Sign in to see your messages. The numbers above need no account.</p>

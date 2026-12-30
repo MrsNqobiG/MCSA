@@ -37,6 +37,7 @@ test('he claims a help request, gives his reason, and reads the words; unclaimed
   await mine.locator('form[action="?/view"] input[name="why"]').fill('first contact: reading what he wrote');
   await mine.locator('form[action="?/view"] button').click();
   await expect(ex.locator('.content')).toContainText(words);
+  await expect(ex.locator('#queue-content'), 'said by a screen reader, and in view').toBeFocused();
   await exCtx.close();
 });
 

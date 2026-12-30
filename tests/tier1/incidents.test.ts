@@ -26,6 +26,7 @@ describe.skipIf(!HAVE_DB)('incidents and evidence packs (Tier 1)', () => {
     await mon.query(`DELETE FROM monitor.incidents WHERE detector = 'roster_empty'`);
     const tickets = async () => (await cl.query(`SELECT md5(coalesce(string_agg(id::text || status, ',' ORDER BY id), '')) h FROM clinical.crisis_tickets`)).rows[0].h;
     const before = await tickets();
+    const onCall = (await op.query('SELECT account_id FROM operational.on_call WHERE active')).rows.map((r) => r.account_id);
     await op.query('UPDATE operational.on_call SET active = false');
     try {
       await monitor.monitorTick(new Date());
@@ -35,7 +36,7 @@ describe.skipIf(!HAVE_DB)('incidents and evidence packs (Tier 1)', () => {
       expect(rows[0]).toMatchObject({ class: 'net-health', severity: 'page' });
       expect(Object.keys(rows[0].alert_summary).sort()).toEqual(['activeBackup', 'activePrimary', 'required']);
     } finally {
-      await op.query('UPDATE operational.on_call SET active = true');
+      await op.query('UPDATE operational.on_call SET active = true WHERE account_id = ANY($1::uuid[])', [onCall]); // as it was
     }
     expect(await tickets()).toBe(before); // recording never touches a ticket
     const status = await monitor.monitorStatus();
@@ -45,6 +46,22 @@ describe.skipIf(!HAVE_DB)('incidents and evidence packs (Tier 1)', () => {
   // L55: this test makes its OWN break and restores it. Before, it relied on the break the crisis-spine
   // tamper test left behind and silently returned when the chain was intact — so it could pass without
   // ever checking an evidence pack.
+  it('L942: a run of the key-change tool opens a pack that never stands for a real burst of reads: the burst opens its own, once', async () => {
+    const open = async () => (await mon.query(`SELECT id::text AS id, opened_at FROM monitor.evidence_packs WHERE trigger = 'decrypt_volume' AND status = 'open' ORDER BY opened_at, id`)).rows;
+    const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();
+    const t0 = Date.parse('2012-03-01T08:00:00Z') + (Number(process.hrtime.bigint() % 3000n)) * 86_400e3, tick = async (min: number) => { const was = (await open()).length; await monitor.monitorTick(new Date(t0 + min * 60_000)); return (await open()).length - was; };
+    const log = (type: string, min: number, n = 1) => owner.query(`INSERT INTO audit.log (at, actor, event_type, meta) SELECT $1::timestamptz, 'synthetic-pack', $2, '{}' FROM generate_series(1, $3)`, [new Date(t0 + min * 60_000), type, n]);
+    const close = () => mon.query(`UPDATE monitor.evidence_packs SET status = 'assessed', decision = 'synthetic', decided_by = 'T', decided_at = now() WHERE trigger = 'decrypt_volume' AND status = 'open'`);
+    try {
+      await close(); await monitor.monitorTick(new Date(t0 - 86_400e3 * 2)); await close(); // runs of other test files are told first
+      await log('field.reseal_started', 0); expect(await tick(1), 'a run').toBe(1); await log('field.reseal_started', 1); expect(await tick(2), 'another run').toBe(0);
+      await log('clinical.decrypt', 3, 400); expect(await tick(4), 'a burst, while the run\'s pack is open').toBe(1); expect(await tick(5), 'the same burst').toBe(0); await log('field.reseal_started', 5); expect(await tick(6)).toBe(0);
+      // a burst already looked at stands in the history of a later run's pack, and does not hide the next one
+      await close(); await log('field.reseal_started', 200); expect(await tick(201)).toBe(1); await log('clinical.decrypt', 202, 400); expect(await tick(203)).toBe(1);
+      await close(); await log('field.reseal_started', 400); await log('clinical.decrypt', 400, 400); expect(await tick(401), 'both in one tick').toBe(1); expect(await tick(402)).toBe(0);
+      expect((await mon.query(`SELECT 1 FROM monitor.incidents WHERE detector = 'decrypt_volume'`)).rowCount).toBe(0);
+    } finally { await close(); await owner.end(); }
+  });
   it('a chain break opens an evidence pack with the broken row id and a running clock', async () => {
     const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
     await owner.connect();

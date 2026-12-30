@@ -103,6 +103,9 @@ export function parseFieldKeys(value: string): Map<number, Buffer> {
  */
 export function releaseEnv(): Env {
   const e = env();
+  const stores = ['PG_URL_OPERATIONAL', 'PG_URL_CLINICAL', 'PG_URL_AUDIT', 'PG_URL_MONITOR'] as const, missing = stores.filter((s) => !e[s]);
+  // with one of them left out or mistyped, the migrations would run, the key check would blame a slow database, and a store would be shut for the men
+  if (missing.length && (missing.length < stores.length || raw.PG_URL_OWNER)) throw new Error(`REFUSING TO START: ${missing.join(', ')}: not set. A server with a database needs all of these`);
   if (!e.CLINICAL_FIELD_KEY && !e.FIELD_KEYS && (e.PG_URL_CLINICAL || e.PG_URL_OPERATIONAL)) throw new Error('REFUSING TO START: FIELD_KEYS: a server with a database needs a field key: without one no words can be stored or read');
   return e;
 }

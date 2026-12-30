@@ -3,7 +3,9 @@
   // or block a goal. He sees only what the man chose to share: the goal, its step, and how many days he showed up.
   import HelpLink from '$lib/HelpLink.svelte';
   import { page } from '$app/state';
+  import { onMount } from 'svelte';
   let { data, form } = $props();
+  onMount(() => { if (form?.message) document.getElementById('gm-said')?.focus(); }); // the page loads anew after a form: said only if it has the focus
 </script>
 
 <svelte:head><title>{data.handle} · co-sign · Men's Conference SA</title></svelte:head>
@@ -16,7 +18,7 @@
   <h1 class="gm-h1">{data.handle}</h1>
   <p class="gm-lede">The goals he chose to share with you. Co-sign one, or suggest a single line. You can't change or stop his goal — it's his.</p>
 
-  <p class="gm-status" role="status" aria-live="polite">{form?.message ?? ''}</p>
+  <p class="gm-status" id="gm-said" role="status" aria-live="polite" tabindex="-1">{form?.message ?? ''}</p>
 
   {#if data.shares.length === 0}
     <p class="gm-empty">He hasn't shared a goal yet. When he does, it shows here for you to co-sign.</p>

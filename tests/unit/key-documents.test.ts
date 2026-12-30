@@ -68,9 +68,31 @@ describe('what the documents say about changing the encryption key is true', () 
     expect(read(g.source.file)).toContain(g.source.quote);
     expect(read(g.source.file)).toContain('a person, not an AI assistant');
   });
+  it('L942: the second holder of the key is the proposal of the project itself, and still the operator\'s to decide', () => {
+    const step = read('docs/runbooks/backup-restore.md').split('\n').find((l) => l.startsWith('2. Write down who holds it'))!;
+    for (const said of ['tracker S-404', 'you have not decided', 'unreadable for good']) expect(step, said).toContain(said); expect(step).not.toContain('Proposed by the build');
+  });
+  it('L942: the number of lines a clinician is asked to sign is the number that stands there', () => {
+    const part = read('docs/quality/signoff/clinician-crisis-path.md').split(/\n(?=(?:#+ |\*\*))/).find((x) => /lines, none read by a clinician yet/.test(x.split('\n')[0]))!, WORDS = ['fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+    const nums = [...part.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1])); expect(nums).toEqual(nums.map((_, i) => i + 1)); expect(part.split('\n')[0]).toContain(`${WORDS[nums.length - 15]} lines`);
+  });
+  it('L942: the breach test is "reasonable grounds to believe", and not knowing is not a no', () => {
+    const page = read('docs/runbooks/breach.md'), leaked = page.split('## If an encryption key leaked')[1].split('\n## ')[0];
+    expect(page.split('\n').find((l) => l.startsWith('4. **Decide'))).toMatch(/reasonable grounds to believe.*When you can't tell, treat it as possible.*⟦LAWYER to confirm/); expect(leaked).toContain('do not wait for proof'); expect(read('docs/quality/signoff/lawyer-lost-words.md')).toContain('"reasonable grounds to believe", not proof');
+  });
+  it('L942: the staff page asks the lawyer about every row that rests on the role, and about the phone alerts abroad', () => {
+    const page = read('docs/legal/staff-lawful-basis.md'), rows = [...page.matchAll(/^\| (\d+) \|(.*)$/gm)].filter((m) => /\bas 1\b|Performance of (the role|a contract)/i.test(m[2])).map((m) => m[1]);
+    const asked = page.split('\n').find((l) => l.startsWith('1. The basis for rows'))!; expect(rows.length).toBeGreaterThan(3); for (const r of rows) expect(asked, `row ${r}`).toMatch(new RegExp(`\\b${r}\\b`));
+    expect(JSON.parse(read('config/alerting.v0.json')).pushHosts.length).toBeGreaterThan(0); expect(page.split('\n').find((l) => l.startsWith('5. Cross-border'))).toMatch(/push service.*WinSMS.*s20 to 21/);
+  });
+  it('L942: what a new SESSION_SECRET does is said as it is: it signs nobody out', () => {
+    const used = fs.readdirSync('src/lib/server', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts') && read('src/lib/server/' + f).includes('env().SESSION_SECRET')).map((f) => f.replace(/\\/g, '/')).sort(); expect(used).toEqual(['flood.ts', 'ratelimit.ts', 'security/ref.ts']);
+    const map = read('docs/standards/asvs-5.0-map.md'); expect(map).not.toMatch(/SESSION_SECRET[^\n]{0,80}used nowhere/); for (const f of used) expect(map).toContain(`src/lib/server/${f}`);
+    const book = read('docs/HANDOVER.md'); expect(book).not.toMatch(/every session is invalidated/); expect(book).toContain('**This signs nobody out:**');
+  });
   it('the breach page never says the app knows who was read, and says how to look behind a planned run', () => {
     const page = read('docs/runbooks/breach.md');
-    for (const said of ['After `decrypt_volume` that list is always empty', 's22-breach-notice-template.md', 'A real burst can hide behind it', 'mostByOneActor']) expect(page, said).toContain(said);
+    for (const said of ['After `decrypt_volume` that list is always empty', 's22-breach-notice-template.md', 'A real burst can hide behind it', 'a real burst opens a pack of its own', 'mostByOneActor']) expect(page, said).toContain(said);
   });
   it('the host steps: the check looks at /help, and the settings are checked before a release, on Fly and on Render', () => {
     const fly = read('fly.toml'), guide = read('docs/DEPLOY.md');
@@ -90,7 +112,7 @@ describe('what the documents say about changing the encryption key is true', () 
     const sheet = read('docs/quality/signoff/clinician-crisis-path.md').replace(/\s+/g, ' ');
     for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(The words with this request could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', /'(Some words here could not be opened\.[^']+)'/], ['src/routes/expert/care/[id]/Body.svelte', />\{[^}]+\}(You can't write to him now\.[^<]+)</], ['src/routes/care/Body.svelte', />(One or more messages could not be opened\.[^<]+)</],
       ['src/routes/mfa/+page.server.ts', /'(We could not check your code\.[^']+)'/], ['src/routes/signin/+page.server.ts', /'(We could not finish your sign-in\.[^']+)'/], ['src/lib/server/notifications.ts', /'(Something you wrote to MCSA could not be opened\.[^']+)'/], ['src/lib/server/crypto.ts', /'(\(This could not be opened\.[^']+)'/], ['src/lib/server/care.ts', /'(\(An on-call professional wrote here\.[^']+)'/], ['src/lib/server/rights.ts', /'(You sent words with this request[^']+)'/], ['src/lib/MockupApp.svelte', /ON_LIST_LINE = "([^"]+?) ?"/], ['src/lib/MockupApp.svelte', /OURS_LINE = '([^']+)'/],
-      ['src/routes/care/Body.svelte', /(Messages can't be sent now\.[^<]+)</], ['src/routes/care/+page.server.ts', /"(We can't tell if that was sent\.[^"]+)"/], ['src/routes/mfa/enrol/+page.svelte', />(An authenticator app can't be set up now[^<]+)</], ['config/copy-overrides.v0.json', /"heavyRequestOnly": \{\s*"value": "([^"]+)"/]] as const) {
+      ['src/routes/care/Body.svelte', /(Messages can't be sent now\.[^<]+)</], ['src/routes/care/+page.server.ts', /"(We can't tell if that was sent\.[^"]+)"/], ['src/routes/mfa/enrol/+page.svelte', /\}(An authenticator app can't be set up now[^<]+)</], ['config/copy-overrides.v0.json', /"heavyRequestOnly": \{\s*"value": "([^"]+)"/]] as const) {
       const src = read(file), m = src.match(line), said = m?.[1]; expect(said, file).toBeTruthy(); expect(sheet, file).toContain(said);
       expect(src.slice(Math.max(0, m!.index! - 300), m!.index! + m![0].length + 300), `${file}: marked as not signed, beside the line itself`).toContain('⟦CLINICIAN-UNSIGNED⟧');
     }
@@ -143,6 +165,6 @@ describe('what the documents say about changing the encryption key is true', () 
   });
   it("the sheet a clinician signs holds the page's own new lines", () => {
     const sheet = read('docs/quality/signoff/clinician-crisis-path.md');
-    for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(\(He sent words with this request[^']+)'/], ['src/routes/expert/care/[id]/+page.server.ts', /'(We cannot say that was sent\.[^']+)'/]] as const) expect(sheet, file).toContain(read(file).match(line)?.[1]);
+    for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(He sent words with this request[^']+)'/], ['src/routes/expert/care/[id]/+page.server.ts', /'(We cannot say that was sent\.[^']+)'/]] as const) expect(sheet, file).toContain(read(file).match(line)?.[1]);
   });
 });

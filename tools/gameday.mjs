@@ -18,6 +18,7 @@
  *      still returns it once its lease lapses
  * Writes docs/demo/gameday-report.md. Exits 1 if any man's-path condition fails.
  */
+import { isDisposable } from './disposable-database.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -27,7 +28,7 @@ import { chromium } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 for (const n of ['OWNER', 'OPERATIONAL', 'CLINICAL', 'AUDIT', 'MONITOR']) if (!process.env['PG_URL_' + n]) { console.error(`gameday: PG_URL_${n} not set`); process.exit(2); }
-if (!/fault|disposable|test/i.test(new URL(process.env.PG_URL_OWNER).pathname)) { console.error('gameday REFUSES: database name must contain fault/disposable/test'); process.exit(2); }
+if (!isDisposable(process.env.PG_URL_OWNER)) { console.error('gameday REFUSES: database name must hold one of these as a word of its own: fault/disposable/test'); process.exit(2); }
 const PORT = 4177, base = `http://localhost:${PORT}`;
 const DEAD = 'postgres://nobody:nobody@127.0.0.1:1/nothing';
 const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await owner.connect();

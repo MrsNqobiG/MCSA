@@ -96,4 +96,5 @@ fly ssh console -C "/nodejs/bin/node tools/seed-demo.mjs"
 Set by hand on the service, and check each against Render's own pages first:
 - **Health check path: `/help`, never `/api/health`.** `/help` answers with the numbers also when the settings are wrong.
 - **Pre-deploy command: `/nodejs/bin/node tools/release.mjs`.** It does what `release_command` does in `fly.toml`: checks the settings, runs the migrations, provisions the roles. Without it a release with wrong settings goes live.
+- **Every setting that `node tools/deploy-env.mjs` prints, one by one.** One that is easy to miss is `FIELD_WRITE_FORMAT=mcs2`: without it the server starts and nothing looks wrong, but new values are written in the old form, which is not tied to its row. The release says so in one line.
 - **The key tool** (`docs/runbooks/field-key-rotation.md`) runs inside the service with its own settings. The image has no shell, so it runs as a one-off job there: the command is in that runbook, "The tool".

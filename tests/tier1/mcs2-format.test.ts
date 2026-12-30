@@ -358,8 +358,12 @@ describe('field key settings make env() refuse when wrong (what a running server
     const release = async (more: Record<string, string>) => { await start(more); return (await import('../../src/lib/server/env')).releaseEnv; };
     const db = { PG_URL_CLINICAL: 'postgres://u:p@localhost/x' };
     expect((await start(db))().AGE_POLICY).toBe('18_PLUS');
-    expect(await release(db)).toThrow(/REFUSING TO START[\s\S]*FIELD_KEYS/);
-    for (const ok of [{ ...db, CLINICAL_FIELD_KEY: KEY_A }, {}]) expect(await release(ok)).not.toThrow();
+    const all = Object.fromEntries(['OPERATIONAL', 'CLINICAL', 'AUDIT', 'MONITOR'].map((s) => [`PG_URL_${s}`, 'postgres://u:p@localhost/x']));
+    expect(await release(all)).toThrow(/REFUSING TO START[\s\S]*FIELD_KEYS/);
+    for (const ok of [{ ...all, CLINICAL_FIELD_KEY: KEY_A }, {}]) expect(await release(ok)).not.toThrow();
+    // one store left out or mistyped: named, before any migration runs; the running server is not refused for it
+    for (const s of Object.keys(all)) { const { [s]: _, ...rest } = all; expect(await release({ ...rest, CLINICAL_FIELD_KEY: KEY_A }), s).toThrow(`REFUSING TO START: ${s}: not set`); expect((await start({ ...rest, CLINICAL_FIELD_KEY: KEY_A }))().AGE_POLICY).toBe('18_PLUS'); }
+    expect(await release({ PG_URL_OWNER: 'postgres://u:p@localhost/x' })).toThrow('PG_URL_OPERATIONAL, PG_URL_CLINICAL, PG_URL_AUDIT, PG_URL_MONITOR: not set');
   });
 
   it('key rotation part B: once the re-seal has run and legacy reading is off, key 1 can be retired (CLINICAL_FIELD_KEY taken away with it)', async () => {

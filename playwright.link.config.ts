@@ -1,6 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
-import main from './playwright.config';
 
 /**
  * L185 — the offline features, proved OVER THE DEMO LINK (operator, 9 Nov: "prove by test, over the link with the phone's
@@ -12,6 +11,7 @@ import main from './playwright.config';
  */
 const PASS_FILE = 'scripts/dev/demo-link-password.log';
 const dry = process.env.LINK_DRYRUN === '1';
+const main = dry ? (await import('./playwright.config')).default : undefined; // it refuses a database that is not a test one; the check over the link touches none
 const password = !dry && existsSync(PASS_FILE) ? readFileSync(PASS_FILE, 'utf8').trim() : '';
 
 export default defineConfig({
@@ -32,5 +32,5 @@ export default defineConfig({
     ...(password ? { httpCredentials: { username: 'demo', password } } : {})
   },
   // the dry run owns the same fresh test server as the main suite; the real run talks only to the link
-  ...(dry ? { webServer: main.webServer } : {})
+  ...(dry ? { webServer: main?.webServer } : {})
 });

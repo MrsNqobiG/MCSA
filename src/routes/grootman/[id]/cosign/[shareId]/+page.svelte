@@ -24,7 +24,7 @@
     <p class="meta">Days he showed up: {data.share.daysShowedUp}</p>
   </section>
   <p class="meta">This is all he chose to share. You can't change or stop his goal.</p>
-  {#if form?.message}<p class="said" role="status">{form.message}</p>{/if}
+  {#if form?.message}<p class="said" id="cs-said" role="status" tabindex="-1" {@attach (p) => p.focus()}>{form.message}</p>{/if}
 
   {#if data.share.cosignedAt}
     <p class="said">You co-signed this Plan.</p>

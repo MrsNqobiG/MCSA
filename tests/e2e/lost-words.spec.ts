@@ -73,6 +73,9 @@ test('a goal he shared: a lost suggestion is said, a lost name is said on both s
   await a.locator('input[name="consented"]').check();
   await pressInView(a.getByRole('button', { name: 'Share this goal' }));
   await expect(a.getByRole('status')).toHaveText(/Shared with your grootman/);
+  await b.reload(); await b.getByRole('button', { name: 'Suggest a tweak' }).first().click(); await expect(b.locator('#gm-said')).toBeFocused(); await expect(b.locator('#gm-said')).toHaveText('Write one line to suggest.');
+  await b.locator('.gm-title a').first().click(); await b.locator('#n117-line').fill('SYNTH one line'); await b.getByRole('button', { name: 'Send the suggestion' }).click();
+  await expect(b.locator('#cs-said'), 'the page is not loaded anew here, and it still has to be said').toHaveText(/^Your suggestion is saved/); await expect(b.locator('#cs-said')).toBeFocused();
   await a.getByRole('link', { name: /Guided journal and co-signers/ }).click();
   await expect(a.locator('main[data-screen-code="BM-09"] h1')).toHaveText('Walk every morning');
   await pressInView(a.getByRole('button', { name: /^Delete/ }).first());
@@ -149,5 +152,15 @@ test('a line that was there from the start is what he lands on: sign in again, a
   await form.locator('input[name="ticketId"]').evaluate((e) => { (e as HTMLInputElement).value = ''; });
   await form.locator('button').click();
   await expect(ex.locator('#queue-said')).toBeFocused();
+  await ex.goto('/expert/alerts'); await ex.locator('form#add').evaluate((f) => (f as HTMLFormElement).submit());
+  await expect(ex.locator('main p[role="alert"]')).toBeFocused();
   await ctx.close();
+});
+
+test('his messages: what the page has to say after he sends is what the jump lands on', async ({ page, baseURL }) => {
+  await join(page.context(), baseURL!); await page.goto('/help');
+  expect(await page.evaluate(async () => (await fetch('/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'help', hint: 'not_safe', consented: true, askedNow: true, clientRef: crypto.randomUUID() }) })).ok)).toBe(true);
+  await page.goto('/care'); await page.getByLabel('Write a message').fill('   '); await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page).toHaveURL(/#messages$/); await expect(page.locator('#messages')).toBeFocused(); await expect(page.locator('#messages')).toHaveText('Write something first.');
+  await clean(page);
 });

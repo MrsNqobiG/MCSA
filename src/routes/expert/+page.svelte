@@ -30,7 +30,7 @@
   }
   onMount(() => {
     // the page loads anew after a form, and a screen reader does not say an alert that was there from the start
-    if (form?.message && !form.viewed) document.getElementById('queue-said')?.focus();
+    document.getElementById(form?.message && !form.viewed ? 'queue-said' : 'queue-content')?.focus();
     const restore = (e: PageTransitionEvent) => {
       if (e.persisted) document.querySelectorAll<HTMLButtonElement>('form[action="?/claim"] button').forEach(ready);
     };
@@ -93,7 +93,7 @@
   {#if form?.claimed === false}<p class="err">{form.gone ? 'That ticket is not waiting for a claim any more: it was closed, or it is back in the queue below.' : 'Another expert claimed this ticket first.'}</p>{/if}
   {#if form?.claimed === true}<p class="ok" role="status">{form.already ? 'You already claimed this ticket. It is yours: record first contact to keep it.' : 'Claimed. The ticket is yours: record first contact to keep it.'}</p>{/if}
   {#if form?.content}
-    <div class="content">
+    <div class="content" id="queue-content" tabindex="-1">
       <h2>Ticket content</h2>
       <p>{form.content}</p>
     </div>

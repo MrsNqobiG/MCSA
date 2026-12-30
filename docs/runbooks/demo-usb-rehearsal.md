@@ -14,7 +14,7 @@ Wait for `READY current: https://…`. Open that address on both the laptop and 
 - **`/help` opens with no password** (operator, 9 Nov); everything else asks for it. Anyone with the address can read the numbers, which a person has not yet checked. A refused or locked-out person is pointed to `/help`.
 - **It says `READY` only once the tunnel is connected,** and `LINK DOWN` if the tunnel or app stops later. With no internet it stops with a plain message.
 
-- **The address changes every time this restarts,** so start it once and leave that window open. A clean reset: stop it, run `npm run build`, then `node tools/demo-db.mjs --reset --db mcsa_demo_cloud --env .env.demo-cloud`, then start it again.
+- **The address changes every time this restarts,** so start it once and leave that window open. A clean reset: stop it, run `npm run build` only if the code changed (if that fails, do not reset), then `node tools/demo-db.mjs --reset --db mcsa_demo_cloud --env .env.demo-cloud`, then start it again.
 - **It needs internet on the laptop and the phone.** A quick tunnel has no uptime promise, so the USB route below is the backup: keep it ready if the venue's connection is doubtful.
 - **Do not stop the server during the demo over the link:** it drops the link and changes the address. Where the script says "stop the server" (sections 1, 1b step 3 and 1c), put the **phone in airplane mode** instead: with no USB cable, that really does cut it off. Say "this phone has no signal". Open the app twice with signal first. Turn signal back on for the next section.
 - Everything else below (who is signed in where, the bookmark, the checklist) applies, with this address in place of `localhost:3000`.
@@ -41,9 +41,8 @@ These commands work in PowerShell or Git Bash, run from the project folder.
 5. **Your authenticator, once:** open `scripts/dev/mcsa_demo-seed.log` (git-ignored). Add the line **authenticator key for demo staff** to an authenticator app on a device that is not the demo phone. Every demo staff account uses this one key, and it survives later resets, so you only do this once. Keep the key off any screen a judge can see.
 
 ## On the day, in this order
-1. **A fresh build, a clean database and the server:**
+1. **A clean database and the server.** Stop the server first if one is running (Ctrl-C in its window). Only if the code changed since the last build (a pull, an edit), or if `demo-start` says that the build is too old, build first with `npm run build`. **If the build fails, stop: do not reset,** and find out why. Then:
    ```
-   npm run build
    node tools/demo-db.mjs --reset
    node tools/demo-start.mjs
    ```
@@ -68,7 +67,7 @@ These commands work in PowerShell or Git Bash, run from the project folder.
 7. **/help** at `http://localhost:3000/help`: the numbers, with no script and no account.
 
 ## Between the rehearsal and the show
-Run step 1 of "On the day" again, then steps 3 to 6. A rehearsal leaves tickets, reports and posts behind, and removes man A's post. Do it within 12 hours of the show.
+Stop the server, then run step 1 of "On the day" again (no build unless the code changed), then steps 3 to 6. A rehearsal leaves tickets, reports and posts behind, and removes man A's post. Do it within 12 hours of the show.
 
 ## Demo-day checklist (risks Y1–Y6, from `MCSA_Weaknesses_Threats_v1.md` §14)
 - [ ] **Y1 — venue Wi-Fi fails:** nothing needs Wi-Fi; the phone runs over USB and the server listens on this laptop only. Keep a **recorded backup video** of the 6-minute path.

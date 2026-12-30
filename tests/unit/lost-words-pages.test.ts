@@ -10,6 +10,7 @@ import HisGoal from '../../src/routes/grootman/[id]/cosign/[shareId]/+page.svelt
 import Contact from '../../src/routes/admin/contact/+page.svelte';
 import Fund from '../../src/routes/admin/fund/+page.svelte';
 import MyFund from '../../src/routes/better-man/brothers-fund/+page.svelte';
+import Enrol from '../../src/routes/mfa/enrol/+page.svelte';
 import SignIn from '../../src/routes/signin/+page.svelte';
 
 const at_ = vi.hoisted(() => ({ page: { url: new URL('https://mcsa.test/x'), params: { id: 'm' } as Record<string, string>, form: null, data: {} } }));
@@ -82,6 +83,26 @@ describe('words that do not open, on the page', () => {
       expect([/type="tel"/.test(html), html.includes('No number can be saved now.'), html.includes('Remove my number')], phone).toEqual([false, true, away]);
     }
     expect(noKey).toContain('No phone can be added now.'); expect(noKey).toContain('Do not add it again yet');
+  });
+});
+
+describe('L942: after a form the page loads anew, and what it says must have the focus, or a screen reader does not say it', () => {
+  const care = (form: object | null, data = {}) => page(Care, { data: { signedIn: true, down: false, canWrite: true, ref: 'r', thread: { id: 't', at, closed: false }, messages: [], others: [], ...data }, form });
+  it('his messages: every line he must hear is inside the one place the forms jump to', () => {
+    const inside = (h: string) => h.split('<div id="messages" class="said')[1].split('</div>')[0];
+    for (const [html, says] of [[care({ message: 'SYNTH' }), 'SYNTH'], [care({ done: 'SYNTH' }), 'SYNTH'], [care(null, { down: true }), 'could not be loaded'], [care({ text: 'x', message: '' }, { canWrite: false }), 'Not sent. Messages can'], [care(null, { messages: [msg(true)] }), 'could not be opened']] as const) {
+      expect(html.match(/id="messages"/g)).toHaveLength(1); expect(html).toMatch(/id="messages" class="said[^"]*" tabindex="-1"/); expect(inside(html), says).toContain(says); expect(alertsIn(html).length).toBe(alertsIn(inside(html)).length);
+    }
+    for (const a of care(null).match(/<form method="POST"[^>]*>/g)!) expect(a).toContain('#messages');
+  });
+  it('the staff alerts page: one line has it', () => {
+    const show = (form: object | null) => page(Alerts, { data: { key: 'k', canKeep: true, devices: [], sms: null }, form }).match(/<p[^>]* autofocus[^>]*>[\s\S]*?<\/p>/g) ?? [];
+    for (const form of [{ message: 'SYNTH' }, { done: 'SYNTH' }, { message: 'SYNTH', done: 'x' }]) { const got = show(form); expect(got).toHaveLength(1); expect(got[0]).toContain('SYNTH'); } expect(show(null)).toEqual([]);
+  });
+  it('a grootman\'s page and the second-factor page: the line can take it; with no key the set-up says that the code was not taken', () => {
+    expect(page(HisGoals, { data: { handle: 'synthetic', shares: [] }, form: { message: 'SYNTH' } })).toMatch(/id="gm-said"[^>]*tabindex="-1"[^>]*>SYNTH/);
+    const show = (noKey: boolean, form: object | null) => page(Enrol, { data: { enrolled: false, noKey, uri: 'u', secret: 's' }, form });
+    expect(show(true, { message: '' })).toMatch(/id="enrol-said" role="alert" tabindex="-1">Not set up\. An authenticator app/); expect(show(true, null)).not.toContain('Not set up. '); expect(show(false, { message: 'SYNTH' })).toMatch(/id="enrol-said" role="alert" tabindex="-1">SYNTH/);
   });
 });
 

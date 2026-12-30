@@ -1,7 +1,9 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import { enrolPasskey } from '$lib/passkey-client';
+  import { onMount } from 'svelte';
   let { data, form } = $props();
+  onMount(() => { if (form) document.getElementById('enrol-said')?.focus(); }); // the page loads anew after a form: said only if it has the focus
   let status = $state('');
   let busy = $state(false);
   async function addPasskey() {
@@ -29,7 +31,7 @@
     <button type="button" class="primary" data-passkey-enrol onclick={addPasskey} disabled={busy}>{busy ? 'Waiting for your passkey…' : 'Set up a passkey'}</button>
     <p class="status" role="status" aria-live="polite">{status}</p>
     {#if data.noKey}
-    <p class="err" role="alert">An authenticator app can't be set up now: the fault is on our side. Set up a passkey instead, or tell an admin. Then stay signed in: until this is fixed, you can only sign in again with a recovery code. If a man is waiting, call another on-call professional.</p><!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+    <p class="err" id="enrol-said" role="alert" tabindex="-1">{form ? 'Not set up. ' : ''}An authenticator app can't be set up now: the fault is on our side. Set up a passkey instead, or tell an admin. Then stay signed in: until this is fixed, you can only sign in again with a recovery code. If a man is waiting, call another on-call professional.</p><!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
     {:else}
     <h2>Or use an authenticator app</h2>
     <ol class="steps">
@@ -38,7 +40,7 @@
       <li>Type the 6-digit code the app now shows for MCSA.</li>
     </ol>
     <details><summary>Set-up link, if your app accepts one</summary><p class="uri">{data.uri}</p></details>
-    {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
+    {#if form?.message}<p class="err" id="enrol-said" role="alert" tabindex="-1">{form.message}</p>{/if}
     <form method="POST">
       <label>Code from the app <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" minlength="6" maxlength="8" autocapitalize="off" spellcheck="false" required /></label>
       <button>Turn it on</button>

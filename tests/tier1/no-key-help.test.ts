@@ -53,8 +53,8 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     expect(await his(), 'he was not signed in, and no name was put on it').toEqual(before);
     const triage = await import('../../src/lib/server/triage'), plain = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' }); tickets.push(plain.ticketId);
     const { actions } = await import('../../src/routes/expert/+page.server');
-    const view = async (id: string) => { expect(await triage.claimTicket(id, expert)).toBe(true); const body = new FormData(); body.set('ticketId', id); body.set('why', 'synthetic check'); return ((await (actions.view as unknown as (e: unknown) => Promise<{ content?: string }>)({ request: new Request('http://x/', { method: 'POST', body }), locals: staff() })).content); };
-    expect([await view(said.ticketId), await view(plain.ticketId)]).toEqual([expect.stringContaining('He sent words with this request, but we could not keep them.'), '(no text content)']);
+    const view = async (id: string) => { expect(await triage.claimTicket(id, expert)).toBe(true); const body = new FormData(); body.set('ticketId', id); body.set('why', 'synthetic check'); const r = (await (actions.view as unknown as (e: unknown) => Promise<{ content?: string; message?: string }>)({ request: new Request('http://x/', { method: 'POST', body }), locals: staff() })); return r.message ?? r.content; };
+    expect([await view(said.ticketId), await view(plain.ticketId)]).toEqual([expect.stringMatching(/^He sent words with this request, but we could not keep them\./), '(no text content)']);
     // nothing to read: the warning comes each time, and neither a hold nor a lockdown takes it away
     const au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT }), on = async (type: string) => (await au.query(`SELECT count(*)::int AS n FROM audit.log WHERE event_type = $1 AND meta->>'ticketId' = $2`, [type, said.ticketId])).rows[0].n;
     await op.query(`INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', 99)`, [heldOne]);
@@ -62,7 +62,7 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     const him = { session: { ...staff().session, accountId: heldOne } };
     try {
       const body = new FormData(); body.set('ticketId', said.ticketId); body.set('why', 'synthetic check');
-      expect(await (actions.view as unknown as (e: unknown) => Promise<{ content?: string }>)({ request: new Request('http://x/', { method: 'POST', body }), locals: him })).toEqual({ viewed: said.ticketId, content: expect.stringContaining('do not wait for the words') });
+      expect(await (actions.view as unknown as (e: unknown) => Promise<{ content?: string }>)({ request: new Request('http://x/', { method: 'POST', body }), locals: him })).toEqual({ message: expect.stringContaining('do not wait for the words') });
       expect([await on('clinical.decrypt'), await on('clinical.not_opened')], 'no read').toEqual([0, 2]);
       expect((await cl.query('SELECT claimed_by FROM clinical.crisis_tickets WHERE id = $1', [said.ticketId])).rows[0].claimed_by, 'still his').toBe(heldOne);
     } finally { await au.end(); }
@@ -103,6 +103,13 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     vi.doUnmock('$lib/server/private-env.js'); vi.resetModules();
     try { expect(await (await import('../../src/lib/server/checkin')).storeCheckin(man, 'heavy', undefined, ref)).toEqual({ ok: true }); expect([(await his()).length, await moods()]).toEqual([before.length + 1, 1]); }
     finally { noKey(); }
+  });
+  it('the heaviest face again later that day, after a professional took the first request: it raises its own, with and without a key', async () => {
+    const { storeCheckin } = await import('../../src/lib/server/checkin'), triage = await import('../../src/lib/server/triage'), before = await his(), fresh = async () => { const m = (await his()).filter((t) => !before.includes(t) && !tickets.includes(t)); tickets.push(...m); return m; };
+    expect(await storeCheckin(man, 'heavy', undefined, randomUUID())).toEqual({ ok: false, reason: 'request_kept' }); const [first] = await fresh(); expect(await triage.claimTicket(first, expert)).toBe(true);
+    expect(await storeCheckin(man, 'heavy', undefined, randomUUID())).toEqual({ ok: false, reason: 'request_kept' }); const second = await fresh(); expect(second).toHaveLength(1); expect(await triage.claimTicket(second[0], expert)).toBe(true);
+    vi.doUnmock('$lib/server/private-env.js'); vi.resetModules();
+    try { expect(await (await import('../../src/lib/server/checkin')).storeCheckin(man, 'heavy', undefined, randomUUID())).toEqual({ ok: true }); expect(await fresh()).toHaveLength(1); } finally { noKey(); }
   });
   it('a professional writes back: nothing is stored, nothing says he is still with the man, and his words come back', async () => {
     const triage = await import('../../src/lib/server/triage'), t = await triage.raiseTicket({ raisedBy: man, source: 'help', hint: 'not_safe' }); tickets.push(t.ticketId);

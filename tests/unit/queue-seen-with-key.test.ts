@@ -76,27 +76,34 @@ it('taking out what has been dealt with sees it, and takes it out', async () => 
 /** L942: he reads once that his check-in's request is on the list, also over reloads; what is kept for later is the same check-in, and the note is never sent */
 const CHECKIN = '/api/checkin', mood = { moodId: 'heavy', clientRef: 'made-up-2' };
 const told = async (answer: 'kept' | 'sent' = 'kept') => { const seen: unknown[] = []; const r = await q.flush(async (p, b, _last, t) => { seen.push([p, b, t]); return answer; }, 'made_up_man'); return [r, ...seen]; };
-it('a check-in our server could not store stays, is told of once, and goes unchanged when it can be', async () => {
+it('a check-in our server could not store stays, and goes unchanged when it can be; he is told again until he has read it', async () => {
   await q.enqueue(CHECKIN, mood, 'made_up_man');
   const body = expect.objectContaining(mood);
-  expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, body, false]]);
-  expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, body, true]]);
+  for (let i = 0; i < 2; i++) expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, body, false]]);
+  await q.markTold(['another-one']); expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, body, false]]);
+  await q.markTold([mood.clientRef]); expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, body, true]]);
   const [r, [, sent, was]] = await told('sent') as [unknown, [string, object, boolean]];
   expect([r, was, Object.keys(sent)]).toEqual([{ sent: 1, left: 0 }, true, expect.not.arrayContaining(['told'])]);
   expect(await told()).toEqual([{ sent: 0, left: 0 }]);
 });
-it('one he was told of when it was kept is not told again', async () => {
-  await q.enqueue(CHECKIN, mood, 'made_up_man', { told: true }); expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, expect.objectContaining(mood), true]]);
+it('one he was told of when it was kept is not told again, nor written again', async () => {
+  await q.enqueue(CHECKIN, mood, 'made_up_man', { told: true }); const seal = vi.spyOn(crypto.subtle, 'encrypt'); await q.markTold([mood.clientRef]); expect(seal).not.toHaveBeenCalled(); seal.mockRestore();
+  expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, expect.objectContaining(mood), true]]);
 });
-it('taken out by a log-out while it was being sent: it is never put back', async () => {
-  await q.enqueue(CHECKIN, mood, 'made_up_man');
-  await q.flush(async () => { await q.removeWhere(() => true); return 'kept'; }, 'made_up_man');
+it('the mark goes on a check-in only: never on a request for a person', async () => {
+  await q.enqueue(HELP, { clientRef: mood.clientRef }, 'made_up_man'); await q.markTold([mood.clientRef]); expect(await told()).toEqual([{ sent: 0, left: 1 }, [HELP, expect.objectContaining({ clientRef: mood.clientRef }), false]]);
+});
+it('taken out by a log-out while the mark was being made: it is never put back', async () => {
+  await q.enqueue(CHECKIN, mood, 'made_up_man'); const real = crypto.subtle.encrypt.bind(crypto.subtle);
+  const seal = vi.spyOn(crypto.subtle, 'encrypt').mockImplementationOnce(async (...a) => { await q.removeWhere(() => true); return real(...a); });
+  await q.markTold([mood.clientRef]); expect(seal).toHaveBeenCalled(); seal.mockRestore();
   expect(await q.keptByPath()).toEqual({});
 });
-it('one that could not be stored now does not hold back what is behind it; no answer at all does, and every first try says that more may follow', async () => {
+it('one that could not be stored now does not hold back what is behind it, nor does a phone that can write nothing more; no answer at all does, and every first try says that more may follow', async () => {
   const other = { ...mood, clientRef: 'made-up-3' }, run = async (answers: string[]) => { const seen: [unknown, boolean][] = []; const r = await q.flush(async (_p, b, last) => { seen.push([(b as typeof mood).clientRef, last]); return answers.shift() as never; }, 'made_up_man'); return [r, seen]; };
-  await q.enqueue(CHECKIN, mood, 'made_up_man'); await q.enqueue(CHECKIN, other, 'made_up_man'); const seal = vi.spyOn(crypto.subtle, 'encrypt');
-  expect(await run(['retry'])).toEqual([{ sent: 0, left: 2 }, [['made-up-2', false]]]); expect(seal).not.toHaveBeenCalled();
-  expect(await run(['kept', 'kept'])).toEqual([{ sent: 0, left: 2 }, [['made-up-2', false], ['made-up-3', false]]]); expect(seal).toHaveBeenCalledTimes(2);
-  expect(await run(['kept', 'sent'])).toEqual([{ sent: 1, left: 1 }, [['made-up-2', false], ['made-up-3', false]]]); expect(seal, 'told already: nothing is written again').toHaveBeenCalledTimes(2); seal.mockRestore();
+  await q.enqueue(CHECKIN, mood, 'made_up_man'); await q.enqueue(CHECKIN, other, 'made_up_man');
+  expect(await run(['retry'])).toEqual([{ sent: 0, left: 2 }, [['made-up-2', false]]]);
+  const seal = vi.spyOn(crypto.subtle, 'encrypt').mockRejectedValue(new Error('QuotaExceededError'));
+  expect(await run(['kept', 'kept'])).toEqual([{ sent: 0, left: 2 }, [['made-up-2', false], ['made-up-3', false]]]); await expect(q.markTold([mood.clientRef])).rejects.toThrow('Quota'); seal.mockRestore();
+  expect(await run(['kept', 'sent'])).toEqual([{ sent: 1, left: 1 }, [['made-up-2', false], ['made-up-3', false]]]);
 });

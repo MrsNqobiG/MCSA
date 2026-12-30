@@ -149,7 +149,7 @@ export const actions: Actions = {
     // L942: his words were never kept, so there is nothing to read: it counts as no read, and neither a hold nor a lockdown takes the warning away
     if (!enc && (await getPool('clinical').query(`SELECT 1 FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created' AND meta ? 'wordsNotKept'`, [ticketId])).rowCount) {
       await lost(me, { ticketId, reason: why });
-      return { viewed: ticketId, content: '(He sent words with this request, but we could not keep them. The fault is on our side. Someone may still need help: do not wait for the words.)' }; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+      return { message: 'He sent words with this request, but we could not keep them. The fault is on our side. Someone may still need help: do not wait for the words.' }; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
     }
     // L352 (AD-18): many reads at once are held for a person to review. The hold stops reading only; claiming,
     // "First contact made" and the man's numbers are untouched. ⟦COPY-UNREVIEWED⟧

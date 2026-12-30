@@ -13,4 +13,5 @@
 .plain-page button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--ink); color: var(--white); font-weight: 700; font-size: 15px; }
 .plain-page button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
 .plain-page .back { min-height: 48px; display: flex; align-items: center; color: var(--ink); font-weight: 700; }
+.plain-page .said { display: flex; flex-direction: column; gap: 12px; }
 .plain-page .msg { white-space: pre-wrap; }

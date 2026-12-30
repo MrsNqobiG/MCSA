@@ -15,7 +15,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut, someoneNew } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
-  import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
+  import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap, markTold } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, whose } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
@@ -137,14 +137,18 @@ import { createRequestWatch } from './request-watch.js';
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
   // L942: the check-in could not be stored, and its request is with the team already
   const ON_LIST_LINE = "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. Your check-in could not be saved: the fault is on our side. "; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
-  const KEPT_LINE = 'It stays on this phone. We try again for a few minutes, and each time you open MCSA.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
-  const OURS_LINE = 'Your check-in is saved on this phone, not sent yet. The fault is on our side. We try again for a few minutes, and each time you open MCSA.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  const KEPT_LINE = 'It stays on this phone. We try again for a few minutes while this page is open, and each time you open Home.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  const OURS_LINE = 'Your check-in is saved on this phone, not sent yet. The fault is on our side. We try again for a few minutes while this page is open, and each time you open Home.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const NOT_KEPT_HERE_LINE = 'This phone could not keep it either.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const OURS_NOT_KEPT_LINE = 'Not saved: the fault is on our side. Try again later.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
-  /** A check-in whose request is on the list, and that nobody could keep: the same face again that day is the same check-in, never a second request
-   * @type {{ by: string, moodId: string, ref: string, day: string } | null} */
-  let listedCheckin = null;
-  const today = () => new Date().toDateString();
+  /** Kept check-ins (by ref) whose request is on the list: still to be read by him, and read. Only what has been in front of him, off the numbers, counts as read */
+  const toTell = new Set(), toldHere = new Set();
+  const toldNow = () => {
+    if (!toTell.size || !queuedNotice.startsWith(ON_LIST_LINE) || v.is?.help || v.is?.crisis) return;
+    const refs = [...toTell]; toTell.clear(); for (const r of refs) toldHere.add(r);
+    void markTold(refs).catch(() => {}); // at worst he reads it once more
+  };
+  $effect(() => { if (queuedNotice && !v.is?.help && !v.is?.crisis) toldNow(); });
   let ourFault = $state(false); // the last answer about a check-in kept here: our server can't store it now, so its line does not speak of signal
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
@@ -210,12 +214,12 @@ import { createRequestWatch } from './request-watch.js';
     } catch {
       try {
         await enqueue(path, body, myHandle, { told: onList !== '' });
-        if (path === '/api/checkin') { ourFault = line === KEPT_LINE || line === OURS_LINE; listedCheckin = null; }
+        if (path === '/api/checkin') { ourFault = line === KEPT_LINE || line === OURS_LINE; }
         queuedNotice = onList + line;
         if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }, line === KEPT_LINE || line === OURS_LINE); // O4 loop 2
       } catch {
         queuedNotice = onList ? onList + NOT_KEPT_HERE_LINE : line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : line === OURS_LINE ? OURS_NOT_KEPT_LINE : 'Not saved. Try again later.';
-        if (path === '/api/checkin') { logic.setState({ checkedIn: false }); if (onList) listedCheckin = { by: myHandle, moodId: body.moodId, ref: body.clientRef, day: today() }; }
+        if (path === '/api/checkin') logic.setState({ checkedIn: false });
       }
       return null;
     } finally {
@@ -234,7 +238,7 @@ import { createRequestWatch } from './request-watch.js';
       const outcome = classifyAnswer(res.status, json);
       if (path === '/api/checkin' && res.status === 503 && (json?.reason === 'request_kept' || json?.reason === 'not_kept')) { // L942
         ourFault = true;
-        if (json.reason === 'request_kept' && !told) queuedNotice = ON_LIST_LINE + KEPT_LINE;
+        if (json.reason === 'request_kept' && !told && !toldHere.has(body.clientRef)) { toTell.add(body.clientRef); queuedNotice = ON_LIST_LINE + KEPT_LINE; toldNow(); }
         return 'kept';
       }
       if (path === '/api/checkin') ourFault = false;
@@ -317,8 +321,9 @@ import { createRequestWatch } from './request-watch.js';
         if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, LATER_LINE, WAITING_LINE, OURS_LINE, ON_LIST_LINE + KEPT_LINE].includes(queuedNotice)) queuedNotice = '';
         if (r.sent) signedOutHere = false;
         if (!r.left) ourFault = false;
+        else if (ourFault) { const kept = await keptByPath().catch(() => null); if (kept && !kept['/api/checkin'] && !kept['?']) ourFault = false; } // what waits is no check-in: another tab sent it
         // one kept by an earlier page: this page has no tries of its own for it yet
-        else if (ourFault && !Object.entries(syncStates).some(([k, s]) => isCheckin(k) && (s === 'waiting' || s === 'sending'))) sync.add({ key: `/api/checkin:${++syncSeq}`, path: '/api/checkin' }, true);
+        if (ourFault && !Object.entries(syncStates).some(([k, s]) => isCheckin(k) && (s === 'waiting' || s === 'sending'))) sync.add({ key: `/api/checkin:${++syncSeq}`, path: '/api/checkin' }, true);
         return r;
       } catch { return { sent: 0, left: 0 }; }
     })().finally(() => { flushRun = null; });
@@ -556,9 +561,8 @@ import { createRequestWatch } from './request-watch.js';
       const at = Date.now();
       // F46: into his own picture, if he turned it on. Refused, because he took his consent back elsewhere: the picture goes too
       let noConsent = false;
-      const same = listedCheckin?.by === myHandle && listedCheckin.moodId === moodId && listedCheckin.day === today() ? listedCheckin.ref : undefined;
-      const sent = saveOrQueue('/api/checkin', { moodId, clientRef: same ?? newClientRef() }, (why) => { noConsent = why === 'consent_required'; });
-      sent.then((r) => { if (r?.ok) { listedCheckin = null; logic.setState({ x_heavyTold: true }); } }); // MJ-03: the card's line about the list, only now
+      const sent = saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }, (why) => { noConsent = why === 'consent_required'; });
+      sent.then((r) => { if (r?.ok) logic.setState({ x_heavyTold: true }); }); // MJ-03: the card's line about the list, only now
       toWeek(async (m) => { await m.keepTap(moodId, at); await sent; if (noConsent) await m.turnOff(); });
     },
     // nothing was sent: he is told, and the card does not say "Checked in" (after the tap's own state change)

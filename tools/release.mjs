@@ -8,7 +8,9 @@
 import { execFileSync } from 'node:child_process';
 
 try {
-  (await import('../build/tools/settings.mjs')).releaseEnv();
+  const e = (await import('../build/tools/settings.mjs')).releaseEnv();
+  // not a fault: right for a server that already holds words, until Step 0 of the runbook. Said, because nothing else would show that it was forgotten
+  if (e?.FIELD_WRITE_FORMAT !== 'mcs2') console.log('release: FIELD_WRITE_FORMAT is not mcs2, so new values are still written in the old form, which is not tied to its row. A new server should have mcs2 from the start; for a server that already holds words see Step 0 in docs/runbooks/field-key-rotation.md.');
 } catch (e) {
   console.error(String(e?.message).startsWith('REFUSING TO START') ? e.message : `release: the settings could not be checked (${e?.code ?? 'no code'})`);
   process.exit(1);

@@ -216,9 +216,10 @@ export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD
   for (const c of COLUMNS) {
     if (Date.now() >= until || stop()) { unread.push(c.purpose); continue; }
     const id = `CASE WHEN length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea THEN get_byte(${c.column}, 4) ELSE ${OLD} END`;
-    const pool = getPool(c.store), known = accepted.filter((a) => a.purpose === c.purpose).map((a) => a.sha256.toLowerCase());
+    const known = accepted.filter((a) => a.purpose === c.purpose).map((a) => a.sha256.toLowerCase());
     const where = `${c.column} IS NOT NULL${known.length ? ` AND encode(sha256(${c.column}), 'hex') <> ALL ($1::text[])` : ''}`, args = known.length ? [known] : [];
     try {
+      const pool = getPool(c.store); // a store with no address here counts as not checked: what the other store shows is still told
       for (const r of (await pool.query(`SELECT DISTINCT ${id} AS id FROM ${c.table} WHERE ${where}`, args)).rows) {
         ids.add(r.id);
         if (!readable(r.id)) (r.id === OLD ? seenIn.oldFormat : seenIn.missing).push(c.purpose);

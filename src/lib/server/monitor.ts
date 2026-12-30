@@ -37,7 +37,7 @@ async function tickOnce(client: import('pg').PoolClient, now: Date): Promise<num
     // counts only: the logger whitelist would drop anything else anyway
     (a.class === 'net-health' ? log.error : log.warn)('monitor_alert', { name: a.detector, kind: a.class, count: 1 });
     if (a.class === 'net-health') await openIncident(q, a, now);
-    if (EVIDENCE_TRIGGERS.has(a.detector)) await openEvidencePack(q, a.detector, now);
+    if (EVIDENCE_TRIGGERS.has(a.detector)) await openEvidencePack(q, a, now);
   }
   return alerts.length;
 }
@@ -50,9 +50,15 @@ async function openIncident(q: (s: string, p?: unknown[]) => Promise<{ rowCount:
   log.error('incident_opened', { name: a.detector, count: 1 });
 }
 
-/** AD6: one open evidence pack per trigger; carries the trigger's alert history and, for a chain break, the first broken row id. */
-async function openEvidencePack(q: (s: string, p?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }>, trigger: string, now: Date): Promise<void> {
-  const open = await q(`SELECT 1 FROM monitor.evidence_packs WHERE trigger = $1 AND status = 'open'`, [trigger]);
+/**
+ * AD6: one open evidence pack per trigger; carries the trigger's alert history and, for a chain break, the first broken row id.
+ * L942: a run of the key-change tool opens one too, and that one never stands for a real burst of reads: a burst opens its own, unless a burst opened the
+ * open one (its history then holds an alert of that very moment that is no key run).
+ */
+async function openEvidencePack(q: (s: string, p?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }>, a: { detector: string; summary: Record<string, unknown> }, now: Date): Promise<void> {
+  const trigger = a.detector, planned = 'keyRotationRuns' in a.summary;
+  const open = await q(`SELECT 1 FROM monitor.evidence_packs p WHERE trigger = $1 AND status = 'open' AND ($2 OR EXISTS (SELECT 1 FROM jsonb_array_elements(p.alert_history) h
+    WHERE NOT (h->'summary') ? 'keyRotationRuns' AND (h->>'at')::timestamptz = p.opened_at))`, [trigger, planned || trigger !== 'decrypt_volume']);
   if (open.rowCount) return;
   const history = (await q(`SELECT at, detector, severity, summary FROM monitor.alerts WHERE detector = $1 AND at > $2::timestamptz - interval '24 hours' ORDER BY at`, [trigger, now])).rows;
   const affected: unknown[] = [];

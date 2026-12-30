@@ -30,7 +30,10 @@
 
 - Don't decide that a man is or isn't in crisis, and don't try to counsel him.
 - "Mark reviewed" only says that a person has read the post. It doesn't send him help, and it doesn't tell anyone else.
-- Not decided yet: who you tell when you think a man is in danger. The operator has to name that person before this guide is signed.
+- If a man's life seems to be in danger now, call the emergency services. The numbers are on the help page.
+- If he is struggling and needs more than the room can give, tell a professional. Some emergencies need both.
+- You can't see a man's real name or where he is. Say so when you call, and give only what they need to help him.
+- Not ready yet: the app has no button to bring in a professional from the Distress page. The operator has to say which professional you tell, and how, before this guide is signed.
 
 ## Reading hard things
 
@@ -41,7 +44,7 @@
 
 ## What you never do
 
-- Copy, photograph or repeat a man's post, name or story outside the app.
+- Copy, photograph or repeat a man's post, name or story outside the app. The one exception is telling a professional or the emergency services what they need to help him.
 - Open a page because you are curious about someone.
 - Decide on a post by a man you know in real life. Leave it for another moderator.
 

@@ -26,6 +26,13 @@ describe.skipIf(!HAVE_DB)('a request for a person and its first record', () => {
     const r = await raise(refs[1], { source: 'checkin', hint: 'heavy' }); expect(r.broadcast).toBe(false);
     expect((await records(r.ticketId)).map((e) => e.kind)).toEqual(['created']);
   });
+  it('the wait for an answer starts now; the same one again changes nothing, alerts nobody new and is not written in the log twice', async () => {
+    const cfg = (await import('../../config/triage.v0.json')).default as { tier1TimeoutSeconds: number }, t = Date.now(), ref = randomUUID(), r = await raise(ref);
+    const due = async () => new Date((await owner.query('SELECT timeout_at FROM clinical.crisis_tickets WHERE id = $1', [r.ticketId])).rows[0].timeout_at).getTime(), first = await due();
+    expect(first - t).toBeGreaterThanOrEqual(cfg.tier1TimeoutSeconds * 1000 - 5); expect(first - t).toBeLessThan(cfg.tier1TimeoutSeconds * 1000 + 10_000); await raise(ref); expect(await due()).toBe(first);
+    const log = await owner.query(`SELECT event_type AS action FROM audit.log WHERE meta->>'ticketId' = $1 ORDER BY id`, [r.ticketId]); expect(log.rows.map((x) => x.action)).toEqual(['ticket.created', 'ticket.broadcast']);
+    const low = randomUUID(); await raise(low, { source: 'checkin', hint: 'heavy' }); expect((await raise(low, { source: 'checkin', hint: 'heavy' })).broadcast).toBe(false);
+  });
   it('two copies at the same moment: one ticket, one trail', async () => {
     const both = await Promise.all([raise(refs[2]), raise(refs[2])]);
     expect((await records(both[0].ticketId)).map((e) => e.kind)).toEqual(['created', 'broadcast']); expect(both[0].ticketId).toBe(both[1].ticketId);

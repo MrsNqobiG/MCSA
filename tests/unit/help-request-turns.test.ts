@@ -45,6 +45,13 @@ describe('asked about a request from before', () => {
     ready({ kept: true, wordingVersion: 'v1' }); await vi.advanceTimersByTimeAsync(0); expect(a.bodies).toMatchObject([{ clientRef: 'r1', askedNow: true, wordingVersion: 'v1' }]); expect(a.last()).toBe('sent');
     const off = make(); void off.r.again({ clientRef: 'r2', tappedAt: at }, () => new Promise((ok) => { ready = ok; })); off.r.cancel(); ready({ kept: true }); await off.spend(); expect(off.bodies).toHaveLength(0);
   });
+  it('"it is not me", said while a try is on its way: nothing goes beside it, and when it lands the same request goes again without the name; said twice it is once', async () => {
+    let land!: (r: Response) => void; const a = make({ answer: () => new Promise((ok) => { land = ok; }) }); void a.r.start(); await vi.advanceTimersByTimeAsync(0); expect(a.bodies).toHaveLength(1);
+    const n = a.states.length; await a.r.notHim(); expect([a.bodies.length, a.states.length, a.listens()], 'one on its way').toEqual([1, n, 1]); await a.r.notHim(); expect(a.kept).toHaveLength(2);
+    a.at.answer = took; land(took()); await vi.advanceTimersByTimeAsync(0); expect(a.bodies.map((b) => [b.clientRef === a.r.ref(), b.notHim])).toEqual([[true, undefined], [true, true]]);
+    const none = make(); await none.r.notHim(); expect([none.states, none.bodies]).toEqual([[], []]);
+    const b = make(); await b.r.start(); const m = b.states.length; await b.r.notHim(); expect(b.states[m], 'said at once').toBe('sending');
+  });
   it('the words he said yes to go with the request and with its copy; none is no reason to wait or not to send', async () => {
     const a = make({ answer: took, words: async () => 'v1' }); await a.r.start({ askedNow: true }); expect([a.bodies[0].wordingVersion, a.kept[0].wordingVersion]).toEqual(['v1', 'v1']);
     const plain = make({ answer: took, words: async () => 'v1' }); await plain.r.start(); expect(plain.bodies[0]).not.toHaveProperty('wordingVersion');

@@ -43,6 +43,7 @@ describe('log-out, deletion or wipe', () => {
     f.mark.mockResolvedValue(false); f.keep.mockRejectedValue(new Error('full')); await s.go([OLD]); expect(s.stop()).toBe(true); expect(said()).toEqual([true, false]);
     await vi.advanceTimersByTimeAsync(600_000); expect(n()[2]).toBe(1); expect([s.stop(), said()]).toEqual([false, [true, false]]);
   });
+  it('one of two is held by this page alone: that one is lost', async () => { f.mark.mockImplementation(async (ref: string) => ref !== 'old'); f.keep.mockRejectedValue(new Error('full')); await s.go([OLD, TWO]); expect(s.stop()).toBe(true); });
   it('one on the phone is not lost with the page', async () => { await s.go([OLD]); expect(s.stop()).toBe(false); });
 });
 it('is his answer in the copy? a fault is no, and too slow is not "gone"', async () => {

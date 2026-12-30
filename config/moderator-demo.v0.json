@@ -161,40 +161,7 @@
       ],
       "notes": [
         "A clinician still has to write and check the part on safe words."
-      ],
-      "link": [
-        "practice",
-        "Practice shift"
       ]
-    },
-    "practice": {
-      "code": "MD-20",
-      "group": "Joining as a moderator",
-      "title": "Practice shift",
-      "lede": "PRACTICE. Not a real person. Practice posts never mix with real ones.",
-      "blocks": [
-        {
-          "h": "A reported post",
-          "quote": "Selling cheap airtime, DM me.",
-          "rows": [
-            [
-              "Reported for",
-              "Selling"
-            ]
-          ],
-          "choices": [
-            "Keep it",
-            "Remove it",
-            "Pass it on"
-          ]
-        },
-        {
-          "h": "Why",
-          "field": "The reason he would read"
-        }
-      ],
-      "act": "Try deciding",
-      "after": "This is a demo, so no post was touched."
     },
     "how-you-are": {
       "code": "N58",

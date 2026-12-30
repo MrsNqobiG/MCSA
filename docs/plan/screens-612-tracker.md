@@ -9,8 +9,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 179 |
-| partly works | 105 |
-| demo only | 211 |
+| partly works | 107 |
+| demo only | 209 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -35,9 +35,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 5 | 10 | 42 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 6 | 11 | 18 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| §9 Moderators | 6 | 12 | 17 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 13 | 15 | 16 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -563,7 +563,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-18 | Shift handover | [P] changed | partly works | set by hand | /moderate/handover — tests/e2e/shift-handover.spec.ts, tests/tier1/shift.test.ts (chromium pass 30 Dec 2026, Postgres 16) — L1151: notes to read, counts still waiting, a note for the next moderator, deleted once read. No shifts or taken reports exist yet, so there is no "End shift"; nothing waits on the phone without signal |
 | N59 | Moderators' room (private peer space) | [D] changed | demo only | set by hand | /moderate/demo/room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-19 | Policy library and runbook | [P] keep | partly works | set by hand | /moderate/rules — tests/e2e/moderator-rules.spec.ts, tests/unit/moderator-rules.test.ts (chromium pass 30 Dec 2026) — L1152: the house rules, what a man reads for each rule, the draft runbook and a search, all from the files the app uses. No safe-messaging guidance (a clinician writes it) and no copy without signal |
-| MD-20 | Practice shift | [P] keep | demo only | set by hand | /moderate/demo/practice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-20 | Practice shift | [P] keep | partly works | set by hand | /moderate/practice — tests/e2e/practice-shift.spec.ts, tests/unit/practice-shift.test.ts (chromium pass 30 Dec 2026, Postgres 16) — Six made-up reports, deciding on each, and a suggested answer with its reason. No log is kept, and claiming is not practised, as reports are not claimed in the app. One item is CLINICIAN-UNSIGNED. |
 | MD-21 | What the system watches you for | [P] changed | works (checked) | set by hand | /staff-watch — tests/e2e/staff-watch.spec.ts, tests/unit/staff-watch.test.ts (chromium pass 30 Dec 2026) — L1149: one page for professionals, moderators and admins, limits read from the settings; grootmen have no staff account yet; no copy without signal |
 | MD-22 | My record | [P] changed | partly works | set by hand | /staff-record — tests/tier1/staff-record.test.ts, tests/e2e/staff-record.spec.ts (chromium pass 28 Dec 2026, Postgres 16) — L1143: their own entries from the audit log for 30 days, with the reasons they typed; never a man. Notice acknowledgements and Flexes are not built |
 | MD-23 | Moderation log (audit trail view) | [P] keep | partly works | set by hand | /moderate/decisions — tests/e2e/moderate-decisions.spec.ts — decisions on reports, with who, why and when; not yet split by room |
@@ -683,7 +683,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-27 | Who runs this app [D fix] | [-] keep | works (checked) | set by hand | /settings/about — tests/e2e/settings-batch-11-part1.spec.ts — company name and number left out until known |
 | X-28 | DEMO DATA badge and synthetic-data banner | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-29 | Demo crisis ticket label | [D] keep | works (checked) | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — shown with every request on a site that runs on demo rules and sends no real alerts; words unsigned |
-| X-30 | Practice marker (staff) | [P] keep | demo only | set by hand | /moderate/demo/practice — tests/e2e/demo-pages.spec.ts — the marker shows on the practice page only; not on every practice item |
+| X-30 | Practice marker (staff) | [P] keep | partly works | set by hand | /moderate/practice — tests/e2e/practice-shift.spec.ts (chromium pass 30 Dec 2026) — The marker is on every step of the moderator's practice shift. The professionals' practice (PR-19) has none yet. |
 | X-23 | Unsigned clinical rules banner (staff) | [B] keep | built per the list on 1 Nov (unchecked since) | list tag [B] (1 Nov) |  |
 | X-24 | Staff status strip | [P] keep | demo only | set by hand | /expert/demo/system-status, /admin/demos/health — tests/e2e/demo-pages.spec.ts — made-up answers; no live strip |
 | X-31 | PIN lock and quick exit | [D] keep | partly works | set by hand | src/lib/pin-gate.svelte.js — tests/e2e/pin-lock.spec.ts (chromium pass 27 Dec 2026) — the PIN half works on every page; quick exit is the Crisis builder's and not built |

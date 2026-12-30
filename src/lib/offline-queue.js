@@ -270,7 +270,7 @@ async function pending() {
  * L942: 'kept' (our own server can't store this check-in now, and said so by name): it stays, and the flush goes on to the next.
  * L315: 'after_consent' (his help request refused only because the server lacks a consent that is later in this queue)
  * keeps the item and asks once more, `last` = true, after the rest; the second answer is final.
- * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'kept' | 'after_consent'>} send
+ * @param {(path: string, body: any, last: boolean, told?: boolean) => Promise<'sent' | 'retry' | 'kept' | 'after_consent'>} send
  * @param {string} owner
  * @returns {Promise<{ sent: number, left: number }>}
  */

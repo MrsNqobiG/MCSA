@@ -5,8 +5,6 @@ import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { MOST, dropLesson, lesson, look, saveLesson, takeBack, type Lesson } from '$lib/server/pro-lessons';
 import { NO } from '$lib/lesson-says';
 
-// plain page: the app's own code is not loaded here
-export const csr = false;
 const expert = (locals: App.Locals) => requireStaff(locals, ['expert'], 'verified expert role'), DOWN = 'MCSA could not save that. Copy your words, open the lesson again and see if it went through.';
 /** N120 (his own) and PR-37 (another man's, while it waits). F245. */
 export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {

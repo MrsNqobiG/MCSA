@@ -23,6 +23,7 @@
     // F147: what box-drafts.js keeps, and the risk the operator accepted on 25 Dec 2026
     { id: 'unsent', title: 'Words you have not sent, and unsaved profile picks', now: 'Kept on this phone, encrypted, until you send or save them, clear them or log out. If your sign-in ends by itself and there is no signal, the next person could still see them. A question to a professional is never kept.', href: '/?screen=settings' },
     { id: 'waits', title: 'What is still waiting to go', now: 'What you sent with no signal stays here, encrypted, until it goes or you log out. The same person has to be signed in for it to go.', href: '/settings/waiting' },
+    { id: 'forms', title: 'Lessons and listings you write', now: 'If you are a professional or a partner, what you typed and did not save stays here, encrypted, until it is saved or you log out. If your sign-in ends by itself, the next person could still see it.' },
     { id: 'lists', title: 'Lists you last saw', now: 'Your men if you are a grootman, your bookings, events and partners stay here, encrypted, until you log out, for when there is no signal. If your sign-in ends by itself and there is no signal, the next person could still see them.', href: '/settings/kept' },
     { id: 'sound', title: 'Sounds', now: soundOn && look.mode === 'best' ? 'On. Someone near you could hear the app.' : 'Off.', href: '/?screen=settings' },
     { id: 'lock', title: 'Lock screen', now: 'Empty, unless you turned on "Tell me on my phone". Then it says one line, with no name and no reason.', href: '/settings/reminders' },

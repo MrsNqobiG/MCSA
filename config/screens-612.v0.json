@@ -22,9 +22,9 @@
       "note": "F270: a yes for one session at a time; a passed session is closed. Nothing is recorded by the app"
     },
     "N123": {
-      "status": "partly",
-      "evidence": "/partner/join/[code], /partner, /partner/listing, /partner/training — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts",
-      "note": "F268: link, listing, agreement, training, sent, checked. Not built: a draft kept on the phone with no signal. Which body goes with which kind is open; no identity document is kept"
+      "status": "works",
+      "evidence": "/partner/join/[code], /partner, /partner/listing, /partner/training — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts, tests/e2e/kept-forms.spec.ts",
+      "note": "F268: link, listing, agreement, training, sent, checked. F503: a listing he has not saved stays on his phone. Which body goes with which kind is open; no identity document is kept"
     },
     "CP-03": {
       "status": "works",
@@ -1632,14 +1632,14 @@
       "note": "F244: demo state, made-up accounts by role, seven paths (a proposal: the operator has not chosen the screens) and how each walk went. Not built: a demo label on a help request (Crisis builder, needs-crisis.md). Fresh data is made on the demo computer, never from the web"
     },
     "PR-36": {
-      "status": "partly",
-      "evidence": "/expert/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
-      "note": "F245: his lessons with their state, a new one, and others waiting for a second look. Not built: drafts kept on the phone with no signal (anything new kept on a phone needs the operator's yes), and outline help from a paper (PR-38, proposed)"
+      "status": "works",
+      "evidence": "/expert/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts, tests/e2e/kept-forms.spec.ts",
+      "note": "F245: his lessons with their state, a new one, and others waiting for a second look. F503: the name of a new lesson stays on his phone until it is saved. Outline help from a paper is PR-38"
     },
     "N120": {
       "status": "partly",
-      "evidence": "/expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts",
-      "note": "F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. F448, F453: a goal may have blanks for a number, a day and what it is for (his own picks first), which the man fills on his phone. Not built: drafts with no signal. A sensitive lesson can't go live: the app has no clinician sign-off for lessons"
+      "evidence": "/expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts, tests/e2e/kept-forms.spec.ts",
+      "note": "F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. F448, F453: a goal may have blanks for a number, a day and what it is for (his own picks first), which the man fills on his phone. F503: what he typed stays on his phone until it is saved. A sensitive lesson can't go live: the app has no clinician sign-off for lessons"
     },
     "PR-37": {
       "status": "works",

@@ -6,8 +6,6 @@ import { signedIn } from '$lib/server/partner-form';
 import { MOST, dropLesson, lesson, saveLesson, takeBack, type Lesson } from '$lib/server/pro-lessons';
 import { NO } from '$lib/lesson-says';
 
-// plain page: the app's own code is not loaded here
-export const csr = false;
 const him = (locals: App.Locals) => ({ accountId: signedIn(locals, '/partner'), role: 'partner' }), DOWN = 'MCSA could not save that. Copy your words, open the lesson again and see if it went through.';
 /** CP-04 (F268): a partner writes his own lesson. Only his: the server asks whose it is each time. */
 export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {

@@ -5,8 +5,6 @@ import { LANGUAGES, MOST, PROVINCES, saveMine, type Listing } from '$lib/server/
 import { Fields, fields, partnerHere, signedIn } from '$lib/server/partner-form';
 import { DOWN, NO } from '$lib/partner-says';
 
-// plain page: the app's own code is not loaded here
-export const csr = false;
 /** N123 (F268): what men will read, in his own words. Only while it is his to change. */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'private, no-store' }); const p = await partnerHere(signedIn(locals, '/partner/listing')), base = { most: MOST, languages: LANGUAGES, provinces: PROVINCES };

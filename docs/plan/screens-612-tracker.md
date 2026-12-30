@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 315 |
-| partly works | 141 |
+| works (checked) | 317 |
+| partly works | 139 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -34,9 +34,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §5 Messages and safety tools | 28 | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 0 | 0 | 2 |
 | §6 Profile and Settings | 40 | 12 | 0 | 0 | 0 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 21 | 13 | 0 | 0 | 0 | 0 | 0 | 15 | 0 | 3 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 37 | 20 | 0 | 1 | 0 | 2 | 0 | 3 | 0 | 7 | 2 | 2 | 2 |
+| §8 Professional (pro) journey | 38 | 19 | 0 | 1 | 0 | 2 | 0 | 3 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 9 | 21 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 23 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
+| §10 Admin, partners, sponsors and research | 24 | 23 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 28 | 14 | 0 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
@@ -507,8 +507,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | PR-33 | Refer out | [D] keep | partly works | set by hand | /expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts — F222: to a colleague on MCSA, only after the man says yes, and only his chosen name. Not built: an outside service (the directory is empty until a person has checked one). A man asks for a grootman himself. A lawyer has not signed the consent words |
 | PR-34 | My referrals | [D] keep | works (checked) | set by hand | /expert/referrals, /bookings/pass-on/[id] — tests/tier1/referrals.test.ts, tests/e2e/referrals.spec.ts — F222: waiting, said no, told, read, booked, closed. No session time is shown |
 | PR-35 | Sponsor-funded sessions | [-] REMOVED | removed or merged | list disposition | REMOVED |
-| PR-36 | My lessons | [P] keep | partly works | set by hand | /expert/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: his lessons with their state, a new one, and others waiting for a second look. Not built: drafts kept on the phone with no signal (anything new kept on a phone needs the operator's yes), and outline help from a paper (PR-38, proposed) |
-| N120 | Lesson authoring: SMART templates | [D] changed | partly works | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. F448, F453: a goal may have blanks for a number, a day and what it is for (his own picks first), which the man fills on his phone. Not built: drafts with no signal. A sensitive lesson can't go live: the app has no clinician sign-off for lessons |
+| PR-36 | My lessons | [P] keep | works (checked) | set by hand | /expert/lessons — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts, tests/e2e/kept-forms.spec.ts — F245: his lessons with their state, a new one, and others waiting for a second look. F503: the name of a new lesson stays on his phone until it is saved. Outline help from a paper is PR-38 |
+| N120 | Lesson authoring: SMART templates | [D] changed | partly works | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts, tests/e2e/kept-forms.spec.ts — F245: up to three goals a man can start a Plan from, the sensitive switch, sources and his signature. F448, F453: a goal may have blanks for a number, a day and what it is for (his own picks first), which the man fills on his phone. F503: what he typed stays on his phone until it is saved. A sensitive lesson can't go live: the app has no clinician sign-off for lessons |
 | PR-37 | Second-expert review | [P] keep | works (checked) | set by hand | /expert/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/e2e/pro-lessons.spec.ts — F245: any checked professional but the author. Approve, or send back with a note; the yes is only for the words he read |
 | PR-38 | Course outline drafting help | [P] changed | partly works | set by hand | /expert/lessons/from-paper — tests/unit/paper-outline.test.ts, tests/e2e/paper-outline.spec.ts — F249: he pastes the words; headings, common words and a theme by fixed rules, then a draft, only if he holds the rights. A PDF can't be uploaded: reading one needs a new dependency (operator) |
 | PR-39 | Host a live talk (Indaba) | [P] keep | works (checked) | set by hand | /expert/talks, /admin/talks — tests/tier1/pro-talks.test.ts, tests/e2e/pro-talks.spec.ts — F246: offered, sent back or given a time and a link by an admin, shown to men under Events, called off with a reason. The app does not carry the talk itself: men join on the page the admin links to. No recording is kept in the app |
@@ -608,7 +608,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | AD-16 | Demo and hallway-test controls | [D] changed | partly works | set by hand | /admin/demo — tests/tier1/demo-controls.test.ts, tests/unit/demo-paths.test.ts, tests/e2e/demo-controls.spec.ts — F244: demo state, made-up accounts by role, seven paths (a proposal: the operator has not chosen the screens) and how each walk went. Not built: a demo label on a help request (Crisis builder, needs-crisis.md). Fresh data is made on the demo computer, never from the web |
 | CP-01 | Partner verification review [D role; R screen] | [-] keep | works (checked) | set by hand | /admin/partners, /admin/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: an admin writes how he checked who it is, and with the body if one is named; approve, send back or take off with the reason |
 | CP-02 | Partner listing editor | [P] changed | works (checked) | set by hand | /admin/partners/[id] — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: an admin types one in; the label can't be taken off; traditional healers are a kind |
-| N123 | Partner onboarding and verification | [R] keep | partly works | set by hand | /partner/join/[code], /partner, /partner/listing, /partner/training — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: link, listing, agreement, training, sent, checked. Not built: a draft kept on the phone with no signal. Which body goes with which kind is open; no identity document is kept |
+| N123 | Partner onboarding and verification | [R] keep | works (checked) | set by hand | /partner/join/[code], /partner, /partner/listing, /partner/training — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts, tests/e2e/kept-forms.spec.ts — F268: link, listing, agreement, training, sent, checked. F503: a listing he has not saved stays on his phone. Which body goes with which kind is open; no identity document is kept |
 | CP-03 | Partner agreement | [R] keep | works (checked) | set by hand | /partner/agreement — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: read and signed, with the version and the date; the signature falls when the words change. Lawyer unsigned |
 | CP-04 | Partner webinar submission | [D] keep | partly works | set by hand | /admin/lessons/partner, /partner/lessons/[id] — tests/tier1/pro-lessons.test.ts, tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F251, F268: a partner writes it himself, or an admin types it in; a professional says yes, an admin publishes; men see "Not a health professional". A link to a recording is left out on purpose: the page behind it can change after a professional checked it, and a lesson never leads men off MCSA. The operator decides |
 | CP-05 | Partner dashboard | [R] keep | works (checked) | set by hand | /partner — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts — F268: his listing, his lessons, totals hidden under 10, "I'm worried about him". Bookings come later, as the entry says |

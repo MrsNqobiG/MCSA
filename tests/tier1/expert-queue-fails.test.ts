@@ -116,16 +116,16 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
     expect(snapshotAndReset().failOpen).toMatchObject({ sweep_failed: 1, expert_queue_failed: 1, expert_page_part_failed: 2 });
   }, 30_000);
   it('the waiting list hangs: the men he holds are still there, and the connection it held is closed at once', async () => {
-    const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'), real = pool.connect.bind(pool), given: unknown[] = []; let hung = 0;
+    const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'), real = pool.connect.bind(pool), given: unknown[] = []; let hung = 0, lost = (_: Error) => {};
     await vi.waitFor(() => expect(pool.idleCount).toBe(pool.totalCount), { timeout: 10_000 });
     const spy = vi.spyOn(pool, 'connect').mockImplementation(((cb?: (...a: unknown[]) => void) => cb ? real(cb as never) : (async () => { // the pool's own one-line reads ask for theirs with a callback
       const c = await real(); const query = c.query.bind(c), release = c.release.bind(c);
-      return { query: (sql: string, p?: unknown[]) => { if (/REPEATABLE READ READ ONLY/.test(String(sql))) { hung++; return new Promise(() => {}); } return query(sql, p); }, release: (how?: boolean) => { given.push(how); release(how); } };
+      return { query: (sql: string, p?: unknown[]) => { if (/REPEATABLE READ READ ONLY/.test(String(sql))) { hung++; return new Promise((_ok, no) => { lost = no; }); } return query(sql, p); }, release: (how?: boolean) => { given.push(how); release(how); lost(new Error('Connection terminated')); } };
     })()) as never);
     const { snapshotAndReset } = await import('../../src/lib/server/metrics'); snapshotAndReset();
     try {
       const d = await open(); expect([d.mine.map((m) => m.id), d.failed.mine, d.queueFailed, hung]).toEqual([[held], false, true, 1]);
-      expect(given.at(-1), 'closed, not handed on').toBe(true); expect(given.filter((h) => h === true)).toHaveLength(1);
+      expect(given.at(-1), 'closed, not handed on').toBe(true); await new Promise((ok) => setTimeout(ok, 50)); expect(given.filter((h) => h === true), 'once, though its read fails then too').toHaveLength(1); expect(given.at(-1)).toBe(true);
     } finally { spy.mockRestore(); }
   }, 30_000);
   it('every connection is busy until after the page has given up on the list: the one that comes then is closed unused', async () => {

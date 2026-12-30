@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import fs from 'node:fs';
 import AxeBuilder from './axe';
 import { settled } from './targets';
 import { openGate } from './gate';
@@ -26,6 +27,19 @@ test('ON-03: a first visit says the phone is saving, then that it is saved, and 
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await expect(line(page)).toHaveText('');
+});
+
+test('ON-03: the worker is in charge before the words arrive (a slow phone): he is still told what is saved', async ({ page }) => {
+  await page.addInitScript(() => { // the page's own code waits until the worker has taken over
+    const sw = navigator.serviceWorker, add = sw.addEventListener.bind(sw);
+    (window as unknown as { over: Promise<void> }).over = new Promise((ok) => add('controllerchange', () => setTimeout(ok, 300), { once: true }));
+  });
+  const late = Promise.withResolvers<void>();
+  const file = JSON.parse(fs.readFileSync('.svelte-kit/output/client/.vite/manifest.json', 'utf8'))['src/lib/app-notice.ts'].file as string;
+  await page.route('**/' + file, async (r) => { if (r.request().serviceWorker()) return r.continue(); await late.promise; await r.continue(); });
+  await page.goto('/');
+  await looked(page); await page.evaluate(() => (window as unknown as { over: Promise<void> }).over); late.resolve();
+  await expect(line(page)).toHaveText('Saved on this phone: the help numbers and the app open with no signal.', { timeout: 40_000 });
 });
 
 test('ON-03: when nothing could be saved it says so, never that it is ready', async ({ browser }) => {

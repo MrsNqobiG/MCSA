@@ -24,11 +24,12 @@ describe.skipIf(!HAVE_DB)('a wait nobody can date (Tier 1)', () => {
   const recent = (t: unknown) => Math.abs(Date.now() - new Date(t as string).getTime()) < 60_000;
   const YEAR = 366 * 86400;
 
-  it.each([['the phone says so', { ageUnknown: true }], ['a wait that cannot be true', { queuedSeconds: YEAR + 1 }]])('a yes, %s: it counts, though joining had written "no"; dated when it came', async (_w, phone) => {
+  it.each([['the phone says so', { ageUnknown: true }], ['a wait that cannot be true', { queuedSeconds: YEAR + 1 }]])('a yes, %s: it turns nothing on, and leaves no record; a yes with a known age does, and it stays on after one like that', async (_w, phone) => {
     const a = await man(); expect(await id.hasConsent(a, 'crisis_features')).toBe(false);
-    await say(a, true, phone); expect(await id.hasConsent(a, 'crisis_features')).toBe(true);
-    const row = (await owner.query(`SELECT captured_at, derived_from FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_features' AND granted`, [a])).rows[0];
-    expect(recent(row.captured_at), 'never a year ago').toBe(true); expect(row.derived_from).toBe('queued on device, wait not known');
+    await say(a, true, phone); expect(await id.hasConsent(a, 'crisis_features')).toBe(false);
+    const rows = async () => (await owner.query(`SELECT source FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_features' AND granted`, [a])).rows;
+    expect(await rows()).toEqual([]);
+    await say(a, true, {}); await say(a, true, phone); expect(await id.hasConsent(a, 'crisis_features')).toBe(true); expect(await rows()).toEqual([{ source: 'app' }]);
   });
   it('the longest wait that can be true is still taken as said; an answer given with signal holds no note at all', async () => {
     const a = await man(), last = async () => (await owner.query(`SELECT source, derived_from FROM operational.consent_records WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [a])).rows[0];
@@ -61,17 +62,17 @@ describe.skipIf(!HAVE_DB)('a wait nobody can date (Tier 1)', () => {
     for (const [at, u] of [[new Date(Date.now() - (YEAR + 3600) * 1000), false], [new Date(Date.now() + 60_000), false], [new Date(Date.now() - 5000), true]] as const) { const r = await of(at, u); expect(r.source).toBe(NOT); expect(recent(r.captured_at)).toBe(true); }
   });
   it('his own file: no time where none is known, how long his request and check-in waited, and nothing else kept beside them', async () => {
-    const a = await man(); await say(a, true, { ageUnknown: true }); await id.recordOnceConsent(a, 'crisis_request_once', randomUUID(), null, true);
+    const a = await man(); await say(a, false, { ageUnknown: true }); await id.recordOnceConsent(a, 'crisis_request_once', randomUUID(), null, true);
     const { raiseTicket } = await import('../../src/lib/server/triage'), { storeCheckin } = await import('../../src/lib/server/checkin');
     for (const meta of [{ attemptedSeconds: 7200, floodGroup: 'not-for-him' }, { ageUnknown: true }, {}]) await raiseTicket({ source: 'help', raisedBy: a, hint: 'not_safe', clientRef: randomUUID(), meta } as never);
     for (const [ref, wait] of [[randomUUID(), 600], [randomUUID(), 'unknown'], [randomUUID(), undefined]] as const) await storeCheckin(a, 'okay', wait as never, ref);
     const file = (await rights.exportData(a))!, text = JSON.stringify(file);
-    expect(text).not.toContain('not-for-him');
+    expect(text).not.toContain('not-for-him'); expect(file.notice, 'nor that nothing of his is counted').toContain('a request for a person had waited on a phone'); expect(file.notice).toContain('we cannot list them here');
     const waits = (rows: unknown) => (rows as { waitedOnYourPhone?: string }[]).map((r) => r.waitedOnYourPhone);
     expect(waits(file.helpRequests)).toEqual(['7200 seconds', 'yes, we do not know for how long', undefined]);
     expect(waits(file.checkIns)).toEqual(expect.arrayContaining(['600 seconds', 'yes, we do not know for how long', undefined]));
     const said = (file.consentHistory as { purpose: string; granted: boolean; said_at: unknown; note: string }[]);
-    const late = said.find((r) => r.purpose === 'crisis_features' && r.granted)!, once = said.find((r) => r.purpose === 'crisis_request_once')!;
+    const late = said.find((r) => r.purpose === 'crisis_features' && r.said_at === null)!, once = said.find((r) => r.purpose === 'crisis_request_once')!;
     expect([late.said_at, late.note]).toEqual([null, 'we do not know when you said this: it waited on your phone']);
     expect([once.said_at, once.note]).toEqual([null, 'asked in the moment, for one help request; not a setting; we do not know when you said this: it waited on your phone']);
     const plain = said.find((r) => r.purpose === 'notice_read')!; expect(recent(plain.said_at)).toBe(true); expect(plain.note || null).toBeNull();

@@ -142,14 +142,12 @@ const DETECTORS = {
       `SELECT coalesce(props->>'ageBucket', 'unknown') AS age_bucket, coalesce(props->>'deviceClass', 'unknown') AS device_class, count(*)::int AS n
          FROM analytics.events WHERE event = 'help_queue_stuck' AND at >= $1::timestamptz - make_interval(secs => $2) AND at < $1
         GROUP BY 1, 2`, [over, c.windowSeconds]);
-    if (!rows.length) return null;
     const order = /** @type {string[]} */ (AGE_BUCKETS.map((b) => b.label)); // the one list the page and the endpoint use (O9: no hand copy)
     /** @param {string} b */
     const rank = (b) => order.indexOf(b); // -1 for a bucket the list does not know: it sorts first
     const stuck = rows.map((r) => ({ ageBucket: r.age_bucket, deviceClass: r.device_class, n: r.n }))
       .sort((a, b) => rank(a.ageBucket) - rank(b.ageBucket) || a.deviceClass.localeCompare(b.deviceClass));
-    const oldestBucket = stuck[stuck.length - 1].ageBucket; // sorted by age just above
-    return { stuck, oldestBucket, windowSeconds: c.windowSeconds };
+    return stuck.length ? { stuck: stuck.map((s) => ({ ageBucket: s.ageBucket, deviceClass: s.deviceClass, n: s.n })), oldestBucket: stuck[stuck.length - 1].ageBucket, windowSeconds: c.windowSeconds } : null; // written out: monitor-boundary.mjs reads the names
   },
   async audit_chain_broken({ q }) {
     const { rows } = await q('SELECT monitor.audit_chain_broken_at() AS broken');

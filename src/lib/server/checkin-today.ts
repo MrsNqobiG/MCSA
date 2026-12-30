@@ -4,7 +4,8 @@ import { getPool } from './db';
 const MIDNIGHT = `date_trunc('day', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg'`;
 /** one that waited on his phone (checkin.ts writes how long) belongs to the day he tapped it, not the day it arrived */
 const WAITED = `make_interval(secs => coalesce(substring(derived_from from '^queued on device ([0-9]{1,9})s$')::int, 0))`;
-const TODAY = `at >= ${MIDNIGHT} AND at - ${WAITED} >= ${MIDNIGHT}`;
+/** one whose age nobody knows is not counted as today's: he can check in again, and no number says more than we know */
+const TODAY = `at >= ${MIDNIGHT} AND at - ${WAITED} >= ${MIDNIGHT} AND derived_from IS DISTINCT FROM 'queued on device, wait not known'`;
 
 export const checkedInToday = async (accountId: string): Promise<boolean> =>
   ((await getPool('clinical').query(`SELECT 1 FROM clinical.checkins WHERE account_ref = $1 AND ${TODAY} LIMIT 1`, [accountId])).rowCount ?? 0) > 0;

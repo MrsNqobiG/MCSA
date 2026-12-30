@@ -1,3 +1,4 @@
+import { NUMBERS_CSP } from '../../src/lib/offline-fallback';
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 
 /**
@@ -158,7 +159,7 @@ describe('the session lookup failed: that is not "signed out"', () => {
     auth.getSession.mockRejectedValue(new Error('down'));
     const api = (await ask('/api/dm', { answer: () => Response.json({ reason: 'signed_out' }, { status: 401 }) })).res, page = (await ask('/grootman', { answer: () => new Response(null, { status: 300, headers: { location: '/signin' } }) })).res;
     for (const r of [api, page]) expect([r.status, r.headers.get('retry-after'), r.headers.get('cache-control')]).toEqual([503, '10', expect.stringContaining('no-store')]);
-    for (const r of [api, page]) expect(r.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    expect(api.headers.get('content-security-policy')).toBe("default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"); expect(page.headers.get('content-security-policy')).toBe(NUMBERS_CSP);
     expect(api.headers.get('content-type')).toBe('application/json');
     for (const [status, location] of [[400, '/signin'], [303, '/x/signin']] as const) expect((await ask('/grootman', { answer: () => new Response(null, { status, headers: { location } }) })).res.status).toBe(status);
     expect((await ask('/api/dm', { answer: () => new Response(null, { status: 401 }) })).res.status, 'no type at all: passed on').toBe(401);

@@ -9,7 +9,7 @@ import { immutable, assets } from '$app/manifest';
 import { version } from '$app/env';
 import { asset } from '$app/paths';
 import { crisisLines } from '$lib/generated/crisis-lines';
-import { offlineFallbackPage } from '$lib/offline-fallback';
+import { NUMBERS_CSP, offlineFallbackPage } from '$lib/offline-fallback';
 import { deviceClassOf } from '$lib/device-class.js';
 import { palette } from '$lib/generated/tokens';
 import savedFiles from 'virtual:saved-files';
@@ -119,7 +119,7 @@ function askMeNextTime(card: Response): Response {
 }
 /** A picture from the network, kept for next time. */
 const download = (request: Request) => async (signal: AbortSignal) => { const res = await fetch(request, { signal }); if (res.ok) void keep(ART, request, res); return res; };
-const numbersPage = () => new Response(offlineFallbackPage(crisisLines), { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS } }); // L359: the worker's own answers carry a policy too
+const numbersPage = () => new Response(offlineFallbackPage(crisisLines), { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...PLAIN_HEADERS, 'content-security-policy': NUMBERS_CSP } }); // L359: the worker's own answers carry a policy too
 /** The page cannot be drawn until these arrive or fail, so they get the shorter limit; the app's code may be slow on a slow line. */
 const HOLDS_THE_PAGE = /(-boot\.js|\.css)$/;
 

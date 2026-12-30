@@ -9,7 +9,7 @@ import { saysNoSignal } from './offline';
  */
 test.use({ serviceWorkers: 'block' });
 test.beforeEach(() => { test.skip(!process.env.PG_URL_OPERATIONAL, 'NO DATABASE — this test DID NOT RUN'); test.setTimeout(90_000); });
-const PASS = 'correct horse battery', NOT_KEPT = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.', NOBODY = 'Not sent: no connection, and this phone could not keep it. Please use a number above now.';
+const PASS = 'correct horse battery', NOT_KEPT = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.', NOBODY = 'Not sent: no connection, and it is not kept on this phone. Please use a number above now.';
 type Held = { at?: boolean; go?: () => void };
 const ACTS = {
   help: { screen: 'crisis', path: '/api/crisis/tickets', press: (p: Page) => p.locator('[data-action="crisisNotSafe"]').click(), none: NOBODY },

@@ -103,9 +103,9 @@ const MAX_QUEUED_SECONDS = 366 * 24 * 3600;
  *   queuedSeconds  — how long it waited on the phone; captured_at is when he gave it, `at` is when we got it;
  *   wordingVersion — the words his phone showed. Kept if we published them for this purpose; otherwise our words of today
  *                    with a note that his phone's were not known (never a claim that he saw these).
- * A late YES never undoes a NO he gave after it. A NO always takes effect. A time too old to be true, or not known, counts as old for a
- * yes, so a wrong phone clock can only leave a purpose off; only then is the "no" that joining wrote for a switch he left off not counted.
- * A yes whose time is known, and lies before he joined, is refused: that handle was somebody's before. Such a time is not made up either: the record is dated when we got it, and says so.
+ * A late YES never undoes a NO he gave after it. A NO always takes effect. A YES whose time is not known, or too old to be true, never turns a
+ * switch on: it may lie before a no, or before he joined (the handle can have been somebody else's). His phone tells him which switch is still
+ * off, so he can say it again. A NO like that is dated when we got it, and says so.
  * `also` (F70): something that must be saved with the answer or not at all; it runs in the same transaction.
  */
 export async function recordConsent(accountId: string, purpose: string, granted: boolean, phone: { clientRef?: string; queuedSeconds?: number; ageUnknown?: boolean; wordingVersion?: string } = {}, also?: (client: pg.PoolClient) => Promise<unknown>): Promise<void> {
@@ -113,7 +113,7 @@ export async function recordConsent(accountId: string, purpose: string, granted:
   const word = wordings().get(purpose as Purpose)!;
   const queued = phone.queuedSeconds;
   const unknown = queued === undefined ? phone.ageUnknown === true : queued > MAX_QUEUED_SECONDS; // not known, or it cannot be true
-  const waited = unknown ? 0 : queued ?? 0, back = unknown && granted ? MAX_QUEUED_SECONDS : waited;
+  const waited = unknown ? 0 : queued ?? 0;
   const client = await getPool('operational').connect();
   let stored = false;
   try {
@@ -132,11 +132,10 @@ export async function recordConsent(accountId: string, purpose: string, granted:
     const r = await client.query(
       `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, source, derived_from, client_ref)
        SELECT $1, $2, $3, $4, now() - make_interval(secs => $5), $6, $7, $8
-        WHERE NOT ($3 AND EXISTS (SELECT 1 FROM operational.consent_records c
-                WHERE c.account_id = $1 AND c.purpose = $2 AND NOT c.granted AND c.captured_at > now() - make_interval(secs => $9)
-                  AND NOT ($10 AND c.captured_at = (SELECT created_at FROM operational.accounts WHERE id = $1))))
+        WHERE NOT ($3 AND ($9 OR EXISTS (SELECT 1 FROM operational.consent_records c
+                WHERE c.account_id = $1 AND c.purpose = $2 AND NOT c.granted AND c.captured_at > now() - make_interval(secs => $5))))
        ON CONFLICT (account_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING`,
-      [accountId, purpose, granted, known && shown ? shown : word.version, waited, kept ? 'offline_queue' : 'app', notes || null, phone.clientRef ?? null, back, unknown]
+      [accountId, purpose, granted, known && shown ? shown : word.version, waited, kept ? 'offline_queue' : 'app', notes || null, phone.clientRef ?? null, unknown]
     );
     if (also) await also(client);
     await client.query('COMMIT');

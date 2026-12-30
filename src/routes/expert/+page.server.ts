@@ -28,21 +28,30 @@ const PAGE_SIZE = 50;
 const OPEN = `status IN ('open','broadcast','fallback')`;
 
 // L948: how long a request waited on his phone before it came to us, or that nobody knows (his phone's clock was changed)
-const LATE = `(SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown') FROM clinical.ticket_events e
+const LATE = `(SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds') FROM clinical.ticket_events e
               WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late`;
-type Late = { seconds: number | null; unknown: boolean | null } | null;
+type Late = { seconds: number | null; unknown: boolean | null; yes?: number | null } | null;
 /** Said only when it changes what he should think: config/crisis-retry.v0.json says from how long, or not known. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
 function lateLine(late: Late, source: string | undefined, created: Date): string {
   const what = source === 'checkin' ? 'This check-in' : 'This';
-  if (late?.unknown === true) return `${what} waited on his phone before it reached us. We can't tell for how long.`;
+  const at = (ago: number) => FMT_DATE_TIME.format(new Date(created.getTime() - ago * 1000));
+  // he was asked about it later, and said yes then: he was there at that moment (-1: his clock was changed since)
+  const yes = late?.yes === undefined || late.yes === null ? '' : late.yes < 0 ? ' He said yes to sending it after that.' : ` He said yes to sending it: ${at(late.yes)}.`;
+  if (late?.unknown === true) return `${what} waited on his phone before it reached us. We can't tell for how long.${yes}`;
   const s = late?.seconds ?? 0;
-  return s < retryCfg.sayLateFromSeconds ? '' : `${what} waited on his phone before it reached us. It is from ${FMT_DATE_TIME.format(new Date(created.getTime() - s * 1000))}.`;
+  return s < retryCfg.sayLateFromSeconds ? '' : `${what} waited on his phone before it reached us. It is from ${at(s)}.${yes}`;
 }
 
-async function waitingList(url: URL) {
+/** `signal`: nobody waits for it any more, so its connection is closed at once: a request for a person needs one */
+async function waitingList(url: URL, signal: AbortSignal) {
   // the count and the page come from ONE snapshot (review, 10 Nov), so the line and the list never disagree
   const client = await getPool('clinical').connect();
+  let mine = true; // given back once
+  const cut = () => { if (mine) { mine = false; client.release(true); } };
+  if (signal.aborted) cut();
+  signal.addEventListener('abort', cut, { once: true });
   try {
+    if (!mine) throw new Error('no time left');
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const counts = (await client.query(
       `SELECT count(*)::int AS total, (count(*) FILTER (WHERE severity_tier = 1))::int AS tier1 FROM clinical.crisis_tickets WHERE ${OPEN}`
@@ -64,15 +73,15 @@ async function waitingList(url: URL) {
       [PAGE_SIZE, (page - 1) * PAGE_SIZE]
     )).rows;
     await client.query('COMMIT');
-    client.release();
+    if (mine) { mine = false; client.release(); }
     return { counts, mark, rows, page, pages };
   } catch (e) {
-    await giveBack(client, e);
+    if (mine) { mine = false; await giveBack(client, e); }
     throw e;
   }
 }
 
-const SWEEP_MS = 4000, CLINICAL_MS = 12_000;
+const SWEEP_MS = 4000, HELD_MS = 4000, CLINICAL_MS = 12_000;
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // L306 (review, 10 Nov): never kept by the browser, so Back on a shared device cannot bring a man's words back
   setHeaders({ 'cache-control': 'no-store' });
@@ -86,15 +95,16 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   // One time limit for all of it, the sweep included: each read alone may take 8 seconds, and the phone gives up on the page at 30. What is
   // stopped or not begun counts as not loaded, and the rest of the page still comes.
   const until = Date.now() + CLINICAL_MS;
-  const inTime = <T>(f: () => Promise<T>, ms = until - Date.now()): Promise<T> => ms <= 0 ? Promise.reject(new Error('no time left')) : new Promise<T>((ok, no) => { const t = setTimeout(() => no(new Error('took too long')), ms); f().then(ok, no).finally(() => clearTimeout(t)); });
+  const inTime = <T>(f: (gone: AbortSignal) => Promise<T>, most = CLINICAL_MS, ms = Math.min(most, until - Date.now())): Promise<T> => ms <= 0 ? Promise.reject(new Error('no time left')) : new Promise<T>((ok, no) => { const over = new AbortController(), t = setTimeout(() => { no(new Error('took too long')); over.abort(); }, ms); f(over.signal).then(ok, no).finally(() => clearTimeout(t)); });
   // L812: never cut, Tier 1 first: one that is not listed cannot be read or kept
   const clinical = async () => ({
     swept: await inTime(sweepTimeouts, SWEEP_MS).catch(miss('sweep_failed')),
-    list: await inTime(() => waitingList(url)).catch(miss('expert_queue_failed')),
+    // the men he holds come before the list: he has promised them something. Capped, so neither can use up the other's time
     held: await part(inTime(() => getPool('clinical').query(
       `SELECT id, created_at, severity_tier, lease_until, source, (raised_by IS NOT NULL AND severity_tier = 1 AND EXISTS (SELECT 1 FROM clinical.ticket_events e
               WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' AND e.meta->>'source' = 'help' AND e.meta->>'hint' = 'not_safe')) AS care, ${LATE} FROM clinical.crisis_tickets
-      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId]).then((r) => r.rows))),
+      WHERE status = 'claimed' AND claimed_by = $1 ORDER BY severity_tier NULLS LAST, claimed_at, id`, [me.accountId]).then((r) => r.rows), HELD_MS)),
+    list: await inTime((gone) => waitingList(url, gone)).catch(miss('expert_queue_failed')),
     returnedRead: await part(inTime(() => returnedFor(me.accountId)))
   });
   const [{ list, held, returnedRead }, booked, onCallRead, devices] = await Promise.all([

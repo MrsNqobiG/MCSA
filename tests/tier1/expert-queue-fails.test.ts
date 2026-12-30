@@ -84,7 +84,7 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
   it('a request that waited on his phone says so, on the list and among his own; one that came at once says nothing', async () => {
     const triage = await import('../../src/lib/server/triage');
     const raise = async (meta: object, source: 'help' | 'checkin' = 'help') => (await triage.raiseTicket({ raisedBy: null, source, hint: source === 'help' ? 'not_safe' : 'heavy', meta })).ticketId;
-    const ids = [await raise({ attemptedSeconds: 7200 }), await raise({ ageUnknown: true }), await raise({ attemptedSeconds: 59 }), await raise({ attemptedSeconds: 60 }), await raise({ queuedSeconds: 90_000 }, 'checkin')];
+    const ids = [await raise({ attemptedSeconds: 7200 }), await raise({ ageUnknown: true }), await raise({ attemptedSeconds: 59 }), await raise({ attemptedSeconds: 60 }), await raise({ queuedSeconds: 90_000 }, 'checkin'), await raise({ attemptedSeconds: 7200, yesSeconds: 0 }), await raise({ ageUnknown: true, yesSeconds: 120 }), await raise({ attemptedSeconds: 7200, yesSeconds: -1 }), await raise({ attemptedSeconds: 5, yesSeconds: 2 })];
     try {
       expect(await triage.claimTicket(ids[1], EXPERT)).toBe(true);
       const d = (await open()) as unknown as { mine: { id: string; late: string }[]; tickets: { id: string; late: string; created_at: string }[]; queue: { pages: number } };
@@ -97,6 +97,9 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       expect([late(ids[2]), late(held)]).toEqual(['', '']);
       expect(late(ids[3])).toContain(when(ids[3], 60));
       expect(late(ids[4])).toBe(`This check-in waited on his phone before it reached us. It is from ${when(ids[4], 90_000)}.`);
+      // he was asked about it later: the professional reads when he said yes, so nobody takes a man who is there now for yesterday's
+      expect(ids.slice(5).map(late)).toEqual([`This waited on his phone before it reached us. It is from ${when(ids[5], 7200)}. He said yes to sending it: ${when(ids[5], 0)}.`, `This waited on his phone before it reached us. We can't tell for how long. He said yes to sending it: ${when(ids[6], 120)}.`,
+        `This waited on his phone before it reached us. It is from ${when(ids[7], 7200)}. He said yes to sending it after that.`, '']);
       const seen = await page(d);
       expect(seen.match(/waited on his phone before/g)!.length).toBe([...d.mine, ...d.tickets].filter((t) => t.late).length);
       expect(JSON.stringify(d), 'the raw facts stay on the server').not.toContain('"seconds"');
@@ -111,6 +114,19 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
     expect(Date.now() - t).toBeLessThan(15_000);
     expect([d.queueFailed, d.failed]).toEqual([true, { mine: true, bookings: false, onCall: false, returned: true }]);
     expect(snapshotAndReset().failOpen).toMatchObject({ sweep_failed: 1, expert_queue_failed: 1, expert_page_part_failed: 2 });
+  }, 30_000);
+  it('the waiting list hangs: the men he holds are still there, and the connection it held is closed at once', async () => {
+    const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'), real = pool.connect.bind(pool), given: unknown[] = []; let hung = 0;
+    await vi.waitFor(() => expect(pool.idleCount).toBe(pool.totalCount), { timeout: 10_000 });
+    const spy = vi.spyOn(pool, 'connect').mockImplementation(((cb?: (...a: unknown[]) => void) => cb ? real(cb as never) : (async () => { // the pool's own one-line reads ask for theirs with a callback
+      const c = await real(); const query = c.query.bind(c), release = c.release.bind(c);
+      return { query: (sql: string, p?: unknown[]) => { if (/REPEATABLE READ READ ONLY/.test(String(sql))) { hung++; return new Promise(() => {}); } return query(sql, p); }, release: (how?: boolean) => { given.push(how); release(how); } };
+    })()) as never);
+    const { snapshotAndReset } = await import('../../src/lib/server/metrics'); snapshotAndReset();
+    try {
+      const d = await open(); expect([d.mine.map((m) => m.id), d.failed.mine, d.queueFailed, hung]).toEqual([[held], false, true, 1]);
+      expect(given.at(-1), 'closed, not handed on').toBe(true); expect(given.filter((h) => h === true)).toHaveLength(1);
+    } finally { spy.mockRestore(); }
   }, 30_000);
   it('one clinical connection at a time: that store has five, and a request for a person needs one', async () => {
     const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'); let now = 0, most = 0, taken = 0;

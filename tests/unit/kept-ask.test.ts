@@ -1,0 +1,60 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createKeptAsk } from '../../src/lib/kept-ask.js';
+
+/** L946: which request he is asked about, and what his answer is an answer to. A new press is never taken for an answer about an older one. */
+const T = Date.parse('2026-12-28T08:00:00Z'), DAY = 86_400_000, OLD = { clientRef: 'old', tappedAt: T - DAY }, OWN = { clientRef: 'own', tappedAt: T - 5000 };
+let free = true, f: Record<'show' | 'send' | 'drop', ReturnType<typeof vi.fn>>, ask: ReturnType<typeof createKeptAsk>;
+beforeEach(() => { vi.useFakeTimers({ now: T }); free = true; f = { show: vi.fn(), send: vi.fn(), drop: vi.fn() }; ask = createKeptAsk({ ...f, free: () => free } as never); });
+afterEach(() => vi.useRealTimers());
+const shown = () => f.show.mock.calls.flat();
+
+describe('one kept from before', () => {
+  it('he is asked, nothing goes meanwhile, and his yes sends that very one, with its own time and the time of his yes', () => {
+    expect(ask.holds('old')).toBe(false); ask.need(OLD, false); expect([shown(), ask.holds('old'), ask.holds('other')]).toEqual([['kept'], true, false]);
+    expect(ask.yes({ askedNow: true })).toBe(true); expect(f.send.mock.calls).toEqual([[OLD, { tappedAt: T - DAY, askedNow: true, yesAt: T }]]);
+    expect([ask.holds('old'), ask.yes(undefined), f.send.mock.calls.length, f.drop.mock.calls.length], 'answered: the next press is a new one').toEqual([false, false, 1, 0]);
+  });
+  it('his switch is on by now: no one-time yes, but still when he said it', () => { ask.need(OLD, false); ask.yes(undefined); expect(f.send.mock.calls[0][1]).toEqual({ tappedAt: T - DAY, yesAt: T }); });
+  it('"No" takes that one off the phone, once', () => { ask.need(OLD, false); ask.no(); ask.no(); expect([f.drop.mock.calls, ask.holds('old')]).toEqual([[['old']], false]); });
+  it('"I\'m not him": a new request, and his stays on the phone for him, not asked about again now', () => {
+    ask.need(OLD, false); expect(ask.yes({ notHim: true })).toBe(false); expect([ask.holds('old'), shown().length, f.send.mock.calls.length, f.drop.mock.calls.length]).toEqual([true, 1, 0, 0]);
+  });
+  it('the sign-in ends while he is asked: whoever answers makes a new request, and "No" deletes nothing', () => {
+    ask.need(OLD, false); ask.signedOut(); ask.no(); expect([ask.yes({ notHim: true }), f.drop.mock.calls.length, ask.holds('old'), shown().length]).toEqual([false, 0, true, 1]);
+  });
+});
+describe('a new press while an older one waits for his answer', () => {
+  it.each([['yes', () => ask.yes({ askedNow: true })], ['yes, with his switch on', () => ask.yes(undefined)], ['no', () => ask.no()]] as const)('%s: it is about the new one; the older one stays and is not brought up again in this visit', (_w, answer) => {
+    ask.need(OLD, false); ask.pressed(); expect(answer()).toBeFalsy();
+    expect([f.send.mock.calls.length, f.drop.mock.calls.length, ask.holds('old'), shown().length]).toEqual([0, 0, true, 1]);
+  });
+  it('the older one is heard of after the press: his question is not changed under his thumb, and it is asked later', () => {
+    free = false; ask.need(OLD, false); expect(shown()).toEqual([]); expect(ask.yes({ askedNow: true })).toBe(false); expect(ask.holds('old')).toBe(true);
+    expect(shown()).toEqual([]); free = true; expect(ask.holds('old')).toBe(true); expect(shown()).toEqual(['kept']);
+  });
+});
+describe('the request made on this page', () => {
+  it('its question comes at once, in place of an older one\'s; the older one is not deleted by a "No"', () => {
+    ask.need(OLD, false); free = false; ask.need(OWN, true); expect(shown()).toEqual(['kept', 'asked']); ask.no(); expect([f.drop.mock.calls, ask.holds('old'), ask.holds('own')]).toEqual([[['own']], true, false]);
+  });
+  it('pressed again before he answered: still that one, with the time of this press', () => {
+    ask.need(OWN, true); vi.setSystemTime(T + 60_000); ask.pressed(); expect(ask.yes({ askedNow: true })).toBe(true);
+    expect(f.send.mock.calls).toEqual([[{ clientRef: 'own', tappedAt: T + 60_000 }, { tappedAt: T + 60_000, askedNow: true, yesAt: T + 60_000 }]]); expect(OWN.tappedAt).toBe(T - 5000);
+  });
+  it('"I\'m not him", or the sign-in has ended: this one goes, without a name', () => {
+    ask.need(OWN, true); ask.signedOut(); expect(ask.yes({ notHim: true })).toBe(true); expect(f.send.mock.calls[0][1]).toEqual({ tappedAt: T - 5000, notHim: true, askedNow: false });
+  });
+  it('one from before that he said yes to, and that is refused once more, is still one from before: never without a name', () => {
+    ask.need(OLD, false); ask.yes({ askedNow: true }); ask.need(OLD, true); expect(shown()).toEqual(['kept']); // asked about in this visit already
+    expect([ask.yes({ notHim: true }), ask.holds('old'), f.send.mock.calls.length]).toEqual([false, true, 1]);
+  });
+});
+it('two from before: one at a time, the next when the first is answered', () => {
+  ask.need(OLD, false); ask.need({ clientRef: 'older', tappedAt: undefined }, false); expect(shown()).toEqual(['kept']); expect([ask.holds('older'), ask.holds('old'), shown().length]).toEqual([true, true, 1]);
+  ask.no(); expect(f.drop.mock.calls).toEqual([['old']]); expect(ask.holds('older')).toBe(true); expect(shown().length).toBe(2);
+  ask.yes(undefined); expect(f.send.mock.calls).toEqual([[{ clientRef: 'older', tappedAt: undefined }, { tappedAt: undefined, yesAt: T }]]);
+});
+it('he turns the switch on: nothing is held any more, and no question is open', () => {
+  expect(ask.allowed()).toBe(false); ask.need(OLD, false); expect(ask.allowed()).toBe(true); expect([ask.holds('old'), ask.yes(undefined), ask.allowed()]).toEqual([false, false, false]);
+  ask.need(OLD, false); expect(shown().length, 'refused again after all: he is asked again').toBe(2);
+});

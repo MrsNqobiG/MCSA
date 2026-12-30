@@ -23,6 +23,14 @@ describe('asked about a request from before', () => {
     const a = make({ answer: took }), at = Date.now() - 60_000;
     await a.r.again({ clientRef: 'r1', tappedAt: at }, true); await a.r.again({ clientRef: 'r1', tappedAt: at, askedNow: true, yesAt: Date.now() - 5000 }, true); await a.r.again({ clientRef: 'r1', tappedAt: at, notHim: true }, true);
     expect(a.bodies.map((b) => [b.clientRef, b.askedNow, b.yesSeconds, b.notHim, b.attemptedSeconds])).toEqual([['r1', undefined, undefined, undefined, 60], ['r1', true, 5, undefined, 60], ['r1', undefined, undefined, true, 60]]);
+    const on = make({ answer: took }); await on.r.again({ clientRef: 'r2', tappedAt: at, yesAt: Date.now() - 5000 }, true); expect([on.bodies[0].askedNow, on.bodies[0].yesSeconds], 'his switch is on: no one-time yes, but when he said it').toEqual([undefined, 5]);
+    const not = make({ answer: took }); await not.r.again({ clientRef: 'r3', tappedAt: at, notHim: true, yesAt: Date.now() }, true); expect(not.bodies[0]).not.toHaveProperty('yesSeconds');
+  });
+  it('MCSA wants his yes for the kept copy: this page tries no more and says nothing of it; not for another request, nor one that is on its way without a name', async () => {
+    const a = make(); expect(a.r.noYes(undefined)).toBe('other'); await a.r.start(); const ref = a.r.ref(); expect(a.r.noYes('another')).toBe('other'); expect(a.last()).toBe('queuedOurs');
+    expect([a.r.noYes(ref), a.last(), a.r.unanswered(), a.r.open()]).toEqual(['mine', '', false, false]); const n = a.bodies.length; await a.spend(); await a.online(); expect(a.bodies).toHaveLength(n);
+    const b = make(); await b.r.start(); await b.r.notHim(); const m = b.states.length; expect([b.r.noYes(b.r.ref()), b.states.length, b.r.unanswered()]).toEqual(['going', m, true]);
+    const c = make({ answer: took }); await c.r.start({ notHim: true }); expect(c.r.noYes(c.r.ref()), 'answered').toBe('mine');
   });
   it('a try from the queue got no answer: this page stops saying "not sent"; not for another request, nor once it was answered', async () => {
     const a = make(); await a.r.start(); const ref = a.r.ref(); expect(a.last()).toBe('queuedOurs');

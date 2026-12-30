@@ -874,6 +874,7 @@ export function wire(logic, host) {
         if (opts) host.raiseTicket('not_safe', opts); else host.raiseTicket('not_safe');
       };
       v.crisisNotSafe = () => {
+        host.pressed?.(); // whatever question about an older request is open, this is a new one
         if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
         host.whenSessionKnown(() => {
           // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
@@ -891,8 +892,9 @@ export function wire(logic, host) {
       // never stale: only on the help screen, only while he is signed in and the switch is off
       // L309: known only by the hint (no signal at start-up), his switch is unknown, so the question stands
       // F63: pressed before the app was running, or kept from before, or while we couldn't check who is here: he is asked whatever his switch says.
+      // 'asked': MCSA wants his yes for the request he made on this page, so the question stands whatever his switch says.
       // 'gone': the server has said nobody is signed in while he was being asked; a Yes goes without a name
-      const why = { early: 'askNowEarly', kept: 'askNowKept', again: 'askNowAgain', gone: '' }[/** @type {'early' | 'kept' | 'again' | 'gone'} */ (s.x_askNow)], gone = s.x_askNow === 'gone', always = why !== undefined;
+      const why = { early: 'askNowEarly', kept: 'askNowKept', again: 'askNowAgain', gone: '', asked: '' }[/** @type {'early' | 'kept' | 'again' | 'gone' | 'asked'} */ (s.x_askNow)], gone = s.x_askNow === 'gone', always = why !== undefined;
       v.askNow = (always || s.x_askNow === 'asking') && s.screen === 'help' && (host.signedIn() ? always || !(Array.isArray(s.consents) && s.consents[1]) : gone || Boolean(host.hintedOffline?.()));
       // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
       // switch on, the question goes and the button comes back, so HELP is never left with neither

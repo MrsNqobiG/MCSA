@@ -103,7 +103,7 @@ async function opened(context: BrowserContext, days: number, before?: (p: Page) 
 const QUESTION = '[data-host="ask-now"]';
 
 // L948: the clock is put back, or far ahead, while both wait. Nobody can say if his yes came before or after his own "no", so it does not count. A request kept from
-// before never goes by itself without his name (operator, 19 Oct): the numbers come up and he is asked. It stays on the phone until he has answered.
+// before is never sent without his name (operator, 23 Dec). That he is asked again before it goes as his is the build's own proposal. It stays on the phone until he has answered.
 for (const [clock, days] of [['put back', -1], ['far ahead', 400]] as const) test(`his yes is not taken, the clock was ${clock}: he is asked about his request, and his Yes sends that very one, as his`, async ({ context, page }) => {
   await bothKept(page);
   const { p, answers } = await opened(context, days);
@@ -130,9 +130,64 @@ test('he says yes and the signal goes at that moment: it stays on the phone with
   const two = await opened(context, -1); await expect.poll(() => two.answers.map(([s, b]) => [s, b.askedNow]), { timeout: 20_000 }).toEqual([[200, true]]);
   await expect.poll(() => keptCount(two.p)).toBe(0); await expect(two.p.locator(QUESTION)).toHaveCount(0);
 });
-test('it is not his phone: "Yes, but I\'m not …" sends the same request without a name', async ({ context, page }) => {
+test('it is not his phone: "Yes, but I\'m not …" asks for a person now, without a name; what the other man left stays for him', async ({ context, page }) => {
   await bothKept(page);
   const { p, answers } = await opened(context, -1); await expect(p.locator(QUESTION)).toBeVisible({ timeout: 20_000 });
   await p.locator('[data-action="askNowNotHim"]').click(); await expect(p.locator('[data-host="ticket-status"]')).toContainText('without your name');
-  expect(answers[2][1]).toMatchObject({ clientRef: answers[0][1].clientRef, notHim: true }); expect(answers[2][1].askedNow).toBeFalsy(); await expect.poll(() => keptCount(p)).toBe(0);
+  expect(answers[2][1]).toMatchObject({ notHim: true, attemptedSeconds: 0 }); expect(answers[2][1].clientRef).not.toBe(answers[0][1].clientRef); expect(answers[2][1].askedNow).toBeFalsy();
+  await expect.poll(() => keptCount(p)).toBe(1); await p.evaluate(() => dispatchEvent(new Event('online'))); await p.waitForTimeout(500); expect(answers, 'and the old one is not tried, nor asked about again now').toHaveLength(3); await expect(p.locator(QUESTION)).toHaveCount(0);
+});
+
+/** away from the numbers without answering, then "I'm not safe right now" on the page behind "Talk to someone" */
+async function notSafeAgain(p: Page) {
+  await p.locator('[data-action="back"]:visible').first().click(); const read = p.locator('[data-host-screen="queued"] button.primary'); if (await read.isVisible()) await read.click();
+  await p.locator('[data-action="goComposer"]').click(); await p.locator('textarea').first().fill('I want to kill myself'); await p.locator('[data-action="goCrisis"]').click(); await p.locator('[data-action="crisisNotSafe"]').click();
+}
+// He is asked about the old one, does not answer, and later presses again by way of the crisis page: that is a new request for a person, made now
+for (const [way, says] of [['askNowYes', 'Sent to the on-call team.'], ['askNowNotHim', 'without your name'], ['askNowNo', '']] as const) test(`a new press while an old one waits for his answer: ${way} is about the new one, and the old one stays for the next time`, async ({ context, page }) => {
+  await bothKept(page);
+  const { p, answers } = await opened(context, -1); await expect(p.locator(QUESTION)).toContainText('It is still on this phone', { timeout: 20_000 }); const old = answers[0][1].clientRef;
+  await notSafeAgain(p); await expect(p.locator(QUESTION)).toBeVisible(); await expect(p.locator(QUESTION)).not.toContainText('It is still on this phone');
+  await p.locator(`[data-action="${way}"]`).click();
+  if (says) { await expect(p.locator('[data-host="ticket-status"]')).toContainText(says); expect(answers).toHaveLength(3); expect(answers[2]).toEqual([200, expect.objectContaining({ attemptedSeconds: 0 })]); expect(answers[2][1].clientRef).not.toBe(old); }
+  await p.waitForTimeout(500); expect(await keptCount(p), 'the old one is not deleted').toBe(1); expect(answers.filter(([, b]) => b.clientRef === old), 'nor sent').toHaveLength(2);
+  await p.close(); const two = await opened(context, -1); await expect(two.p.locator(QUESTION)).toContainText('It is still on this phone', { timeout: 20_000 });
+});
+test('he turns Crisis features on instead of answering: the old request goes as his, with no question left', async ({ context, page }) => {
+  await bothKept(page);
+  const { p, answers } = await opened(context, -1); await expect(p.locator(QUESTION)).toBeVisible({ timeout: 20_000 }); const old = answers[0][1].clientRef;
+  await p.locator('[data-action="back"]:visible').first().click();
+  const panel = p.locator('[data-host-screen="queued"] button').first(); if (await panel.isVisible()) await panel.click();
+  await p.locator('[data-action="tb.go"]', { hasText: /you|profile|me/i }).first().click(); await p.locator('[data-action="goSettings"]:visible').first().click(); await p.locator('[data-action="goPrivacy"]:visible').first().click();
+  await p.locator(SWITCH).nth(CRISIS_FEATURES).click();
+  await expect.poll(() => answers.filter(([s, b]) => s === 200 && b.clientRef === old).length, { timeout: 15_000 }).toBe(1); await expect.poll(() => keptCount(p)).toBe(0);
+});
+test('two old ones: he is asked about them one after the other, and each answer is about its own', async ({ context, page }) => {
+  await bothKept(page);
+  // a second one from the same visit's phone, put beside the first by the app itself
+  const { p, answers } = await opened(context, -1); await expect(p.locator(QUESTION)).toContainText('It is still on this phone', { timeout: 20_000 }); const old = answers[0][1].clientRef;
+  await p.route('**' + TICKET, (r) => r.abort('internetdisconnected')); await saysNoSignal(p);
+  await notSafeAgain(p); await p.locator('[data-action="askNowYes"]').click(); await expect.poll(() => keptCount(p)).toBe(2); await p.close();
+  const two = await opened(context, -1, (x) => x.route('**' + TICKET, async (r) => { const b = r.request().postDataJSON(); await (b.askedNow && !('yesSeconds' in b) ? r.fulfill({ status: 403, json: { ok: false, reason: 'consent_required' } }) : r.continue()); }));
+  await expect(two.p.locator(QUESTION)).toBeVisible({ timeout: 20_000 }); expect(await keptCount(two.p)).toBe(2);
+  await two.p.locator('[data-action="askNowNo"]').click(); await expect.poll(() => keptCount(two.p)).toBe(1); await expect(two.p.locator(QUESTION)).toHaveCount(0);
+  await two.p.evaluate(() => dispatchEvent(new Event('online'))); await expect(two.p.locator(QUESTION)).toBeVisible();
+  await two.p.locator('[data-action="askNowYes"]').click(); await expect.poll(() => two.answers.filter(([s]) => s === 200).length).toBe(1); await expect.poll(() => keptCount(two.p)).toBe(0);
+  expect(new Set(two.answers.map(([, b]) => b.clientRef)).size).toBe(2); expect(two.answers.some(([, b]) => b.clientRef === old)).toBe(true);
+});
+test('MCSA refuses the kept request for good: it is gone from the phone, and he reads that, with the way to the numbers', async ({ context, page }) => {
+  await bothKept(page);
+  const { p } = await opened(context, -1, (x) => x.route('**' + TICKET, (r) => r.fulfill({ status: 400, json: { ok: false, helpUrl: '/help' } })));
+  const panel = p.locator('[data-host-screen="queued"]'); await expect(panel).toContainText('was not taken, and it is gone from here. Please use a number now.', { timeout: 20_000 });
+  await expect(panel, 'beside the other notice of this visit, never in its place').toContainText('A yes you gave on this phone was not taken.'); await expect(panel.locator('h1')).toHaveText('Not sent');
+  expect(await keptCount(p)).toBe(0); await panel.getByRole('button', { name: 'See the help numbers' }).click(); await expect(p.locator('a[href^="tel:"]').first()).toBeVisible();
+});
+test('his sign-in has ended by the time he can be asked: the question says "without your name", and his Yes raises just that', async ({ context, page }) => {
+  await join(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); await page.waitForTimeout(500); await page.close();
+  const p = await context.newPage(), sent: Sent[] = []; p.on('request', (r) => { if (new URL(r.url()).pathname === TICKET && r.method() === 'POST') sent.push(r.postDataJSON()); });
+  await p.route('**/api/me', (r) => r.abort('internetdisconnected')); await saysNoSignal(p); await p.goto('/?screen=home');
+  await p.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await p.locator('[data-host="help-not-safe"] button').click(); await expect(p.locator(QUESTION)).toContainText('They will see that it came from you');
+  await context.clearCookies({ name: 'mcsa_session' }); await p.unroute('**/api/me'); await p.evaluate(() => { Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true }); dispatchEvent(new Event('online')); });
+  await expect(p.locator(QUESTION)).toContainText('without your name', { timeout: 20_000 }); expect(sent).toEqual([]);
+  await p.locator('[data-action="askNowYes"]').click(); await expect(p.locator('[data-host="ticket-status"]')).toContainText('without your name'); expect(sent).toHaveLength(1); expect(sent[0].askedNow).toBeFalsy();
 });

@@ -77,6 +77,11 @@ describe.skipIf(!HAVE_DB)('a session and its trail (Tier 1)', () => {
     expect(await auth.getSession(me.sessionId)).toBeNull();
   });
 
+  it('a cookie that can be no session of ours is nobody: never "we could not look it up", which would tell the monitor something is wrong', async () => {
+    const me = await join(), bad = ['x', 'a\0b', me.sessionId + 'a', me.sessionId.slice(1), me.sessionId.slice(1) + '\0', '%00'.repeat(20)];
+    expect(me.sessionId).toMatch(/^[A-Za-z0-9_-]{43}$/); expect(await Promise.all(bad.map((b) => auth.getSession(b)))).toEqual(bad.map(() => null));
+  });
+
   it('a wrong passphrase and a sign-in are each on the audit trail once, with nothing he typed', async () => {
     const me = await join();
     const trail = async () => (await owner.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1 AND event_type <> ALL($2) ORDER BY id`, [me.accountId, seen])).rows;

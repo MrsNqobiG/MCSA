@@ -1,12 +1,25 @@
-import { describe, it, expect, vi } from 'vitest';
-import { keepWords, NO_ANSWER } from '../../src/lib/keep-words.js';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { CHECKED, CHECKING, checkNow, keepWords, NO_ANSWER, NO_ANSWER_BUTTON, STILL_NONE } from '../../src/lib/keep-words.js';
 
+beforeEach(() => { vi.useFakeTimers(); }); afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe('a form that got no answer keeps the page and his words', () => {
-  const send = async (type: string) => { const say = vi.fn(), update = vi.fn(async () => {}); await keepWords(say)()({ result: { type }, update }); return [say.mock.calls.flat(), update.mock.calls.length]; };
-  it('no answer: the line, and the page is left as it is', async () => expect(await send('error')).toEqual([['', NO_ANSWER], 0]));
-  it.each(['success', 'failure', 'redirect'])('%s: as always, and the old line goes', async (t) => expect(await send(t)).toEqual([[''], 1]));
+  const send = async (type: string, line?: string) => { const say = vi.fn(), update = vi.fn(async () => {}), controller = new AbortController(); await keepWords(say, line)({ controller })({ result: { type }, update }); vi.advanceTimersByTime(60_000); return [say.mock.calls.flat(), update.mock.calls.length, controller.signal.aborted]; };
+  it('no answer: the line, and the page is left as it is', async () => expect(await send('error')).toEqual([['', NO_ANSWER], 0, false]));
+  it('a form that is only a button does not speak of his words', async () => { expect((await send('error', NO_ANSWER_BUTTON))[0]).toEqual(['', NO_ANSWER_BUTTON]); expect(NO_ANSWER_BUTTON).not.toMatch(/typed/); });
+  it.each(['success', 'failure', 'redirect'])('%s: as always, and the old line goes', async (t) => expect(await send(t)).toEqual([[''], 1, false]));
+  it('a line that stalls: after 15 seconds he is told, and the try is given up', () => {
+    const say = vi.fn(), controller = new AbortController(); keepWords(say)({ controller }); vi.advanceTimersByTime(14_999); expect([say.mock.calls.flat(), controller.signal.aborted]).toEqual([[''], false]);
+    vi.advanceTimersByTime(1); expect([say.mock.calls.flat(), controller.signal.aborted]).toEqual([['', NO_ANSWER], true]);
+  });
+  it('a slow new page is not "no answer"', async () => { const say = vi.fn(), done = keepWords(say)({ controller: new AbortController() }); await done({ result: { type: 'success' }, update: async () => { vi.advanceTimersByTime(20_000); } }); expect(say.mock.calls.flat()).toEqual(['']); });
   it('no form of ours leaves a lost answer to the error page', async () => {
     const { readdirSync, readFileSync } = await import('node:fs'), bare = readdirSync('src/routes', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.svelte') && /use:enhance(?!=)/.test(readFileSync(`src/routes/${f}`, 'utf8')));
     expect(bare.filter((f) => !/kitForm\([^)]*onNoAnswer/s.test(readFileSync(`src/routes/${f}`, 'utf8')))).toEqual(['showcase/kit/+page.svelte']); // the kit's own sample page
   });
+});
+describe('"Check now"', () => {
+  const press = async (answer: () => Promise<{ ok: boolean }>, readAgain = vi.fn(async () => {})) => { vi.stubGlobal('location', { href: 'https://mcsa.test/x' }); vi.stubGlobal('fetch', vi.fn(answer)); const said: string[] = []; await checkNow((l) => said.push(l), readAgain); return [said, readAgain.mock.calls.length]; };
+  it('MCSA answers: the page is read again', async () => expect(await press(async () => ({ ok: true }))).toEqual([[CHECKING, CHECKED], 1]));
+  it.each([['no answer', async () => { throw new Error('down'); }], ['an error', async () => ({ ok: false })]] as const)('%s: the page is left as it is, with his words', async (_w, a) => expect(await press(a)).toEqual([[CHECKING, STILL_NONE], 0]));
+  it('it answers, and the reading fails after all', async () => expect((await press(async () => ({ ok: true }), vi.fn(async () => { throw new Error('x'); })))[0]).toEqual([CHECKING, STILL_NONE]));
 });

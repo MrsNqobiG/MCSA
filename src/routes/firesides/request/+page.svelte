@@ -11,7 +11,8 @@
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { Field, Picker, SubmitButton, Toaster } from '$lib/look/kit/index.js';
-  import { NO_ANSWER } from '$lib/keep-words.js';
+  import { invalidateAll } from '$app/navigation';
+  import { checkNow, NO_ANSWER } from '$lib/keep-words.js';
   import { kitForm } from '$lib/look/kit/form.js';
   import { FIRESIDES_CHALLENGES_CONFIG } from '$lib/firesides-challenges.js';
   import i18nCfg from '../../../../config/i18n.v0.json';
@@ -75,6 +76,7 @@
     {:else if data.signedIn}
       {#if failure}
         <p class="err" role="alert" data-request-status="failed">{failure}</p>
+        {#if noAnswer}<button type="button" class="lk-btn wide" onclick={() => void checkNow((line) => { noAnswer = line; }, invalidateAll)}>Check now</button>{/if}
       {/if}
       <form class="lk-form panel" method="POST" use:enhance novalidate>
         <Field bind:value={$form.name} error={errs.name?.[0]} hint={copy.nameHint} label={copy.nameLabel} maxlength={40} name="name" required={true}/>

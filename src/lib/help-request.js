@@ -60,7 +60,7 @@ export function createHelpRequester(deps) {
     const asHim = !run.notHim;
     try {
       const ago = secondsSince(run.tappedAt);
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true, ...saidAt(run.yesAt) } : {}), ...(asHim ? {} : { notHim: true }), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? saidAt(run.yesAt) : { notHim: true }), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       status = res.status;
       json = await res.json().catch(() => null);
@@ -160,7 +160,7 @@ export function createHelpRequester(deps) {
       const notHim = opts.notHim === true, was = cur;
       // the last one may have arrived, and this phone could not keep it: pressed again soon, it is the same request, never two. Only soon: by
       // then the team may have closed the first, and a new press must be a new request
-      const same = !!was && !was.over && !was.kept && was.unsure === true && was.notHim === notHim && Date.now() - Number(was.tappedAt) < cfg.samePressMinutes * 60_000;
+      const same = !!was && !was.over && !was.kept && was.unsure === true && was.notHim === notHim && (secondsSince(was.tappedAt) ?? Infinity) < cfg.samePressMinutes * 60; // a clock put back says nothing about how long ago
       const run = begin({ ref: same ? was.ref : newClientRef(), tappedAt: Date.now(), askedNow: opts.askedNow === true && !notHim, notHim, unsure: same });
       // B first, so the request is safe on the phone before the first network attempt can fail or the app close
       try {
@@ -191,6 +191,16 @@ export function createHelpRequester(deps) {
       finish(cur);
       deps.setState(sent ? (line ?? 'sent') : 'notTaken');
       return true;
+    },
+    /** The kept copy was not taken for want of his yes. 'other': not this page's request. 'going': it is, and he has said it isn't him: it is on its way
+     *  without the name. 'mine': its tries stop, and he is asked. @param {string | undefined} ref @returns {'other' | 'going' | 'mine'} */
+    noYes(ref) {
+      if (!cur || cur.ref !== ref) return 'other';
+      if (cur.notHim && !cur.over) return 'going';
+      cur.over = true;
+      finish(cur);
+      deps.setState('');
+      return 'mine';
     },
     /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without
      *  a name, is the one that counts: if its attempts were spent, it is tried once more. True = it was this page's request.

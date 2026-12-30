@@ -171,15 +171,15 @@
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L309, offline session hint): a request kept on the phone's hint, when signal returns and the server says nobody is signed in here, so it can never go as his. Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketNotSaved": {
-      "value": "Not sent: no connection, and this phone could not keep it. Please use a number above now.",
+      "value": "Not sent: no connection, and it is not kept on this phone. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketNotTaken": {
-      "value": "Not sent, and this phone could not keep it. Please use a number above now.",
+      "value": "Not sent, and it is not kept on this phone. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 27 Dec, the build's own words, not the operator's): the same place, when the server or something on the way answered and did not take it, so \"no connection\" would be untrue. Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketNotSure": {
-      "value": "We can't tell if it was sent, and this phone could not keep it. Please use a number above now.",
+      "value": "We can't tell if it was sent, and it is not kept on this phone. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 27 Dec, the build's own words, not the operator's): the same place, when no answer came in time. Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketQueuedOurs": {

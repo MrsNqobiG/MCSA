@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crisisLines } from '../../src/lib/generated/crisis-lines';
-import { busyPage, offlineFallbackPage } from '../../src/lib/offline-fallback';
+import { createHash } from 'node:crypto';
+import { busyPage, NUMBERS_CSP, offlineFallbackPage } from '../../src/lib/offline-fallback';
 
 /**
  * G4 (gap report, 30 Sep): the service worker's last-resort text — shown only when there is no
@@ -30,11 +31,16 @@ describe('service-worker last-resort text (G4)', () => {
     for (const l of crisisLines.filter((x) => !x.href.startsWith('tel:'))) expect(text).not.toContain(l.number);
   });
 
-  it('L943: our own "busy" page has every number on it, ready to tap, and the way back to his page; no script, no style', () => {
+  it('L943: our own "busy" page has every number on it, ready to tap, and the way back to his page; no script, and only the one style', () => {
     const page = busyPage(crisisLines);
     for (const l of telLines) expect(page).toContain(`<a href="${l.href}">${l.number}</a>`);
-    expect(page).toContain('<a href="">Try again</a>'); expect(page).toContain('<a href="/help">'); expect(page).not.toMatch(/<script|<style|style=|onclick/);
+    expect(page).toContain('<a href="">Try again</a>'); expect(page).toContain('<a href="/help">'); expect(page).not.toMatch(/<script|style=|onclick/);
     expect(busyPage([{ name: 'A "<b>&', number: '1', href: 'tel:1', pending: true }])).toContain('A &quot;&lt;b>&amp; (Not yet checked by phone.)');
+  });
+
+  it.each([['the busy page', busyPage(crisisLines)], ['the last resort', offlineFallbackPage(crisisLines)]])('%s: every link is a full finger wide, and exactly its style is let through', (_w, page) => {
+    const style = [...page.matchAll(/<style>(.*?)<\/style>/gs)].map((m) => m[1]); expect(style).toHaveLength(1); expect(style[0]).toMatch(/a\{[^}]*display:inline-block;min-height:48px/);
+    expect(NUMBERS_CSP).toBe(`default-src 'none'; style-src 'sha256-${createHash('sha256').update(style[0]).digest('base64')}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`);
   });
 
   it('GUARD: the service worker source contains no phone-number-like digits', () => {

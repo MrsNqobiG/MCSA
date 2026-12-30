@@ -109,7 +109,8 @@ export async function createSession(accountId: string): Promise<string> {
 }
 
 export async function getSession(sessionId: string | undefined): Promise<SessionInfo | null> {
-  if (!sessionId || !storeConfigured('operational')) return null;
+  // only what we hand out ourselves can be a session: anything else is nobody, never "we could not look it up" (Postgres refuses some of it with an error)
+  if (!sessionId || !/^[A-Za-z0-9_-]{43}$/.test(sessionId) || !storeConfigured('operational')) return null;
   const op = getPool('operational');
   const { rows } = await op.query(
     `SELECT s.id, a.id AS account_id, a.handle, a.role, a.expert_status, (a.mfa_totp_enc IS NOT NULL OR EXISTS (SELECT 1 FROM operational.webauthn_credentials w WHERE w.account_id = a.id)) AS mfa

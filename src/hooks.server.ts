@@ -20,7 +20,7 @@ import { every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import { crisisLines } from '$lib/generated/crisis-lines';
-import { busyPage } from '$lib/offline-fallback';
+import { busyPage, NUMBERS_CSP } from '$lib/offline-fallback';
 import shedCfgRaw from '../config/load-shed.v0.json';
 
 // AD2: priority load-shedding. The config is validated at start (a tier that could reach the help
@@ -111,7 +111,7 @@ function secure(response: Response): Response {
 // L365 (ASVS 5.0 V14.3.2): staff pages and the privacy centre can show a registration number, a man's words or his own
 // access list; the browser must not keep them. Their page data (__data.json) sits under the same paths.
 const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy|care)(\/|$)/;
-// the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
+// the busy answers and the cross-origin refusal hold no script, style or image, so they get the strictest policy; the busy page has its one style (offline-fallback.ts)
 const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 // Their HTML is the same for everyone, so Back may show them again with what he typed still there (the words under
@@ -136,7 +136,7 @@ async function notSignedOut(path: string, response: Response, inApp: 'data' | 'f
     const said = inApp && response.headers.get('content-type')?.includes('json') ? ((await response.clone().json().catch(() => null)) as { type?: unknown; location?: unknown } | null) : null;
     const to = said ? (said.type === 'redirect' ? String(said.location) : '') : response.status >= 300 && response.status < 400 ? response.headers.get('location') ?? '' : '';
     if (!/^\/signin(\?|$)/.test(to)) return response;
-    if (!inApp) return new Response(BUSY_HTML, { status: 503, headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } });
+    if (!inApp) return new Response(BUSY_HTML, { status: 503, headers: { ...headers, 'content-security-policy': NUMBERS_CSP, 'content-type': 'text/html; charset=utf-8' } });
     const message = 'The app is busy right now. Try again in a few seconds.'; // ⟦COPY-UNREVIEWED⟧ the busy page's own words
     return new Response(JSON.stringify(inApp === 'data' ? { message } : { type: 'error', status: 503, error: { message } }), { status: 503, headers: { ...headers, 'content-type': 'application/json' } });
   }
@@ -164,7 +164,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     if (path.startsWith('/api/')) {
       return secure(new Response(JSON.stringify({ ok: false, reason: 'busy', tier: shedTier, helpUrl: '/help' }), { status: 503, headers: { 'content-type': 'application/json', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
     }
-    return secure(new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP, [BUSY]: '1' } }));
+    return secure(new Response(BUSY_HTML, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'retry-after': retry, 'cache-control': 'no-store', 'content-security-policy': NUMBERS_CSP, [BUSY]: '1' } }));
   }
 
   // CSRF (CLAUDE.md §4): SvelteKit already origin-checks form posts; JSON API writes get

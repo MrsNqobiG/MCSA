@@ -8,11 +8,12 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
 
-  import { keepWords } from '$lib/keep-words.js';
+  import { invalidateAll } from '$app/navigation';
+  import { checkNow, keepWords, NO_ANSWER_BUTTON } from '$lib/keep-words.js';
 
   let { data, form } = $props();
   let noAnswer = $state('');
-  const send = keepWords((line) => { noAnswer = line; });
+  const say = (line: string) => { noAnswer = line; }, send = keepWords(say), press = keepWords(say, NO_ANSWER_BUTTON);
 </script>
 
 <svelte:head><title>Co-sign request · Men's Conference SA</title></svelte:head>
@@ -28,11 +29,12 @@
   </section>
   <p class="meta">This is all he chose to share. You can't change or stop his goal.</p>
   <p class="said" role="status" class:empty={!noAnswer && !form?.message}>{noAnswer || (form?.message ?? '')}</p>
+  {#if noAnswer}<button type="button" class="lk-btn wide" onclick={() => void checkNow(say, invalidateAll)}>Check now</button>{/if}
 
   {#if data.share.cosignedAt}
     <p class="said">You co-signed this Plan.</p>
   {:else}
-    <form method="POST" action="?/cosign" use:enhance={send}>
+    <form method="POST" action="?/cosign" use:enhance={press}>
       <button type="submit" class="lk-btn wide">Co-sign</button>
     </form>
   {/if}

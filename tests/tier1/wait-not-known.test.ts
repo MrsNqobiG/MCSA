@@ -29,6 +29,7 @@ describe.skipIf(!HAVE_DB)('a wait nobody can date (Tier 1)', () => {
     await say(a, true, phone); expect(await id.hasConsent(a, 'crisis_features')).toBe(false);
     const rows = async () => (await owner.query(`SELECT source FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_features' AND granted`, [a])).rows;
     expect(await rows()).toEqual([]);
+    await say(a, true, { queuedSeconds: YEAR + 60 }); expect(await rows(), 'an age that cannot be true is not known either').toEqual([]);
     await say(a, true, {}); await say(a, true, phone); expect(await id.hasConsent(a, 'crisis_features')).toBe(true); expect(await rows()).toEqual([{ source: 'app' }]);
   });
   it('the longest wait that can be true is still taken as said; an answer given with signal holds no note at all', async () => {

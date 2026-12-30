@@ -78,7 +78,7 @@ describe.skipIf(!HAVE_DB)('a session and its trail (Tier 1)', () => {
   });
 
   it('a cookie that can be no session of ours is nobody: never "we could not look it up", which would tell the monitor something is wrong', async () => {
-    const me = await join(), bad = ['x', 'a\0b', me.sessionId + 'a', me.sessionId.slice(1), me.sessionId.slice(1) + '\0', '%00'.repeat(20)];
+    const me = await join(), bad = ['x', me.sessionId + '\0', '\0' + me.sessionId, 'a\0b', me.sessionId + 'a', me.sessionId.slice(1), me.sessionId.slice(1) + '\0', '%00'.repeat(20)];
     expect(me.sessionId).toMatch(/^[A-Za-z0-9_-]{43}$/); expect(await Promise.all(bad.map((b) => auth.getSession(b)))).toEqual(bad.map(() => null));
   });
 

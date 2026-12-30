@@ -8170,6 +8170,36 @@ Limits first: it goes by the same ⟦CLINICIAN-UNSIGNED⟧ word list, so worse w
 **FIX:** the phone remembers the terms matched when he tapped. Any other term on the list brings the card back, on the heavy card and all three home-safety cards. The terms stay in memory on his phone: never stored, logged or sent, and the pre-sort the server uses does not return them.
 GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-now-terms.test.ts`
 
+### F319 — His private pages are hidden once his sign-in has ended (27 Dec)
+
+**Limits first:** needs F320 beside it (what a browser puts back in a box). The operator chose "Only with signal", so with no signal, or with the phone's data switched off, whoever holds the phone can still open them. It hides, it does not lock: the key is on the phone. His page can show for the moment until MCSA answers. On a phone where a man's sign-in has ended and he did not log out, another man who isn't signed in can't use these pages either until somebody signs in. "Beside this page" is a new tab: in the app on an iPhone's home screen that may open in place, and then only the journal's own draft is kept (F13); not tried on a phone. Words COPY-UNREVIEWED.
+
+**Before:** a sign-in ends after 12 hours by itself, and nothing was hidden: on main his journal opened for whoever held the phone, with signal and without (seen, 27 Dec).
+
+**Now:** the journal, goals, plans, courses, challenges, look back, patterns and check-in week ask MCSA who is signed in, as they open, when signal returns and when he comes back to them. Only a real "nobody" hides them: "Sign in to see this page", with the help route first and never whose page it is. The page stays as it is behind it: he signs in and it is back, with what he was typing. Another man who signs in never gets it. A man who has never signed in is not asked about, and keeps what he writes. Messages and Home already did this (F31, F32). F310 was not needed.
+
+**Weight:** more builder notes stay off the phone (internal decisions, labels in the word list that no code reads, two notes about retry times); the config files are unchanged. Home's first visit is 139.54 of 140 kB with this in.
+
+**What changes for him:** with a signal and his sign-in over, a Plan can no longer be opened or deleted from this phone before he signs in; before, whoever held the phone could delete it. With no answer from MCSA it works as before, warning included. Two older tests looked at the covered page and were brought in line (`tests/e2e/week-checkins.spec.ts`, `tests/e2e/review-pr5-a.spec.ts`).
+
+GUARD: `tests/e2e/private-hidden.spec.ts`, `tests/unit/private-pages.test.ts` (every page that reads a private store must be on the list, or say why not)
+
+### F320 — What a man was still typing came back for the next man (27 Dec)
+
+**Limits first:** a page the browser kept whole was tested with the browser's own event made by the test, because this tool turns that feature off; a closed tab opened again, and a browser restored after closing, can't be driven here: both need a person with a real phone. If a phone blocks storage nobody can be told apart: words put back are emptied, and he loses his own too. An ended sign-in is noticed only once MCSA answers; without signal his words stay up to 12 hours after he typed them ("Only with signal"). A box that opens only after a press (goals, a private message, the check-in) is not filled by a browser; seen on two such pages, read for the rest. Staff who log in as the same person get their own words back.
+
+**DEFECT (on main, seen in Chromium, Firefox and WebKit):** he types without sending and logs out, or another man signs in; whoever holds the phone presses Back and reads it. Shown today: the journal, Ask an expert, the post composer, a room's box, and the handle on the sign-in page. Clean today: a new plan, starting a crew, contact, search. In Firefox also without Back (2 of 2): a page left open in another tab was reloaded, and Firefox refills boxes then.
+
+**DEFECT (on main, seen in Firefox):** going Back, the browser used its own old copy of `/api/me`: "signed in", after the sign-in was gone.
+
+**Now:** the tab notes who was here when a page was typed in (his short hash and a random word that every log-out clears, never a word of his), and a page that comes back is emptied unless he still is; once MCSA says nobody is signed in it is emptied too. His own Back button keeps his words, signed in or never signed in. Every API answer without its own rule is now `no-store`. The help numbers wait for none of it.
+
+**Weight:** Home's first visit had 610 bytes left under its 140 kB limit, and this needs about 600. Builder notes about the word list (`source`) and two wordings (`status`) were still sent to every phone; they are left out of the download now, the files themselves are unchanged and every word in the list still arrives (`tests/unit/client-copy.test.ts`). 139.59 kB with this in.
+
+**Measured:** `autocomplete="off"` alone was clean in Chromium and Firefox but not in WebKit (journal, Ask an expert, composer), so it isn't the repair.
+
+GUARD: `tests/e2e/next-man-typing.spec.ts`, `tests/unit/private-store-place.test.ts`
+
 ### F289 — The queue's answer to the first copy ended the request he had just said was not that man's (26 Dec 2026)
 **Limits first:**
 - If the queue delivered the first copy, the request is under that man's name until the marked one reaches MCSA. If he closes the page before signal is back and the phone kept nothing, the name stays on it.

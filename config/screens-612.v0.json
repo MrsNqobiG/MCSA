@@ -1412,9 +1412,9 @@
       "note": "L1144: counts of what waits, each a way down the page; no shift start or end, nobody else on shift, no note from the last shift"
     },
     "MD-18": {
-      "status": "demo",
-      "evidence": "/moderate/demo/handover — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "status": "partly",
+      "evidence": "/moderate/handover — tests/e2e/shift-handover.spec.ts, tests/tier1/shift.test.ts (chromium pass 30 Dec 2026, Postgres 16)",
+      "note": "L1151: notes to read, counts still waiting, a note for the next moderator, deleted once read. No shifts or taken reports exist yet, so there is no \"End shift\"; nothing waits on the phone without signal"
     },
     "N58": {
       "status": "demo",

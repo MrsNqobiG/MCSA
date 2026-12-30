@@ -9,8 +9,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | Status | Entries |
 |---|---|
 | works (checked) | 179 |
-| partly works | 102 |
-| demo only | 214 |
+| partly works | 103 |
+| demo only | 213 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 5 | 10 | 42 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 6 | 8 | 21 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| §9 Moderators | 6 | 9 | 20 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
@@ -560,7 +560,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N55 | Statutory report | [D] changed | demo only | set by hand | /moderate/demo/law-report — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-17 | Request-abuse queue ("Something feels off") | [P] keep | demo only | set by hand | /moderate/demo/feels-off — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | N58 | Shift wellbeing: exposure counter, break prompt, end-of-shift check-in | [D] changed | demo only | set by hand | /moderate/demo/how-you-are — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| MD-18 | Shift handover | [P] changed | demo only | set by hand | /moderate/demo/handover — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-18 | Shift handover | [P] changed | partly works | set by hand | /moderate/handover — tests/e2e/shift-handover.spec.ts, tests/tier1/shift.test.ts (chromium pass 30 Dec 2026, Postgres 16) — L1151: notes to read, counts still waiting, a note for the next moderator, deleted once read. No shifts or taken reports exist yet, so there is no "End shift"; nothing waits on the phone without signal |
 | N59 | Moderators' room (private peer space) | [D] changed | demo only | set by hand | /moderate/demo/room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-19 | Policy library and runbook | [P] keep | demo only | set by hand | /moderate/demo/rules-library — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-20 | Practice shift | [P] keep | demo only | set by hand | /moderate/demo/practice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |

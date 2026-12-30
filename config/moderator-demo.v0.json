@@ -196,38 +196,6 @@
       "act": "Try deciding",
       "after": "This is a demo, so no post was touched."
     },
-    "handover": {
-      "code": "MD-18",
-      "group": "Your shift",
-      "title": "End your shift",
-      "lede": "What you were working on goes back in the queue, so nothing waits for a man who went home.",
-      "blocks": [
-        {
-          "h": "Goes back in the queue",
-          "rows": [
-            [
-              "Reports you took",
-              "1"
-            ],
-            [
-              "Rallies waiting for a yes",
-              "1"
-            ]
-          ]
-        },
-        {
-          "h": "For the next moderator",
-          "field": "A short note, with no names",
-          "long": true
-        }
-      ],
-      "act": "End shift",
-      "after": "This is a demo, so nothing was handed over.",
-      "link": [
-        "how-you-are",
-        "How are you after that?"
-      ]
-    },
     "how-you-are": {
       "code": "N58",
       "group": "Your shift",

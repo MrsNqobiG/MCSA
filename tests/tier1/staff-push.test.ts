@@ -3,6 +3,9 @@ import pg from 'pg';
 import { createECDH, randomBytes } from 'node:crypto';
 import { generateVAPIDKeys } from 'web-push';
 
+const words = vi.hoisted(() => [] as string[]); // what goes to the phone, before it is encrypted
+vi.mock('web-push', async (real) => { const m = await real<typeof import('web-push')>(); return { ...m, generateVAPIDKeys: m.generateVAPIDKeys, generateRequestDetails: (...a: Parameters<typeof m.generateRequestDetails>) => { words.push(String(a[1])); return m.generateRequestDetails(...a); } }; });
+
 /**
  * SG4 (operator, 23 Dec: real staff push; SMS built, switched off) — the carrier under the alert ladder. The push service
  * is a stand-in (fetch), so nothing leaves this machine; the encryption, the ladder and the database are real.
@@ -68,6 +71,12 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     });
   });
   afterEach(() => { vi.unstubAllGlobals(); for (const k of ['ALERT_SENDER', 'SMS_SENDER', 'WINSMS_API_KEY']) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
+
+  it('the phone is given the line and its receipt number, and for a reply that it is one, so that it never takes the place of a waiting alert', async () => {
+    const id = await expert(); await add(id); words.length = 0;
+    await push.pushTo(id, 'MCSA: a line'); expect(JSON.parse(words[0])).toEqual({ t: await token(id), b: 'MCSA: a line' });
+    await push.pushTo(id, 'MCSA: a reply', 'reply'); expect(JSON.parse(words[1])).toEqual({ t: await token(id), b: 'MCSA: a reply', k: 'reply' });
+  });
 
   it('only the listed push services can ever be called', async () => {
     const id = await expert();

@@ -125,3 +125,10 @@ describe('is every key right?', () => {
     }
   });
 });
+
+it('the monitor reads the last key check each round until another check says otherwise, beside the audit queue and the load', async () => {
+  const m = await import('../../src/lib/server/metrics'); m.setFieldKeys({ missing: 1, wrong: 2, oldFormat: 3 });
+  for (let i = 0; i < 2; i++) { const s = m.snapshotAndReset(); expect(s.fieldKeys).toEqual({ missing: 1, wrong: 2, oldFormat: 3 }); expect(Object.keys(s.auditQueue).sort()).toEqual(['buffered', 'depth', 'lost', 'oldestAgeSeconds', 'replayed']); expect(Object.keys(s.load).sort()).toEqual(['eventLoopLagMs', 'maxLagMs', 'shed']); }
+  m.setFieldKeys({ missing: 0, wrong: 0, oldFormat: 0 }); m.recordTicketEndpoint(500); m.snapshotAndReset(); expect(m.snapshotAndReset().ticketEndpoint).toEqual({ requests: 0, errors: 0 });
+  vi.resetModules(); expect((await import('../../src/lib/server/metrics')).snapshotAndReset().fieldKeys, 'before any check').toEqual({ missing: 0, wrong: 0, oldFormat: 0 });
+});

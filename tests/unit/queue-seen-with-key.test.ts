@@ -28,7 +28,7 @@ function browserStore() {
       return { objectStore: (n: string) => {
         const b = boxes.get(n)!, ask = (f: () => unknown) => { if (!open) throw new Error('TransactionInactiveError'); const { r, tell } = request(); asks.push(() => { try { r.result = f(); tell('success'); } catch (e) { r.error = e; tell('error'); } }); return r; };
         return {
-          get: (k: unknown) => ask(() => b.rows.get(k)), getAll: () => ask(() => [...b.rows.values()]), count: () => ask(() => b.rows.size), delete: (k: unknown) => ask(() => void b.rows.delete(k)), put: (v: unknown, k: unknown) => ask(() => void b.rows.set(k, v)),
+          get: (k: unknown) => ask(() => b.rows.get(k)), getAll: () => ask(() => [...b.rows.values()]), count: () => ask(() => b.rows.size), delete: (k: unknown) => ask(() => void b.rows.delete(k)), put: (v: unknown, k?: unknown) => ask(() => void b.rows.set(b.keyPath ? (v as Record<string, unknown>)[b.keyPath] : k, v)),
           add: (v: object, k?: unknown) => ask(() => { if (b.keyPath) { const id = b.next++; b.rows.set(id, { ...v, [b.keyPath]: id }); return id; } if (b.rows.has(k)) throw new Error('ConstraintError'); b.rows.set(k, v); return k; })
         };
       } };
@@ -70,4 +70,25 @@ it('counting what waits meanwhile never calls it unreadable', async () => { awai
 it('taking out what has been dealt with sees it, and takes it out', async () => {
   await emptyQueue(); pressedMeanwhile(); const seen: string[] = []; await q.removeWhere((p) => { seen.push(p); return true; });
   expect(seen).toEqual([HELP]); expect(await q.keptByPath()).toEqual({});
+});
+
+/** L942: he reads once that his check-in's request is on the list, also over reloads; what is kept for later is the same check-in, and the note is never sent */
+const CHECKIN = '/api/checkin', mood = { moodId: 'heavy', clientRef: 'made-up-2' };
+const told = async (answer: 'kept' | 'sent' = 'kept') => { const seen: unknown[] = []; const r = await q.flush(async (p, b, _last, t) => { seen.push([p, b, t]); return answer; }, 'made_up_man'); return [r, ...seen]; };
+it('a check-in our server could not store stays, is told of once, and goes unchanged when it can be', async () => {
+  await q.enqueue(CHECKIN, mood, 'made_up_man');
+  const body = expect.objectContaining(mood);
+  expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, body, false]]);
+  expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, body, true]]);
+  const [r, [, sent, was]] = await told('sent') as [unknown, [string, object, boolean]];
+  expect([r, was, Object.keys(sent)]).toEqual([{ sent: 1, left: 0 }, true, expect.not.arrayContaining(['told'])]);
+  expect(await told()).toEqual([{ sent: 0, left: 0 }]);
+});
+it('one he was told of when it was kept is not told again', async () => {
+  await q.enqueue(CHECKIN, mood, 'made_up_man', { told: true }); expect(await told()).toEqual([{ sent: 0, left: 1 }, [CHECKIN, expect.objectContaining(mood), true]]);
+});
+it('taken out by a log-out while it was being sent: it is never put back', async () => {
+  await q.enqueue(CHECKIN, mood, 'made_up_man');
+  await q.flush(async () => { await q.removeWhere(() => true); return 'kept'; }, 'made_up_man');
+  expect(await q.keptByPath()).toEqual({});
 });

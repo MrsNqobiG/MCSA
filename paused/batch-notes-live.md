@@ -175,3 +175,10 @@ Batch 3 = 9126ca25 (cde02ec8 + main cd2a9c83, no file differs). Chromium halves 
 PR 169 (Crisis builder, F300/F304/F315/F316/F317/F321) may land first. Clashes with batch 3 and 4, all small: MockupApp.svelte's import (named crisis-retry imports + loggedOutHere) and notice title (keep both cases: Help is open, Removed from this phone); log-out-help-closed.spec askedDuring (keep both `writes` and `first`).
 Main's red mutation run of 28 Dec (lexicon, triage): too-high baselines and left-out test files, repaired by batch 3 (L789, L799, L804).
 The supervisor's session is archived: nobody reads or merges batches until the operator says who.
+
+## 30 Dec 2026, 20:35 UTC: RUNNING
+- **Batch 3:** PR 171, head 9126ca25, all local checks clean. GitHub has started none of its 20 checks. Merge when every one is green, after a look at main and PR 169; tell the supervisor before and after.
+- **Batch 4:** 6b9fd008 (`gemini/parked-batch-4c`), app code and tests read in full, nothing blocking. Tier 1: 1,167 passed, 1 todo. Full Chromium running. Still to do: Lighthouse, help speed beside batch 3, join with main after batch 3, checks again, commit to the supervisor, one draft PR.
+- L1000 may go in: operator, "Yes, include it", passed on by the supervisor. F306: "sure".
+- Sign-off questions (documents only) wait at local commit 7dd82aee, to join with batch 4.
+- **Found, for a later small fix:** a man's data copy still names his grootman while that grootman's deletion is planned; every screen hides him (`grootmanExport` in `src/lib/server/grootman.ts`). It lets him tell "leaving" from "ended", which L835 set out to prevent.

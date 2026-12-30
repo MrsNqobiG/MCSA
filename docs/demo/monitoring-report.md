@@ -2,7 +2,7 @@
 
 **All traffic in this report is synthetic. No real user data exists anywhere in this project.**
 
-Measured 2026-12-28 · commit `local` · method: `node tools/fault-inject.mjs` (seeded, synthetic clock, 30-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (`src/lib/server/monitor-core.js`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does.
+Measured 2026-12-30 · on a developer machine, not in CI, on top of commit `9dc08ba` · method: `node tools/fault-inject.mjs` (seeded, synthetic clock, 30-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (`src/lib/server/monitor-core.js`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does. The code and settings it measured: `56e4e152a2f40cb3` (a test compares this with the files as they are now).
 
 **None of these detectors is machine learning.** They are threshold rules and statistical process control (EWMA / Shewhart-style control charts). No model reads user content, and no model output affects any decision about a person.
 
@@ -23,7 +23,7 @@ Measured 2026-12-28 · commit `local` · method: `node tools/fault-inject.mjs` (
 | audit queue stalled (simulated: 3 events queued, oldest 600 s, none lost) | `audit_queue_stalled` | net-health | yes | 30 s | `audit_chain_broken` |
 | waiting list unreadable for an on-call expert (simulated counter: 1) | `expert_queue_unreadable` | net-health | yes | 30 s | `audit_chain_broken` |
 
-Time-to-detect is bounded below by the 30-second tick. The stalled-claim figure includes the (clinician-unsigned) 120-second Tier-1 timeout itself: the detector can only fire once the timeout has passed.
+Time-to-detect is bounded below by the 30-second tick. The stalled-claim figure includes the (clinician-unsigned) 120-second Tier-1 timeout itself: the detector can only fire once the timeout has passed. The 30 seconds for a help request kept on a phone are counted from the end of the quarter of an hour in which the phone reported it: for a real report add up to 15 minutes, on top of the time it had already waited.
 
 ## False positives over the clean baseline
 
@@ -76,5 +76,5 @@ It read: ticket status/tier/timestamps, ticket-event kinds and times, roster act
 
 - Synthetic traffic is tidy; real traffic is not. These false-positive counts say nothing about production.
 - Decryption volume is measured overall and per actor-hash, **not per role** as the addendum asked: the audit row carries an actor, not a role, and adding it means editing `/expert`, which this block may not touch.
-- `directory_decay` is evaluated by the extraction tool (Block X), not here. `ticket_api_errors`, `claim_latency_drift`, `justification_clustering` and `off_hours_privileged` have no injected scenario in this run — their only evidence here is their false-positive count.
+- `directory_decay` is evaluated by the extraction tool (Block X), not here. `alerts_undelivered`, `background_failures`, `load_shedding`, `app_shed`, `help_card_not_refreshed`, `claim_latency_drift`, `ticket_api_errors`, `justification_clustering`, `off_hours_privileged` have no injected fault of their own in this run. For `alerts_undelivered`, `background_failures`, `load_shedding`, `app_shed`, `help_card_not_refreshed` the false-positive count is the only evidence here; the others also appear in the slow boil, or fired beside another fault above. `detector_blind` is not measured here at all.
 - The service-worker beacon has not been exercised on a real phone.

@@ -67,6 +67,12 @@ describe('a slow clinical database: a connection that may still be busy is close
     const count = async (fault?: string) => { f.release.mockReset(); f.q.mockReset().mockImplementation(async (sql: string) => { if (fault && /UPDATE clinical.checkins/.test(sql)) throw new Error(fault); return { rows: [] }; }); on.map = true; try { await countOnMap('a', 'c'); } finally { on.map = false; } return f.release.mock.calls; };
     try { expect(await count('Query read timeout')).toEqual([[true]]); expect(await count('no such column')).toEqual([[]]); expect(await count(), 'counted already, or none of his: nothing more is asked').toEqual([[]]); } finally { said.mockRestore(); }
   });
+  it('a housekeeping job, and the check of the audit log: the same', async () => {
+    const { runOnce } = await import('../../src/lib/server/run-once'), { _walkForTests } = await import('../../src/lib/server/chain-check');
+    const given = async (run: () => Promise<unknown>, at: RegExp, fault: string) => { f.release.mockReset(); f.q.mockReset().mockImplementation(async (sql: string) => { if (at.test(sql)) throw new Error(fault); return { rows: [{ got: true }] }; }); await expect(run()).rejects.toThrow(fault); return f.release.mock.calls; };
+    for (const [run, at] of [[() => runOnce('clinical', 'made-up', (c) => c.query('HIS WORK')), /HIS WORK/], [() => _walkForTests(), /verify_chain/]] as const) { expect(await given(run, at, 'Query read timeout')).toEqual([[true]]); expect(await given(run, at, 'no such column')).toEqual([[]]); }
+    const { readFileSync } = await import('node:fs'); for (const x of ['run-once', 'chain-check']) expect(readFileSync(`src/lib/server/${x}.ts`, 'utf8')).toContain('await giveBack(client, e)');
+  });
   it('every transaction on that store gives its connection back this way (source check)', async () => {
     const { readdirSync, readFileSync } = await import('node:fs');
     const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((x) => /\.(ts|js)$/.test(x)).map((x) => readFileSync(`src/${x}`, 'utf8')).filter((x) => x.includes("getPool('clinical').connect()"));

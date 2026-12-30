@@ -20,15 +20,17 @@ export const GET: RequestHandler = async ({ locals }) => {
 
 /** A stalled clinical store must not cost him this answer: his phone stops waiting after 12 s and would take him for unknown. */
 const CLINICAL_MS = 3000;
-function soon<T, N>(read: Promise<T>, none: N): Promise<T | N> {
+function soon<T, N>(read: () => Promise<T>, none: N, until: number): Promise<T | N> {
   let t: ReturnType<typeof setTimeout>;
-  return Promise.race([read, new Promise<N>((ok) => { t = setTimeout(() => ok(none), CLINICAL_MS); })]).catch(() => none).finally(() => clearTimeout(t));
+  if (until <= Date.now()) return Promise.resolve(none);
+  return Promise.race([read(), new Promise<N>((ok) => { t = setTimeout(() => ok(none), until - Date.now()); })]).catch(() => none).finally(() => clearTimeout(t));
 }
 
 async function his(session: NonNullable<App.Locals['session']>): Promise<Response> {
   const id = session.accountId;
-  // both at once, and first, so neither waits for the other or for what follows
-  const clinical = Promise.all([soon(checkedInToday(id), null), soon(ownThreads(id).then((t) => t.length > 0), null)]);
+  // first, so that they wait for nothing that follows, and one after the other within one limit: that store has few connections, and a request for a person needs one
+  const until = Date.now() + CLINICAL_MS;
+  const clinical = (async () => { const today = await soon(() => checkedInToday(id), null, until); return [today, await soon(() => ownThreads(id).then((t) => t.length > 0), null, until)] as const; })();
   const acc = (await getPool('operational').query(
     `SELECT a.deletion_requested_at, a.created_at, p.avatar_recipe, p.scene FROM operational.accounts a
        LEFT JOIN operational.profiles p ON p.account_id = a.id WHERE a.id = $1`, [id])).rows[0];

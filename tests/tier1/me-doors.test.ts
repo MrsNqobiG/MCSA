@@ -6,14 +6,14 @@ import { randomBytes } from 'node:crypto';
 const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL);
 if (!HAVE_DB) console.error('TIER-1 me-doors SKIPPED: database not configured. Not closable on a skip.');
 
-const down = vi.hoisted(() => ({ consents: false, rooms: false, today: false, card: false, care: false, sql: null as RegExp | null }));
+const down = vi.hoisted(() => ({ consents: false, rooms: false, today: false, card: false, care: false, clinical: null as null | ((what: string) => Promise<unknown>), sql: null as RegExp | null }));
 const fail = () => Promise.reject(new Error('down'));
 vi.mock('$lib/server/db', async (real) => { const m = await real<typeof import('../../src/lib/server/db')>(); return { ...m, getPool: (store: Parameters<typeof m.getPool>[0]) => { const pool = m.getPool(store); return !down.sql ? pool : new Proxy(pool, { get: (t, k) => (k === 'query' ? (sql: string, p: unknown[]) => (down.sql?.test(sql) ? fail() : t.query(sql, p)) : Reflect.get(t, k)) }); } }; });
 vi.mock('$lib/server/identity', async (real) => { const m = await real<typeof import('../../src/lib/server/identity')>(); return { ...m, currentConsents: (id: string) => (down.consents ? fail() : m.currentConsents(id)) }; });
 vi.mock('$lib/server/posts', async (real) => { const m = await real<typeof import('../../src/lib/server/posts')>(); return { ...m, myRooms: (id: string) => (down.rooms ? fail() : m.myRooms(id)) }; });
-vi.mock('$lib/server/checkin-today', async (real) => { const m = await real<typeof import('../../src/lib/server/checkin-today')>(); return { ...m, checkedInToday: (id: string) => (down.today ? fail() : m.checkedInToday(id)) }; });
+vi.mock('$lib/server/checkin-today', async (real) => { const m = await real<typeof import('../../src/lib/server/checkin-today')>(); return { ...m, checkedInToday: (id: string) => (down.clinical ? down.clinical('today') : down.today ? fail() : m.checkedInToday(id)) }; });
 vi.mock('$lib/server/welcome', async (real) => { const m = await real<typeof import('../../src/lib/server/welcome')>(); return { ...m, myCard: (id: string) => (down.card ? fail() : m.myCard(id)) }; });
-vi.mock('$lib/server/care', async (real) => { const m = await real<typeof import('../../src/lib/server/care')>(); return { ...m, ownThreads: (id: string) => (down.care ? fail() : m.ownThreads(id)) }; });
+vi.mock('$lib/server/care', async (real) => { const m = await real<typeof import('../../src/lib/server/care')>(); return { ...m, ownThreads: (id: string) => (down.clinical ? down.clinical('care') : down.care ? fail() : m.ownThreads(id)) }; });
 
 describe.skipIf(!HAVE_DB)('/api/me doors', () => {
   let id: typeof import('../../src/lib/server/identity');
@@ -37,6 +37,14 @@ describe.skipIf(!HAVE_DB)('/api/me doors', () => {
     return async () => { await op.end(); };
   });
 
+  it('the clinical store never answers: he has his page within three seconds, its two questions are asked one after the other, and what is not known is "not known"', async () => {
+    const man = await join(), asked: string[] = [], at: number[] = [], t0 = Date.now(), get = async () => (await (await (me.GET as unknown as (e: unknown) => Promise<Response>)({ locals: { session: { id: 's', accountId: man.accountId, handle: man.handle, role: 'member', expertStatus: 'none', mfaEnrolled: false } } })).json()) as Record<string, unknown>;
+    try {
+      down.clinical = (what) => { asked.push(what); return new Promise(() => {}); }; const body = await get(), took = Date.now() - t0;
+      expect(body).toMatchObject({ signedIn: true, handle: man.handle }); expect([asked, took >= 2900, took < 4500], 'the second is not begun once the time is up').toEqual([['today'], true, true]);
+      asked.length = 0; down.clinical = async (what) => { asked.push(what); at.push(Date.now()); await new Promise((ok) => setTimeout(ok, 300)); return what === 'care' ? [{}] : true; }; await get(); expect(asked).toEqual(['today', 'care']); expect(at[1] - at[0], 'one connection at a time').toBeGreaterThanOrEqual(290);
+    } finally { down.clinical = null; }
+  });
   it('a man with no mentorship has no "Your men"; once he mentors someone he has it; the man he mentors does not', async () => {
     const man = await join();
     const groot = await join();

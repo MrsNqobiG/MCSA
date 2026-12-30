@@ -4,14 +4,17 @@
  *
  * One question at a time. An older request is asked about only when nothing else of his is going on, and once in a visit. A new press is always a new
  * request, with its own time: it is never the answer to an older one, and never deletes it. So the older one stays on the phone, and he is asked
- * about it the next time he opens the app. "No" deletes only the request he was asked about.
- * Whoever says "I'm not him", or answers after the sign-in has ended, asks for a person now, without a name: that is a new request too.
+ * about it the next time he opens the app. "No" deletes only the request he was asked about, and from that moment it is not sent from this page, whether
+ * or not the phone manages to delete it (`refused`). Limit: closing the app before it is deleted loses that he said no.
+ * Whoever says "I'm not him" about an older one, or answers after the sign-in has ended, asks for a person now, without a name: that is a new request too.
+ * Said about the one made on this page, it is that same request, and it says when that answer was given: somebody was at the phone then.
  *
  * Once he has said yes, one made on this page goes by its live request (help-request.js), an older one by the phone's queue (kept-send.js).
  *
- * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined }} Kept
+ * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined, kept?: boolean, unsure?: boolean }} Kept kept: false: this phone could not keep it. unsure: a try of it may have arrived
  * @typedef {{ askedNow?: boolean, notHim?: boolean } | undefined} Said
- * @param {{ show: (how: 'asked' | 'kept') => void, free: () => boolean, send: (k: Kept, marks: Record<string, unknown>, own: boolean) => void, drop: (ref: string | undefined) => void }} page
+ * @param {{ show: (how: 'asked' | 'kept') => void, free: () => boolean, send: (k: Kept, marks: Record<string, unknown>, own: boolean) => void, drop: (ref: string | undefined, never: boolean) => void }} page
+ *   drop: takes it off the phone; never: it was never on it, and MCSA has not taken it, so a missing copy means nothing.
  *   show: puts the question up ('asked': the request made on this page; 'kept': one from before). free: nothing else of his is on the screen or on its way.
  */
 export function createKeptAsk(page) {
@@ -19,6 +22,8 @@ export function createKeptAsk(page) {
   const waiting = new Map();
   /** from before this visit; asked about once in it */
   const before = new Set(), asked = new Set();
+  /** he said no to these, and when @type {Map<string | undefined, number>} */
+  const refused = new Map();
   /** @type {(Kept & { own: boolean }) | null} the one he is being asked about */
   let on = null;
   const offer = () => {
@@ -33,11 +38,15 @@ export function createKeptAsk(page) {
   return {
     /** MCSA wants his yes for this one. @param {Kept} k @param {boolean} here pressed on this page */
     need(k, here) {
+      if (this.refused(k.clientRef, k.tappedAt)) return;
       if (!here) before.add(k.clientRef);
       const own = !before.has(k.clientRef), one = { ...k, own };
       waiting.set(k.clientRef, one);
       if (own) { on = one; page.show('asked'); } else offer();
     },
+    /** He said no to this one: never sent, and it goes off the phone. One with no reference is known by its time: a press after that no is a new request.
+     *  @param {string | undefined} ref @param {number | undefined} tappedAt undefined: nobody can say when */
+    refused(ref, tappedAt) { const at = refused.get(ref); return at !== undefined && (ref !== undefined || !(Number(tappedAt) > at)); },
     /** it waits for his answer, so it is not sent now @param {string | undefined} ref */
     holds(ref) { if (!waiting.has(ref)) return false; offer(); return true; },
     /** "I'm not safe" pressed again: the same request while its own question is still open, with the time of this press; else a new one */
@@ -47,7 +56,7 @@ export function createKeptAsk(page) {
       const k = on; on = null;
       if (!k || (said?.notHim && !k.own)) return false;
       waiting.delete(k.clientRef); asked.delete(k.clientRef); // refused once more after his yes: he is told by being asked again, never left with nothing
-      page.send(it(k), { ...(k.tappedAt === undefined ? {} : { tappedAt: k.tappedAt }), ...(said?.notHim ? { notHim: true, askedNow: false } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) }, k.own);
+      page.send(it(k), { ...(k.tappedAt === undefined ? {} : { tappedAt: k.tappedAt }), ...(said?.notHim ? { notHim: true, askedNow: false, answeredAt: Date.now() } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) }, k.own);
       return true;
     },
     /** The phone was looked at. @param {string[]} there the references it still keeps @returns {boolean} the one he is being asked about is gone: another tab sent it, or cleared the phone */
@@ -57,11 +66,16 @@ export function createKeptAsk(page) {
       on = null;
       return true;
     },
-    no() { const k = on; on = null; if (k) { waiting.delete(k.clientRef); page.drop(k.clientRef); } },
+    no() {
+      const k = on; on = null;
+      if (!k) return;
+      refused.set(k.clientRef, Date.now()); waiting.delete(k.clientRef); asked.delete(k.clientRef); // another one with no reference is another request
+      page.drop(k.clientRef, k.own && k.kept === false && !k.unsure);
+    },
     /** nobody is signed in any more */
     signedOut: putBack,
     /** the phone is cleared, or another man is here: nothing of his is asked about or sent any more */
-    clear() { waiting.clear(); asked.clear(); before.clear(); on = null; },
+    clear() { waiting.clear(); asked.clear(); before.clear(); refused.clear(); on = null; },
     /** the switch is on now: they go as his, without a question. The one made on this page last. */
     allowed() { const them = [...waiting.values()].sort((a, b) => Number(a.own) - Number(b.own)).map(it); waiting.clear(); asked.clear(); on = null; return them; }
   };

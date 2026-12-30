@@ -94,3 +94,18 @@ it("the phone's store can't be read at all: what this page knows of is sent from
   f.post.mockImplementation(async () => { s.answered('old'); }); expect([await s.rest(null, true), s.has('old'), f.gone.mock.calls.length]).toEqual([0, false, 0]);
   let written!: (v: boolean) => void; f.post.mockClear(); f.mark.mockReturnValue(new Promise((ok) => { written = ok; })); const going = s.go([TWO]); await s.rest(null, true); expect(f.post, 'not while his answer is being written').not.toHaveBeenCalled(); written(true); await going;
 });
+
+describe('the phone had not said in time whether it keeps a copy', () => {
+  const slowly = async () => { f.mark.mockReturnValue(new Promise(() => {})); const going = s.go([OLD], YES); await vi.advanceTimersByTimeAsync(1000); await going; f.post.mockClear(); };
+  it('it turns out that it has none: the request goes from this page, and he is never told that it is gone', async () => {
+    await slowly(); await s.rest([]); expect([f.post.mock.calls, f.gone.mock.calls.length, s.has('old')]).toEqual([[[BODY, true]], 0, true]);
+    expect(await s.rest([]), 'held here from now on').toBe(1); expect(f.post.mock.calls.length).toBe(2);
+  });
+  it('it has one after all: that one goes by the queue', async () => { await slowly(); expect(await s.rest(['old'])).toBe(0); expect(f.post).not.toHaveBeenCalled(); });
+  it('a copy that was there, and is gone: sent or cleared by another tab, never sent once more', async () => { await s.go([OLD], YES); await s.rest([]); expect([f.post.mock.calls.length, f.gone.mock.calls.length, s.has('old')]).toEqual([0, 1, false]); });
+});
+it('one that was put back on the phone after it was read is not in what was read, and it is not gone', async () => {
+  expect([...s.settled()]).toEqual([]); await s.go([TWO], YES); const looked = s.settled(); expect([...looked]).toEqual(['two']); await s.go([OLD], YES);
+  await s.rest(['two'], false, looked); expect([s.has('old'), f.gone.mock.calls.length]).toEqual([true, 0]); await s.rest(['two'], false, s.settled()); expect([s.has('old'), f.gone.mock.calls.length]).toEqual([false, 1]);
+});
+it('what too slow counts as can be chosen', async () => { const p = inTime(new Promise<boolean>(() => {}), null); await vi.advanceTimersByTimeAsync(1000); expect(await p).toBeNull(); expect(await inTime(Promise.reject(new Error('x')), null)).toBe(false); });

@@ -93,6 +93,7 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
 
   it('what was missing is there: his reports in his words, his lessons, the rallies he asked for, his notifications', async () => {
     const a = await man(), b = await man(), staff = await man(), post = randomUUID();
+    await owner.query(`INSERT INTO operational.rooms (id, name, description, minors) VALUES ('father', 'Fathers', 'made up for a test', false) ON CONFLICT (id) DO NOTHING`);
     await owner.query(`INSERT INTO operational.posts (id, account_id, room_id, body) VALUES ($1, $2, 'father', 'a synthetic post')`, [post, b.accountId]);
     for (const [who, words] of [[a, 'my words'], [b, 'his words']] as const) {
       await owner.query(`INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, status, decided_by, decided_at, decision_note) VALUES ($1, 'post', $2, 'father', $3, 'removed', $4, now(), 'a staff note')`, [who.accountId, post, words, staff.accountId]);
@@ -114,6 +115,22 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
     await owner.query(`DELETE FROM operational.reports WHERE reporter_account_id = ANY($1)`, [[a.accountId, b.accountId]]);
   });
 
+  it('a request for a person: every column and every note beside it is in his file, named there as left out, or says here why not', async () => {
+    const IN = ['id', 'created_at', 'source', 'status', 'content_enc'], NAMED = ['severity_tier', 'claimed_by', 'claimed_at'];
+    const OURS: Record<string, string> = { raised_by: 'that it is his is why it is here', client_ref: 'a random number of his own phone, so that one press is one request', timeout_at: 'our own waiting time', lease_until: 'our own waiting time', alert_round: 'how often staff were called', round_started_at: 'how often staff were called', reachability: 'never set by the app', source_system: 'which program wrote it', captured_at: 'the same time as created_at', derived_from: 'which program wrote it', pipeline_version: 'which program wrote it' };
+    const has = (await owner.query(`SELECT column_name AS c FROM information_schema.columns WHERE table_schema = 'clinical' AND table_name = 'crisis_tickets'`)).rows.map((r) => r.c as string);
+    expect([...IN, ...NAMED, ...Object.keys(OURS)].sort()).toEqual(has.sort()); // a new column: decide, and say so
+    const a = await man(), triage = await import('../../src/lib/server/triage'), META = { attemptedSeconds: 7200, yesSeconds: 60, floodGroup: 'never-in-his-file' };
+    for (const hint of ['not_safe', 'other_danger', 'heavy'] as const) await triage.raiseTicket({ source: hint === 'heavy' ? 'checkin' : 'help', raisedBy: a.accountId, hint, meta: META });
+    const kept = (await owner.query(`SELECT DISTINCT jsonb_object_keys(meta) AS k FROM clinical.ticket_events e JOIN clinical.crisis_tickets t ON t.id = e.ticket_id WHERE t.raised_by = $1 AND e.kind = 'created'`, [a.accountId])).rows.map((r) => r.k as string);
+    expect(kept.sort(), 'source, hint and the times are in it; tier and the burst are named as left out').toEqual(['attemptedSeconds', 'floodGroup', 'hint', 'source', 'tier', 'yesSeconds']);
+    const file = await rights.exportData(a.accountId), theirs = file.helpRequests as unknown as Record<string, unknown>[];
+    expect(theirs.map((r) => r.why)).toEqual(['You pressed "I\'m not safe right now".', 'You said that somebody else is in danger.', 'You chose the heaviest face in a check-in.']); expect(theirs[0]).toMatchObject({ waitedOnYourPhone: '7200 seconds', youSaidYesToSendingIt: expect.any(String), source: 'help', status: expect.any(String) });
+    expect(JSON.stringify(file)).not.toMatch(/never-in-his-file|floodGroup|severity|"tier"/);
+    for (const said of ['how urgent our rules marked it', 'which professional took it and when', 'one of many from the same connection', 'keys to your open sign-ins']) expect(file.notice).toContain(said);
+    expect(file.notice).not.toMatch(/everything/i);
+    await owner.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [a.accountId]);
+  });
   it('a professional gets the name of the document they uploaded, never where it is kept', async () => {
     const a = await man();
     await owner.query(`INSERT INTO operational.expert_profiles (account_id, profession, years_band) VALUES ($1, 'Counsellor', '1-3')`, [a.accountId]);

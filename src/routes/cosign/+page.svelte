@@ -10,7 +10,8 @@
   let { data, form } = $props();
   const WORD = { cosigned: 'You co-signed', tweak: 'You suggested a tweak', declined: 'You passed' } as const;
   let noAnswer = $state(''), going = $state('');
-  const say = (line: string) => { noAnswer = line; };
+  /** he is taken to it when it is the answer to his press, also after 15 s of silence; not for "Checking…", which would take him off the button he has just pressed */
+  const say = (line: string) => { noAnswer = line; if (line === NO_ANSWER_BUTTON) void tick().then(() => document.getElementById('asks-said')?.focus()); };
   /** taking a copy back; his place moves to what MCSA said */
   const back = (id: string) => (input: Parameters<ReturnType<typeof keepWords>>[0]) => {
     const then = keepWords(say, NO_ANSWER_BUTTON, (on) => { going = on ? id : ''; })(input);

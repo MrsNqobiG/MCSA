@@ -125,7 +125,7 @@ describe('one try', () => {
   });
   it('his consent is asked for on that one refusal only; a page that can not ask falls over nothing', async () => {
     const no = (reason: string, status = 403) => () => Response.json({ ok: false, reason }, { status }), ask = vi.fn();
-    const a = make({ answer: no('consent_required'), ask }); await a.r.start(); expect([a.last(), ask.mock.calls]).toEqual(["", [[{ clientRef: a.r.ref(), tappedAt: Date.now(), kept: true }]]]);
+    const a = make({ answer: no('consent_required'), ask }); await a.r.start(); expect([a.last(), ask.mock.calls]).toEqual(["", [[{ clientRef: a.r.ref(), tappedAt: Date.now(), kept: true, unsure: false }]]]);
     const b = make({ answer: no('consent_required', 400), ask }); await b.r.start(); expect([b.last(), ask.mock.calls.length]).toEqual(['notTaken', 1]);
     const c = make({ answer: no('consent_required') }); await c.r.start(); expect(c.last()).toBe('');
   });
@@ -145,4 +145,50 @@ describe('one try', () => {
     const b = make({ keeps: false }); await b.r.start(); const old = b.r.ref(); await b.r.again({ clientRef: 'r2', tappedAt: Date.now() }, async () => ({ kept: false })); expect(b.listens()).toBe(1);
     await b.spend(); expect(b.bodies.filter((x) => x.clientRef === old)).toHaveLength(1);
   });
+});
+
+describe('the phone is slow to keep the copy, or never does', () => {
+  /** every copy waits until it is let through; what stays on the phone is worked out as the queue would */
+  const slow = (o: Parameters<typeof make>[0] = {}) => {
+    const kept: Body[] = [], gates: (() => void)[] = [], bodies: Body[] = [], states: string[] = [], asks: Body[] = [], at = { answer: o.answer ?? busy };
+    const r = createHelpRequester({
+      enqueue: (_p: string, b: Body) => new Promise<void>((ok) => { gates.push(() => { kept.push(b); ok(); }); }),
+      removeQueued: async (f: (p: string, b: unknown) => boolean) => { for (const b of [...kept]) if (f('/api/crisis/tickets', b)) kept.splice(kept.indexOf(b), 1); },
+      askNow: (k: object) => { asks.push(k as Body); }, setState: (s: string) => { states.push(s); }, fetchImpl: (async (_p: string, i: RequestInit) => { bodies.push(JSON.parse(String(i.body))); return at.answer(); }) as typeof fetch
+    });
+    return { r, at, kept, gates, bodies, states, asks, last: () => states.at(-1), flush: () => vi.advanceTimersByTimeAsync(0) };
+  };
+  const press = async (o?: Parameters<typeof make>[0]) => { const a = slow(o), going = a.r.start(); await vi.advanceTimersByTimeAsync(999); expect(a.bodies, 'one second is his').toEqual([]); await vi.advanceTimersByTimeAsync(1); await going; expect(a.bodies).toHaveLength(1); return a; };
+  it('his request goes after one second; the copy that comes later stays, and he reads that it is kept', async () => {
+    const a = await press(); expect(a.last()).toBe('notTaken'); a.gates[0](); await a.flush(); expect([a.last(), a.kept.length]).toEqual(['queuedOurs', 1]); a.r.cancel();
+  });
+  it('it has been answered by then: the copy goes again, and nothing is said of it', async () => {
+    const a = await press({ answer: took }); expect(a.last()).toBe('sent'); a.gates[0](); await a.flush(); expect([a.kept, a.last()]).toEqual([[], 'sent']);
+  });
+  it('he has logged out by then, or stopped it: nothing of it stays on the phone', async () => {
+    for (const stop of ['cancel', 'keptIsGone'] as const) { const a = await press(); a.r[stop](); a.gates[0](); await a.flush(); expect(a.kept, stop).toEqual([]); a.r.cancel(); }
+  });
+  it('he is being asked about it by then: the copy stays, for his answer', async () => {
+    const a = await press({ answer: () => Response.json({ ok: false, reason: 'consent_required' }, { status: 403 }) }); expect(a.asks).toMatchObject([{ kept: false }]); const said = a.states.length; a.gates[0](); await a.flush(); expect([a.kept.length, a.states.length]).toEqual([1, said]);
+  });
+  it('a newer press has taken its place, and nobody answered it: the copy stays, and says nothing over the new one', async () => {
+    const a = await press(); await vi.advanceTimersByTimeAsync(3_600_000); const second = a.r.start(); await vi.advanceTimersByTimeAsync(1000); await second; const said = a.states.length;
+    a.gates[0](); await a.flush(); expect([a.kept.length, a.states.length, a.kept[0].clientRef === a.r.ref()]).toEqual([1, said, false]); a.r.cancel();
+  });
+  it('"it isn\'t me" while the first copy is still being written: only the marked one stays, and the request does not wait for it', async () => {
+    const a = await press(), said = a.r.notHim(); await vi.advanceTimersByTimeAsync(1000); await said; expect(a.bodies.at(-1)).toMatchObject({ notHim: true });
+    a.gates[0](); await a.flush(); expect(a.kept, 'never the one under that name').toEqual([]); a.gates[1](); await a.flush(); expect(a.kept).toMatchObject([{ notHim: true }]); expect(a.last()).toBe('queuedOurs'); a.r.cancel();
+  });
+  it('"it isn\'t me", and that one is answered before its copy is written: no copy is left', async () => {
+    const a = await press(); a.gates[0](); await a.flush(); a.at.answer = () => Response.json({ ok: true, line: 'sentNoName' }); const said = a.r.notHim(); await vi.advanceTimersByTimeAsync(1000); await said; expect(a.last()).toBe('sentNoName'); a.gates[1](); await a.flush(); expect([a.kept, a.last()]).toEqual([[], 'sentNoName']);
+  });
+});
+describe('somebody answered "I am not him" about it', () => {
+  it('the time of that answer goes with it, live and in the copy, and never as a yes of his', async () => {
+    const a = make(), at = Date.now(); await a.r.again({ clientRef: 'r1', tappedAt: at - 60_000, notHim: true, answeredAt: at - 5000, yesAt: at }, async () => ({ kept: true })); expect(a.bodies[0]).toMatchObject({ notHim: true, answeredSeconds: 5, attemptedSeconds: 60 }); expect(a.bodies[0]).not.toHaveProperty('yesSeconds');
+    const b = make(); await b.r.again({ clientRef: 'r1', tappedAt: at, askedNow: true, yesAt: at, answeredAt: at }, async () => ({ kept: true })); expect(b.bodies[0]).not.toHaveProperty('answeredSeconds'); a.r.cancel(); b.r.cancel();
+  });
+});
+it('each try has twelve seconds, and is not given up before', async () => {
+  let cut = 0; const a = make({ answer: () => new Promise<Response>(() => {}) }); vi.stubGlobal('AbortController', class { signal = { aborted: false }; abort() { this.signal.aborted = true; cut++; } }); void a.r.start(); await vi.advanceTimersByTimeAsync(cfg.attemptTimeoutMs - 1); expect([cfg.attemptTimeoutMs, cut]).toEqual([12_000, 0]); await vi.advanceTimersByTimeAsync(1); expect(cut).toBe(1); a.r.cancel();
 });

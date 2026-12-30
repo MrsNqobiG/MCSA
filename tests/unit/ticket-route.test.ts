@@ -83,8 +83,8 @@ describe('one kept on his phone that he was asked about since', () => {
     expect(f.raise).not.toHaveBeenCalled(); expect((await ask(from()))[1].notice).toMatch(/2 days ago/);
   });
   it('the words he said yes to are handed on; what cannot be read is only not used', async () => {
-    await ask(from({ wordingVersion: 'v1' })); expect(f.who.mock.lastCall![0].wordingVersion).toBe('v1');
-    for (const o of [{ wordingVersion: 5 }, { wordingVersion: 'x'.repeat(65) }, {}]) { expect((await ask(from(o)))[0]).toBe(200); expect(f.who.mock.lastCall![0].wordingVersion).toBeUndefined(); }
+    const v = '0123456789abcdef'; await ask(from({ wordingVersion: v })); expect(f.who.mock.lastCall![0].wordingVersion).toBe(v);
+    for (const o of [{ wordingVersion: 5 }, { wordingVersion: '0123456789abcde' }, { wordingVersion: '0123456789abcdef0' }, { wordingVersion: '0123456789abcdeg' }, { wordingVersion: '0123456789ABCDEF' }, {}]) { expect((await ask(from(o)))[0]).toBe(200); expect(f.who.mock.lastCall![0].wordingVersion).toBeUndefined(); }
   });
 });
 
@@ -127,6 +127,12 @@ describe('without a name', () => {
     f.raise.mockClear(); for (const yesSeconds of [3, 0, -1]) await ask(help({ askedNow: true, attemptedSeconds: 7200, yesSeconds })); // the team reads when he said it (-1: before or after, nobody knows)
     expect(raised().map((r) => r.meta)).toEqual([3, 0, -1].map((yesSeconds) => ({ attemptedSeconds: 7200, yesSeconds })));
     f.who.mockResolvedValue({ ok: true, raisedBy: null }); await ask(help({ notHim: true, attemptedSeconds: 7200, yesSeconds: 3 })); expect(raised().at(-1).meta, 'without his name, no yes of his').toEqual({ attemptedSeconds: 7200 });
+  });
+  it('"I am not him", about one pressed earlier: when that was said is kept beside it, and never as a yes; with his name it is not', async () => {
+    f.raise.mockClear(); for (const o of [{ answeredSeconds: 3 }, { answeredSeconds: 0 }, { answeredSeconds: -1 }, {}]) await ask(help({ notHim: true, attemptedSeconds: 7200, ...o }));
+    expect(raised().map((r) => [r.raisedBy, r.meta])).toEqual([3, 0, -1, undefined].map((s) => [null, { attemptedSeconds: 7200, ...(s === undefined ? {} : { answeredSeconds: s }) }]));
+    f.raise.mockClear(); await ask(help({ askedNow: true, attemptedSeconds: 7200, yesSeconds: 3, answeredSeconds: 3 })); expect(raised()[0].meta).toEqual({ attemptedSeconds: 7200, yesSeconds: 3 });
+    for (const answeredSeconds of [-2, 1.5, 'now']) { f.raise.mockClear(); expect((await ask(help({ notHim: true, attemptedSeconds: 7200, answeredSeconds })))[0], 'never a reason not to take it').toBe(200); expect(raised()[0].meta, 'there was an answer, nobody knows when').toEqual({ attemptedSeconds: 7200, answeredSeconds: -1 }); }
   });
   it('the store fails half way: a fault, with the numbers; his phone cannot tell if it came', async () => { f.raise.mockRejectedValue(new Error('down')); const [status, said] = await ask(help({ consented: true })) as [number, object]; expect(status).toBe(500); expect(said).toMatchObject({ ok: false, helpUrl: '/help' }); });
 });

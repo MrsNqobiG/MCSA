@@ -12,7 +12,8 @@
  *   - anything granted to PUBLIC in the store schemas;
  *   - SECURITY DEFINER functions (they run with their owner's rights) and who may execute them;
  *   - login roles with superuser / createrole / createdb / bypassrls.
- * Writes docs/audit/U4-db-grants.md. Exit 1 if a flag is not on the EXPECTED list below.
+ * Writes docs/audit/U4-db-grants.md. Exit 1 if a flag is not on the EXPECTED list below, or if one on it did not appear, or a role holds nothing at all: then
+ * it looked at a database that is not (fully) migrated, and nothing is written. Exit 2 where a store's address is not set.
  */
 import pg from 'pg';
 import fs from 'node:fs';
@@ -23,7 +24,9 @@ const OWNER = process.env.PG_URL_OWNER;
 if (!OWNER) { console.error('db-grants SKIP: PG_URL_OWNER not set — this audit is NOT green, it did not run'); process.exit(2); }
 const HOME = { operational: 'PG_URL_OPERATIONAL', clinical: 'PG_URL_CLINICAL', analytics: 'PG_URL_ANALYTICS', audit: 'PG_URL_AUDIT', channel: 'PG_URL_CHANNEL', monitor: 'PG_URL_MONITOR' };
 const SCHEMAS = Object.keys(HOME);
-const roles = Object.entries(HOME).map(([schema, env]) => ({ schema, user: process.env[env] ? decodeURIComponent(new URL(process.env[env]).username) : null })).filter((r) => r.user);
+const unset = Object.values(HOME).filter((env) => !process.env[env]);
+if (unset.length) { console.error(`db-grants SKIP: ${unset.join(', ')} not set — this audit is NOT green, it did not run`); process.exit(2); }
+const roles = Object.entries(HOME).map(([schema, env]) => ({ schema, user: decodeURIComponent(new URL(process.env[env]).username) }));
 const PRIVS = ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'];
 
 const c = new pg.Client({ connectionString: OWNER });
@@ -71,7 +74,7 @@ await c.end();
  * monitor reading content or identity columns, a full-table audit-log read, or a new definer function open
  * to everyone. Adding or widening a grant now means editing this list, in review, with a reason.
  */
-const MON = roles.find((r) => r.schema === 'monitor')?.user ?? '(no monitor login configured)';
+const MON = roles.find((r) => r.schema === 'monitor').user;
 const EXPECTED = [
   [`cross-store: ${MON} (monitor) has SELECT(step,status,created_at) on clinical.alert_outbox`, 'L101 (0027_alert_outbox.sql), SG4 (0051): the monitor counts undelivered Tier-1 alerts — step, status and age only, never the recipient or the ticket'],
   [`cross-store: ${MON} (monitor) has SELECT(created_at,severity_tier,status,claimed_at,timeout_at) on clinical.crisis_tickets`, 'Block M5 (0011_monitor.sql): ticket status and timing columns only — never content_enc, raised_by or claimed_by'],
@@ -82,6 +85,13 @@ const EXPECTED = [
 ];
 const judged = flags.map((f) => ({ f, why: EXPECTED.find(([exact]) => exact === f)?.[1] ?? null }));
 const unexpected = judged.filter((j) => !j.why);
+// an audit that saw nothing is not a pass: every login has something in its own store, and every grant we have judged is there
+const missing = [...roles.filter((r) => !matrix.some((m) => m.user === r.user && m.rel.startsWith(r.schema + '.'))).map((r) => `${r.user} holds nothing in its own store (${r.schema})`), ...EXPECTED.filter(([exact]) => !flags.includes(exact)).map(([exact]) => `expected, and not there: ${exact}`)];
+if (missing.length) {
+  console.error('FAIL db-grants: this database is not (fully) migrated, or the expected list is out of date. Nothing was written.');
+  for (const m of missing) console.error('  ' + m);
+  process.exit(1);
+}
 
 const byUser = roles.map(({ user, schema }) => {
   const rows = matrix.filter((m) => m.user === user);

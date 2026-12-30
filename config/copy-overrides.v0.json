@@ -168,7 +168,7 @@
     },
     "ticketSignedOut": {
       "value": "Not sent: you're signed out on this phone. Please use a number above now.",
-      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L309, offline session hint): a request kept on the phone's hint, when signal returns and the server says nobody is signed in here, so it can never go as his. Plain crisis voice, no kasi. Never promises contact."
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — L309: under the numbers, when he logs out while a request that surely has not gone is still waiting, or when a check-in could not go as his because nobody, or somebody else, is signed in here. Where only his sign-in has ended, a request goes without his name (F43, operator, 23 Dec), and this line is not shown. Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketNotSaved": {
       "value": "Not sent: no connection, and it is not kept on this phone. Please use a number above now.",

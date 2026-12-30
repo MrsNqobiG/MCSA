@@ -1,3 +1,4 @@
+import http2 from 'node:http2';
 import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
@@ -15,6 +16,8 @@ import { BASE } from './base';
  * tests shown the live page), and WebKit sees none of a controlled page's requests. Here the connection itself is cut,
  * so no engine and no worker can get round it.
  */
+/** HTTP/1.1 only: what these say is about one connection, not the request */
+const PER_CONNECTION = new Set(['host', 'connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'http2-settings']);
 export type Answer = 'pass' | 'cut' | { status: number; body: string } | { delay: number };
 export type Gate = {
   url: string;
@@ -28,13 +31,20 @@ export type Gate = {
   close: () => Promise<void>;
 };
 
-export async function openGate(): Promise<Gate> {
+export async function openGate(to = BASE): Promise<Gate> {
   const { key, cert } = ensureDevCert();
-  const target = new URL(BASE);
+  const target = new URL(to);
   const answers = new Map<string, Answer>();
   const seen = new Map<string, number>();
   const sockets = new Set<Duplex>();
   let down = false;
+  // One HTTP/2 connection to the app, as a browser's own is. Over HTTP/1.1 each small file waited about 40 ms, and a worker's install
+  // (484 files) took 4.7 s where a browser needs 1.4: on a busy machine that passed the 8 s these tests wait, and they did not run.
+  let session: http2.ClientHttp2Session | null = null;
+  const app = () => {
+    if (!session || session.closed || session.destroyed) { session = http2.connect(to, { rejectUnauthorized: false }); session.on('error', () => {}); } // the throwaway test certificate
+    return session;
+  };
   const server = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (req, res) => {
     const path = new URL(req.url ?? '/', BASE).pathname;
     seen.set(path, (seen.get(path) ?? 0) + 1);
@@ -45,13 +55,17 @@ export async function openGate(): Promise<Gate> {
       return;
     }
     const forward = () => {
-      const up = https.request(
-        { host: target.hostname, port: target.port, path: req.url, method: req.method, headers: req.headers, rejectUnauthorized: false }, // the throwaway test certificate
-        (r) => { res.writeHead(r.statusCode ?? 502, r.headers); r.pipe(res); }
-      );
+      if (down || res.destroyed) return; // held back, and the signal went meanwhile: it never gets through, not later either
+      const own = Object.fromEntries(Object.entries(req.headers).filter(([h]) => !PER_CONNECTION.has(h)));
+      const up = app().request({ ...own, ':method': req.method, ':path': req.url, ':authority': req.headers.host }, { endStream: req.method === 'GET' || req.method === 'HEAD' });
+      up.on('response', (h) => {
+        res.writeHead(h[':status'] ?? 502, Object.fromEntries(Object.entries(h).filter(([k]) => !k.startsWith(':'))));
+        up.pipe(res);
+      });
       up.on('error', () => res.destroy());
-      res.on('close', () => up.destroy());
-      req.pipe(up);
+      up.on('close', () => { if (!res.writableEnded) res.destroy(); }); // the app went away half-way: he sees it broken off, not waiting for ever
+      res.on('close', () => up.close(http2.constants.NGHTTP2_CANCEL));
+      if (!up.writableEnded) req.pipe(up);
     };
     if (typeof answer === 'object') setTimeout(forward, answer.delay);
     else forward();
@@ -62,7 +76,7 @@ export async function openGate(): Promise<Gate> {
     s.on('close', () => sockets.delete(s));
   });
   await new Promise<void>((ok, bad) => { server.once('error', bad); server.listen(0, target.hostname, ok); });
-  const cut = () => { down = true; for (const s of sockets) s.destroy(); };
+  const cut = () => { down = true; for (const s of sockets) s.destroy(); session?.destroy(); };
   return {
     url: `https://${target.hostname}:${(server.address() as AddressInfo).port}`,
     hits: (path) => seen.get(path) ?? 0,

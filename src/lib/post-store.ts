@@ -55,7 +55,7 @@ const run = (f: typeof fetch, who: string): Promise<boolean> => sending(async ()
   return moved;
 });
 
-export type Sent = { state: 'done' | 'waits' | 'held' | 'refused' | 'unkept'; id: string; reason: string; message?: string };
+export type Sent = { state: 'done' | 'waits' | 'held' | 'refused' | 'unkept'; id: string; reason: string; message?: string; row?: { id: number; value: Post } };
 const here = new Set<string>(), going = new Set<string>(); // references: shared on this page; and still "Sending…" there
 /** He shares: kept, his draft gone in the same step, then sent in its turn. Refused or signed out: it is out of the line, and the caller
  *  gives him his words back; if he is writing the next one by then (`busy`), it stays kept and says why (`held`). */
@@ -78,9 +78,9 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
   } catch { return { state: 'unkept', id: '', reason: '' }; }
   try {
     await run(f, by!);
-    const end = ended.get(id!), kept = (await waiting(by!)).some((r) => r.id === id);
+    const end = ended.get(id!), kept = (await waiting(by!)).find((r) => r.id === id);
     if (end && 'ok' in end) return { state: 'done', id: end.ok, reason: '' };
-    if (kept && (!end || end.no === 'offline')) return { state: 'waits', id: '', reason: end?.no ?? '' };
+    if (kept && (!end || end.no === 'offline')) return { state: 'waits', id: '', reason: end?.no ?? '', row: kept };
     if (!end) return { state: 'refused', id: '', reason: 'gone' }; // another tab sent it, or he logged out there: this page can't say which
     if (kept && busy()) return { state: 'held', id: '', reason: end.no, message: end.message };
     if (kept) { await change(async () => { await asDraft(by!, post); await mend(id!, null); }); await later(); }
@@ -99,15 +99,22 @@ export async function sendAll(f: typeof fetch, posts = true): Promise<boolean> {
 }
 
 const ago = (at: number) => { const m = Math.max(0, Math.round((Date.now() - at) / 60_000)); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
+/** a post that waits, as Home shows it */
+const asRow = ({ id, value: { post, room, at, no } }: { id: number; value: Post }) => ({
+  id: 'w:' + id, who: 'me', room, roomId: post.roomId, time: ago(at), text: post.body, rally: false, respectN: 0, solN: 0, respectAvs: [], solAvs: [],
+  pending: true, waits: id, says: no ? `Not posted. ${WHY[no] ?? 'MCSA could not take it.'}` : notYet('')
+});
+/** F299: the phone has just kept what he shared on this page: that is said from the save itself, in the place of "Sending…". It is his own post, on his
+ *  screen already; what else the phone keeps is shown by showWaiting(), which asks first whose it is. */
+export const showSaved = (home: Home, instead: Row['id'], row: { id: number; value: Post }): void => {
+  if (!shut) home.setState((s) => ({ posts: s.posts.map((p) => (p.id === instead ? asRow(row) : p)) }));
+};
 /** his posts that wait, on top of Home; `instead` is the one on the screen that was still "Sending…" */
 export async function showWaiting(home: Home, instead?: Row['id']): Promise<void> {
   // until the server has said who he is, a room that says something about him is not named, unless he shared there on this page
   const who = (await onPhone().catch(() => null))?.who, kept = who ? (await waiting(who)).filter(({ value: { gone, post: p } }) => !gone && !going.has(p.clientRef) && (sure || here.has(p.clientRef) || !hide(p.roomId))) : [];
   if (shut) return;
-  const mine = kept.reverse().map(({ id, value: { post, room, at, no } }) => ({
-    id: 'w:' + id, who: 'me', room, roomId: post.roomId, time: ago(at), text: post.body, rally: false, respectN: 0, solN: 0, respectAvs: [], solAvs: [],
-    pending: true, waits: id, says: no ? `Not posted. ${WHY[no] ?? 'MCSA could not take it.'}` : notYet('')
-  }));
+  const mine = kept.reverse().map(asRow);
   home.setState((s) => ({ posts: [...mine, ...s.posts.filter((p) => !p.waits && p.id !== instead)] }));
 }
 /** He wants it back: the post under a new reference, so changed words are a new post. null: it had gone already. */

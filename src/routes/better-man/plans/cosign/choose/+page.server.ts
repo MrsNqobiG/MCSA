@@ -42,6 +42,7 @@ export const actions: Actions = {
     if (plan === null) return fail(400, { message: 'That Plan was not found. Nothing was sent.' });
     const parsed = Share.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'Tick the box to share. Nothing was sent.' });
+    if (await limited(`goal-share:${locals.session.accountId}`, 20, 10 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was sent. Try again in a few minutes.' });
     let r;
     try {
       r = await shareGoal(locals.session.accountId, { title: parsed.data.title, step: parsed.data.step, daysShowedUp: parsed.data.days, consented: true });

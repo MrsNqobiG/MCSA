@@ -139,7 +139,7 @@ test('F221: the number arriving while his finger is down does not move the link 
   await page.route('**/api/checkin/today', async (r) => { await held; await r.fulfill({ json: { ok: true, mine: true, men: 10 } }); });
   await tap(page, 2);
   await expect(asked(page)).toBeVisible();
-  await asked(page).scrollIntoViewIfNeeded();
+  await asked(page).evaluate((e) => e.scrollIntoView({ block: 'center' })); // L1543: with no posts on Home, "in view" can still be behind the bottom bar, and the press landed there
   const before = (await asked(page).boundingBox())!;
   await page.mouse.move(before.x + 40, before.y + 6); await page.mouse.down();
   arrive();

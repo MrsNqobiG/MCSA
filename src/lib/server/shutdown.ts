@@ -17,6 +17,9 @@ const onStop = new Set<() => void>();
 let stopping = false;
 let installed = false;
 
+/** A long job looks here between its steps. */
+export const isStopping = (): boolean => stopping;
+
 /** Run one background job unless the server is stopping, and remember it until it ends. The job handles its own errors. */
 export function background(job: () => Promise<unknown>): void {
   if (!stopping) void finishing(job());

@@ -22,7 +22,7 @@
   {:else}
     <ul>
       {#each data.asks as a (a.id)}
-        <li><a class="lk-card lk-pad" href="/cosign/{a.id}" data-sveltekit-preload-data="off"><b>{a.title}</b><span>{a.handle}{' · '}{a.answer ? WORD[a.answer] : 'Waiting for you'}</span></a></li>
+        <li><a class="lk-card lk-pad" href="/cosign/{a.id}" data-sveltekit-preload-data="off"><b>{a.title}</b><span>{a.handle}{a.since ? ` · Asked ${a.since}` : ''}{' · '}{a.answer ? WORD[a.answer] : 'Waiting for you'}</span></a></li>
       {/each}
     </ul>
   {/if}

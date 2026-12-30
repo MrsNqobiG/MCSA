@@ -99,10 +99,10 @@ export async function takeBackAsk(ownerId: string, id: string): Promise<boolean>
   return !!r.rowCount;
 }
 
-export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null; tweakLost: boolean; lost: boolean }
+export interface Asked { id: string; handle: string; title: string; step: string; days: number; answer: 'cosigned' | 'tweak' | 'declined' | null; tweak: string | null; tweakLost: boolean; lost: boolean; titleLost: boolean; at: string }
 function asked(r: Record<string, any>): Asked {
   const title = openOrLost('plan.backer.title', r.id, r.title_enc), step = openOrLost('plan.backer.step', r.id, r.step_enc);
-  return { id: r.id, handle: r.handle, title: title.text, step: step.text, lost: title.lost || step.lost, days: r.days_showed_up, answer: r.answer, ...suggestion(r) };
+  return { id: r.id, handle: r.handle, title: title.text, step: step.text, lost: title.lost || step.lost, titleLost: title.lost, at: r.captured_at.toISOString(), days: r.days_showed_up, answer: r.answer, ...suggestion(r) };
 }
 const FOR_ME = `SELECT p.*, a.handle FROM operational.plan_backers p JOIN operational.accounts a ON a.id = p.owner_id WHERE p.backer_id = $1 AND ${STILL}`;
 /** N117, all of them: what brothers have asked him to back, the unanswered first. One he passed on is gone from his list. */

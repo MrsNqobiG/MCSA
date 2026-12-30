@@ -15,5 +15,5 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (!parsed.success) return json({ ok: false }, { status: 400 });
   if (queuedByMismatch(parsed.data.queuedBy, locals.session.handle)) return json(NOT_YOURS, { status: 409 }); // L94
   const res = await storeCheckin(locals.session.accountId, parsed.data.moodId, parsed.data.queuedSeconds, parsed.data.clientRef);
-  return json(res, { status: res.ok ? 200 : res.reason === 'request_kept' ? 503 : res.reason === 'consent_required' ? 403 : 400 });
+  return json(res, { status: res.ok ? 200 : res.reason === 'request_kept' || res.reason === 'not_kept' ? 503 : res.reason === 'consent_required' ? 403 : 400 });
 };

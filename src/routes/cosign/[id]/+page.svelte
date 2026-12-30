@@ -38,7 +38,7 @@
   {#if a.answer === 'cosigned'}<p class="said">You co-signed this Plan. Respect.</p>
   {:else if a.answer === 'declined'}<p class="said">You passed on this one. His Plan carries on.</p>
   {:else}
-    {#if a.lost}<p class="said">These words could not be opened, so you can't answer them now. The fault is on our side. If this stays, ask him to cancel this request and ask again.</p>{#if form?.bad && form.line}<p>Not sent. Your line was: {form.line}</p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
+    {#if a.lost}<p class="said">These words could not be opened, so you can't {a.answer === null ? 'co-sign or suggest anything now. The fault is on our side. You can still pass.' : 'answer them now. The fault is on our side.'} If this stays, ask him to cancel this request and ask again.</p>{#if form?.bad && form.line}<p>Not sent. Your line was: {form.line}</p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
     {:else}<form method="POST" action="?/cosign" use:enhance={once}><button type="submit" class="lk-btn wide" disabled={busy}>Co-sign</button></form>{/if}
     {#if a.answer === null}
       {#if !a.lost}<form method="POST" action="?/tweak" use:enhance={once} class="tweak">

@@ -28,6 +28,9 @@
     <p class="sub">Your phone or computer confirms it is you with your fingerprint, face or screen lock. Nothing to type, nothing to read aloud.</p>
     <button type="button" class="primary" data-passkey-enrol onclick={addPasskey} disabled={busy}>{busy ? 'Waiting for your passkey…' : 'Set up a passkey'}</button>
     <p class="status" role="status" aria-live="polite">{status}</p>
+    {#if data.noKey}
+    <p class="err" role="alert">An authenticator app can't be set up now: the fault is on our side. Set up a passkey instead, or tell an admin. If a man is waiting, call another on-call professional.</p><!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+    {:else}
     <h2>Or use an authenticator app</h2>
     <ol class="steps">
       <li>Open an authenticator app (any app that supports time-based codes).</li>
@@ -41,6 +44,7 @@
       <button>Turn it on</button>
     </form>
     <p class="sub">Keep your recovery codes safe — they are the way back in if you lose the phone.</p>
+    {/if}
   {/if}
 </main>
 

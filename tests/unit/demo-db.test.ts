@@ -55,7 +55,7 @@ describe('the authenticator key for demo staff', () => {
 
 describe('a shell that has sourced the test helpers cannot redirect the demo', () => {
   it('clears test URLs and test-only settings, so the demo file alone decides', () => {
-    const shell = { PATH: 'x', PG_URL_OWNER: 'postgres://t/mcsa_test', PG_URL_CLINICAL: 'postgres://t/mcsa_test', RATE_LIMIT_MULTIPLIER: '10', ALERT_SENDER: 'fake', AI_PROVIDER: 'fake', CI: 'true', NODE_ENV: 'production', DB: 'mcsa_test', SESSION_SECRET: 'test' };
+    const shell = { PATH: 'x', PG_URL_OWNER: 'postgres://t/mcsa_test', PG_URL_CLINICAL: 'postgres://t/mcsa_test', RATE_LIMIT_MULTIPLIER: '10', FIELD_KEYS: '1:x', FIELD_ACTIVE_KEY_ID: '2', FIELD_WRITE_FORMAT: 'v1', ALLOW_LEGACY_FIELD_FORMAT: 'false', ALERT_SENDER: 'fake', AI_PROVIDER: 'fake', CI: 'true', NODE_ENV: 'production', DB: 'mcsa_test', SESSION_SECRET: 'test' };
     const env = cleanEnv({ SESSION_SECRET: 'demo', PG_URL_OWNER: 'postgres://d/mcsa_demo' }, shell);
     expect(env).toEqual({ PATH: 'x' });
   });

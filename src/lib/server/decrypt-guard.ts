@@ -40,7 +40,8 @@ export { staffRef };
  */
 const dv = (monitorCfg as unknown as { detectors: { decrypt_volume: { hardCeilingPerActor: number; hardCeiling: number; windowSeconds: number } } }).detectors.decrypt_volume;
 
-/** L942: he may read, but no word of it opens. Nothing was read, so it counts for nothing: not his limit, not his one read in a lockdown.
+/** L942: he may read, but no word of it opens. With nothing shown it counts for nothing: not his limit, not his one read in a lockdown.
+ * Where the team's own replies to him open and are shown instead, that is counted, logged and marked in a lockdown like any other read.
  * `once`: a lockdown allows him this conversation one time only, so what else is in it stays closed until that one real read. */
 export const LOST = { ok: false, held: false, lockdown: false, lost: true, once: false } as const;
 export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: true; lockdown?: false } | { ok: false; held: false; lockdown: true }
@@ -52,7 +53,9 @@ export type Decision = { ok: true; breakGlass?: boolean } | { ok: false; held: t
 type ReadKind = 'help_request' | 'registration' | 'question';
 type Read = { kind?: ReadKind; ticketId?: string; subject?: string; reason?: string; claimed?: boolean; thread?: boolean; claimedSince?: Date | null; opens?: () => boolean; replies?: () => number };
 const EVENT: Record<ReadKind, string> = { help_request: 'clinical.decrypt', registration: 'registration.decrypt', question: 'question.decrypt' };
-const FIELD_READS = `event_type IN ('clinical.decrypt', 'registration.decrypt')`; // what counts towards a hold
+/** None of his words opened, but the team's own replies to him did and were shown: a read like any other (operator, 27 Dec: only the key tool may pass the limit), under its own name. */
+const REPLIES_READ = 'clinical.replies_read';
+const FIELD_READS = `event_type IN ('clinical.decrypt', '${REPLIES_READ}', 'registration.decrypt')`; // what counts towards a hold
 
 export function decryptRate(): { perWindow: number; windowSeconds: number; setBy: 'pending-auditor' } {
   return { perWindow: dv.hardCeilingPerActor, windowSeconds: dv.windowSeconds, setBy: 'pending-auditor' };
@@ -69,15 +72,18 @@ function noteTicket(read: Read, now: number): void {
   if ((read.kind ?? 'help_request') !== 'help_request') return;
   readTickets.set(read.ticketId?.toLowerCase() ?? `none:${now}:${Math.random()}`, now);
 }
+/** What this read will show, asked only once it is allowed: his words, only our replies to him, or nothing at all */
+type Shows = 'words' | 'replies' | 'nothing';
+const shows = (read: Read, once = false): Shows => (read.opens?.() !== false ? 'words' : !once && (read.replies?.() ?? 0) > 0 ? 'replies' : 'nothing');
 // M21: when this process last COUNTED a read of a request by an account (account|ticket)
 const countedReads = new Map<string, number>();
-const readKey = (key: string, read: Read) => `${key}|${read.ticketId?.toLowerCase()}`;
+const readKey = (key: string, read: Read, what: Shows = 'words') => `${key}|${read.ticketId?.toLowerCase()}|${what}`;
 /** Is this the next read of a conversation already counted since `floor`? This process's own record. */
 const conversation = (read: Read) => read.thread === true && read.claimed === true && Boolean(read.ticketId) && (read.kind ?? 'help_request') === 'help_request';
-const readAgain = (key: string, read: Read, floor: number) => conversation(read) && (countedReads.get(readKey(key, read)) ?? 0) > floor;
-function noteCounted(key: string, read: Read, now: number, floor: number): void {
+const readAgain = (key: string, read: Read, floor: number, what: Shows = 'words') => conversation(read) && (countedReads.get(readKey(key, read, what)) ?? 0) > floor;
+function noteCounted(key: string, read: Read, now: number, floor: number, what: Shows): void {
   for (const [k, at] of countedReads) if (at <= floor) countedReads.delete(k);
-  if (read.ticketId) countedReads.set(readKey(key, read), now);
+  if (read.ticketId) countedReads.set(readKey(key, read, what), now);
 }
 const queue = new Map<string, Promise<unknown>>();
 const lastRefusalLogged = new Map<string, number>();
@@ -135,7 +141,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
   if (held) return refuseHeld(staff, key);
   knownHeld.delete(key); // released since: the operational store says so
   let auditBlind = false;
-  let again = false;
+  let again = false, sameReplies = false; // his words, or the replies to him, counted in this window already
   try {
     // S5: past the overall ceiling (all staff together) the fixed rule starts a lockdown. Reads before the last lockdown
     // ENDED never count again (review fix: otherwise two admins unlock and the very next read locks it again).
@@ -146,7 +152,7 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
         // Registration reads still count in the per-account hold and on the monitor.
         // L368 (review F2): DISTINCT help requests read, not reads: an expert reading his own claimed ticket again is
         // not more data leaving. An entry with no ticket counts on its own.
-        `SELECT count(DISTINCT coalesce(meta->>'ticketId', id::text))::int n FROM audit.log WHERE event_type = 'clinical.decrypt'
+        `SELECT count(DISTINCT coalesce(meta->>'ticketId', id::text))::int n FROM audit.log WHERE event_type IN ('clinical.decrypt', '${REPLIES_READ}')
             AND at > greatest(now() - make_interval(secs => $1), coalesce($2::timestamptz, '-infinity'::timestamptz))`, [windowSeconds, lastEnd])).rows[0].n as number;
       if (await lockdownByRule(overall, overallCeiling ?? dv.hardCeiling)) { const l = await activeLockdown(); lockdownId = l?.id ?? null; lockedAt = l ? Date.parse(l.startedAt) : 0; }
     }
@@ -178,11 +184,12 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
   if (!auditBlind && read.kind !== 'question') {
     try {
       const row = (await auditDb().query(
-        `SELECT count(*)::int n, coalesce(bool_or(event_type = 'clinical.decrypt' AND meta->>'ticketId' = $4), false) AS seen FROM audit.log WHERE actor = $1 AND ${FIELD_READS}
+        `SELECT count(*)::int n, coalesce(bool_or(event_type = 'clinical.decrypt' AND meta->>'ticketId' = $4), false) AS seen,
+                coalesce(bool_or(event_type = '${REPLIES_READ}' AND meta->>'ticketId' = $4), false) AS replies FROM audit.log WHERE actor = $1 AND ${FIELD_READS}
             AND at > greatest(now() - make_interval(secs => $2), coalesce($3::timestamptz, '-infinity'::timestamptz)) AND meta->>'again' IS DISTINCT FROM 'true'`,
         [staff.accountId, windowSeconds, since, read.ticketId?.toLowerCase() ?? null])).rows[0];
       fromLog = row.n as number;
-      again = conversation(read) && row.seen === true;
+      again = conversation(read) && row.seen === true; sameReplies = conversation(read) && row.replies === true;
     } catch {
       auditBlind = true;
     }
@@ -208,21 +215,24 @@ async function decide(staff: Staff, read: Read): Promise<Decision> {
   const mine = (granted.get(key) ?? []).filter((t) => t > floorSince);
   const n = Math.max(fromLog, mine.length);
   again = again || readAgain(key, read, floorSince);
-  if (again || n + 1 <= perWindow) {
-    if (read.opens?.() === false) return lost(staff, read, once); // the first decryption, and only after every refusal above
-    if (!again) { mine.push(now); noteCounted(key, read, now, now - windowSeconds * 1000); }
+  sameReplies = sameReplies || readAgain(key, read, floorSince, 'replies');
+  const what = again || sameReplies || n + 1 <= perWindow ? shows(read, once) : null; // the first decryption, and only after every refusal above
+  if (what === 'nothing') return lost(staff, read, once, lockdownId);
+  if (what === 'replies') again = again || sameReplies; // the first time his own words open counts anew
+  if (what && (again || n + 1 <= perWindow)) {
+    if (!again) { mine.push(now); noteCounted(key, read, now, now - windowSeconds * 1000, what); }
     granted.set(key, mine);
     noteTicket(read, now);
-    if (lockdownId && read.ticketId) {
+    if (lockdownId && read.ticketId && what === 'words') {
       for (const k of glassGranted) if (!k.startsWith(lockdownId + '|')) glassGranted.delete(k); // only the current lockdown's reads matter
       glassGranted.add(glassKey(lockdownId, key, read.ticketId));
     }
-    await logRead(staff, read, lockdownId, again); // logged before the answer, so the next decision for this account counts it
+    await logRead(staff, read, what, lockdownId, again); // logged before the answer, so the next decision for this account counts it
     if (lockdownId) {
       await auditEvent(staff.accountId, 'lockdown.break_glass', { lockdownId, role: staff.role });
-      return { ok: true, breakGlass: true };
+      return what === 'replies' ? { ...LOST } : { ok: true, breakGlass: true };
     }
-    return { ok: true };
+    return what === 'replies' ? { ...LOST } : { ok: true };
   }
   granted.set(key, mine);
   knownHeld.add(key);
@@ -270,7 +280,7 @@ async function decideQuestion(staff: Staff, read: Read, key: string, perWindow: 
   if (read.opens?.() === false) return lost(staff, read);
   seen.set(id, now);
   openedQuestions.set(key, seen);
-  await logRead(staff, read);
+  await logRead(staff, read, 'words');
   return { ok: true };
 }
 
@@ -297,14 +307,16 @@ async function blind(staff: Staff, read: Read, care: boolean, key: string): Prom
   const { perWindow, windowSeconds } = decryptRate();
   const now = Date.now();
   const mine = (granted.get(key) ?? []).filter((t) => t > now - windowSeconds * 1000);
-  const again = readAgain(key, read, now - windowSeconds * 1000);
-  if (!again && mine.length + 1 > perWindow) { granted.set(key, mine); return { ok: false, held: true }; }
-  if (read.opens?.() === false) return lost(staff, read);
-  if (!again) { mine.push(now); noteCounted(key, read, now, now - windowSeconds * 1000); }
+  const floor = now - windowSeconds * 1000, room = mine.length + 1 <= perWindow, words = readAgain(key, read, floor), sameReplies = readAgain(key, read, floor, 'replies');
+  const what = words || sameReplies || room ? shows(read) : null;
+  if (what === 'nothing') return lost(staff, read);
+  const again = words || (what === 'replies' && sameReplies);
+  if (!what || (!again && !room)) { granted.set(key, mine); return { ok: false, held: true }; }
+  if (!again) { mine.push(now); noteCounted(key, read, now, floor, what); }
   granted.set(key, mine);
   noteTicket(read, now);
-  await logRead(staff, read, null, again);
-  return { ok: true };
+  await logRead(staff, read, what, null, again);
+  return what === 'replies' ? { ...LOST } : { ok: true };
 }
 
 async function refuseHeld(staff: Staff, key: string): Promise<Decision> {
@@ -315,17 +327,17 @@ async function refuseHeld(staff: Staff, key: string): Promise<Decision> {
   return { ok: false, held: true };
 }
 
-/** On record under its own name (clinical.not_opened, ...), which no count takes for a read; his own list says his words could not be read (access-log.ts). */
-export async function lost(staff: Staff, read: Read, once = false): Promise<Exclude<Decision, { ok: true }>> {
-  await auditEvent(staff.accountId, EVENT[read.kind ?? 'help_request'].replace('.decrypt', '.not_opened'), { ...what(read), reason: read.reason ?? null, role: staff.role, ...(read.replies && !once ? { repliesShown: read.replies() } : {}) });
+/** Nothing was shown. On record under its own name (clinical.not_opened, ...), which no count takes for a read; the person's own list says it could not be read (access-log.ts). */
+export async function lost(staff: Staff, read: Read, once = false, lockdownId: string | null = null): Promise<Exclude<Decision, { ok: true }>> {
+  await auditEvent(staff.accountId, EVENT[read.kind ?? 'help_request'].replace('.decrypt', '.not_opened'), { ...what(read), reason: read.reason ?? null, role: staff.role, ...(lockdownId ? { lockdownId } : {}) });
   return { ...LOST, once };
 }
 function what(read: Read) {
   const kind = read.kind ?? 'help_request';
   return kind === 'registration' ? { accountId: read.subject?.toLowerCase() ?? null } : kind === 'question' ? { questionId: read.subject?.toLowerCase() ?? null } : { ticketId: read.ticketId?.toLowerCase() ?? null };
 }
-async function logRead(staff: Staff, read: Read, breakGlass: string | null = null, again = false): Promise<void> {
-  await auditEvent(staff.accountId, EVENT[read.kind ?? 'help_request'], { ...what(read), reason: read.reason ?? null, role: staff.role, ...(again ? { again: true } : {}), ...(breakGlass ? { breakGlass: true, lockdownId: breakGlass } : {}) });
+async function logRead(staff: Staff, read: Read, shown: Shows, breakGlass: string | null = null, again = false): Promise<void> {
+  await auditEvent(staff.accountId, shown === 'replies' ? REPLIES_READ : EVENT[read.kind ?? 'help_request'], { ...what(read), reason: read.reason ?? null, role: staff.role, ...(shown === 'replies' ? { repliesShown: read.replies!() } : {}), ...(again ? { again: true } : {}), ...(breakGlass ? { breakGlass: true, lockdownId: breakGlass } : {}) });
 }
 
 /** L368 review: is this account held now (an open hold)? Operational store only; reads no content. */

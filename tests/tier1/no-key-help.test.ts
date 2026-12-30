@@ -89,10 +89,11 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     expect([mine.length, await moods()]).toEqual([1, 0]);
     expect((await born(mine[0]))[0].meta).toMatchObject({ source: 'checkin', hint: 'heavy' });
     await expect(storeCheckin(man, 'heavy'), 'with no number of its own a retry could make a second one').rejects.toThrow();
-    await expect(storeCheckin(man, 'good', undefined, randomUUID())).rejects.toThrow();
+    const light = await (POST as unknown as (e: unknown) => Promise<Response>)({ request: new Request('http://x/', { method: 'POST', body: JSON.stringify({ moodId: 'good', clientRef: randomUUID() }) }), locals: { session: { accountId: man, handle: 'm' } } });
+    expect([light.status, await light.json()], 'a light one: said by name, never "no connection"').toEqual([503, { ok: false, reason: 'not_kept' }]);
     // stored by the version before this one: its request carries no number of the phone's, and the phone never heard the answer
     const old = randomUUID(); await cl.query(`INSERT INTO clinical.checkins (id, account_ref, mood_enc, source, client_ref) VALUES ($1, $2, $3, 'app', $4)`, [randomUUID(), man, randomBytes(60), old]);
-    try { expect([await storeCheckin(man, 'heavy', undefined, old), (await his()).length], 'no second request').toEqual([{ ok: false, reason: 'request_kept' }, before.length + 1]); } finally { await cl.query('DELETE FROM clinical.checkins WHERE client_ref = $1', [old]); }
+    try { expect([await storeCheckin(man, 'heavy', undefined, old), (await his()).length], 'no second request').toEqual([{ ok: true }, before.length + 1]); } finally { await cl.query('DELETE FROM clinical.checkins WHERE client_ref = $1', [old]); }
     expect((await his()).length).toBe(before.length + 1);
     vi.doUnmock('$lib/server/private-env.js'); vi.resetModules();
     try { expect(await (await import('../../src/lib/server/checkin')).storeCheckin(man, 'heavy', undefined, ref)).toEqual({ ok: true }); expect([(await his()).length, await moods()]).toEqual([before.length + 1, 1]); }
@@ -106,6 +107,21 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     const r = await (actions.reply as unknown as (e: unknown) => Promise<{ status: number; data: { text: string } }>)({ params: { id: t.ticketId }, request: new Request('http://x/', { method: 'POST', body }), locals: staff() });
     expect([r.status, r.data.text]).toEqual([503, 'SYNTH reply']);
     expect([await state(), before.n]).toEqual([before, 0]);
+  });
+  it('a man writes to the team: nothing is stored, his words come back, and the page is told it can keep none', async () => {
+    const triage = await import('../../src/lib/server/triage'), t = await triage.raiseTicket({ raisedBy: man, source: 'help', hint: 'not_safe' }); tickets.push(t.ticketId);
+    const { load, actions } = await import('../../src/routes/care/+page.server'), url = new URL('http://x/care?t=' + t.ticketId), locals = { session: { accountId: man, handle: 'm' } };
+    expect(await (load as unknown as (e: unknown) => Promise<object>)({ locals, url })).toMatchObject({ signedIn: true, down: false, canWrite: false, thread: { id: t.ticketId }, messages: [] });
+    const ref = randomUUID(), body = new FormData(); body.set('id', t.ticketId); body.set('ref', ref); body.set('text', 'SYNTH words');
+    expect(await (actions.send as unknown as (e: unknown) => Promise<unknown>)({ locals, request: new Request(url, { method: 'POST', body }) })).toMatchObject({ status: 503, data: { text: 'SYNTH words', ref, message: '' } });
+    expect((await cl.query('SELECT 1 FROM clinical.care_messages WHERE ticket_id = $1', [t.ticketId])).rowCount).toBe(0);
+  });
+  it('a professional with no second factor yet: the set-up page opens, says what is our fault, and still offers a passkey', async () => {
+    const { load, actions } = await import('../../src/routes/mfa/enrol/+page.server'), set = vi.fn(), ev = { locals: staff(), cookies: { get: () => undefined, set, delete: () => {} }, request: new Request('http://x/', { method: 'POST', body: new URLSearchParams({ code: '123456' }) }) };
+    expect(await (load as unknown as (e: unknown) => Promise<object>)(ev)).toEqual({ enrolled: false, noKey: true, uri: '', secret: '' });
+    expect(await (actions.default as unknown as (e: unknown) => Promise<unknown>)(ev)).toMatchObject({ status: 503 }); expect(set).not.toHaveBeenCalled();
+    const { render } = await import('svelte/server'), Page = (await import('../../src/routes/mfa/enrol/+page.svelte')).default, show = (noKey: boolean) => render(Page as never, { props: { data: { enrolled: false, noKey, uri: 'u', secret: 's' }, form: null } as never }).body;
+    expect([show(true), show(false)].map((h) => [h.includes('Set up a passkey<'), h.includes('the fault is on our side'), h.includes('data-mfa-secret')])).toEqual([[true, true, false], [true, false, true]]);
   });
   it('a professional adds his phone, or his number: told that it can not be saved, and the old phone stays on his list', async () => {
     const { actions, load } = await import('../../src/routes/expert/alerts/+page.server'), old = 'https://fcm.googleapis.com/send/synthetic-old';

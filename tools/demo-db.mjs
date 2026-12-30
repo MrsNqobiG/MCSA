@@ -87,7 +87,7 @@ export function cleanEnv(fileVars, from = process.env) {
   const env = { ...from };
   for (const k of Object.keys(fileVars)) delete env[k];
   for (const k of Object.keys(env)) if (k.startsWith('PG_URL_')) delete env[k];
-  for (const k of ['RATE_LIMIT_MULTIPLIER', 'ALERT_SENDER', 'AI_PROVIDER', 'CI', 'NODE_ENV', 'SEED_MOD_PASSPHRASE', 'DB', 'E2E_TLS_DIR']) delete env[k];
+  for (const k of ['RATE_LIMIT_MULTIPLIER', 'ALERT_SENDER', 'AI_PROVIDER', 'CI', 'NODE_ENV', 'SEED_MOD_PASSPHRASE', 'DB', 'E2E_TLS_DIR', 'FIELD_KEYS', 'FIELD_ACTIVE_KEY_ID', 'FIELD_WRITE_FORMAT', 'ALLOW_LEGACY_FIELD_FORMAT']) delete env[k];
   return env;
 }
 

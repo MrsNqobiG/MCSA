@@ -204,11 +204,15 @@ export const lostValues = (list: unknown) => readLost(list, COLUMNS.map((c) => c
  * What this server could not read, found before a man is waiting. It reads one byte of each value, and opens only a few
  * staff values per key, in memory, shown to nobody. Limit: with no staff value under a key it can't tell a wrong key.
  */
-export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD.values): Promise<KeyProblems> {
+export async function keyProblems(accepted: readonly LostValue[] = LOST_FOR_GOOD.values, { budgetMs = 40_000, stop = () => false }: { budgetMs?: number; stop?: () => boolean } = {}): Promise<KeyProblems> {
+  // the release kills this after 60 s and would lose what was found: past the budget no new column is asked, and each one left counts as not checked.
+  // The two queries that may still be running have 8 s each (db.ts)
+  const until = Date.now() + budgetMs;
   let unchecked = 0;
   const held = keyIds(), oldRead = readsOldFormat(), ids = new Set<number>(), tried = new Map<number, { opened: number; not: number }>();
   const readable = (i: number) => (i === OLD ? oldRead : held.includes(i));
   for (const c of COLUMNS) {
+    if (Date.now() >= until || stop()) { unchecked++; continue; }
     const id = `CASE WHEN length(${c.column}) >= 33 AND substring(${c.column} FROM 1 FOR 4) = 'MCS2'::bytea THEN get_byte(${c.column}, 4) ELSE ${OLD} END`;
     const pool = getPool(c.store), known = accepted.filter((a) => a.purpose === c.purpose).map((a) => a.sha256.toLowerCase());
     const where = `${c.column} IS NOT NULL${known.length ? ` AND encode(sha256(${c.column}), 'hex') <> ALL ($1::text[])` : ''}`, args = known.length ? [known] : [];

@@ -84,6 +84,20 @@ describe('is every key right?', () => {
     kept = [bad('staff.alert.phone', 9)]; down = ['crisis.ticket.content', 'auth.totp_secret'];
     expect(await tool.keyProblems()).toEqual({ ...NONE, missing: [9], unchecked: 2 });
   });
+  it('a slow database: past its time it asks no more, keeps what it found, and counts the rest as not checked', async () => {
+    const { tool } = await load(RING); kept = [bad(columns[0].purpose, 9)];
+    const clock = vi.spyOn(Date, 'now'); let t = 1000; clock.mockImplementation(() => (t += 10_000));
+    try {
+      expect(await tool.keyProblems(undefined, { budgetMs: 15_000 })).toEqual({ ...NONE, missing: [9], unchecked: columns.length - 1 });
+      t = 1000; expect(await tool.keyProblems(undefined, { budgetMs: 20_000 }), 'at the limit itself it stops too').toEqual({ ...NONE, missing: [9], unchecked: columns.length - 1 });
+      t = 1000; expect((await tool.keyProblems()).unchecked, '40 s: well under the 60 s after which the release ends it').toBe(columns.length - 3);
+    } finally { clock.mockRestore(); }
+    expect((await tool.keyProblems()).unchecked).toBe(0);
+  });
+  it('the server is stopping: it asks nothing more', async () => {
+    const { tool } = await load(RING); let asked = 0; kept = [bad(columns[0].purpose, 9)];
+    expect(await tool.keyProblems(undefined, { stop: () => asked++ > 0 })).toEqual({ ...NONE, missing: [9], unchecked: columns.length - 1 });
+  });
   it('a value a person recorded as lost for good is no news; a new one under the same key, or the same bytes in another column, is', async () => {
     const { tool } = await load(RING), lost = bad('staff.alert.phone', 9), on = (purpose: string) => [{ purpose, sha256: sha(lost.v).toUpperCase() }] as never;
     kept = [lost];

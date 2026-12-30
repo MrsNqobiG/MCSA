@@ -11,7 +11,7 @@
   import { read, send } from '$lib/recovered-client';
   import { FMT_DATE_TIME } from '$lib/sa-time';
 
-  type Note = { id: string; topic: Topic; words: string; at: string; ref: string; answer: string | null; answeredAt: string | null; lost?: boolean };
+  type Note = { id: string; topic: Topic; words: string; at: string; ref: string; answer: string | null; answeredAt: string | null; lost?: boolean; forGood?: boolean };
   type Waits = Awaited<ReturnType<typeof notesWaiting>>[number];
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
   let notes = $state<Note[]>([]), waiting = $state<Waits[]>([]), who = '';

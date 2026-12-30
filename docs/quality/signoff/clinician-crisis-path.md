@@ -36,7 +36,7 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 
 Decide each value, in writing, with the date.
 
-### When words can't be opened (27 Dec, L942): twelve lines, none read by a clinician yet
+### When words can't be opened (27 Dec, L942): sixteen lines, none read by a clinician yet
 
 A fault on our side (a lost or wrong key, a damaged value) can leave a man's words unreadable. The request itself, its tier and its time are still there. With no key on the server at all, words sent with a new request are not kept (the request is, and says so, line 7); a check-in is not kept either, but a heavy one still puts its request on the queue.
 
@@ -51,7 +51,12 @@ A fault on our side (a lost or wrong key, a damaged value) can leave a man's wor
 9. In the man's own file, when a value is lost for good: "Entries that are lost for good: 1. Each says that it could not be opened where it stands. The fault is on our side. Asking again will not bring them back."
 10. In the man's own file, for a request whose words the server could not keep: "You sent words with this request, but we could not keep them. The fault is on our side."
 11. The professional, in place of the team's own earlier replies, only during a security lockdown and only for a request he claimed after it began: "(An on-call professional wrote here. It is not shown during a security lockdown while his words cannot be opened.)" At every other time he now sees what the team already wrote to the man, also when none of the man's own words open. Is that right?
-12. The man, when his heavy check-in could not be saved but its request is already on the queue: "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. Your check-in could not be saved: the fault is on our side." then "It stays on this phone and is sent again by itself." The help card says what it says after any heavy check-in.
+12. The man, when his heavy check-in could not be saved but its request is already on the queue: "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. Your check-in could not be saved: the fault is on our side." then "It stays on this phone and is sent again by itself." The help card above it then says: "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. If you need someone now, use a number above." It says nothing about the check-in.
+13. The man, when any other check-in could not be saved: "Your check-in is saved on this phone, not sent yet. The fault is on our side. It is sent again by itself."
+14. The man, on his messages, when this server can keep no message: "Messages can't be sent now. The fault is on our side. Please use a number above now." The box to write in is taken away, so he does not write words that go nowhere. "Check for a reply" and "Stop messages" stay. Is taking the box away right?
+15. The man, when it is not known whether his message was stored: "We can't tell if that was sent. The fault is on our side. Please use a number above now. Your words are still here to try again."
+16. A professional who has no second factor yet, when this server holds no key: "An authenticator app can't be set up now: the fault is on our side. Set up a passkey instead, or tell an admin. If a man is waiting, call another on-call professional."
+
 
 **Should he be told at once?** If the professional can't open a care message, the man is not alerted. He sees line 3 only if he opens his messages again. Should he be told, and in what words? The same question holds for words sent with a request, which the app does not send today but the server accepts.
 

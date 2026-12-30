@@ -21,7 +21,7 @@ const msg = (lost: boolean) => ({ role: 'member', at, text: lost ? 'LOST-MARK' :
 const alertsIn = (html: string) => [...html.matchAll(/<p[^>]*role="alert"[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]);
 
 describe('words that do not open, on the page', () => {
-  const his = (lost: boolean) => page(Care, { data: { signedIn: true, down: false, ref: 'r', thread: { id: 't', at, closed: false }, messages: [msg(false), msg(lost)], others: [] }, form: null });
+  const his = (lost: boolean) => page(Care, { data: { signedIn: true, down: false, canWrite: true, ref: 'r', thread: { id: 't', at, closed: false }, messages: [msg(false), msg(lost)], others: [] }, form: null });
   it('his messages: he is told to use a number above, and the numbers are above it', () => {
     const html = his(true), [says, ...more] = alertsIn(html);
     expect([says, more]).toEqual([expect.stringContaining('could not be opened. Please use a number above now.'), []]);
@@ -29,6 +29,21 @@ describe('words that do not open, on the page', () => {
     expect(html.indexOf('href="tel:')).toBeLessThan(html.indexOf('could not be opened'));
     expect(html).toContain('SYNTH words');
     expect(alertsIn(his(false))).toEqual([]);
+  });
+  it('his messages on a server that can keep none: said once, with the numbers; nothing invites him to try; what he typed comes back', () => {
+    const show = (canWrite: boolean, form: object | null = null, closed = false, messages: object[] = []) => page(Care, { data: { signedIn: true, down: false, canWrite, ref: 'new', thread: { id: 't', at, closed }, messages, others: [] }, form });
+    const CANT = "Messages can't be sent now. The fault is on our side. Please use a number above now.";
+    expect(alertsIn(show(false))).toEqual([CANT]); expect(alertsIn(show(true))).toEqual([]);
+    for (const [closed, line] of [[false, 'You can write first'], [true, 'To start again, write a message']] as const) expect([show(true, null, closed).includes(line), show(false, null, closed).includes(line)]).toEqual([true, false]);
+    expect([show(true), show(false)].map((h) => [h.includes('?/send'), h.includes('Check for a reply'), h.includes('Stop messages')])).toEqual([[true, true, true], [false, true, true]]);
+    const back = show(false, { text: 'SYNTH typed', message: '' }); expect(alertsIn(back)).toEqual(['Not sent. ' + CANT]); expect(back).toContain('<p class="msg">SYNTH typed</p>');
+    const again = show(true, { text: 'SYNTH typed', ref: 'first', message: 'x' }); expect(again).toContain('name="ref" value="first"'); expect(again).toMatch(/<textarea[^>]*>SYNTH typed/); expect(show(true)).toContain('name="ref" value="new"');
+  });
+  it('the professional\'s reply could not be confirmed: the same number goes again, so the man gets it once; the line has the focus', () => {
+    const show = (form: object) => page(ExpertCare, { data: { ref: 'new' }, form: { why: 'x', mine: true, ...form } });
+    const again = show({ text: 'SYNTH typed', ref: 'first', message: 'x' });
+    expect(again).toContain('name="ref" value="first"'); expect(again).toMatch(/<textarea[^>]*>SYNTH typed/); expect(again).toMatch(/role="alert" tabindex="-1" autofocus[^>]*>x/);
+    expect(show({ message: 'x' })).toContain('name="ref" value="new"');
   });
   it('the professional: told it may be urgent, not to wait, and he can still write', () => {
     const theirs = (lost: boolean) => page(ExpertCare, { data: { ref: 'r' }, form: { why: 'x', mine: true, messages: [msg(lost)] } });
@@ -65,12 +80,17 @@ describe('words that do not open, on the pages where another man or the staff an
     expect(mine(null)).toContain('aria-label="Take it back: A Plan"');
     expect(mine(null)).not.toContain('Shared');
   });
+  it('Plans to back: two requests from one brother whose titles are lost are told apart by their day', () => {
+    const list = page(Asks, { data: { failed: false, asks: [{ id: 'a', handle: 'synthetic', title: 'LOST', answer: null, since: '20 Dec, 10:00' }, { id: 'b', handle: 'synthetic', title: 'A Plan', answer: null, since: null }], mine: [] }, form: null });
+    expect(list).toContain('synthetic · Asked 20 Dec, 10:00 · Waiting for you'); expect(list).toContain('synthetic · Waiting for you');
+  });
   it('a brother: he can pass, never back or change words nobody can read', () => {
     const ask = (over: object, form: object | null = null) => page(Ask, { data: { ask: { id: 'a', handle: 'synthetic', title: 'T', step: 'S', days: 1, answer: null, tweak: null, tweakLost: false, lost: false, ...over } }, form });
     const back = { bad: true, line: 'SYNTH typed', message: 'x' };
     expect([ask({ lost: true }, back).includes('Not sent. Your line was: SYNTH typed'), ask({}, back).includes('value="SYNTH typed"'), ask({ lost: true }).includes('Not sent.')], 'with our script off, the line he typed is never lost').toEqual([true, true, false]);
     const lost = ask({ lost: true });
-    expect(lost).toContain(cannot); expect(lost).toContain(FAULT);
+    expect(lost).toContain("so you can't co-sign or suggest anything now. The fault is on our side. You can still pass."); expect(lost).not.toContain("can't answer");
+    expect(ask({ lost: true, answer: 'tweak' })).toContain(cannot);
     expect(['?/cosign', '?/tweak', '?/pass'].map((a) => lost.includes(a))).toEqual([false, false, true]);
     expect(['?/cosign', '?/tweak', '?/pass'].map((a) => ask({}).includes(a))).toEqual([true, true, true]);
     expect(ask({ answer: 'tweak', tweakLost: true })).toContain(`What you suggested could not be opened. ${FAULT}`);
@@ -96,7 +116,9 @@ describe('words that do not open, on the pages where another man or the staff an
     const html = desk([{ ...n, told: false }]);
     expect(html).toContain('Nobody is waiting with words we can read, among the notes we looked at.');
     expect(html).toContain('aria-label="Tell him his words were lost: synthetic, sent 20 Dec"');
-    expect([desk([{ ...n, told: false }], true), html].map((h) => h.includes('There are more.'))).toEqual([true, false]);
+    expect([desk([{ ...n, told: false }], true), html].map((h) => h.includes('There are more. Tell some of these men'))).toEqual([true, false]);
+    const full = desk([{ ...n, told: false }], true, false); expect([full.includes('There are more.'), full.includes('Tell some of these men'), full.includes('gone for good'), html.includes('gone for good')], 'with no key nothing on the page can tell him').toEqual([true, false, false, true]);
+    for (const bad of [true, false]) expect(page(Contact, { data: { notes: [], lost: [], more: false, canTell: true }, form: { bad, message: 'SYNTH' } })).toContain(`id="desk-said" role="${bad ? 'alert' : 'status'}" tabindex="-1"`);
     const told = desk([{ ...n, told: true }]);
     expect(told).toContain('He has been told.'); expect(told).not.toContain('?/tell');
     const noKey = desk([{ ...n, told: false }], false, false);

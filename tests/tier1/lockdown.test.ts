@@ -115,6 +115,14 @@ describe.skipIf(!HAVE_DB)('S5 lockdown by fixed rules, two admins to unlock (Tie
     expect(opens, 'refused: nothing is opened').not.toHaveBeenCalled();
     expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'x', claimed: true, opens }), 'L942: words that do not open do not use up his one read; what else is there waits for it').toMatchObject({ ok: false, lost: true, once: true });
     expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'x', claimed: true, thread: true, claimedSince: new Date(0), opens }), 'his from before the lockdown: he may read it again anyway').toMatchObject({ lost: true, once: false });
+    const shown = randomUUID(); expect(await guard.beforeDecrypt(ex, { ticketId: shown, reason: 'x', claimed: true, thread: true, claimedSince: new Date(0), opens, replies: () => 3 }), 'the team\'s own replies are shown').toMatchObject({ lost: true, once: false });
+    const later = { ticketId: randomUUID(), reason: 'x', claimed: true, thread: true, claimedSince: new Date(Date.now() + 60_000), opens, replies: () => 3 }; expect(await guard.beforeDecrypt(ex, later), 'claimed later: nothing is shown, and his one read is still there').toMatchObject({ lost: true, once: true });
+    const db = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
+    try {
+      const log = (await db.query(`SELECT event_type AS e, meta FROM audit.log WHERE actor = $1 ORDER BY chain_seq`, [ex.accountId])).rows;
+      expect(log.slice(-3).map((r) => [r.e, r.meta.breakGlass ?? false, r.meta.lockdownId, r.meta.repliesShown ?? 0]), 'on record as read during this lockdown').toEqual([['clinical.replies_read', true, id, 3], ['lockdown.break_glass', false, id, 0], ['clinical.not_opened', false, id, 0]]);
+      expect(log.filter((r) => r.e === 'clinical.not_opened' && r.meta.lockdownId !== id)).toEqual([]);
+    } finally { await db.end(); }
     expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'first contact (synthetic)', claimed: true })).toEqual({ ok: true, breakGlass: true });
     expect(await guard.beforeDecrypt(ex, { ticketId, reason: 'again (synthetic)', claimed: true })).toMatchObject({ ok: false, lockdown: true });
     expect(await guard.beforeDecrypt(ex, { ticketId: randomUUID(), reason: 'another claimed one (synthetic)', claimed: true })).toEqual({ ok: true, breakGlass: true });
@@ -123,7 +131,7 @@ describe.skipIf(!HAVE_DB)('S5 lockdown by fixed rules, two admins to unlock (Tie
       const reads = (await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'clinical.decrypt' ORDER BY chain_seq`, [ex.accountId])).rows.map((r) => r.meta);
       expect(reads).toHaveLength(2);
       for (const m of reads) expect(m).toMatchObject({ breakGlass: true, lockdownId: id });
-      expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'lockdown.break_glass'`, [ex.accountId])).rows[0].n).toBe(2);
+      expect((await au.query(`SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'lockdown.break_glass'`, [ex.accountId])).rows[0].n).toBe(3);
     } finally {
       await au.end();
     }

@@ -2,8 +2,10 @@
 <script lang="ts">
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import { onMount } from 'svelte';
   import { TOPICS } from '$lib/contact-topics';
   let { data, form } = $props();
+  onMount(() => document.getElementById('desk-said')?.focus()); // there from the start: a screen reader would not say it
 </script>
 
 <svelte:head><title>Messages to the team · Men's Conference SA</title></svelte:head>
@@ -13,7 +15,7 @@
 <main class="desk" data-screen-code="AD-CONTACT">
   <h1>Messages to the team</h1>
   <p class="lede">Oldest first. One answer each, and he reads it in the app. Give no medical or legal advice. If a man sounds in danger, point him to the help page and tell the professional on call.</p>
-  {#if form?.message}<p role={form.bad ? 'alert' : 'status'}>{form.message}</p>{/if}
+  {#if form?.message}<p id="desk-said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}</p>{/if}
   {#if data.notes.length}
     <ul>{#each data.notes as n, i (n.id)}
       <li>
@@ -31,7 +33,7 @@
   {:else}<p>Nobody is waiting{data.lost.length ? ' with words we can read, among the notes we looked at' : ''}.</p>{/if}
   {#if data.lost.length}
     <h2>Notes that can't be opened</h2>
-    <p>The fault is on our side. Ask whoever runs the server to check the field keys first: if a key is only missing, the words come back. If they are gone for good, tell the man, so he can write again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
+    <p>The fault is on our side. Ask whoever runs the server to check the field keys first: if a key is only missing, the words come back.{data.canTell ? ' If they are gone for good, tell the man, so he can write again.' : ''}</p><!-- ⟦COPY-UNREVIEWED⟧ -->
     {#if !data.canTell}<p>This server has no field key, so no note opens here. The key has to be put back first.</p>{/if}
     <ul>{#each data.lost as n (n.id)}
       <li>
@@ -40,7 +42,7 @@
         {:else if data.canTell}<form method="POST" action="?/tell"><input type="hidden" name="id" value={n.id}><button class="lk-btn ghost" aria-label="Tell him his words were lost: {n.from}, sent {n.when}">Tell him his words were lost</button></form>{/if}
       </li>
     {/each}</ul>
-    {#if data.more}<p>There are more. Tell some of these men and load the page again to see them.</p>{/if}
+    {#if data.more}<p>There are more.{data.canTell ? ' Tell some of these men and load the page again to see them.' : ''}</p>{/if}
   {/if}
   <p><a class="back" href="/admin">Admin home</a></p>
 </main>

@@ -52,8 +52,9 @@ export const actions: Actions = {
   },
   phone: async ({ locals, request }) => {
     const me = staff(locals);
-    const saved = await savePhone(me.accountId, String((await request.formData()).get('phone') ?? '').slice(0, 30)).catch(() => null);
+    const phone = String((await request.formData()).get('phone') ?? '').trim().slice(0, 30);
+    const saved = await savePhone(me.accountId, phone).catch(() => null);
     if (saved === null) return notKept();
-    return saved ? { done: 'Saved.' } : fail(400, { message: 'That is not a South African cell number.' });
+    return saved ? { done: phone ? 'Saved.' : 'Removed. No SMS goes to you now.' } : fail(400, { message: 'That is not a South African cell number.' });
   }
 };

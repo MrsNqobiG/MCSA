@@ -44,6 +44,19 @@ test('a goal he shared: a lost suggestion is said, a lost name is said on both s
   await expect(a.locator('.shared-note')).toContainText('He suggested something, but it could not be opened.');
   await clean(a);
 
+  // the page with his answer: the lost suggestion is said, and there is no empty quote and nothing to "use"
+  const cosigned = (at: 'now()' | 'NULL') => sql.query(`UPDATE operational.goal_shares SET cosigned_at = ${at} WHERE member_id = (SELECT id FROM operational.accounts WHERE handle = $1)`, [ha]);
+  await a.goto(origin + '/better-man/plans');
+  const plan = (await a.locator('a[href^="/better-man/plans/"]').evaluateAll((all) => all.map((l) => /^\/better-man\/plans\/(\d+)$/.exec(l.getAttribute('href') ?? '')?.[1]).find(Boolean)))!;
+  await a.goto(`${origin}/better-man/plans/cosign/answer?plan=${plan}`);
+  await expect(a.locator('main')).toContainText('suggested something, but it could not be opened. The fault is on our side. Your step stays as it is.');
+  await expect(a.locator('main blockquote')).toHaveCount(0); await expect(a.getByRole('button', { name: 'Use it' })).toHaveCount(0);
+  await clean(a);
+  await cosigned('now()'); await a.reload();
+  await expect(a.locator('main')).toContainText('He also suggested something, but it could not be opened.');
+  await cosigned('NULL');
+  await a.goto(origin + '/goals');
+
   await damage('title_enc');
   await b.goto(origin + '/grootman');
   await b.getByRole('link', { name: new RegExp(ha) }).click();
@@ -70,6 +83,40 @@ test('a goal he shared: a lost suggestion is said, a lost name is said on both s
   await expect(a.getByRole('alert')).toContainText('The Plan is deleted from this phone, but a copy you shared may not be.');
   await expect(a.getByRole('heading', { name: 'Copies other men have' })).toBeVisible();
   await clean(a);
+  await ca.close(); await cb.close();
+});
+
+test('a goal deleted on the list: a copy that could not be read is never called taken back', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const origin = baseURL!, opts = { viewport: { width: 320, height: 640 }, serviceWorkers: 'block' as const, ignoreHTTPSErrors: true };
+  const [ca, cb] = await Promise.all([browser.newContext(opts), browser.newContext(opts)]), [ha, hb] = [await join(ca, origin), await join(cb, origin)];
+  await sql.query(`INSERT INTO operational.mentorship (member_id, grootman_id, source) SELECT a.id, b.id, 'e2e' FROM operational.accounts a, operational.accounts b WHERE a.handle = $1 AND b.handle = $2`, [ha, hb]);
+  const a = await ca.newPage();
+  for (const [damagedToo, says] of [[true, 'Goal deleted, and a copy you shared is taken back. Another copy could not be read and may still be there.'], [false, 'Goal deleted from this phone. If you shared it, that copy may still be there.']] as const) {
+    await a.goto(origin + '/goals');
+    await a.getByRole('button', { name: /Set (a|another) goal|Add a goal/ }).first().click();
+    await a.getByLabel('Body & fitness').check();
+    await a.getByLabel('Your goal, in your own words').fill('Walk every morning');
+    await a.getByLabel('When (a time or a place)').fill('before work');
+    await a.getByLabel('I will (one tiny step)').fill('walk to the taxi rank');
+    await pressInView(a.getByRole('button', { name: 'Save my goal' }));
+    const share = async () => {
+      if (!(await a.locator('input[name="consented"]').first().isVisible())) await a.locator('details.share summary').first().click();
+      await a.locator('input[name="consented"]').first().check();
+      await pressInView(a.getByRole('button', { name: 'Share this goal' }));
+      await expect(a.getByRole('status').filter({ hasText: 'Shared with your grootman' })).toBeVisible();
+    };
+    await sql.query(`DELETE FROM operational.goal_shares WHERE member_id = (SELECT id FROM operational.accounts WHERE handle = $1)`, [ha]);
+    await share();
+    await sql.query(`UPDATE operational.goal_shares SET title_enc = $2 WHERE member_id = (SELECT id FROM operational.accounts WHERE handle = $1)`, [ha, randomBytes(60)]);
+    await a.reload();
+    if (damagedToo) await share();
+    await pressInView(a.getByRole('button', { name: /^Delete/ }).first());
+    await pressInView(a.getByRole('button', { name: /^Yes, delete/ }));
+    await expect(a.locator('main')).toContainText(says);
+    await expect(a.getByRole('link', { name: 'See the copies other men have' })).toBeVisible();
+    await clean(a);
+  }
   await ca.close(); await cb.close();
 });
 

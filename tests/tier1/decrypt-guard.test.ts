@@ -110,6 +110,61 @@ describe.skipIf(!HAVE_DB)('decryption monitor and hold (Tier 1)', () => {
     } finally { guard._blindOperationalForTests(false); }
   });
 
+  describe('L942: none of his words open, but what the team wrote to him does', () => {
+    const LOST = { ok: false, held: false, lockdown: false, lost: true, once: false };
+    const of = async (a: string) => (await au.query(`SELECT event_type, meta FROM audit.log WHERE actor = $1 ORDER BY chain_seq`, [a])).rows;
+    const thread = (ticketId: string, his: boolean, n: number, more = {}) => ({ ticketId, reason: 'synthetic', claimed: true, thread: true, opens: () => his, replies: () => n, ...more });
+    it('it counts like any other read: one past the limit is held, nothing is opened then, and the monitor sees them', async () => {
+      const ex = staff(), first = randomUUID();
+      expect(await guard.beforeDecrypt(ex, thread(first, false, 3))).toEqual(LOST);
+      expect(await of(ex.accountId)).toEqual([{ event_type: 'clinical.replies_read', meta: { ticketId: first, reason: 'synthetic', role: 'expert', repliesShown: 3 } }]);
+      for (let i = 1; i < LIMIT; i++) expect(await guard.beforeDecrypt(ex, thread(randomUUID(), false, 1))).toEqual(LOST);
+      guard._resetForTests(); // a restart: the record is what counts
+      // the same conversation again counts once, also at the limit, and says so; then the next man's is one too many
+      expect(await guard.beforeDecrypt(ex, thread(first, false, 3))).toEqual(LOST);
+      expect((await of(ex.accountId)).at(-1).meta).toMatchObject({ ticketId: first, again: true });
+      const { runDetectors } = await import('../../src/lib/server/monitor-core.js'), mon = new pg.Pool({ connectionString: process.env.PG_URL_MONITOR });
+      try { expect(await runDetectors({ q: (sql: string, p?: unknown[]) => mon.query(sql, p), now: new Date(Date.now() + 1000), cfg: monitorCfg, metrics: {}, only: ['decrypt_volume'] } as never)).not.toEqual([]); } finally { await mon.end(); }
+      const opens = vi.fn(() => false);
+      expect(await guard.beforeDecrypt(ex, { ...thread(randomUUID(), false, 1), opens })).toEqual({ ok: false, held: true });
+      expect(opens).not.toHaveBeenCalled(); expect(await holds(ex.accountId)).toHaveLength(1);
+    });
+    it('the first time his own words open is a read of its own; from then on it is one conversation', async () => {
+      const ex = staff(), t = randomUUID();
+      for (const reset of [false, true]) {
+        await guard.beforeDecrypt(ex, thread(t, false, 1)); if (reset) guard._resetForTests();
+        expect(await guard.beforeDecrypt(ex, thread(t, true, 1))).toEqual({ ok: true });
+      }
+      expect((await of(ex.accountId)).map((e) => [e.event_type, e.meta.again ?? false])).toEqual([['clinical.replies_read', false], ['clinical.decrypt', false], ['clinical.replies_read', true], ['clinical.decrypt', true]]);
+      // at the limit, words that open for the first time are one too many, although the replies were read before
+      const full = staff(), known = randomUUID(); await guard.beforeDecrypt(full, thread(known, false, 1)); await reads(full.accountId, LIMIT - 1);
+      expect(await guard.beforeDecrypt(full, thread(known, true, 1))).toEqual({ ok: false, held: true });
+    });
+    it('no operational store: this server still counts them, and holds past the limit', async () => {
+      const ex = staff(), t = randomUUID(); guard._blindOperationalForTests(true);
+      try {
+        for (let i = 0; i < 2; i++) expect(await guard.beforeDecrypt(ex, thread(t, false, 2))).toEqual(LOST);
+        expect((await of(ex.accountId)).map((e) => [e.event_type, e.meta.repliesShown, e.meta.again ?? false])).toEqual([['clinical.replies_read', 2, false], ['clinical.replies_read', 2, true]]);
+        expect(await guard.beforeDecrypt(ex, thread(randomUUID(), false, 0)), 'nothing shown: not counted').toEqual(LOST);
+        for (let i = 1; i < LIMIT; i++) expect(await guard.beforeDecrypt(ex, thread(randomUUID(), false, 1))).toEqual(LOST);
+        expect(await guard.beforeDecrypt(ex, thread(t, false, 2))).toEqual(LOST);
+        expect(await guard.beforeDecrypt(ex, thread(t, true, 2)), 'his own words, for the first time, past the limit').toEqual({ ok: false, held: true });
+        expect(await guard.beforeDecrypt(ex, thread(randomUUID(), false, 1))).toEqual({ ok: false, held: true });
+      } finally { guard._blindOperationalForTests(false); }
+    });
+    it('different men\'s replies count towards the rule for all staff together', async () => {
+      const n = (await owner.query(`SELECT count(DISTINCT coalesce(meta->>'ticketId', id::text))::int n FROM audit.log WHERE event_type IN ('clinical.decrypt', 'clinical.replies_read') AND at > greatest(now() - make_interval(secs => $1), coalesce((SELECT max(ended_at) FROM operational.lockdowns), '-infinity'::timestamptz))`, [dv.windowSeconds])).rows[0].n as number;
+      const lock = await import('../../src/lib/server/security/lockdown'); lock._setAdminCountForTests(2); guard._setOverallCeilingForTests(n + 2);
+      try {
+        await guard.beforeDecrypt(staff(), thread(randomUUID(), false, 1)); await guard.beforeDecrypt(staff(), thread(randomUUID(), false, 1)); await guard.beforeDecrypt(staff(), thread(randomUUID(), false, 1));
+        expect(await guard.beforeDecrypt(staff(), { ticketId: randomUUID(), reason: 'synthetic' })).toMatchObject({ ok: false, lockdown: true });
+      } finally {
+        guard._setOverallCeilingForTests(Number.MAX_SAFE_INTEGER); lock._setAdminCountForTests(null);
+        await owner.query(`INSERT INTO operational.lockdown_unlocks (lockdown_id, admin_id, reason) SELECT id, gen_random_uuid(), 'test cleanup (synthetic)' FROM operational.lockdowns l CROSS JOIN generate_series(1, 2) WHERE l.ended_at IS NULL; UPDATE operational.lockdowns SET ended_at = now() WHERE ended_at IS NULL`);
+      }
+    });
+  });
+
   it('L942: "has he opened this question?": yes from this server or from the record, never for another man, question or a read that failed', async () => {
     const who = staff('expert'), [q, lostQ, old] = [randomUUID(), randomUUID(), randomUUID()], read = (subject: string, opens?: () => boolean) => guard.beforeDecrypt(who, { kind: 'question', subject, opens });
     expect(await guard.hasOpened(who.accountId, q)).toBe(false);

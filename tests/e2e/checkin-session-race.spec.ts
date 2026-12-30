@@ -126,17 +126,84 @@ test('signed in, the session check never answers: after its own timeout he is to
   expect(posts).toEqual([]);
 });
 
-test('L942: the heaviest mood could not be saved, but its request is with the team: he is told both, never "no connection"', async ({ page }) => {
+const MOOD = '[data-action="m.pickAndClose"]', STATUS = '[data-host="sync-status"]', TOLD = '[data-host-screen="queued"]';
+/** What a server with no field key answers: a heavy one's request is on the list, a light one can't be kept */
+const noKey = (r: import('@playwright/test').Route) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, reason: r.request().postDataJSON().moodId === 'heavy' ? 'request_kept' : 'not_kept' }) });
+const openCheckin = async (page: Page) => { const me = page.waitForResponse((r) => r.url().endsWith('/api/me')); await page.goto('/?screen=home&overlay=checkin'); await me; };
+
+test('L942: the heaviest mood could not be saved, but its request is with the team: he is told both, never "no connection", and it is taken back once it is saved', async ({ page }) => {
   await join(page);
-  await page.route('**/api/checkin', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, reason: 'request_kept' }) }));
-  const me = page.waitForResponse((r) => r.url().endsWith('/api/me'));
-  await page.goto('/?screen=home&overlay=checkin'); await me;
-  await page.locator('[data-action="m.pickAndClose"]').first().click();
-  await expect(page.locator('body'), 'on the help card itself').toContainText('Your check-in is in the list the on-call team works through.');
+  await page.clock.install();
+  let broken = true; await page.route('**/api/checkin', (r) => (broken ? noKey(r) : r.continue()));
+  await openCheckin(page);
+  await page.locator(MOOD).first().click();
+  await expect(page.locator('body'), 'on the help card itself').toContainText('Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. If you need someone now, use a number above.');
+  await expect(page.locator('body'), 'the check-in itself is not in any list').not.toContainText('Your check-in is in the list');
   await page.locator('[data-action="back"]').click(); // the notice never covers the numbers: it waits until he leaves them
-  const told = page.locator('[data-host-screen="queued"]');
+  const told = page.locator(TOLD);
   await expect(told).toContainText('Your request is in the list the on-call team works through.');
   await expect(told).toContainText('It stays on this phone and is sent again by itself.');
   await expect(told.getByRole('heading')).toHaveText('Your check-in');
-  await expect(page.locator('body')).not.toContainText(/no connection|Not sent/);
+  await expect(page.locator(STATUS)).toContainText('The fault is on our side.');
+  await expect(page.locator('body')).not.toContainText(/no connection|Not sent|when there is signal/);
+  await told.getByRole('button', { name: 'Sharp' }).click();
+  await expect(page.locator(STATUS)).toContainText('Your check-in is saved on this phone, not sent yet. The fault is on our side. It is sent again by itself.');
+  // tried again by itself: told once, not at every try
+  let again = page.waitForResponse((r) => r.url().endsWith('/api/checkin')); await page.clock.runFor(11_000); await again;
+  await expect(page.locator(STATUS)).toContainText('The fault is on our side.'); await expect(told).toHaveCount(0);
+  broken = false; again = page.waitForResponse((r) => r.url().endsWith('/api/checkin')); await page.clock.runFor(61_000);
+  expect((await again).status()).toBe(200);
+  await expect(page.locator(STATUS)).not.toContainText('The fault is on our side.');
+});
+
+test('L942: saved by a later try while he is still at the numbers: the line that it could not be saved never shows', async ({ page }) => {
+  await join(page);
+  await page.clock.install();
+  let tries = 0; await page.route('**/api/checkin', (r) => (tries++ ? r.continue() : noKey(r)));
+  await openCheckin(page);
+  await page.locator(MOOD).first().click();
+  await expect(page.locator('body')).toContainText('Your request is in the list');
+  const again = page.waitForResponse((r) => r.url().endsWith('/api/checkin') && r.status() === 200); await page.clock.runFor(11_000); await again;
+  await page.waitForTimeout(300);
+  await page.locator('[data-action="back"]').click();
+  await expect(page.locator(TOLD)).toHaveCount(0);
+});
+
+test('L942: a light one the server can not keep: the fault is ours, his signal is not blamed', async ({ page }) => {
+  await join(page);
+  await page.route('**/api/checkin', noKey);
+  await openCheckin(page);
+  await page.locator(MOOD).nth(2).click();
+  await expect(page.locator(TOLD)).toContainText('Your check-in is saved on this phone, not sent yet. The fault is on our side. It is sent again by itself.');
+  await expect(page.locator('body')).not.toContainText(/no connection|signal\./);
+});
+
+test('L942: one that can not be kept does not hold back what is behind it: a heavy one\'s request still goes, and he is told', async ({ page }) => {
+  await join(page);
+  await page.route('**/api/checkin', (r) => r.abort());
+  for (const face of [2, 0]) { await openCheckin(page); await page.locator(MOOD).nth(face).click(); await expect(page.locator(STATUS)).toHaveCount(1); await page.waitForTimeout(500); }
+  const asked: string[] = []; await page.unroute('**/api/checkin'); await page.route('**/api/checkin', (r) => { asked.push(r.request().postDataJSON().moodId); return noKey(r); });
+  await page.goto('/?screen=home');
+  await expect(page.locator(TOLD)).toContainText('Your request is in the list the on-call team works through.');
+  expect(asked.slice(0, 2)).toEqual(['okay', 'heavy']);
+  // both are still here, and land once the server can keep them
+  await page.unroute('**/api/checkin'); const landed: number[] = []; page.on('response', (r) => { if (r.url().endsWith('/api/checkin')) landed.push(r.status()); });
+  await page.goto('/?screen=home'); await expect.poll(() => landed).toEqual([200, 200]);
+});
+
+test('L942: a phone that can not keep it either says so, and still says that his request is with the team', async ({ page }) => {
+  await join(page);
+  await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('refused'); } }); });
+  await page.route('**/api/checkin', noKey);
+  await openCheckin(page);
+  await page.locator(MOOD).first().click();
+  await expect(page.locator('body')).toContainText('Your request is in the list');
+  await page.locator('[data-action="back"]').click();
+  const told = page.locator(TOLD);
+  await expect(told).toContainText('Your request is in the list the on-call team works through.');
+  await expect(told).toContainText('This phone could not keep it either.');
+  await expect(told).not.toContainText(/Not saved\. Try again later|It stays on this phone/);
+  await openCheckin(page);
+  await page.locator(MOOD).nth(2).click();
+  await expect(told).toContainText('Not saved: the fault is on our side. Try again later.');
 });

@@ -3,7 +3,7 @@
 // release with a wrong key ring or a missing setting stops here and the version that works stays up. It prints setting names only.
 // Then the migrations. Then whether these keys open what is stored (L942): a well-formed but wrong key would otherwise go live and close
 // every man's words. Last the store roles: that step sets this release's database passwords, and a release that stops after it would lock out the
-// version that stays up. Stops at the first failure with that step's exit code. The key check prints how many keys, never which value. A person who has read the runbook can let it through: RELEASE_WITH_KEY_PROBLEMS=true.
+// version that stays up. Stops at the first failure with that step's exit code, and also when the key check could not finish. The key check prints how many keys, never which value. A person who has read the runbook can let it through: RELEASE_WITH_KEY_PROBLEMS=true.
 import { execFileSync } from 'node:child_process';
 
 try {
@@ -28,13 +28,16 @@ const owner = Object.fromEntries(['PG_URL_OPERATIONAL', 'PG_URL_CLINICAL'].filte
 const LIMIT_MS = 60_000;
 let k = null;
 try { k = JSON.parse(execFileSync(process.execPath, ['tools/key-check.mjs'], { env: { ...process.env, ...owner }, stdio: ['ignore', 'pipe', 'ignore'], timeout: LIMIT_MS, killSignal: 'SIGKILL', encoding: 'utf8' })); } catch { /* said below */ }
-if (!k || k.unchecked) console.error('release: NOT CHECKED: whether the keys open what is stored could not be asked for every column. Look at "key problems" on the monitor after this release.');
 if (k?.badEntries) console.error(`release: ${k.badEntries} wrong entry or entries in config/field-values-lost.v0.json were left out: a mistyped column, hash or date. Those values still count as not opened.`);
 const faults = !k ? [] : [k.noKey && 'this server has no field key', k.missing && `stored values need ${k.missing} key(s) that are not in FIELD_KEYS`, k.wrong && `${k.wrong} key(s) do not open the staff values under them (another key under that id, or a damaged value)`, k.oldFormat && 'older values are stored, and ALLOW_LEGACY_FIELD_FORMAT=false keeps them closed'].filter(Boolean);
+// not checked is not right: a wrong key would go live unseen. It says so in its own words, so nobody goes looking for a wrong key
+const notAsked = !k || Boolean(k.unchecked);
 for (const f of faults) console.error(`release: ${f}`);
+if (notAsked) console.error('release: NOT CHECKED: whether the keys open what is stored could not be asked for every column (the database was slow or did not answer). This does not say that a key is wrong. Run the release again. If it stays, look at the database first.');
 if (faults.length) console.error('release: see "Values that do not open" in docs/runbooks/field-key-rotation.md.');
 const letThrough = process.env.RELEASE_WITH_KEY_PROBLEMS === 'true';
-if (faults.length && !letThrough) process.exit(1);
-if (faults.length) console.error('release: RELEASE_WITH_KEY_PROBLEMS=true, so it goes on. Take that setting away again after this release.');
+const stops = faults.length > 0 || notAsked;
+if (stops && !letThrough) process.exit(1);
+if (stops) console.error('release: RELEASE_WITH_KEY_PROBLEMS=true, so it goes on. Take that setting away again after this release, and look for an open `field_keys` incident on the monitor.');
 
 run('tools/provision-db.mjs');

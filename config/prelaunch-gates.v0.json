@@ -163,6 +163,14 @@
       "source": { "file": "docs/runbooks/backup-restore.md", "quote": "in one offline place the operator controls" }
     },
     {
+      "id": "lawyer-lost-words",
+      "title": "A lawyer answers the page on words that can no longer be opened: deleting them, telling the man, reporting a loss, and opening the app on an old backup",
+      "owner": "Operator + lawyer",
+      "blockingForProduction": true,
+      "signedOff": false,
+      "source": { "file": "docs/quality/signoff/lawyer-lost-words.md", "quote": "May it open at all, who may decide, and what must be done first?" }
+    },
+    {
       "id": "clinician-suicide-words",
       "title": "A clinician consult on the words about suicide and self-harm: a clinician reads the one list, live and proposed, changes it and signs it, and the live list is made to match",
       "owner": "Clinician",

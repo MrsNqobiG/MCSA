@@ -60,6 +60,7 @@ describe('each press', () => {
   });
   it('phone number: kept, not one of ours, or not kept', async () => {
     f.save.mockResolvedValue(true); expect(await press('phone', { phone: 'n'.repeat(40) })).toEqual({ done: 'Saved.' }); expect(f.save).toHaveBeenCalledWith('me', 'n'.repeat(30));
+    expect(await press('phone', { phone: ' ' }), 'taken away: never called saved').toEqual({ done: 'Removed. No SMS goes to you now.' });
     f.save.mockResolvedValue(false); expect(await press('phone', {})).toEqual([400, { message: 'That is not a South African cell number.' }]); expect(f.save).toHaveBeenLastCalledWith('me', '');
     f.save.mockRejectedValue(new Error('no field key')); expect(await press('phone', {})).toEqual(NOT_KEPT);
   });

@@ -136,7 +136,12 @@ import { createRequestWatch } from './request-watch.js';
   const QUEUED_LINE = 'Saved on this phone, not sent yet — no connection. It goes through next time you open the app with signal.';
   const NOT_SAVED_LINE = 'Not sent — no connection, and this phone would not let us save it. Try again when you have signal.';
   // L942: the check-in could not be stored, and its request is with the team already
-  const ON_LIST_LINE = "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. Your check-in could not be saved: the fault is on our side. ";
+  const ON_LIST_LINE = "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. Your check-in could not be saved: the fault is on our side. "; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  const KEPT_LINE = 'It stays on this phone and is sent again by itself.';
+  const OURS_LINE = 'Your check-in is saved on this phone, not sent yet. The fault is on our side. It is sent again by itself.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  /** he is told once per check-in that its request is on the list, not at every try */
+  const toldOnList = new Set();
+  let ourFault = $state(false); // our server said it can't store a check-in now: then no line speaks of signal
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
   const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
@@ -194,7 +199,8 @@ import { createRequestWatch } from './request-watch.js';
         // the heaviest face opens HELP, where the notice waits: the line under the numbers says it there
         if (path === '/api/checkin' && v.is?.help) logic.setState({ x_ticket: 'signedOut' });
         line = SIGNED_OUT_LINE;
-      } else if (json?.reason === 'request_kept') { onList = ON_LIST_LINE; logic.setState({ x_heavyTold: true }); line = 'It stays on this phone and is sent again by itself.'; }
+      } else if (json?.reason === 'request_kept') { onList = ON_LIST_LINE; line = KEPT_LINE; ourFault = true; toldOnList.add(body.clientRef); logic.setState({ x_heavyTold: 'request' }); }
+      else if (json?.reason === 'not_kept') { line = OURS_LINE; ourFault = true; }
       else if (res.status < 500) line = LATER_LINE;
       throw new Error('kept');
     } catch {
@@ -203,7 +209,7 @@ import { createRequestWatch } from './request-watch.js';
         queuedNotice = onList + line;
         if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }); // O4 loop 2
       } catch {
-        queuedNotice = onList ? onList + 'This phone could not keep it either.' : line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : 'Not saved. Try again later.';
+        queuedNotice = onList ? onList + 'This phone could not keep it either.' : line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : line === OURS_LINE ? 'Not saved: the fault is on our side. Try again later.' : 'Not saved. Try again later.';
         if (path === '/api/checkin') logic.setState({ checkedIn: false });
       }
       return null;
@@ -212,7 +218,7 @@ import { createRequestWatch } from './request-watch.js';
     }
   }
 
-  /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @returns {Promise<'sent' | 'retry' | 'after_consent'>} answered (accepted or definitively refused) vs try later; L315 after_consent */
+  /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @returns {Promise<'sent' | 'retry' | 'kept' | 'after_consent'>} answered (accepted or definitively refused) vs try later; L315 after_consent */
   async function sendQueued(path, body, last = true) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
@@ -221,6 +227,11 @@ import { createRequestWatch } from './request-watch.js';
       const json = await res.json().catch(() => null);
       // L163: only OUR server settles a kept item; a proxy's 429/404/413 page or an HTML 403 is "try again", never a delete
       const outcome = classifyAnswer(res.status, json);
+      if (path === '/api/checkin' && res.status === 503 && (json?.reason === 'request_kept' || json?.reason === 'not_kept')) { // L942
+        ourFault = true;
+        if (json.reason === 'request_kept' && !toldOnList.has(body?.clientRef)) { toldOnList.add(body?.clientRef); queuedNotice = ON_LIST_LINE + KEPT_LINE; }
+        return 'kept';
+      }
       // L315: refused only for a consent he gave on this phone that has not been sent yet: not final on the first ask
       if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       const answered = outcome !== 'retry';
@@ -297,8 +308,9 @@ import { createRequestWatch } from './request-watch.js';
       await consentCleared; // never the network: only the local removal, so a kept help request is not held back
       try {
         const r = await flush(sendQueued, myHandle); // L94: only his own items
-        if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';
+        if (r.sent && !r.left && [QUEUED_LINE, SIGNED_OUT_LINE, LATER_LINE, WAITING_LINE, OURS_LINE, ON_LIST_LINE + KEPT_LINE].includes(queuedNotice)) queuedNotice = '';
         if (r.sent) signedOutHere = false;
+        if (!r.left) ourFault = false;
         return r;
       } catch { return { sent: 0, left: 0 }; }
     })().finally(() => { flushRun = null; });
@@ -346,7 +358,7 @@ import { createRequestWatch } from './request-watch.js';
   const syncLine = $derived.by(() => {
     const all = Object.values(syncStates);
     if (!all.length) return '';
-    for (const k of /** @type {const} */ (['sending', 'waiting', 'failed'])) if (all.includes(k)) return k === 'waiting' && signedOutHere ? SIGNED_OUT_LINE : SYNC_LINE[k];
+    for (const k of /** @type {const} */ (['sending', 'waiting', 'failed'])) if (all.includes(k)) return k !== 'waiting' ? SYNC_LINE[k] : signedOutHere ? SIGNED_OUT_LINE : ourFault ? OURS_LINE : SYNC_LINE.waiting;
     return SYNC_LINE.sent;
   });
 
@@ -1193,7 +1205,7 @@ import { createRequestWatch } from './request-watch.js';
   <Phone {v} />
 
   <!-- O4 loop 2: the honest line for kept check-ins and consent moves; in the page before any text, never over HELP or A7 -->
-  <p class="sync-status" class:shown={!!syncLine && !v.is?.help && !v.is?.crisis} data-host="sync-status" role="status" aria-live="polite">{!v.is?.help && !v.is?.crisis ? syncLine : ''}{#if syncLine === SYNC_LINE.waiting && !v.is?.help && !v.is?.crisis}{' '}<a href="/settings/waiting">See what waits</a>{/if}</p>
+  <p class="sync-status" class:shown={!!syncLine && !v.is?.help && !v.is?.crisis} data-host="sync-status" role="status" aria-live="polite">{!v.is?.help && !v.is?.crisis ? syncLine : ''}{#if (syncLine === SYNC_LINE.waiting || syncLine === OURS_LINE) && !v.is?.help && !v.is?.crisis}{' '}<a href="/settings/waiting">See what waits</a>{/if}</p>
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">

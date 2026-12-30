@@ -930,7 +930,7 @@ export function wire(logic, host) {
         again: s.x_ticket === 'sent' ? askCopy.lookAgain.value : '',
         looked: where ? askCopy.lookedAt.value.replace('{time}', new Date(where.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : '',
         write: askCopy.writeInstead.value,
-        heavy: s.x_heavy ? { told: s.x_heavyTold ? askCopy.heavyTold.value : '', breathe: askCopy.heavyBreathe.value, talk: askCopy.heavyTalk.value, notNow: askCopy.heavyNotNow.value } : null
+        heavy: s.x_heavy ? { told: !s.x_heavyTold ? '' : s.x_heavyTold === 'request' ? askCopy.heavyRequestOnly.value : askCopy.heavyTold.value, breathe: askCopy.heavyBreathe.value, talk: askCopy.heavyTalk.value, notNow: askCopy.heavyNotNow.value } : null
       } : null;
       v.notHim = () => { logic.setState({ x_unasked: false, x_off: true }); host.notHim(); };
       v.lookAgain = () => host.lookAgain();

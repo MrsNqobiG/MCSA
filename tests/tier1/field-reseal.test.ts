@@ -400,7 +400,7 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
     const fs = await import('node:fs');
     const files = fs.readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|js|svelte)$/.test(f)).map((f) => 'src/' + f);
     expect(files.filter((f) => /resealAll/.test(fs.readFileSync(f, 'utf8')))).toEqual(['src/lib/server/field-reseal.ts']);
-    expect(files.filter((f) => /import\s[^;]*field-reseal/.test(fs.readFileSync(f, 'utf8'))), 'the server takes only the key check from it').toEqual(['src/hooks.server.ts']);
+    expect(files.filter((f) => /import\s[^;]*field-reseal/.test(fs.readFileSync(f, 'utf8'))), 'the server takes only the key check from it').toEqual(['src/lib/server/key-watch.ts']);
   }, 60_000);
 
   it('it fails part way: the audit log and the caller are told how far it came', async () => {
@@ -482,6 +482,7 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       expect(await plan(mon, `SELECT max((a.summary->>'keyRotationUpTo')::bigint) FROM monitor.alerts a WHERE a.detector = 'decrypt_volume' AND a.summary ? 'keyRotationUpTo'`)).toContain('alerts_key_runs');
       expect(await plan(au, `SELECT id FROM audit.log WHERE event_type = 'field.reseal_started' AND id > 5 ORDER BY id LIMIT 200`)).toContain('audit_log_reseal_runs');
       expect(await plan(au, `SELECT meta->>'noteId' AS id FROM audit.log WHERE event_type = 'contact.lost_told' AND meta->>'noteId' = ANY('{a,b}'::text[])`)).toContain('audit_log_contact_lost_told');
+      expect(await plan(au, `SELECT 1 FROM audit.log WHERE actor = 'a' AND event_type = 'question.decrypt' AND meta->>'questionId' = 'q' LIMIT 1`)).toContain('audit_log_question_opened');
     } finally { await mon.end(); }
     const last = await lastAudit(); // "an alert each time" is a condition of the operator's yes
     const readOnly = new URL(process.env.PG_URL_MONITOR!); readOnly.searchParams.set('options', '-c default_transaction_read_only=on');
@@ -505,6 +506,22 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       expect(n['crisis.ticket.content'].resealed).toBeGreaterThanOrEqual(1); expect(await stored(older), 'the older words are left as they are').toEqual(was);
       const c = (await under(A)).c;
       expect([c.open('crisis.ticket.content', older, await stored(older)), c.open('crisis.ticket.content', meanwhile, await stored(meanwhile))]).toEqual(['SYNTH before', 'SYNTH meanwhile']);
+    } finally { settingsBack(); await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE raised_by = $1`, [man]); }
+  });
+  it('a wrong key was in place under id 2, while the server still wrote the old form before: everything ends under the key in use', async () => {
+    const A = process.env.CLINICAL_FIELD_KEY!, B = randomBytes(32).toString('hex'), G = randomBytes(32).toString('hex'), N = randomBytes(32).toString('hex'), man = randomUUID();
+    const w = (ring: string, active: string, format = 'mcs2') => withSettings({ CLINICAL_FIELD_KEY: A, FIELD_KEYS: ring, FIELD_ACTIVE_KEY_ID: active, FIELD_WRITE_FORMAT: format });
+    const put = async (ring: string, active: string, words: string, format?: string) => { const id = randomUUID(), { c } = await w(ring, active, format); await cl.query(`INSERT INTO clinical.crisis_tickets (id, raised_by, source, content_enc, status) VALUES ($1, $2, 'manual', $3, 'open')`, [id, man, c.seal('crisis.ticket.content', id, words)]); return id; };
+    const read = async (c: typeof import('../../src/lib/server/crypto'), id: string) => { const v = (await cl.query('SELECT content_enc AS v FROM clinical.crisis_tickets WHERE id = $1', [id])).rows[0].v as Buffer; return c.wouldOpen('crisis.ticket.content', id, v) ? [c.open('crisis.ticket.content', id, v), v[4]] : null; };
+    try {
+      const old = await put(`1:${A}`, '1', 'SYNTH old form', 'v1'), good = await put(`1:${A},2:${G}`, '2', 'SYNTH under the right 2'), bad = await put(`1:${A},2:${B}`, '2', 'SYNTH under the wrong 2');
+      await (await w(`1:${A},2:${B},3:${N}`, '3')).tool.resealAll({ ...why, apply: true });
+      const { c, tool } = await w(`1:${A},2:${G},3:${N}`, '2'); // step 6
+      expect([await read(c, old), await read(c, good), await read(c, bad)]).toEqual([['SYNTH old form', 3], ['SYNTH under the right 2', 2], ['SYNTH under the wrong 2', 3]]);
+      await tool.resealAll({ ...why, apply: true });
+      expect((await Promise.all([old, good, bad].map((id) => read(c, id)))).map((x) => x![1]), 'N may go').toEqual([2, 2, 2]);
+      const stillOld = await w(`1:${A}`, '1', 'v1'); await expect(stillOld.tool.resealAll({ ...why, apply: true }), 'the step the runbook names').rejects.toMatchObject({ code: 'OLD_FORMAT_WRITER' });
+      const back = await w(`1:${A},2:${G}`, '1'); await back.tool.resealAll({ ...why, apply: true });
     } finally { settingsBack(); await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE raised_by = $1`, [man]); }
   });
   it('what the counts allow, in words and as an exit code', () => {

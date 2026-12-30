@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import AppLink from '$lib/AppLink.svelte';
   // Verification staff surface: plain copy, no kasi voice. Shows what a verifier needs and nothing
   // a member could ever see. Every document link is an audited privileged read.
   let { data, form } = $props();
+  onMount(() => document.getElementById('verify-said')?.focus()); // there from the start: a screen reader would not say it
   const kindLabel = (k: string) => (k === 'certificate' ? 'Professional certificate' : k === 'id_document' ? 'ID document' : 'Proof of practice');
 </script>
 
@@ -17,8 +19,8 @@
   <h1>Verify experts</h1>
   <p class="demo">Prototype. A person checks the documents and phones the council. Your decision and your note are logged. Documents are kept for accountability; how long is pending sign-off.</p>
 
-  {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
-  {#if form?.decided}<p class="ok" role="status">Recorded: {form.decided}. The expert's sessions were signed out; they sign in again to continue.</p>{/if}
+  {#if form?.message}<p id="verify-said" class="err" role="alert" tabindex="-1">{form.message}</p>{/if}
+  {#if form?.decided}<p id="verify-said" class="ok" role="status" tabindex="-1">Recorded: {form.decided}. The expert's sessions were signed out; they sign in again to continue.</p>{/if}
 
   {#if data.needsWhy}
     <form method="GET" class="why">

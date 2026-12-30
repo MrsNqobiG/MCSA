@@ -267,9 +267,10 @@ async function pending() {
  * accepted or definitively refused, e.g. consent withdrawn since) or 'retry' (no signal, timeout,
  * server error, signed out). The first 'retry' stops the flush and keeps the rest, in order.
  * L94: only items made by `owner` (the signed-in man) are sent; anyone else's are deleted unsent.
+ * L942: 'kept' (our own server can't store this check-in now, and said so by name): it stays, and the flush goes on to the next.
  * L315: 'after_consent' (his help request refused only because the server lacks a consent that is later in this queue)
  * keeps the item and asks once more, `last` = true, after the rest; the second answer is final.
- * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent'>} send
+ * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'kept' | 'after_consent'>} send
  * @param {string} owner
  * @returns {Promise<{ sent: number, left: number }>}
  */
@@ -333,6 +334,7 @@ export async function flush(send, owner) {
       }
       const answer = await send(msg.path, body, false);
       if (answer === 'retry') { stopped = true; break; }
+      if (answer === 'kept') continue; // L942: our own server said, by name, that it can't store THIS one now. It stays; what is behind it still goes
       // L315: his help request went first (the canonical order), but the server does not have the consent he gave on
       // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
       if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body }); continue; }

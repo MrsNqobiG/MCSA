@@ -2,6 +2,8 @@ import { fail } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { canSeal } from '$lib/server/crypto';
+import { log } from '$lib/server/log';
 import { closeThread, ownThreads, postCareMessage, readCareThread, type CareMessage } from '$lib/server/care';
 
 // plain forms: the app's own code is not loaded here
@@ -17,7 +19,7 @@ const Form = z.object({ id: z.uuid().catch(''), ref: z.uuid().catch(''), text: z
 const read = async (request: Request) => Form.parse(Object.fromEntries(await request.formData()));
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  const none = { signedIn: Boolean(locals.session), down: false, thread: null, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], ref: randomUUID() as string };
+  const none = { signedIn: Boolean(locals.session), down: false, canWrite: canSeal(), thread: null, messages: [] as CareMessage[], others: [] as { id: string; at: string }[], ref: randomUUID() as string };
   if (!locals.session) return none;
   try {
     const all = await ownThreads(locals.session.accountId);
@@ -41,7 +43,9 @@ export const actions: Actions = {
       if (r.ok) return { done: 'Sent.' };
       return fail(400, { text, message: r.reason === 'empty' ? 'Write something first.' : r.reason === 'too_long' ? 'Not sent: that is over 2000 letters. Send it in two parts.' : 'Not sent. Please try again.' });
     } catch {
-      return fail(503, { text, message: 'Not sent. Please try again.' });
+      log.error('care_message_failed', { count: 1 });
+      // L942 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. The page then opens below the numbers, so the line itself sends him back up to them
+      return fail(503, { text, ref, message: canSeal() ? "We can't tell if that was sent. The fault is on our side. Please use a number above now. Your words are still here to try again." : '' });
     }
   },
   close: async ({ locals, request }) => {

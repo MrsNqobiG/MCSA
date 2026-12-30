@@ -15,10 +15,10 @@ import { purgeDueDeletions } from './lib/server/rights';
 import { purgeRateBuckets } from './lib/server/ratelimit';
 import { outboxTick } from './lib/server/alert-outbox';
 import { monitorTick, monitorTickSeconds } from './lib/server/monitor';
-import { recordTicketEndpoint, recordFailOpen, recordShed, setFieldKeys, setLagGauge } from './lib/server/metrics';
+import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from './lib/server/metrics';
 import { background, every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
-import { keyProblems } from './lib/server/field-reseal';
+import { checkKeys } from './lib/server/key-watch';
 import { GET as card } from './routes/help/+server';
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
@@ -34,23 +34,6 @@ const BUSY_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><m
 // AGE_POLICY) + the Tier-1 timeout sweeper interval (no client polling).
 // Every background job runs through shutdown.ts, so SIGTERM (a deploy, a CI tool stopping the server) finishes what is
 // running, starts nothing new, and ends the process (F42; the timers alone being unref'd was not enough, L46).
-// L942: every five minutes while something is wrong or could not be asked, and once an hour while all is right: another server can
-// start to write under a key this one lacks, and a check reads every stored value's first bytes.
-let keyRest = 0, keysFound = { missing: 0, wrong: 0, oldFormat: 0 };
-async function checkKeys() {
-  if (keyRest-- > 0) return;
-  keyRest = 0;
-  try {
-    const k = await keyProblems(), now = { missing: k.missing.length || Number(k.noKey), wrong: k.wrong.length, oldFormat: Number(k.oldFormat) };
-    // a column that could not be read clears nothing that was found before
-    if (k.unchecked) for (const f of ['missing', 'wrong', 'oldFormat'] as const) now[f] = Math.max(now[f], keysFound[f]);
-    setFieldKeys(keysFound = now);
-    const right = now.missing + now.wrong + now.oldFormat === 0;
-    if (!right) log.error('field_keys_not_right', {}); // no key id: the monitor's incident has the counts
-    if (k.unchecked || k.badEntries) throw new Error('part of the check failed');
-    if (right) keyRest = 11;
-  } catch { log.error('field_key_check_failed', {}); recordFailOpen('field_key_check_failed'); }
-}
 let initialised = false;
 function initOnce() {
   if (initialised) return;

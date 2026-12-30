@@ -19,7 +19,12 @@
   {#if form?.done}<p class="box" role="status">{form.done}</p>{/if}
   {#if data.down}<p class="box" role="alert">Your messages could not be loaded. Please use a number above now, and try this page again.</p>{/if}
 
-  {#if data.messages.some((m) => m.lost)}<p class="box" role="alert">One or more messages could not be opened. Please use a number above now.</p>{/if}
+  {#if data.signedIn && !data.canWrite}
+    <!-- L942: this server has no field key. Trying again can't work, so nothing here invites it. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+    <p class="box" role="alert">{form?.text ? 'Not sent. ' : ''}Messages can't be sent now. The fault is on our side. Please use a number above now.</p>
+    {#if form?.text}<p>What you wrote:</p><p class="msg">{form.text}</p>{/if}
+  {/if}
+  {#if data.messages.some((m) => m.lost)}<p class="box" role="alert">One or more messages could not be opened. Please use a number above now.</p>{/if}<!-- ⟦CLINICIAN-UNSIGNED⟧ -->
 
   {#if !data.signedIn}
     <p>Sign in to see your messages. The numbers above need no account.</p>
@@ -32,13 +37,13 @@
       <ul>
         {#each data.messages as m}<li><h3>{m.role === 'member' ? 'You' : 'On-call professional'}, {when(m.at)}</h3><p class={m.lost ? '' : 'msg'}>{m.text}</p></li>{/each}
       </ul>
-    {:else if !data.down}<p>No messages yet. You can write first.</p>{/if}
-    {#if data.thread.closed}<p class="box"><b>You stopped these messages.</b> Nobody from MCSA can write to you here. The on-call team can still see that you asked for help. To start again, write a message.</p>{/if}
-    <form method="POST" action="?/send&t={data.thread.id}#messages" class="fields">
-      <input type="hidden" name="id" value={data.thread.id} /><input type="hidden" name="ref" value={data.ref} />
+    {:else if !data.down && data.canWrite}<p>No messages yet. You can write first.</p>{/if}
+    {#if data.thread.closed}<p class="box"><b>You stopped these messages.</b> Nobody from MCSA can write to you here. The on-call team can still see that you asked for help.{data.canWrite ? ' To start again, write a message.' : ''}</p>{/if}
+    {#if data.canWrite}<form method="POST" action="?/send&t={data.thread.id}#messages" class="fields">
+      <input type="hidden" name="id" value={data.thread.id} /><input type="hidden" name="ref" value={form?.ref || data.ref} />
       <label>Write a message<textarea name="text" rows="4" maxlength="2000" required>{form?.text ?? ''}</textarea></label>
       <button>Send</button>
-    </form>
+    </form>{/if}
     <form method="GET" action="/care#messages"><input type="hidden" name="t" value={data.thread.id} /><button class="ghost">Check for a reply</button></form>
     <p>This page does not update by itself, and your phone will not tell you about a reply.</p>
     {#if !data.thread.closed}

@@ -121,10 +121,11 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     try {
       const sent = (actions.reply as unknown as (e: unknown) => Promise<{ done?: string; messages: { role: string; lost: boolean; text: string }[] }>)({ params: { id: ticket }, request: new Request('http://x/', { method: 'POST', body: said }), locals: { session: { id: 's', accountId: expert, handle: 'e', role: 'expert', expertStatus: 'verified', mfaEnrolled: true } } });
       expect(await of(sent)).toEqual([['expert', false, 'SYNTH I am here'], ['member', true, ''], ['member', true, '']]);
-      expect([(await sent).done, await events(), await count('clinical.decrypt'), await seenBy()], 'sent; no read on any record').toEqual(['Sent.', marks, was, seen]);
+      expect([(await sent).done, await events(), await count('clinical.decrypt'), await seenBy()], 'sent; no read of HIS words on any record').toEqual(['Sent.', marks, was, seen]);
       expect(await tried(), 'his own list says that his words were not read').toEqual([expect.objectContaining({ role: 'expert', purpose: 'opened your help request, but could not read your words' })]);
-      expect((await (await import('../../src/lib/server/rights')).exportData(man)).whoHasSeenYourRecord.filter((l: { line: string }) => l.line.includes('could not read'))).toHaveLength(1);
-      expect((await au.query(`SELECT meta->'repliesShown' AS n FROM audit.log WHERE id > $1 AND event_type = 'clinical.not_opened' AND meta->>'ticketId' = $2`, [since, ticket])).rows.map((r) => r.n), 'on record: how many of ours he saw').toEqual([1]);
+      expect((await accessLogFor(man)).filter((l) => l.what === 'help_request_replies').map((l) => l.purpose), 'and that what the team wrote to him was').toEqual(['opened your help request. Your own words could not be read, but what the team wrote to you could']);
+      expect((await (await import('../../src/lib/server/rights')).exportData(man)).whoHasSeenYourRecord.filter((l: { line: string }) => /could not (be )?read/.test(l.line))).toHaveLength(2);
+      expect((await au.query(`SELECT meta->'repliesShown' AS n FROM audit.log WHERE id > $1 AND event_type IN ('clinical.not_opened', 'clinical.replies_read') AND meta->>'ticketId' = $2`, [since, ticket])).rows.map((r) => r.n), 'on record: how many of ours he saw').toEqual([1]);
       const { OUR_SIDE } = await import('../../src/lib/server/care');
       for (const [once, line] of [[true, OUR_SIDE], [false, 'SYNTH I am here']] as const) try { guard.says = { ok: false, held: false, lockdown: false, lost: true, once }; expect((await of(open()))[0], 'one read only, in a lockdown: what we wrote waits for it').toEqual(['expert', false, line]); } finally { guard.says = null; }
       await cl.query(`INSERT INTO clinical.care_messages (id, ticket_id, sender_role, sender_ref, body_enc) VALUES ($1, $2, 'expert', $3, $4)`, [reply, ticket, expert, randomBytes(60)]);

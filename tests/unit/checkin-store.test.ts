@@ -40,15 +40,26 @@ describe('storing a check-in', () => {
     f.insert.mockRejectedValue(new Error('down')); await expect(checkin.storeCheckin('me', heavy, undefined, REF)).rejects.toThrow('down');
     expect([steps(), f.release.mock.calls.length, f.audit.mock.calls.length]).toEqual([['BEGIN', 'INSERT', 'ROLLBACK'], 1, 0]);
   });
-  it('no field key: the request goes in alone where a retry can find it; without a reference, or with a face that raises none, nothing is', async () => {
+  it('no field key: the request goes in alone, whole or not at all, where a retry can find it; without a reference nothing is stored', async () => {
     f.seal.mockImplementation(() => { throw new Error('no key'); });
-    expect(await checkin.storeCheckin('me', heavy, undefined, REF)).toEqual({ ok: false, reason: 'request_kept' }); expect(f.have.mock.calls).toEqual([[expect.stringContaining('client_ref = $1 AND account_ref = $2'), [REF, 'me']]]); expect(f.insert).toHaveBeenCalledExactlyOnceWith(pool, { raisedBy: 'me', source: 'checkin', hint: heavy, clientRef: REF }); expect(f.raised).toHaveBeenCalledExactlyOnceWith('me', { ticketId: 't' });
-    await expect(checkin.storeCheckin('me', heavy)).rejects.toThrow('no key'); await expect(checkin.storeCheckin('me', other, undefined, REF)).rejects.toThrow('no key');
-    expect([f.insert.mock.calls.length, f.q.mock.calls.length]).toEqual([1, 0]);
+    expect(await checkin.storeCheckin('me', heavy, undefined, REF)).toEqual({ ok: false, reason: 'request_kept' }); expect(f.have.mock.calls).toEqual([[expect.stringContaining('client_ref = $1 AND account_ref = $2'), [REF, 'me']]]);
+    expect(f.insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ query: f.q }), { raisedBy: 'me', source: 'checkin', hint: heavy, clientRef: REF }); expect(f.raised).toHaveBeenCalledExactlyOnceWith('me', { ticketId: 't' });
+    expect([steps(), f.release.mock.calls.length]).toEqual([['BEGIN', 'COMMIT'], 1]);
+    await expect(checkin.storeCheckin('me', heavy)).rejects.toThrow('no key');
+    expect([f.insert.mock.calls.length, f.q.mock.calls.length]).toEqual([1, 2]);
+    f.q.mockClear(); f.insert.mockRejectedValue(new Error('down')); await expect(checkin.storeCheckin('me', heavy, undefined, REF)).rejects.toThrow('down');
+    expect([steps(), f.release.mock.calls.length, f.raised.mock.calls.length], 'half of it is taken back').toEqual([['BEGIN', 'ROLLBACK'], 2, 1]);
   });
-  it('no field key, and this very check-in is stored already: its request was raised then, so none is added; not known counts as no', async () => {
+  it('no field key, a face that raises none: said by name, so his phone keeps it and sends what is behind it; the monitor hears of it', async () => {
+    f.seal.mockImplementation(() => { throw new Error('no key'); }); const { snapshotAndReset } = await import('../../src/lib/server/metrics'); snapshotAndReset();
+    expect(await checkin.storeCheckin('me', other, undefined, REF)).toEqual({ ok: false, reason: 'not_kept' });
+    expect([f.insert.mock.calls.length, f.q.mock.calls.length, snapshotAndReset().failOpen?.field_unreadable]).toEqual([0, 0, 1]);
+  });
+  it('no field key, and this very check-in is stored already: yes, and no second request; not known counts as no', async () => {
     f.seal.mockImplementation(() => { throw new Error('no key'); });
-    for (const [answer, made] of [[async () => ({ rowCount: 1 }), 0], [async () => { throw new Error('down'); }, 1], [async () => ({ rowCount: null }), 2]] as const) {
+    for (const face of [heavy, other]) { f.have.mockResolvedValue({ rowCount: 1 }); expect(await checkin.storeCheckin('me', face, undefined, REF)).toEqual({ ok: true }); }
+    expect([f.insert.mock.calls.length, f.raised.mock.calls.length]).toEqual([0, 0]);
+    for (const [answer, made] of [[async () => { throw new Error('down'); }, 1], [async () => ({ rowCount: null }), 2]] as const) {
       f.have.mockImplementation(answer); expect(await checkin.storeCheckin('me', heavy, undefined, REF)).toEqual({ ok: false, reason: 'request_kept' }); expect([f.insert.mock.calls.length, f.raised.mock.calls.length]).toEqual([made, made]);
     }
   });

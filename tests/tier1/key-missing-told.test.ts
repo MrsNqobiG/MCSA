@@ -22,6 +22,8 @@ vi.mock('../../src/lib/server/ratelimit', jobs.quiet('purgeRateBuckets'));
 
 afterEach(() => { vi.restoreAllMocks(); vi.resetModules(); vi.useRealTimers(); });
 type Found = { missing: number[]; wrong: number[]; oldFormat: boolean; unchecked: number; badEntries: number; noKey: boolean };
+const stopping = vi.hoisted(() => ({ now: false }));
+vi.mock('../../src/lib/server/shutdown', async (real) => ({ ...(await real<object>()), isStopping: () => stopping.now }));
 const FINE: Found = { missing: [], wrong: [], oldFormat: false, unchecked: 0, badEntries: 0, noKey: false }, MINUTES = 5 * 60_000;
 
 describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (Tier 1)', () => {
@@ -43,7 +45,7 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
       for (const a of alerts.filter((x: { detector: string }) => x.detector === 'field_keys')) expect([a.class, a.severity], 'it opens an incident, at the level that asks for a person').toEqual(['net-health', 'page']);
       return alerts.map((a: { detector: string; class: string; severity: string; summary: object }) => [a.detector, Object.fromEntries(Object.entries(a.summary).filter(([, n]) => n !== 0))]);
     };
-    return { status, seen, later: async (n: number) => { vi.advanceTimersByTime(MINUTES); await settle(n); }, said: () => said.filter((l) => l.includes('field_key')).join('\n') };
+    return { status, seen, later: async (n: number, ticks = 1) => { vi.advanceTimersByTime(ticks * MINUTES); await settle(n); }, said: () => said.filter((l) => l.includes('field_key')).join('\n') };
   };
   it('a key is missing, another is wrong, old values can\'t be read: the monitor says how many, again and again until all is right; no key id in the log', async () => {
     const r = await start({ ...FINE, missing: [77, 78], wrong: [79], oldFormat: true }, { ...FINE, wrong: [79] }, FINE);
@@ -86,6 +88,12 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
     expect((await r.seen()).map((a) => a[0]).sort()).toEqual(['background_failures', 'field_keys']);
     await r.later(2); expect(await r.seen(), 'the value was put right; only the list is still wrong').toEqual([['background_failures', { fieldKeyChecksFailed: 1 }]]);
   });
+  it('the server is stopping: a check cut short is no failure and changes no count', async () => {
+    const r = await start({ ...FINE, wrong: [79] }, { ...FINE, unchecked: 5 }, new Error('closed'));
+    expect(await r.seen()).toEqual([['field_keys', { keysWrong: 1 }]]);
+    const said = r.said(); stopping.now = true;
+    try { await r.later(2); await r.later(3, 3); expect([await r.seen(), r.said()]).toEqual([[['field_keys', { keysWrong: 1 }]], said]); } finally { stopping.now = false; }
+  });
   it('every timed job but the key check is a stand-in here', async () => {
     const hooks = (await import('node:fs')).readFileSync('src/hooks.server.ts', 'utf8'), body = hooks.slice(hooks.indexOf('function initOnce'), hooks.indexOf('initialised = true'));
     const real = [...body.matchAll(/(\w+)\(\)\.catch\(/g)].map((m) => m[1]).filter((n) => n !== 'ensureRooms').sort();
@@ -100,6 +108,7 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
   it('the check can not run: the page still opens, the monitor counts it, and it is tried again', async () => {
     const r = await start(new Error('down'), { ...FINE, missing: [77] });
     expect([r.status, await r.seen(), r.said().includes('field_key_check_failed')]).toEqual([200, [['background_failures', { fieldKeyChecksFailed: 1 }]], true]);
+    vi.advanceTimersByTime(2 * MINUTES); await new Promise((d) => setTimeout(d, 20)); expect(keys.keyProblems, 'a database that did not answer is not asked again at once').toHaveBeenCalledTimes(1);
     await r.later(2); expect(await r.seen()).toEqual([['field_keys', { keysMissing: 1 }]]);
   });
 });

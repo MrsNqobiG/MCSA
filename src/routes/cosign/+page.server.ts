@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = locals.session.accountId;
   try {
     const [asks, mine, shares, groot] = await Promise.all([askedOfMe(me), myBackers(me), mySharedGoals(me), myGrootman(me)]);
-    return { failed: false, asks: asks.map(({ id, handle, title, answer }) => ({ id, handle, title, answer })), mine: [...mine, ...shares.map((s) => ({ ...s, by: groot?.handle ?? null }))].map(({ shareId, title, titleLost, createdAt, by }) => ({ shareId, title, by, since: titleLost ? FMT_DATE_TIME.format(new Date(createdAt)) : null })) };
+    return { failed: false, asks: asks.map(({ id, handle, title, titleLost, at, answer }) => ({ id, handle, title, answer, since: titleLost ? FMT_DATE_TIME.format(new Date(at)) : null })), mine: [...mine, ...shares.map((s) => ({ ...s, by: groot?.handle ?? null }))].map(({ shareId, title, titleLost, createdAt, by }) => ({ shareId, title, by, since: titleLost ? FMT_DATE_TIME.format(new Date(createdAt)) : null })) };
   } catch { return { failed: true, asks: [], mine: [] }; }
 };
 

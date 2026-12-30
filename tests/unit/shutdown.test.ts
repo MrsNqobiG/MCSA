@@ -25,7 +25,7 @@ describe('a clean stop', () => {
     mod.background(() => new Promise<void>((r) => { finish = r; }));
     await vi.advanceTimersByTimeAsync(1000);
     expect(tick).toHaveBeenCalledTimes(1);
-    signals.SIGTERM();
+    expect(mod.isStopping()).toBe(false); signals.SIGTERM(); expect(mod.isStopping()).toBe(true);
     expect(ended).toHaveBeenCalledTimes(1);
     mod.background(late);
     webServerClosed();

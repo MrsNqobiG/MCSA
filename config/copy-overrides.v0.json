@@ -126,6 +126,10 @@
       "value": "Your check-in is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. If you need someone now, use a number above.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). MJ-03/HP-13 alert line. Shown only once the server has the check-in. What he is told here is the clinician's decision."
     },
+    "heavyRequestOnly": {
+      "value": "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. If you need someone now, use a number above.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L942). The same card when the check-in itself could not be stored (no field key on the server) but its request was. Clinician sheet, line 12."
+    },
     "heavyBreathe": {
       "value": "Breathe with me",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F82, piece 2 of the help-screen plan). MJ-03/HP-13. Opens the calm breathing tool; nothing after it is kept."

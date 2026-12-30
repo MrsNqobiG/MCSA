@@ -7,7 +7,7 @@
   import { read, send } from '$lib/recovered-client';
 
   let view = $state<'loading' | 'ok' | 'safe' | 'kept' | 'late' | 'signed_out' | 'error'>('loading');
-  let on = $state(''), due = $state(false), staff = $state(false), busy = $state(false), err = $state('');
+  let on = $state(''), due = $state(false), staff = $state(false), busy = $state(false), err = $state(''), off = $state(0);
   let head = $state<HTMLElement>();
   // F461: what stopped the moment he asked
   const TEAM = 'You came off call and off the duty plan when you asked to delete, and your coming sessions were called off.';
@@ -27,7 +27,7 @@
     busy = true; err = '';
     const r = await send(fetch, 'POST', '/api/me/delete', { cancel: true });
     busy = false;
-    if (r.ok) { view = 'kept'; setTimeout(() => head?.focus()); return; }
+    if (r.ok) { off = Number(r.body?.linkupsOff) || 0; view = 'kept'; setTimeout(() => head?.focus()); return; }
     if (r.reason === 'too_late') { view = 'late'; setTimeout(() => head?.focus()); return; }
     if (r.reason === 'signed_out') { view = 'signed_out'; return; }
     err = r.reason === 'offline' ? "MCSA didn't answer, so we can't say if that was saved. Check your signal and press it again. Pressing twice does no harm." : 'That did not work. Your account is still set to be deleted. Try again.';
@@ -44,6 +44,7 @@
     {:else if view === 'safe'}<p>Your account is not set to be deleted. There is nothing to do.</p>
     {:else if view === 'kept'}<p role="status">Your account, posts and check-ins stay. What was only on your phone, like your journal and goals, went when you asked to delete.</p>
       {#if staff}<p>{TEAM} Keeping your account does not bring them back. If you are a professional, go on call again when you are ready.</p>{/if}
+      {#if off}<p>{off === 1 ? 'The link-up you planned with your crew was' : `The ${off} link-ups you planned with your crews were`} called off when you asked to delete, and the men who said they were coming were told. Plan {off === 1 ? 'it' : 'them'} again if you still want {off === 1 ? 'it' : 'them'}.</p>{/if}
     {:else if view === 'late'}<p role="status">It was deleted just before you pressed. We can't bring it back. Help never needs an account.</p>
     {:else}
       <p>You asked us to delete your account. {#if due}It was due on <b>{on}</b> and can go at any time now.{:else}It will be deleted after <b>{on}</b>.{/if} Once it is gone, nobody can bring it back.</p>

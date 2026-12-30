@@ -140,6 +140,14 @@ describe.skipIf(!HAVE_DB)('crew link-ups (Tier 1)', () => {
     await L.tellOff(); expect(await sees(a, p)).toMatchObject({ waiting: true });
   });
 
+  it('F497: he asks to delete, then keeps his account: he is told how many went off, never one he took down himself or left behind, and none comes back by itself', async () => {
+    const [a, b] = [await man(), await man()], crew = await crewOf([a, b]), other = await crewOf([await man(), a]), [p, own] = [await ok(a, crew), await ok(a, crew, { at: inHours(72) })], left = await ok(a, other);
+    for (const x of [p, own, left]) await decide(x); await L.setComingTo(b.accountId, p, true);
+    await L.takeOff(a.accountId, own); await crews.leaveCrew(a.accountId, other); await L.tellOff(); expect(await L.linkupsOff(a.accountId)).toBe(0);
+    await rights.requestDeletion(a.accountId); await L.tellOff(); expect(await offLines(b)).toHaveLength(1);
+    expect(await rights.cancelDeletion(a.accountId)).toBe(true); expect(await L.linkupsOff(a.accountId)).toBe(1); expect(await L.linkupsOff(b.accountId)).toBe(0); expect(await sees(b, p)).toBeUndefined();
+  });
+
   it('a man he blocked neither sees it nor counts it; the day after, who was coming is forgotten', async () => {
     const [a, b, c] = [await man(), await man(), await man()], crew = await crewOf([a, b, c]), p = await ok(a, crew);
     await decide(p); await L.setComingTo(c.accountId, p, true);

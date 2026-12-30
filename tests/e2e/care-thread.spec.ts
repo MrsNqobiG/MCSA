@@ -32,6 +32,9 @@ test('he asks for help, writes, is answered, closes the messages, and writes aga
   await submitForm(he, he.getByRole('button', { name: 'Send' }));
   await expect(he.getByText('synthetic: I am at home')).toBeVisible();
   await expect(he.locator('main')).not.toContainText(/seen by|read by/i);
+  await submitForm(he, he.getByRole('button', { name: 'Check for a reply' }));
+  await expect(he.locator('#messages'), 'L942: told that there is none, where the page lands').toBeFocused();
+  await expect(he.locator('#messages')).toContainText('No new reply yet.');
 
   await ex.goto('/expert');
   await submitForm(ex, (await findOpenTicket(ex, ticketId)).locator('form[action="?/claim"] button'));
@@ -46,6 +49,7 @@ test('he asks for help, writes, is answered, closes the messages, and writes aga
 
   await submitForm(he, he.getByRole('button', { name: 'Check for a reply' }));
   await expect(he.getByText('synthetic: I am here with you')).toBeVisible();
+  await expect(he.locator('#messages')).toContainText('There is a new reply below.');
   await submitForm(he, he.getByRole('button', { name: 'Stop messages' }));
   await expect(he.getByText('You stopped these messages.')).toBeVisible();
 

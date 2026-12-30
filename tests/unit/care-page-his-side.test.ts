@@ -28,6 +28,7 @@ describe('he opens his messages', () => {
   it('L942: he asked if there is a reply: told, either way; and not when his messages could not be read', async () => {
     const pro = (n: number) => m.read.mockResolvedValue({ ok: true, messages: [{ role: 'member' }, ...Array(n).fill({ role: 'expert' })] });
     for (const [now, seen, says] of [[1, '1', 'none'], [2, '1', 'new'], [0, '0', 'none'], [2, null, ''], [2, 'x', ''], [2, '', '']] as const) { pro(now); expect(await open(session, `?t=${A}${seen === null ? '' : '&seen=' + seen}`), `${now}/${seen}`).toMatchObject({ looked: says }); }
+    pro(1); expect(await open(session, `?t=${B}&seen=1`), 'he stopped them: nobody can write, so "no reply yet" would be wrong').toMatchObject({ thread: { closed: true }, looked: '' });
     m.read.mockResolvedValue({ ok: false }); expect(await open(session, '?seen=0')).toMatchObject({ down: true, looked: '' });
   });
   it('they can not be read, or the store is down: he is told, never shown an empty thread as if that were all', async () => {

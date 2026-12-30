@@ -26,8 +26,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     const t = all.find((x) => x.id === url.searchParams.get('t')) ?? all[0];
     if (!t) return none;
     const own = await readCareThread({ ticketId: t.id, readerId: locals.session.accountId, reason: 'his own messages' });
-    // "Check for a reply" sends how many the team had written when he pressed it; anything else in its place says nothing
-    const seen = url.searchParams.get('seen'), looked = own.ok && seen && /^\d+$/.test(seen) ? (own.messages.filter((m) => m.role !== 'member').length > Number(seen) ? 'new' as const : 'none' as const) : '';
+    // "Check for a reply" sends how many the team had written when he pressed it; anything else in its place says nothing, and so does a thread he stopped
+    const seen = url.searchParams.get('seen'), looked = own.ok && !t.closed && seen && /^\d+$/.test(seen) ? (own.messages.filter((m) => m.role !== 'member').length > Number(seen) ? 'new' as const : 'none' as const) : '';
     return { ...none, looked, down: !own.ok, thread: { id: t.id, at: t.at.toISOString(), closed: t.closed }, messages: own.ok ? own.messages : [],
       others: all.filter((x) => x.id !== t.id).map((x) => ({ id: x.id, at: x.at.toISOString() })) };
   } catch {

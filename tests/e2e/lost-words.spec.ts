@@ -152,6 +152,12 @@ test('a line that was there from the start is what he lands on: sign in again, a
   await form.locator('input[name="ticketId"]').evaluate((e) => { (e as HTMLInputElement).value = ''; });
   await form.locator('button').click();
   await expect(ex.locator('#queue-said')).toBeFocused();
+  // the on-call switch says what it did, there too; pressed twice, so the next test finds it as it was
+  for (let i = 0; i < 2; i++) {
+    const on = (await ex.locator('form[action="?/oncall"] button').textContent())?.trim() === 'Go on call';
+    await ex.locator('form[action="?/oncall"] button').click();
+    await expect(ex.locator('#queue-said')).toHaveText(on ? 'You are on call now.' : 'You are off call now.'); await expect(ex.locator('#queue-said')).toBeFocused();
+  }
   await ex.goto('/expert/alerts'); await ex.locator('form#add').evaluate((f) => (f as HTMLFormElement).submit());
   await expect(ex.locator('main p[role="alert"]')).toBeFocused();
   await ctx.close();

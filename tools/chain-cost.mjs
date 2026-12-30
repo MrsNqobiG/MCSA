@@ -4,19 +4,20 @@
  * log grows, because the audit_chain_broken detector calls it every 30-second tick and a full walk
  * from row 1 is load that grows without bound.
  *
- * Needs a DISPOSABLE database (name must contain fault/disposable/test): it inserts synthetic rows.
+ * Needs a DISPOSABLE database (name must hold one of these as a word of its own: fault/disposable/test): it inserts synthetic rows.
  * Inserts through the AUDIT role (so the chain trigger and its advisory lock run exactly as in
  * production), then times verify_chain() through the MONITOR credential's wrapper at each size.
  * Sizes: 10k and 100k always; 1M only with CHAIN_COST_ROWS=1000000 (slow). Writes
  * docs/demo/chain-cost.md — labelled CI hardware, never production capacity.
  */
+import { isDisposable } from './disposable-database.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 for (const n of ['OWNER', 'AUDIT', 'MONITOR']) if (!process.env['PG_URL_' + n]) { console.error(`chain-cost: PG_URL_${n} not set`); process.exit(2); }
-if (!/fault|disposable|test/i.test(new URL(process.env.PG_URL_OWNER).pathname)) { console.error('chain-cost REFUSES: database name must contain fault/disposable/test'); process.exit(2); }
+if (!isDisposable(process.env.PG_URL_OWNER)) { console.error('chain-cost REFUSES: database name must hold one of these as a word of its own: fault/disposable/test'); process.exit(2); }
 const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
 const audit = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT, max: 4 });
 const mon = new pg.Client({ connectionString: process.env.PG_URL_MONITOR });

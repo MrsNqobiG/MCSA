@@ -288,7 +288,7 @@ test('he is being asked when MCSA says his session has ended: the question stays
   await expect(page.locator(STATUS)).toContainText(DONE);
 });
 
-for (const here of [true, false]) test(`"we can't check who is signed in" is taken back once we can: ${here ? 'signed in, he is asked' : 'signed out, said so'}`, async ({ page }) => {
+for (const here of [true, false]) test(`"we can't check who is signed in" is taken back once we can: ${here ? 'signed in, he is asked' : 'signed out, he is asked without his name'}`, async ({ page }) => {
   await page.clock.install(); await atHelp(page); if (!here) await endSession(page);
   await page.route('**/api/me', (r) => r.fulfill({ status: 503, json: { ok: false } }));
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase('mcsa-queue'); r.onsuccess = r.onerror = r.onblocked = ok; })); // nobody is remembered here
@@ -297,5 +297,17 @@ for (const here of [true, false]) test(`"we can't check who is signed in" is tak
   await page.unroute('**/api/me'); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.clock.runFor(11_000)]);
   await expect(page.locator('body')).not.toContainText("we can't check who is signed in");
   if (here) { await expect(page.locator('[data-host="ask-now"]')).toContainText('Now we can.'); expect(posts, 'never by itself').toEqual([]); await page.locator('[data-action="askNowYes"]').click(); await expect(page.locator(STATUS)).toContainText('Sent to the on-call team.'); }
-  else { await expect(page.locator(STATUS)).toContainText("you're signed out on this phone"); expect(posts).toEqual([]); }
+  else { await expect(page.locator('[data-host="ask-now"]')).toContainText('without your name'); await expect(page.locator(STATUS)).toHaveCount(0); expect(posts, 'never by itself').toEqual([]); await page.locator('[data-action="askNowYes"]').click(); await expect(page.locator(STATUS)).toContainText(DONE); }
+});
+test('"we can\'t check who is signed in", he leaves the numbers, and he turns out to be signed out: nobody asks him elsewhere, and the next press is new', async ({ page }) => {
+  await page.clock.install(); await atHelp(page); await endSession(page); await page.route('**/api/me', (r) => r.fulfill({ status: 503, json: { ok: false } }));
+  await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase('mcsa-queue'); r.onsuccess = r.onerror = r.onblocked = ok; }));
+  await page.goto('/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(STATUS)).toContainText("we can't check who is signed in"); await page.locator('[data-action="back"]:visible').first().click();
+  await page.unroute('**/api/me'); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.clock.runFor(11_000)]); await expect(page.locator('[data-host="ask-now"]')).toHaveCount(0);
+});
+test('signal comes back after the timed checks are spent: three new ones follow', async ({ page }) => {
+  await page.clock.install(); let asked = 0; await page.route('**/api/me', (r) => { asked++; return r.fulfill({ status: 503, json: { ok: false } }); });
+  await page.goto('/?screen=help'); await expect.poll(() => asked).toBe(1); const wait = async (ms: number, n: number) => { await page.clock.runFor(ms); await expect.poll(() => asked).toBe(n); await page.waitForTimeout(100); };
+  await wait(11_000, 2); await wait(31_000, 3); await wait(91_000, 4); await wait(600_000, 4);
+  await page.evaluate(() => dispatchEvent(new Event('online'))); await expect.poll(() => asked).toBe(5); await page.waitForTimeout(100); await wait(11_000, 6); await wait(31_000, 7); await wait(91_000, 8); await wait(600_000, 8);
 });

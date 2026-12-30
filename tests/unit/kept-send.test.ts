@@ -32,7 +32,7 @@ describe('its copy is gone', () => {
   beforeEach(() => { f.mark.mockResolvedValue(false); });
   it('it is kept again, the same request with his answer', async () => { await s.go([OLD], YES); expect(f.keep.mock.calls).toEqual([[BODY]]); expect([n(), await s.rest(['old'])]).toEqual([[1, 1, 1, 0], 0]); });
   it('the phone keeps nothing: this page sends it at every try, until it is answered', async () => {
-    f.keep.mockRejectedValue(new Error('full')); await s.go([OLD], YES); expect(f.post.mock.calls).toEqual([[BODY]]);
+    f.keep.mockRejectedValue(new Error('full')); await s.go([OLD], YES); expect(f.post.mock.calls).toEqual([[BODY, true]]);
     await vi.advanceTimersByTimeAsync((cfg.attemptsAtSeconds[1] - cfg.attemptsAtSeconds[0]) * 1000); expect(n()[3]).toBe(2); 
     const at = cfg.attemptsAtSeconds, gap = (at.at(-1)! - at.at(-2)!) * 1000; await vi.advanceTimersByTimeAsync((at.at(-1)! - at[1]) * 1000); expect(n()[3]).toBe(at.length);
     await vi.advanceTimersByTimeAsync(gap * 3); expect(n()[3], 'no queue goes on with it, so this page does').toBe(at.length + 3); expect([await s.rest([]), f.gone.mock.calls.length], 'any round of the queue sends it too, and it is never called gone').toEqual([1, 0]);
@@ -69,4 +69,10 @@ describe('log-out, deletion or wipe', () => {
 it('is his answer in the copy? a fault is no, and too slow is not "gone"', async () => {
   expect([await inTime(Promise.resolve(true)), await inTime(Promise.resolve(false)), await inTime(Promise.reject(new Error('x')))]).toEqual([true, false, false]);
   let got: unknown = 'none'; void inTime(new Promise<boolean>(() => {})).then((v) => { got = v; }); await vi.advanceTimersByTimeAsync(999); expect(got).toBe('none'); await vi.advanceTimersByTimeAsync(1); expect(got).toBe(true);
+});
+
+it("the phone's store can't be read at all: what this page knows of is sent from here, and counted as still waiting", async () => {
+  await s.go([OLD], YES); f.post.mockClear(); expect([await s.rest(null, true), f.post.mock.calls, s.has('old'), s.has('two')]).toEqual([1, [[BODY, false]], true, false]);
+  f.post.mockImplementation(async () => { s.answered('old'); }); expect([await s.rest(null, true), s.has('old'), f.gone.mock.calls.length]).toEqual([0, false, 0]);
+  let written!: (v: boolean) => void; f.post.mockClear(); f.mark.mockReturnValue(new Promise((ok) => { written = ok; })); const going = s.go([TWO]); await s.rest(null, true); expect(f.post, 'not while his answer is being written').not.toHaveBeenCalled(); written(true); await going;
 });

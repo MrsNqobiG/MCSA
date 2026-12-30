@@ -1,8 +1,9 @@
 # Crisis and security: 30 Dec 2026, 19:30 UTC: the cloud machine was replaced; work not yet pushed is lost
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. GitHub holds the last backups only; every commit and edit made after them on the old machine is gone, and so are that day's results (they were for code that no longer exists).
 - **What is left:** `claude/session-lookup-honest` ed40580b (28 Dec 07:05), `wip/field-key-rotation-main` 36a683ff (28 Dec 07:10), `wip/stuck-phone-alerts` b3623a2f (28 Dec 00:08). Main is not affected.
-- **Lost:** sign-in branch: the repairs after its eighth, ninth and tenth gates. Key branch: the repairs after its ninth gate, and part of those for its tenth (BLOCK, 26 findings). Stuck alerts: two joins with the sign-in branch. My session's log has only the edits from 28 Dec 19:03 on; the rest has to be written again from notes.
-- **Waiting for:** the operator's yes to rebuild it. From now on each commit is backed up at once.
+- **Lost, corrected 19:45 UTC:** more than I first wrote. The sign-in branch's backup is from its fourth review, so the repairs after reviews 5 to 10 are gone from GitHub; the key branch's backup is from the same morning, so its later repairs are too. About twelve hours of work, not half a morning.
+- **But:** this session's own record on the server holds the commands that made that work. I am fetching them to replay the work instead of writing it again; whether that gives all of it back is not known yet.
+- **Operator, 30 Dec, typed here:** "Rebuild lost work". From now on each commit is backed up at once.
 - **Answered:** the operator holds the offline key copy and is the night backup until launch (see operator-answers).
 
 # Crisis and security: 28 Dec 2026, 14:40 UTC: sign-in branch simplified after its seventh gate; gate 8 is reading it now

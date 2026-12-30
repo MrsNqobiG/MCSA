@@ -197,3 +197,4 @@ The supervisor's session is archived: nobody reads or merges batches until the o
 ## 30 Dec 2026, 22:00 UTC: RUNNING
 - **L1001 goes into batch 4** (operator, typed to the batch builder: "Add L1001 to batch 4", asked for a merge once every check is green). Batch 4 = `gemini/parked-batch-4c` 99a5ffbc = 6b9fd008 + 7dd82aee (sign-off documents) + L1001. Its full Tier 1 is clean. L1002 is not in it and has no yes yet.
 - L1002 joined into batch 4: 329206cd (operator's "Yes, add it" passed on by the supervisor; the merge waits for it typed to the batch builder). All 27 audits pass there; full checks running (final4.sh). Its tree is what batch 4 will be if batch 3 lands before PR 169.
+- L1002 with batch 4: the operator typed to the batch builder "Yes, merge with L1002" (30 Dec), once every check is green.

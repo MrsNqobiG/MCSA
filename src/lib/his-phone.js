@@ -21,5 +21,5 @@ export async function hisPhone() {
   if (r.status === 401) { await import('./offline-queue.js').then((m) => m.forgetSignedIn()).catch(() => {}); return false; }
   if (typeof me !== 'string' || !me) return wasSignedIn(); // the server could not say
   if (wentOut()) return false;
-  try { await belongsTo(me); return !wentOut(); } catch { return false; } // his set can't be told from another man's: nothing is shown
+  try { await belongsTo(me, () => !wentOut()); return !wentOut(); } catch { return false; } // his set can't be told from another man's: nothing is shown
 }

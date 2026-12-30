@@ -33,11 +33,11 @@ test('a grootman and a moderator each have their own huddle, and share one', asy
     await main.getByRole('button', { name: 'Skip this month' }).click(); await expect(main).toContainText('You skipped this month. Only you can see that.');
     await main.getByRole('button', { name: 'Show me the question' }).click();
     await main.getByLabel('Your answer').fill('round ' + tag); await main.getByRole('button', { name: 'Send my answer' }).click(); await expect(main).toContainText("You answered this month's question.");
-    // the signal is gone: his words stay, and he is not told they went
+    // the signal is gone: his words wait on the phone, encrypted, and he is not told they went (F498; more in tests/e2e/kept-huddle.spec.ts)
     const say = main.getByLabel('To the huddle'), send = main.getByRole('button', { name: 'Send to the huddle' });
     await g.context().setOffline(true); await say.fill('hello ' + tag); await send.click();
-    await expect(main.getByRole('alert')).toContainText('it may not be sent'); await expect(say).toHaveValue('hello ' + tag);
-    await g.context().setOffline(false); await send.click(); await expect(main.getByRole('status')).toContainText('Sent.'); await expect(say).toHaveValue('');
+    await expect(main.locator('[data-waiting="1"]')).toContainText('hello ' + tag); await expect(main.locator('[data-waiting]').getByRole('status')).toContainText('kept on your phone, encrypted'); await expect(say).toHaveValue('');
+    await g.context().setOffline(false); await expect(main.locator('[data-waiting="0"]')).toContainText('What waited on your phone was sent.');
     await g.reload(); await expect(main.locator('[data-word]').filter({ hasText: 'hello ' + tag })).toHaveCount(1); await expect(main.locator('[data-word]').filter({ hasText: 'round ' + tag })).toContainText('On the question:');
     await clean(g);
     // the huddle for everyone who serves: a moderator reads him, and takes the words down

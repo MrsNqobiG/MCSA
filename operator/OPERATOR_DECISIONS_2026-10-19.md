@@ -1156,3 +1156,9 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Asked:** should the 47 unsigned suicide and self-harm phrases stay in the crisis word list until a clinician signs?
 - **Answer:** "Keep the longer list that's already in main, still marked as not signed by a clinician. Rewrite PR 115 as one list for the clinician to sign, and correct its description. This is not a yes to merge."
 - **What stays:** the launch gate `clinician-suicide-words` keeps the app closed to real men until a clinician signs.
+
+## 30 Dec — Unsent words and saved lists stay on his phone, and the account deletion fix may go in (operator, in chat with the full-features builder)
+- **Asked:** "May unsent words and saved lists stay on his phone, encrypted, until he logs out?" **Answer: "Keep them encrypted", and "yes".**
+- **Asked with it:** huddle messages, answers, check-in times and a grootman's list of men, on about 16 screens; sent once when signal returns, wiped at log-out.
+- **Added in the build, not the operator's words:** he can take back what waits; the server refuses it if another man is signed in on that phone; a question to a professional and a journal entry sent to one are still never kept.
+- **Asked:** "May I open a pull request for the account deletion fix from 27 December, and may the supervisor merge it once its checks are green?" **Answer: "Yes".** This is pull request 172, and only that one.

@@ -32,6 +32,7 @@ import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from '.
 import { every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
 import { BUSY_HTML } from './lib/server/busy-page';
+import { anotherMans } from './lib/server/as-guard';
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
 
@@ -167,6 +168,9 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.sessionUnknown = true;
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
+
+  // F498: what another man pressed on this phone is never done in this man's name
+  if (anotherMans(event.request.headers.get('x-mcsa-as'), event.locals.session?.handle)) return secure(new Response(JSON.stringify({ ok: false, reason: 'other_man', helpUrl: '/help' }), { status: 409, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store', 'content-security-policy': PLAIN_CSP } }));
 
   // F200: a banned man. What stays open (help first) is decided before anything is looked up, so no fault here can close it.
   // When it can't be looked up, a page still opens (it holds nobody's words by itself) and the data behind it does not.

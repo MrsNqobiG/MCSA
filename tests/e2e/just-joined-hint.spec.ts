@@ -121,3 +121,8 @@ for (const mark of ['the new mark', 'only the note this phone had before (as it 
   const after = await againNoSignal(next, context); await after.waitForTimeout(2000); await expect(after.locator('[data-action="helpNotSafeTap"]')).toHaveCount(0); await signal(context);
   await signInOnly(after, b); await after.goto('/?screen=home'); await expect.poll(() => kept(after), { timeout: 20_000 }).toBe(0); expect([await under(a), await under(b)]).toEqual([0, 0]);
 });
+test('he has just joined and stays on this page: a request that waits here after the last try goes when signal comes back, without opening the app again', async ({ page }) => {
+  await page.clock.install(); const him = name(); await join(page, him); await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click();
+  await page.route('**/api/**', (r) => r.abort()); await page.locator('.help-badge').click(); await press(page); if (await yes(page).isVisible()) await yes(page).click(); await expect.poll(() => kept(page)).toBe(1); for (let i = 0; i < 8; i++) { await page.clock.runFor(60_000); await page.waitForTimeout(150); }
+  await page.unroute('**/api/**'); await page.waitForTimeout(500); expect(await under(him), 'its own tries are over').toBe(0); await page.evaluate(() => dispatchEvent(new Event('online'))); await expect.poll(() => under(him), { timeout: 8_000 }).toBe(1); await expect.poll(() => kept(page)).toBe(0);
+});

@@ -58,3 +58,7 @@ it('he turns the switch on: nothing is held any more, and no question is open', 
   expect(ask.allowed()).toEqual([]); ask.need(OWN, true); ask.need(OLD, false); expect(ask.allowed(), 'the one made here last').toEqual([OLD, OWN]); expect([ask.holds('old'), ask.holds('own'), ask.yes(undefined), ask.allowed()]).toEqual([false, false, false, []]);
   ask.need(OLD, false); expect(shown().length, 'refused again after all: he is asked again').toBe(2);
 });
+it('the phone is cleared, or another man is here: nothing of his is asked about, held or sent any more, and a new one is his own', () => {
+  ask.need(OLD, false); ask.clear(); expect([ask.holds('old'), ask.yes(undefined), ask.allowed(), f.send.mock.calls.length]).toEqual([false, false, [], 0]);
+  ask.need(OLD, true); expect(f.show.mock.calls.at(-1), 'it is not remembered as one from before').toEqual(['asked']);
+});

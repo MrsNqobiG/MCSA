@@ -192,7 +192,7 @@ export async function exportData(accountId: string) {
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     reportsYouMade, lessons, ralliesYouAskedFor, notifications, signIn, staffDuty,
-    postsShownToAReviewer: reviewed, grootman, expertFile, sessionHours: expertHours, staffAlerts,
+    postsShownToAReviewer: reviewed, grootman, expertFile, hoursYouOffer: expertHours, staffAlerts,
     whoHasSeenYourRecord, accessLog
   };
 }

@@ -8,9 +8,9 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 177 |
+| works (checked) | 178 |
 | partly works | 103 |
-| demo only | 215 |
+| demo only | 214 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
 | named in code, no test (unchecked) | 17 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 5 | 10 | 42 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 4 | 9 | 22 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| §9 Moderators | 5 | 9 | 21 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
@@ -564,7 +564,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | N59 | Moderators' room (private peer space) | [D] changed | demo only | set by hand | /moderate/demo/room — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-19 | Policy library and runbook | [P] keep | demo only | set by hand | /moderate/demo/rules-library — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-20 | Practice shift | [P] keep | demo only | set by hand | /moderate/demo/practice — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| MD-21 | What the system watches you for | [P] changed | demo only | set by hand | /moderate/demo/what-we-watch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
+| MD-21 | What the system watches you for | [P] changed | works (checked) | set by hand | /staff-watch — tests/e2e/staff-watch.spec.ts, tests/unit/staff-watch.test.ts (chromium pass 30 Dec 2026) — L1149: one page for professionals, moderators and admins, limits read from the settings; grootmen have no staff account yet; no copy without signal |
 | MD-22 | My record | [P] changed | partly works | set by hand | /staff-record — tests/tier1/staff-record.test.ts, tests/e2e/staff-record.spec.ts (chromium pass 28 Dec 2026, Postgres 16) — L1143: their own entries from the audit log for 30 days, with the reasons they typed; never a man. Notice acknowledgements and Flexes are not built |
 | MD-23 | Moderation log (audit trail view) | [P] keep | partly works | set by hand | /moderate/decisions — tests/e2e/moderate-decisions.spec.ts — decisions on reports, with who, why and when; not yet split by room |
 | MD-24 | Moderator alert settings | [P] changed | demo only | set by hand | /moderate/demo/alerts — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |

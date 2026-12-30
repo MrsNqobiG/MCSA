@@ -1,9 +1,9 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 177,
+    "works": 178,
     "partly": 103,
-    "demo": 215,
+    "demo": 214,
     "listed-built": 8,
     "code+test": 12,
     "code-only": 17,
@@ -5302,10 +5302,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§9 Moderators",
-      "status": "demo",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/moderate/demo/what-we-watch — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16)",
-      "note": "made-up content, behind the moderator check; nothing is sent or kept"
+      "evidence": "/staff-watch — tests/e2e/staff-watch.spec.ts, tests/unit/staff-watch.test.ts (chromium pass 30 Dec 2026)",
+      "note": "L1149: one page for professionals, moderators and admins, limits read from the settings; grootmen have no staff account yet; no copy without signal"
     },
     {
       "code": "MD-22",

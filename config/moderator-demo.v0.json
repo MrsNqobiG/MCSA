@@ -619,31 +619,6 @@
         }
       ]
     },
-    "what-we-watch": {
-      "code": "MD-21",
-      "group": "You and MCSA",
-      "title": "What the system watches",
-      "lede": "For everyone on the team. It watches what staff do, not what they feel. A person reads every alert.",
-      "blocks": [
-        {
-          "h": "It notices when",
-          "list": [
-            "Someone opens many private records in a short time",
-            "Someone signs in too many times with a wrong code",
-            "Someone tries a page that isn’t theirs"
-          ]
-        },
-        {
-          "h": "Then",
-          "text": [
-            "An admin is told and looks at it. Nobody loses access because a machine said so."
-          ]
-        }
-      ],
-      "notes": [
-        "The exact limits aren’t on this page. In the finished version they would come straight from the settings."
-      ]
-    },
     "alerts": {
       "code": "MD-24",
       "group": "You and MCSA",

@@ -7,9 +7,10 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer, { carryHelp } from '$lib/look/HeavyOffer.svelte';
-  import copy from '../../../../config/brothers-fund.v0.json';
+  import { BETTER_MAN_MORE } from '$lib/better-man-more.js';
   import type { SubmitFunction } from './$types';
 
+  const copy = BETTER_MAN_MORE.brothersFund;
   const WHAT = { ticket: 'A ticket', course: 'A course' };
   let { data, form } = $props();
   let busy = $state(false), lost = $state(false);

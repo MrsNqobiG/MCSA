@@ -15,7 +15,7 @@ const answers = (e) => [
 export function goalsText(rows, now = Date.now()) {
   const head = `My goals (Men's Conference SA), exported ${dayOf(now)}. ${rows.length} ${rows.length === 1 ? 'goal' : 'goals'}. Only you have this file.`;
   return [head, ...rows.map(({ goal: g, journals }) => [
-    `\n--- ${g.title}${g.finished ? ` (finished ${dayOf(g.finished)})` : g.status === 'paused' ? ' (paused)' : ''}`,
+    `\n--- ${g.title}${g.status === 'paused' ? ' (paused)' : ''}`,
     `Started ${dayOf(g.created)}`,
     ifThen(g.step),
     ...(g.log.length ? ['Days:', ...g.log.map((l) => `    ${l.day}: ${l.outcome === 'done' ? 'done' : 'not today'}`)] : ['No days marked yet.']),

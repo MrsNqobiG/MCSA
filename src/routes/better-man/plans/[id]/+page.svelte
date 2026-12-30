@@ -7,7 +7,7 @@
   import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick as settle } from 'svelte';
   import { page } from '$app/state';
-  import { goto, invalidateAll } from '$app/navigation';
+  import { goto } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
@@ -17,7 +17,6 @@
   import { cosignState, planIdOf, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
   import { loadCopies, copiesOf, takeBackCopies } from '$lib/shares-client';
-  import { send } from '$lib/recovered-client';
   import { signedInHint } from '$lib/offline-queue.js';
 
   import walls from '../../../../../config/walls.v0.json';
@@ -65,14 +64,6 @@
       if (!quiet) await say((e as Error).message === 'gone' ? 'This Plan was deleted on this phone in another tab.' : (e as Error).message || 'That did not save. Try again.');
       return false;
     } finally { busy = false; }
-  }
-
-  /** a Plan he takes up again is not finished: the co-signer he told should not see that it is */
-  async function pickUp() {
-    const share = cs.state !== 'none' && cs.share.done === 'told' ? cs.share : undefined;
-    if (!(await change((x) => setPaused(x, false), 'Picked up again.')) || !share) return;
-    const r = await send(fetch, 'POST', `/api/cosign/${share.shareId}`, { done: false });
-    if (r.ok) await invalidateAll(); else await say(`Picked up again. ${share.by ?? 'Your co-signer'} may still see it as finished.`);
   }
 
   let will = $state<HTMLInputElement>(), changer = $state<HTMLButtonElement>(), stuck = $state(false);
@@ -133,8 +124,8 @@
       <h2 id="bm09-step">Next tiny step</h2>
       <p class="step">{ifThen(g.step)}</p>
       {#if g.status === 'paused'}
-        <p class="meta">{g.finished ? 'You finished this Plan. Respect.' : 'Paused. Nothing breaks.'}</p>
-        <button type="button" class="lk-btn wide" disabled={busy} onclick={pickUp}>Pick it up again</button>
+        <p class="meta">Paused. Nothing breaks.</p>
+        <button type="button" class="lk-btn wide" disabled={busy} onclick={() => change((x) => setPaused(x, false), 'Picked up again.')}>Pick it up again</button>
       {:else}
         {#if doneToday}<p class="meta">Done today. Respect.</p>{/if}
         <div class="row">
@@ -204,7 +195,7 @@
     </section>
 
     <section class="manage" aria-label="Manage this Plan">
-      <a class="lk-btn ghost wide" href="/better-man/plans/done?plan={row.id}">{g.finished ? 'See how it ended' : 'I reached this goal'}</a>
+      <a class="lk-btn ghost wide" href="/better-man/plans/done?plan={row.id}">I reached this goal</a>
       {#if daysShowedUp([g])}<button type="button" class="lk-btn ghost wide" onclick={shareWin}>Share this as a win</button>{/if}
       {#if g.status === 'active'}
         <button type="button" class="lk-btn ghost wide" disabled={busy} onclick={() => change((x) => setPaused(x, true), 'Paused. Nothing breaks.')}>Pause</button>

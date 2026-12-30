@@ -7,7 +7,7 @@
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
   let { data, form } = $props();
-  const WORD = { cosigned: 'You co-signed', tweak: 'You suggested a tweak', declined: 'You passed' } as const, DONE = { confirmed: 'Finished: you confirmed it', not_yet: 'You said not yet' } as const;
+  const WORD = { cosigned: 'You co-signed', tweak: 'You suggested a tweak', declined: 'You passed' } as const;
 </script>
 
 <svelte:head><title>Plans to back · Men's Conference SA</title></svelte:head>
@@ -23,7 +23,7 @@
   {:else}
     <ul>
       {#each data.asks as a (a.id)}
-        <li><a class="ask-row" href="/cosign/{a.id}" data-sveltekit-preload-data="off"><b>{a.title}</b><span>{a.handle}{' · '}{a.done === 'told' ? 'He says he finished it. Waiting for you' : a.done ? DONE[a.done] : a.answer ? WORD[a.answer] : 'Waiting for you'}</span></a></li>
+        <li><a class="ask-row" href="/cosign/{a.id}" data-sveltekit-preload-data="off"><b>{a.title}</b><span>{a.handle}{' · '}{a.answer ? WORD[a.answer] : 'Waiting for you'}</span></a></li>
       {/each}
     </ul>
   {/if}

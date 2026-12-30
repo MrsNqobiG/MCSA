@@ -82,10 +82,12 @@ export function createSyncManager(deps) {
   }
 
   return {
-    /** @param {SyncItem} item a new item, 'waiting'; adding a key again changes nothing */
-    add(item) {
+    /** @param {SyncItem} item a new item, 'waiting'; adding a key again changes nothing @param {boolean} [tried] L942: our server answered and could not take it. No signal will come back to start a send, so the schedule starts here */
+    add(item, tried = false) {
       if (entries.has(item.key)) return;
-      entries.set(item.key, { item, state: 'waiting', attempts: 0, order: added++, cancel: null });
+      const e = { item, state: /** @type {SyncState} */ ('waiting'), attempts: tried ? 1 : 0, order: added++, cancel: null };
+      entries.set(item.key, e);
+      if (tried) plan(e);
       notify();
     },
     drain,

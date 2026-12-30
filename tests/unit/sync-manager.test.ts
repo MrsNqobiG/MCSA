@@ -32,6 +32,16 @@ const item = (key: string, path: string): SyncItem => ({ key, path });
 const CRISIS = '/api/crisis/tickets', CONSENT = '/api/consent', CHECKIN = '/api/checkin';
 
 describe('sync manager — the state machine', () => {
+  it('L942: one that our server has just answered for is tried again by itself, on the schedule; any other waits for signal', async () => {
+    const { m, calls, advance, pending } = rig({ c1: ['retry', 'retry'] });
+    m.add(item('c1', CHECKIN), true); m.add(item('c1', CHECKIN), true); expect([m.states(), pending(), calls]).toEqual([{ c1: 'waiting' }, 1, []]);
+    await advance(999); expect(calls).toEqual([]);
+    await advance(1); expect(calls).toEqual(['c1']);
+    await advance(4999); expect(calls).toHaveLength(1); await advance(1); expect(calls).toHaveLength(2);
+    await advance(30000); expect([calls.length, m.states(), pending()]).toEqual([3, { c1: 'sent' }, 0]);
+    m.add(item('c2', CHECKIN)); expect(pending()).toBe(0);
+    m.add(item('c3', CHECKIN), true); m.cancelAll(); expect(pending(), 'log-out stops it').toBe(0);
+  });
   it('sends in the canonical order: help, then consent, then check-in; each ends "sent"', async () => {
     const { m, calls } = rig();
     m.add(item('c1', CHECKIN)); m.add(item('k1', CONSENT)); m.add(item('h1', CRISIS));

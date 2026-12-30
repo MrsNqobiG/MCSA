@@ -207,7 +207,7 @@ import { createRequestWatch } from './request-watch.js';
       try {
         await enqueue(path, body, myHandle);
         queuedNotice = onList + line;
-        if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }); // O4 loop 2
+        if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }, line === KEPT_LINE || line === OURS_LINE); // O4 loop 2
       } catch {
         queuedNotice = onList ? onList + 'This phone could not keep it either.' : line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : line === OURS_LINE ? 'Not saved: the fault is on our side. Try again later.' : 'Not saved. Try again later.';
         if (path === '/api/checkin') logic.setState({ checkedIn: false });

@@ -46,8 +46,7 @@ test('a goal he shared: a lost suggestion is said, a lost name is said on both s
 
   // the page with his answer: the lost suggestion is said, and there is no empty quote and nothing to "use"
   const cosigned = (at: 'now()' | 'NULL') => sql.query(`UPDATE operational.goal_shares SET cosigned_at = ${at} WHERE member_id = (SELECT id FROM operational.accounts WHERE handle = $1)`, [ha]);
-  await a.goto(origin + '/better-man/plans');
-  const plan = (await a.locator('a[href^="/better-man/plans/"]').evaluateAll((all) => all.map((l) => /^\/better-man\/plans\/(\d+)$/.exec(l.getAttribute('href') ?? '')?.[1]).find(Boolean)))!;
+  const plan = (await a.getByRole('link', { name: /Guided journal and co-signers/ }).getAttribute('href'))!.match(/\d+$/)![0];
   await a.goto(`${origin}/better-man/plans/cosign/answer?plan=${plan}`);
   await expect(a.locator('main')).toContainText('suggested something, but it could not be opened. The fault is on our side. Your step stays as it is.');
   await expect(a.locator('main blockquote')).toHaveCount(0); await expect(a.getByRole('button', { name: 'Use it' })).toHaveCount(0);

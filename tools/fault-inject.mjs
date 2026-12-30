@@ -186,7 +186,9 @@ const untouched = (await db.clinical.query(`SELECT count(*)::int n FROM clinical
 
 // ---- report ----
 const date = new Date().toISOString().slice(0, 10);
-const sha = (process.env.GITHUB_SHA ?? 'local').slice(0, 7);
+const { execFileSync } = await import('node:child_process');
+const here = () => { try { return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return 'unknown'; } };
+const sha = (process.env.GITHUB_SHA ?? here()).slice(0, 7), where = process.env.GITHUB_SHA ? 'in CI' : 'on a developer machine, not in CI';
 const netMiss = scenarios.filter((s) => s.class === 'net-health' && !s.detected);
 const detected = scenarios.filter((s) => s.detected).length;
 const fpRows = DETECTOR_NAMES.map((d) => `| \`${d}\` | ${cfg.detectors[d].class} | ${cfg.detectors[d].method} | ${fp[d]} of ${WINDOWS} windows |`).join('\n');
@@ -194,7 +196,7 @@ const md = `# Monitoring — fault-injection report
 
 **All traffic in this report is synthetic. No real user data exists anywhere in this project.**
 
-Measured ${date} · commit \`${sha}\` · method: \`node tools/fault-inject.mjs\` (seeded, synthetic clock, ${cfg.tickSeconds}-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (\`src/lib/server/monitor-core.js\`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does.
+Measured ${date} · ${where}, on top of commit \`${sha}\` · method: \`node tools/fault-inject.mjs\` (seeded, synthetic clock, ${cfg.tickSeconds}-second monitoring tick) against a disposable PostgreSQL database, running the same detector code as the server (\`src/lib/server/monitor-core.js\`) on the **metadata-only monitor credential**. Reproduce it from the repo; the CI job does.
 
 **None of these detectors is machine learning.** They are threshold rules and statistical process control (EWMA / Shewhart-style control charts). No model reads user content, and no model output affects any decision about a person.
 
@@ -206,7 +208,7 @@ ${detected} of ${scenarios.length} injected faults were detected. *(n = ${scenar
 |---|---|---|---|---|---|
 ${scenarios.map((s) => `| ${s.name} | \`${s.expect}\` | ${s.class} | ${s.detected ? 'yes' : '**NO**'} | ${s.detected ? s.seconds + ' s' : '—'} | ${s.also.length ? s.also.map((d) => '`' + d + '`').join(', ') : '—'} |`).join('\n')}
 
-Time-to-detect is bounded below by the ${cfg.tickSeconds}-second tick. The stalled-claim figure includes the (clinician-unsigned) 120-second Tier-1 timeout itself: the detector can only fire once the timeout has passed.
+Time-to-detect is bounded below by the ${cfg.tickSeconds}-second tick. The stalled-claim figure includes the (clinician-unsigned) 120-second Tier-1 timeout itself: the detector can only fire once the timeout has passed. The 30 seconds for a help request kept on a phone are counted from the end of the quarter of an hour in which the phone reported it: for a real report add up to 15 minutes, on top of the time it had already waited.
 
 ## False positives over the clean baseline
 
@@ -239,7 +241,7 @@ It read: ticket status/tier/timestamps, ticket-event kinds and times, roster act
 
 - Synthetic traffic is tidy; real traffic is not. These false-positive counts say nothing about production.
 - Decryption volume is measured overall and per actor-hash, **not per role** as the addendum asked: the audit row carries an actor, not a role, and adding it means editing \`/expert\`, which this block may not touch.
-- \`directory_decay\` is evaluated by the extraction tool (Block X), not here. \`ticket_api_errors\`, \`claim_latency_drift\`, \`justification_clustering\` and \`off_hours_privileged\` have no injected scenario in this run — their only evidence here is their false-positive count.
+- \`directory_decay\` is evaluated by the extraction tool (Block X), not here. ${DETECTOR_NAMES.filter((d) => !scenarios.some((s) => s.expect === d)).map((d) => `\`${d}\``).join(', ')} have no injected fault of their own in this run: their only evidence here is their false-positive count. \`detector_blind\` is not measured here at all.
 - The service-worker beacon has not been exercised on a real phone.
 `;
 fs.mkdirSync(path.join(ROOT, 'docs', 'demo'), { recursive: true });

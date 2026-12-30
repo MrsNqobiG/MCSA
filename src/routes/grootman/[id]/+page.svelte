@@ -4,11 +4,12 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import { page } from '$app/state';
   import { enhance } from '$app/forms';
-  import { keepWords } from '$lib/keep-words.js';
+  import { invalidateAll } from '$app/navigation';
+  import { checkNow, keepWords, NO_ANSWER_BUTTON } from '$lib/keep-words.js';
 
   let { data, form } = $props();
   let noAnswer = $state('');
-  const send = keepWords((line) => { noAnswer = line; });
+  const say = (line: string) => { noAnswer = line; }, send = keepWords(say), press = keepWords(say, NO_ANSWER_BUTTON);
 </script>
 
 <svelte:head><title>{data.handle} · co-sign · Men's Conference SA</title></svelte:head>
@@ -22,6 +23,7 @@
   <p class="gm-lede">The goals he chose to share with you. Co-sign one, or suggest a single line. You can't change or stop his goal — it's his.</p>
 
   <p class="gm-status" role="status" aria-live="polite">{noAnswer || (form?.message ?? '')}</p>
+  {#if noAnswer}<button type="button" class="gm-ghost" onclick={() => void checkNow(say, invalidateAll)}>Check now</button>{/if}
 
   {#if data.shares.length === 0}
     <p class="gm-empty">He hasn't shared a goal yet. When he does, it shows here for you to co-sign.</p>
@@ -35,7 +37,7 @@
           {#if s.cosignedAt}
             <p class="gm-done">You co-signed this.</p>
           {:else}
-            <form method="POST" action="?/cosign" use:enhance={send} class="gm-act">
+            <form method="POST" action="?/cosign" use:enhance={press} class="gm-act">
               <input type="hidden" name="shareId" value={s.shareId} />
               <button class="gm-primary">Co-sign this goal</button>
             </form>

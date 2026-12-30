@@ -137,7 +137,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       hint: parsed.data.hint,
       text: parsed.data.text,
       clientRef: ref,
-      meta: { ...(waited ? { attemptedSeconds: waited } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(floodGroup ? { floodGroup } : {}) }
+      meta: { ...(waited ? { attemptedSeconds: waited } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(parsed.data.yesSeconds !== undefined && who.raisedBy ? { yesSeconds: parsed.data.yesSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
     });
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.

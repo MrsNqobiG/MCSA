@@ -192,7 +192,7 @@ export async function exportData(accountId: string) {
   await auditEvent(accountId, 'subject.access_export', { checkIns: checkIns.length, helpRequests: helpRequests.length, careMessages: careMessages.length, expertQuestions: expertQuestions.length });
   return {
     generatedAt: new Date().toISOString(),
-    notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
+    notice: 'This is everything Men’s Conference SA holds about this handle. The numbers we count hold no name, handle or number of yours, so we cannot list them here. One of them is that a request for a person had waited on a phone: the kind of phone and the quarter of an hour. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.', // ⟦COPY-UNREVIEWED⟧ ⟦LAWYER⟧ the two sentences about the numbers we count (28 Dec)
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     reportsYouMade, lessons, ralliesYouAskedFor, notifications, signIn, staffDuty,
@@ -242,7 +242,7 @@ export async function cancelDeletion(accountId: string): Promise<boolean> {
  * first (NODE C3), then a documented cascade: clinical rows by pseudonymous ref, then the
  * account row, whose ON DELETE CASCADE removes sessions, recovery codes, consent records,
  * profile, room memberships and posts. Analytics hold no identifier by construction, so
- * there is nothing to find there. The audit log is append-only and keeps only events
+ * nothing there can be looked up by who he is (a stuck-request line could still be guessed at by its quarter of an hour, L945). The audit log is append-only and keeps only events
  * against a now-meaningless uuid. Deletion is irreversible — hence the gate.
  */
 export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[] }> {

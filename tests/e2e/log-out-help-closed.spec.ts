@@ -220,7 +220,7 @@ test('a full phone is cleared whole by another tab, which names nothing: he is t
   await context.route('**/api/crisis/tickets', (r) => r.abort()); await open(page, 'help'); await page.waitForLoadState('networkidle'); await saysNoSignal(page);
   await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1);
   const other = await context.newPage(); await other.goto('/help'); await other.evaluate(() => localStorage.clear()); // private-wipe.js, clearRest(null)
-  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.');
+  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and it is not kept on this phone.');
 });
 for (const when of ['before', 'while']) test(`another tab logs him out ${when} his request is being kept: he is told it is not saved, the numbers stay, and nobody after him has it`, async ({ page, context }) => {
   const b = name(); await join(page, b); await context.clearCookies(); await join(page, name());
@@ -237,7 +237,7 @@ for (const when of ['before', 'while']) test(`another tab logs him out ${when} h
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
   await other.waitForURL((u) => u.pathname === '/' && !u.search); // the phone is cleared, or he has waited long enough for it
   if (when === 'while') await page.evaluate(() => (window as unknown as { go: () => void }).go());
-  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });
+  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and it is not kept on this phone.', { timeout: 15_000 });
   await expect(page.locator('.phone')).not.toContainText('Saved on this phone'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   const next = await context.newPage(); const sent: string[] = []; next.on('request', (r) => { if (r.url().includes('/api/crisis/')) sent.push(r.url()); });
   await other.close(); await page.close();
@@ -257,7 +257,7 @@ async function askedThenOut(page: Page, context: BrowserContext, onItsWay = fals
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
   await other.waitForURL((u) => u.pathname === '/' && !u.search);
   if (onItsWay) { await page.waitForTimeout(700); await expect(page.locator('.phone')).toContainText(/Sending/); await page.clock.runFor(20_000); }
-  await expect(page.locator('.phone')).toContainText(onItsWay ? "We can't tell if it was sent, and this phone could not keep it." : 'Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 }); // L946: no answer in time is not "not sent"
+  await expect(page.locator('.phone')).toContainText(onItsWay ? "We can't tell if it was sent, and it is not kept on this phone." : 'Not sent: no connection, and it is not kept on this phone.', { timeout: 15_000 }); // L946: no answer in time is not "not sent"
 }
 // the line fails at once in these tests; a longer step would also run the try's own 12-second limit out before the browser could say so
 const step = async (page: Page) => { await page.clock.runFor(5000); await page.waitForTimeout(25); };
@@ -292,7 +292,7 @@ async function outThenAsks(page: Page, context: BrowserContext) {
   await context.route('**/api/crisis/tickets', (r) => r.abort());
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await other.waitForURL((u) => u.pathname === '/' && !u.search); await page.waitForTimeout(700);
   await page.getByRole('button', { name: /not safe/i }).first().click();
-  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 }); expect(await waiting(page)).toBe(0);
+  await expect(page.locator('.phone')).toContainText('Not sent: no connection, and it is not kept on this phone.', { timeout: 15_000 }); expect(await waiting(page)).toBe(0);
   await goHome(page); await page.waitForTimeout(1500); await expect(page.locator('.phone[data-screen="home"]'), 'the page waits for his request').toBeVisible();
 }
 test('F305: logged out in another tab, then he asks for a person and goes back from HELP: the page stays, the request goes when signal is back, and he sees that it did', async ({ page, context }) => {
@@ -305,7 +305,7 @@ test('F305: logged out in another tab, then he asks for a person and goes back f
 test('F305: the same, and signal never comes: after the last try he is taken to the numbers and told it did not go, and the page leaves when he does', async ({ page, context }) => {
   await outThenAsks(page, context);
   for (let i = 0; i < 120 && !(await page.locator('.phone[data-screen="help"]').count()); i++) await step(page);
-  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Not sent: no connection, and it is not kept on this phone.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
 });
 

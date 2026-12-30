@@ -4,7 +4,8 @@ import cfg from '../../config/monitor.v0.json';
 
 /** A database connection after a fault, and a monitor round that failed: neither may cost the next one anything (L945). Stand-ins, so both ends are seen. */
 const f = vi.hoisted(() => ({ q: vi.fn(), release: vi.fn(), detect: vi.fn() }));
-vi.mock('../../src/lib/server/db', async (real) => ({ ...(await real<object>()), storeConfigured: () => true, getPool: () => ({ connect: async () => ({ query: f.q, release: f.release }), query: async () => ({ rows: [{ granted: true, version: 'x' }] }) }) }));
+const on = vi.hoisted(() => ({ map: false }));
+vi.mock('../../src/lib/server/db', async (real) => ({ ...(await real<object>()), storeConfigured: () => true, getPool: () => ({ connect: async () => ({ query: f.q, release: f.release }), query: async () => ({ rows: [{ granted: true, version: 'x', on: on.map, province: 'Gauteng' }] }) }) }));
 vi.mock('../../src/lib/server/identity', async (real) => ({ ...(await real<object>()), hasConsent: async () => true }));
 vi.mock('../../src/lib/server/monitor-core.js', async (real) => ({ ...(await real<object>()), runDetectors: f.detect }));
 import { giveBack } from '../../src/lib/server/db';
@@ -58,10 +59,13 @@ describe('a monitor round that failed', () => {
 });
 
 describe('a slow clinical database: a connection that may still be busy is closed, never handed to the next request for a person', () => {
-  it('a check-in and the map count: closed once after a time-out, handed back once when undone or done', async () => {
+  it('a check-in, and the map count: closed once after a time-out, handed back once when undone or done', async () => {
     const { storeCheckin } = await import('../../src/lib/server/checkin');
     const given = async (fault: string) => { f.release.mockReset(); f.q.mockReset().mockImplementation(async (sql: string) => { if (/INSERT INTO clinical.checkins/.test(sql)) throw new Error(fault); return { rows: [] }; }); await expect(storeCheckin('a', 'heavy')).rejects.toThrow(fault); return f.release.mock.calls; };
     expect(await given('Query read timeout')).toEqual([[true]]); expect(await given('no such column')).toEqual([[]]);
+    const { countOnMap } = await import('../../src/lib/server/majita-map'), said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const count = async (fault?: string) => { f.release.mockReset(); f.q.mockReset().mockImplementation(async (sql: string) => { if (fault && /UPDATE clinical.checkins/.test(sql)) throw new Error(fault); return { rows: [] }; }); on.map = true; try { await countOnMap('a', 'c'); } finally { on.map = false; } return f.release.mock.calls; };
+    try { expect(await count('Query read timeout')).toEqual([[true]]); expect(await count('no such column')).toEqual([[]]); expect(await count(), 'counted already, or none of his: nothing more is asked').toEqual([[]]); } finally { said.mockRestore(); }
   });
   it('every transaction on that store gives its connection back this way (source check)', async () => {
     const { readdirSync, readFileSync } = await import('node:fs');

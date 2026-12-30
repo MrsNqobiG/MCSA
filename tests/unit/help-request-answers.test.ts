@@ -471,6 +471,7 @@ describe('L946, L948: what is said of a request that is stopped, asked about, or
     };
     expect(await again(lost, noRoom, 599_000)).toEqual([true, 'notSure']);
     expect(await again(lost, noRoom, 600_000), 'later it is a new request: the first may be closed by now').toEqual([false, 'notSure']);
+    expect((await again(lost, noRoom, -3_600_000))[0], 'the clock was put back: nobody can say that it was soon').toBe(false);
     expect((await again(down, noRoom, 1000))[0], 'the first surely did not arrive').toBe(false);
     expect((await again(lost, {}, 1000))[0], 'the first is kept, and goes by itself').toBe(false);
     expect((await again(lost, noRoom, 1000, { notHim: true }))[0], 'another man').toBe(false);

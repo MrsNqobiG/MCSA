@@ -70,7 +70,7 @@
     {:else if !items.length}
       <p data-empty><Icon name="check" size={20} /> Nothing is waiting on this phone.</p>
     {:else}
-      <p>These stay on this phone until MCSA says it has them.</p>
+      <p>These are waiting on this phone. MCSA may not have them yet.</p>
       <ul>
         {#each items as i (i.key)}
           <li class:help={i.help}>
@@ -83,7 +83,7 @@
       </ul>
       {#if part}<p>Some of what waits can't be read just now, so this list may be short.</p>{/if}
       {#if can}<button class="lk-btn wide" aria-disabled={busy} onclick={() => void send(true)}>{busy ? 'Sending…' : 'Send now'}</button>{/if}
-      <p>What is here needs signal. Logging out deletes it.</p>
+      <p>What is here needs signal. Logging out, or somebody else signing in here, deletes it.</p>
     {/if}
     <p class="said" role="status" tabindex="-1" bind:this={line}>{said}</p>
     <p><a class="go" href="/?screen=settings" data-sveltekit-reload>Back to Settings</a></p>

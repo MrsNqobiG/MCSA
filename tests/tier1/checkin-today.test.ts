@@ -27,6 +27,12 @@ describe.skipIf(!process.env.PG_URL_CLINICAL || !process.env.PG_URL_OWNER)('chec
     expect(await m.checkedInToday(waited)).toBe(false);
     expect(await m.checkedInToday(today)).toBe(true);
   });
+  it('one that waited, and nobody knows how long: not said to be today\'s, on the map card either', async () => {
+    const who = randomUUID(); await owner.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source, derived_from) VALUES ($1, '\\x00', 'offline_queue', 'queued on device, wait not known')`, [who]);
+    const { myDay } = await import('../../src/lib/server/majita-map');
+    expect([await m.checkedInToday(who), (await myDay(who)).checkedInToday]).toEqual([false, false]);
+    await tap(who, 'now()'); expect([await m.checkedInToday(who), (await myDay(who)).checkedInToday]).toEqual([true, true]);
+  });
   it('ten men are a number; one man tapping again is not another man', async () => {
     const men = Array.from({ length: 10 }, () => randomUUID());
     for (const x of men) await tap(x, midnight);

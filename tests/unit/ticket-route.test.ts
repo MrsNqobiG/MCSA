@@ -98,6 +98,9 @@ describe('without a name', () => {
     const said = async (o: object) => { await ask(help({ askedNow: true, ...o })); const { askedAt, ageUnknown } = f.who.mock.lastCall![0]; return [askedAt && (NOW.getTime() - askedAt.getTime()) / 1000, ageUnknown]; };
     expect(await said({ attemptedSeconds: 7200, yesSeconds: 3 })).toEqual([3, false]); expect(await said({ ageUnknown: true, yesSeconds: 0 })).toEqual([0, false]);
     expect(await said({ attemptedSeconds: 7200, yesSeconds: -1 })).toEqual([null, true]); expect(await said({ ageUnknown: true })).toEqual([null, true]);
+    f.raise.mockClear(); for (const yesSeconds of [3, 0, -1]) await ask(help({ askedNow: true, attemptedSeconds: 7200, yesSeconds })); // the team reads when he said it (-1: before or after, nobody knows)
+    expect(raised().map((r) => r.meta)).toEqual([3, 0, -1].map((yesSeconds) => ({ attemptedSeconds: 7200, yesSeconds })));
+    f.who.mockResolvedValue({ ok: true, raisedBy: null }); await ask(help({ notHim: true, attemptedSeconds: 7200, yesSeconds: 3 })); expect(raised().at(-1).meta, 'without his name, no yes of his').toEqual({ attemptedSeconds: 7200 });
   });
   it('the store fails half way: a fault, with the numbers; his phone cannot tell if it came', async () => { f.raise.mockRejectedValue(new Error('down')); const [status, said] = await ask(help({ consented: true })) as [number, object]; expect(status).toBe(500); expect(said).toMatchObject({ ok: false, helpUrl: '/help' }); });
 });

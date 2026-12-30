@@ -53,7 +53,7 @@ export async function storeCheckin(accountId: string, moodId: string, waited?: n
     await giveBack(client, e);
     throw e;
   }
-  if (fresh) void countOnMap(accountId, checkinId); // A13: he is saved by now; never waited for, never thrown
+  if (fresh && waited !== 'unknown') void countOnMap(accountId, checkinId); // nobody knows which day that one is. A13: he is saved by now; never waited for, never thrown
   if (fresh) await auditEvent(accountId, 'checkin.recorded', {}); // the event, never the value
   if (raised) await auditRaised(accountId, raised);
   return { ok: true };

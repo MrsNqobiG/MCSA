@@ -78,7 +78,7 @@ test('the log-out in another tab lands while his copy is being swapped: "Not sen
   // "Not sent" shows before the swap is over, and the swap's end sends the marked request at once: signal may only come back after that
   // try has failed. The try the page makes by itself after 5 s goes first.
   await scheduled; const tried = markedFails(); await go(); await tried;
-  await expect(status(page)).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });
+  await expect(status(page)).toContainText('Not sent: no connection, and it is not kept on this phone.', { timeout: 15_000 });
   await expect(page.locator('.phone')).not.toContainText('Saved on this phone'); await goneForGood(page);
   const answers: number[] = []; page.on('response', (r) => { if (r.url().endsWith('/api/crisis/tickets')) answers.push(r.status()); });
   await context.unroute(TICKETS);

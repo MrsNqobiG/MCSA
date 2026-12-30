@@ -23,7 +23,7 @@ describe('storing a check-in', () => {
     expect([steps(), f.release.mock.calls]).toEqual([['BEGIN', 'INSERT', 'COMMIT'], [[]]]);
     expect(f.q.mock.calls[1][1][0]).toBe('me'); expect(f.q.mock.calls[1][1].slice(2)).toEqual(row);
     expect(f.insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ query: f.q }), { raisedBy: 'me', source: 'checkin', hint: heavy, ...meta });
-    expect([f.map.mock.calls, f.audit.mock.calls, f.raised.mock.calls]).toEqual([[['me', 'row']], [['me', 'checkin.recorded', {}]], [['me', { ticketId: 't' }]]]);
+    expect([f.map.mock.calls, f.audit.mock.calls, f.raised.mock.calls]).toEqual([waited === 'unknown' ? [] : [['me', 'row']], [['me', 'checkin.recorded', {}]], [['me', { ticketId: 't' }]]]); // nobody knows which day an unknown one belongs to: not on today's map
   });
   it('one that raises none; with no reference; and a repeat of one that is stored', async () => {
     await storeCheckin('me', other); expect(f.q.mock.calls[1][1].slice(2)).toEqual(['app', null, null, 0]); expect([f.insert.mock.calls.length, f.raised.mock.calls.length]).toEqual([0, 0]);

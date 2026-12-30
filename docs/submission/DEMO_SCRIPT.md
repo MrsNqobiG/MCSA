@@ -106,7 +106,7 @@ Phone, Incognito.
 
 ## 5b · The showcase — 60 seconds. *Only measured figures; say "synthetic" every time it applies.*
 
-Open `docs/demo/monitoring-report.md`. *"We monitor our own infrastructure with rules and control charts — not machine learning — on a database credential that cannot read a single word a man wrote. In a fault-injection run on synthetic traffic, 6 of 6 injected faults were caught. Six is a count, not a rate."* Then `docs/demo/roster-optimisation.md`: *"A roster heuristic on invented experts and invented arrivals: about 23 seconds faster on average, and we print where it does worse — it is worse for English-speaking men in that synthetic mix, and it leaves more quiet hours bare. That trade-off is a human decision, so the output is a proposal nothing loads."* Then `/directory`: *"Empty, on purpose. A number appears here only after a person has dialled it. Nobody has yet."*
+Open `docs/demo/monitoring-report.md`. *"We monitor our own infrastructure with rules and control charts — not machine learning — on a database credential that cannot read a single word a man wrote. In a fault-injection run on synthetic traffic, 10 of 10 injected faults were caught. Ten is a count, not a rate."* Then `docs/demo/roster-optimisation.md`: *"A roster heuristic on invented experts and invented arrivals: about 23 seconds faster on average, and we print where it does worse — it is worse for English-speaking men in that synthetic mix, and it leaves more quiet hours bare. That trade-off is a human decision, so the output is a proposal nothing loads."* Then `/directory`: *"Empty, on purpose. A number appears here only after a person has dialled it. Nobody has yet."*
 
 ## 5c · Report, and the two queues — 45 seconds
 
@@ -162,7 +162,7 @@ The help card is independent of everything else — go back to section 1. Accoun
 | "Sent to the on-call team" appears only after the server confirms | `tests/e2e/crisis-retry.spec.ts` (L93) | tested |
 | "first to claim wins"; "the claim lapses and goes back" | `tests/tier1/crisis-spine.test.ts`, `claim-lease.test.ts`, `alert-outbox.test.ts` (L108) | tested |
 | "the app opens with no signal" (after one visit with signal; signing in and staff pages wait for signal) | `tests/e2e/offline-cold-open.spec.ts` (L88, L131), `demo-rehearsal.spec.ts` | 29 of 29 member-screen addresses open on their own screen (L131), in Chromium, Firefox and the Android emulation; unproven on WebKit |
-| "6 of 6 injected faults were caught" | `docs/demo/monitoring-report.md` | 6 of 6 in the 21 Sep run (synthetic traffic; a count, not a rate); not re-run on the current detector code |
+| "10 of 10 injected faults were caught" | `docs/demo/monitoring-report.md` | 10 of 10 in a run on 28 Dec on a developer machine, not in CI (synthetic traffic; a count, not a rate); the detectors with no fault of their own are named there |
 | "about 23 seconds faster" (roster) | `docs/demo/roster-optimisation.md` | 22.7 s lower (computed objective); 23.4 s lower simulated mean (263.9 → 240.5 s), synthetic arrivals and experts only |
 | "After one visit with signal, the app opens with no signal" (1c step 5) | `tests/demo/offline-link.spec.ts` test 1, over the new-look link, 10 Nov 01:05 SAST | PASS: `/` and Home open from the phone, Help gives the numbers, nothing came from the network while cut. Phone-sized Chrome, network cut by software; not a real phone, not Safari |
 | "the help card opens with no signal, all seven rows" (1c step 5) | same file, test 2, over the link | PASS: 6 phone links + the WhatsApp line, from the phone |

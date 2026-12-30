@@ -3,7 +3,7 @@
  * docs/gate0/05-device-storage-policy.md): consent changes and daily check-ins that could not
  * reach the server are kept ENCRYPTED in IndexedDB (AES-GCM via WebCrypto, a NON-EXTRACTABLE
  * key stored alongside) and sent the next time the app opens with signal. Each item is deleted
- * the moment the server has answered it. G1 (gap report, 30 Sep): before this, a failed write
+ * the moment the server has answered it, but for one: a help request it refused for want of his yes stays until he has answered (kept-ask.js). G1 (gap report, 30 Sep): before this, a failed write
  * was dropped silently.
  *
  * L93 (F-009 B; operator approved 17 Oct, ledger L88 — this changes the Gate 0.5 storage policy as recorded there):
@@ -333,7 +333,7 @@ export function bodyToSend(msg) {
  * L94: only items made by `owner` (the signed-in man) are sent; anyone else's are deleted unsent.
  * L315: 'after_consent' (his help request refused only because the server lacks a consent that is later in this queue)
  * keeps the item and asks once more, `last` = true, after the rest; the second answer is final.
- * 'ask' (it still lacks one): the item stays, the rest goes on, and he is asked (MockupApp.svelte askKept).
+ * 'ask' (it still lacks one): the item stays, the rest goes on, and he is asked (kept-ask.js).
  * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent' | 'ask'>} send
  * @param {string} owner
  * @returns {Promise<{ sent: number, left: number }>}

@@ -87,6 +87,6 @@ export async function mapToday() {
 export async function myDay(accountId: string): Promise<{ checkedInToday: boolean; counted: boolean }> {
   const { rows } = await getPool('clinical').query<{ any: boolean; counted: boolean }>(
     `SELECT count(*) > 0 AS any, coalesce(bool_or(on_map), false) AS counted FROM clinical.checkins
-      WHERE account_ref = $1 AND captured_at >= date_trunc('day', now() AT TIME ZONE ${DAY}) AT TIME ZONE ${DAY}`, [accountId]);
+      WHERE account_ref = $1 AND derived_from IS DISTINCT FROM 'queued on device, wait not known' AND captured_at >= date_trunc('day', now() AT TIME ZONE ${DAY}) AT TIME ZONE ${DAY}`, [accountId]);
   return { checkedInToday: rows[0].any, counted: rows[0].counted };
 }

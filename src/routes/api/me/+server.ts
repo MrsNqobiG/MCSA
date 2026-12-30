@@ -18,13 +18,22 @@ export const GET: RequestHandler = async ({ locals }) => {
   catch { recordFailOpen('session_answer_failed'); return json({ ok: false, reason: 'unavailable' }, { status: 503 }); } // a read he needs failed: the phone asks again, and nothing is guessed (never "no consents")
 };
 
+/** A stalled clinical store must not cost him this answer: his phone stops waiting after 12 s and would take him for unknown. */
+const CLINICAL_MS = 3000;
+function soon<T, N>(read: Promise<T>, none: N): Promise<T | N> {
+  let t: ReturnType<typeof setTimeout>;
+  return Promise.race([read, new Promise<N>((ok) => { t = setTimeout(() => ok(none), CLINICAL_MS); })]).catch(() => none).finally(() => clearTimeout(t));
+}
+
 async function his(session: NonNullable<App.Locals['session']>): Promise<Response> {
   const id = session.accountId;
+  // both at once, and first, so neither waits for the other or for what follows
+  const clinical = Promise.all([soon(checkedInToday(id), null), soon(ownThreads(id).then((t) => t.length > 0), false)]);
   const acc = (await getPool('operational').query(
     `SELECT a.deletion_requested_at, a.created_at, p.avatar_recipe, p.scene FROM operational.accounts a
        LEFT JOIN operational.profiles p ON p.account_id = a.id WHERE a.id = $1`, [id])).rows[0];
   // only WHETHER he checked in today — the value stays encrypted and is not read here
-  const mine = await checkedInToday(id).catch(() => null); // not known: the app keeps what it has. The clinical store being down never makes him a stranger here
+  // not known: the app keeps what it has. The clinical store being down never makes him a stranger here
   // L601 (W2): his own counts for A14 — posts he wrote (not deleted, not demo) and Respect he gave. Counts only, no content.
   // review (L606): posts in a private Fireside or the sensitive room are not counted (the profile never names them), and a
   // failed count never takes down the session answer (the client would read him as signed out)
@@ -43,7 +52,7 @@ async function his(session: NonNullable<App.Locals['session']>): Promise<Respons
   } catch { mentors = false; }
   const card = session.role === 'member' ? await myCard(id).catch(() => null) : null; // F11: a new man is led to his card until he shares it
   // M21: whether he has a message thread (a yes or no). A failed read means no door, never a failed session answer.
-  const care = await ownThreads(id).then((t) => t.length > 0).catch(() => false);
+  const [mine, care] = await clinical;
   return json({
     signedIn: true,
     doors: doorsFor(session, { mentors, care, newCard: card?.standing === 'open' && !card.shared }), // J1: links only; each page checks the role itself

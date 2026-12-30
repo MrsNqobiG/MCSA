@@ -9,11 +9,12 @@
   import LookPage from '$lib/look/LookPage.svelte';
 
   import { invalidateAll } from '$app/navigation';
-  import { checkNow, keepWords, NO_ANSWER_BUTTON } from '$lib/keep-words.js';
+  import { checkNow, keepWords, NO_ANSWER, NO_ANSWER_BUTTON, SENDING } from '$lib/keep-words.js';
 
   let { data, form } = $props();
-  let noAnswer = $state('');
-  const say = (line: string) => { noAnswer = line; }, send = keepWords(say), press = keepWords(say, NO_ANSWER_BUTTON);
+  let noAnswer = $state(''), going = $state(0);
+  const say = (line: string) => { noAnswer = line; }, sending = (on: boolean) => { going += on ? 1 : -1; };
+  const send = keepWords(say, NO_ANSWER, sending), press = keepWords(say, NO_ANSWER_BUTTON, sending);
 </script>
 
 <svelte:head><title>Co-sign request · Men's Conference SA</title></svelte:head>
@@ -28,7 +29,7 @@
     <p class="meta">Days he showed up: {data.share.daysShowedUp}</p>
   </section>
   <p class="meta">This is all he chose to share. You can't change or stop his goal.</p>
-  <p class="said" role="status" class:empty={!noAnswer && !form?.message}>{noAnswer || (form?.message ?? '')}</p>
+  <p class="said" role="status" class:empty={!going && !noAnswer && !form?.message}>{going ? SENDING : noAnswer || (form?.message ?? '')}</p>
   {#if noAnswer}<button type="button" class="lk-btn wide" onclick={() => void checkNow(say, invalidateAll)}>Check now</button>{/if}
 
   {#if data.share.cosignedAt}

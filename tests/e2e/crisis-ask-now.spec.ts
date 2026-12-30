@@ -84,7 +84,8 @@ test('the phone thought the switch was on, the server says off: he is asked, not
   expect(r.status()).toBe(403);
   expect((await r.json()).reason).toBe('consent_required');
   await expect(page.locator('[data-host="ask-now"]')).toBeVisible();
-  await expect(page.locator('#ask-now-q')).toHaveAttribute('role', 'alert');
+  await expect(page.locator('[role="alert"] > #ask-now-q')).toBeVisible();
+  await expect(page.locator('[data-host="ask-now"]')).not.toHaveAttribute('aria-describedby', /./); // there is no earlier press to explain
 });
 
 test('signed out: never asked; numbers only', async ({ page }) => {

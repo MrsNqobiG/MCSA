@@ -2,8 +2,9 @@
 -- Without an index each of those reads goes through all of it. One index, nothing else changes.
 -- Rollback: DROP INDEX analytics.events_event_at_idx;
 CREATE INDEX events_event_at_idx ON analytics.events (event, at);
--- The same table: the app's own role only ever writes here. Reading whole rows would also show in which order they came in, and so about when a
--- stuck request was reported, which its rounded time and random number are there to hide. The owner of the database can still see it.
+-- The same table: the app's own role only ever writes here. The number and the source of a row say in which order it came in, and so about when
+-- a stuck request was reported. This narrows it, no more: whoever can read the table (this role and the monitor's: event, props, at) gets the rows
+-- in the order they came, and by watching it can work out about when.
 -- Rollback of this part: GRANT SELECT ON analytics.events TO mcsa_an_role;
 REVOKE SELECT ON analytics.events FROM mcsa_an_role;
 GRANT SELECT (at, event, props) ON analytics.events TO mcsa_an_role;

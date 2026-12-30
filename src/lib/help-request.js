@@ -33,17 +33,24 @@ const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameS
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'queuedOurs' | 'queuedOther' | 'queuedNotSure' | 'nameStays' | 'sentNamed' | 'notSaved' | 'notTaken' | 'notSure' | 'signedOut' | '') => void,
+ *   version?: () => Promise<string | undefined>,
+ *   later?: () => void,
+ *   notHere?: () => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'queuedOurs' | 'queuedOther' | 'queuedNotSure' | 'nameStays' | 'sentNamed' | 'notSaved' | 'notTaken' | 'notSure' | 'signedOut' | '', about?: string) => void,
  *   pageHandle?: () => string,
  *   whoIsHere?: () => string,
- *   askNow?: (kept: { clientRef: string | undefined, tappedAt: number | undefined }) => void,
+ *   askNow?: (kept: { clientRef: string | undefined, tappedAt: number | undefined, kept: boolean, fromBefore: boolean }) => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number | undefined, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean, page?: string, by?: string, yesAt?: number, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number | undefined, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean, page?: string, by?: string, yesAt?: number, wordingVersion?: string, fromBefore?: boolean, others?: boolean, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
+  /** what goes with every try, live or kept */
+  const marks = (run) => ({ source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true, ...(run.wordingVersion ? { wordingVersion: run.wordingVersion } : {}) } : {}), ...(run.fromBefore ? { fromBefore: true } : {}) });
+  /** One from an earlier visit goes as his or not at all, and he isn't signed in here any more: this page stops, the copy stays on the phone. */
+  const notHere = (run) => { run.over = true; finish(run); deps.setState('signedOut'); if (run.kept) deps.notHere?.(); };
 
   async function attempt(run) {
     if (run !== cur || run.done) return;
@@ -56,17 +63,18 @@ export function createHelpRequester(deps) {
     // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
     // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
     const now = run.page ? '' : deps.whoIsHere?.();
-    if (now && now !== run.by) { run.notHim = true; run.askedNow = false; }
+    if (now && now !== run.by) { if (run.fromBefore) { clearTimeout(t); run.busy = false; notHere(run); return; } run.notHim = true; run.askedNow = false; }
     const asHim = !run.notHim;
     try {
       const ago = secondsSince(run.tappedAt);
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? saidAt(run.yesAt) : { notHim: true }), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
+      const body = { ...marks(run), ...(asHim ? saidAt(run.yesAt) : { notHim: true }), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       status = res.status;
       json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
       if (json?.reason === 'with_team') run.told = true; // it is there already, under the name he says is not his
-      if (answer === 'sent') { outcome = 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
+      if (run.fromBefore && !run.notHim && (json?.reason === 'signed_out' || res.status === 409)) outcome = 'notHere';
+      else if (answer === 'sent') { outcome = 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
       else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
@@ -78,12 +86,13 @@ export function createHelpRequester(deps) {
     // this one may have arrived: a later try that surely failed doesn't change that
     else if (mayHaveArrived({ aborted: ctrl.signal.aborted, online, status, json })) run.unsure = true;
     if (asHim && run.notHim) { void attempt(run); return; } // N20: he said it isn't him while this copy was on its way: again, without the name
+    if (outcome === 'notHere') { notHere(run); return; }
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
       finish(run);
-      deps.setState(outcome === 'sent' ? (line ?? 'sent') : outcome === 'ask' ? '' : 'notTaken');
+      deps.setState(outcome === 'sent' ? (line ?? 'sent') : outcome === 'ask' ? '' : 'notTaken', outcome === 'sent' && run.fromBefore ? json.notice : undefined);
       // L133: he is asked in the moment instead of falling silent. What is kept on the phone stays until he has answered
-      if (outcome === 'ask') deps.askNow?.({ clientRef: run.ref, tappedAt: run.tappedAt });
+      if (outcome === 'ask') deps.askNow?.({ clientRef: run.ref, tappedAt: run.tappedAt, kept: run.kept, fromBefore: !!run.fromBefore });
       else await unkeep(run).catch(() => {});
       return;
     }
@@ -103,13 +112,14 @@ export function createHelpRequester(deps) {
     run.done = true;
     clearTimeout(run.timer);
     if (run.kept || run.over || run !== cur) window.removeEventListener('online', run.onOnline);
+    if (run.others && run === cur) { run.others = false; deps.later?.(); } // the older one he said yes to, set aside for this one
   }
 
   /** the copy on the phone */
-  const keep = (run) => deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(run.notHim ? { notHim: true } : {}), tappedAt: run.tappedAt });
+  const keep = (run) => deps.enqueue(TICKET, { ...marks(run), ...(run.notHim ? { notHim: true } : {}), tappedAt: run.tappedAt, ...(run.yesAt === undefined ? {} : { yesAt: run.yesAt }) });
   const unkeep = (run) => deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
 
-  /** @param {{ ref: string | undefined, tappedAt: number | undefined, askedNow: boolean, notHim: boolean, unsure?: boolean, kept?: boolean, yesAt?: number }} o */
+  /** @param {{ ref: string | undefined, tappedAt: number | undefined, askedNow: boolean, notHim: boolean, unsure?: boolean, kept?: boolean, yesAt?: number, wordingVersion?: string, fromBefore?: boolean, others?: boolean }} o */
   function begin(o) {
     const run = { page: deps.pageHandle?.() || '', by: deps.whoIsHere?.() || '', timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, onOnline: () => {}, ...o };
     run.onOnline = () => { if (!run.kept && !run.over) run.done = false; attempt(run); };
@@ -120,11 +130,14 @@ export function createHelpRequester(deps) {
     return run;
   }
 
+  /** the words of the question he said yes to; never waited for longer than a moment, and never a reason not to send */
+  const wording = () => Promise.race([Promise.resolve().then(() => deps.version?.()).catch(() => undefined), new Promise((ok) => setTimeout(() => ok(undefined), 200))]);
+
   return {
     /** the one-time reference of the request on this page */
     ref: () => cur?.ref,
-    /** still going: another press is this same request */
-    open: () => Boolean(cur && !cur.done),
+    /** still going: another press is this same request. Not one from an earlier visit: a press now is never that one */
+    open: () => Boolean(cur && !cur.done && !cur.fromBefore),
     /** F305: a request on this page that MCSA has not answered, its tries spent or not: this page still sends it when signal is back */
     unanswered: () => Boolean(cur && !cur.over),
     /** F305: it was kept on the phone, and a log-out in another tab took that copy (keptIsGone) */
@@ -156,12 +169,14 @@ export function createHelpRequester(deps) {
     /** Called right after the numbers are on screen. */
     /** @param {{ askedNow?: boolean, notHim?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch); N20: he is not the man signed in here */
     async start(opts = {}) {
-      if (cur && !cur.done) return; // one request at a time: a second tap is the same request
+      if (cur && !cur.done && !cur.fromBefore) return; // one request at a time: a second tap is the same request
       const notHim = opts.notHim === true, was = cur;
       // the last one may have arrived, and this phone could not keep it: pressed again soon, it is the same request, never two. Only soon: by
       // then the team may have closed the first, and a new press must be a new request
-      const same = !!was && !was.over && !was.kept && was.unsure === true && was.notHim === notHim && (secondsSince(was.tappedAt) ?? Infinity) < cfg.samePressMinutes * 60; // a clock put back says nothing about how long ago
-      const run = begin({ ref: same ? was.ref : newClientRef(), tappedAt: Date.now(), askedNow: opts.askedNow === true && !notHim, notHim, unsure: same });
+      const same = !!was && !was.fromBefore && !was.over && !was.kept && was.unsure === true && was.notHim === notHim && (secondsSince(was.tappedAt) ?? Infinity) < cfg.samePressMinutes * 60; // a clock put back says nothing about how long ago
+      const run = begin({ ref: same ? was.ref : newClientRef(), tappedAt: Date.now(), askedNow: opts.askedNow === true && !notHim, notHim, unsure: same, others: !!was?.fromBefore && !was.over });
+      if (run.others && !was.kept) void keep(was).catch(() => {}); // its copy was gone: this page no longer tries it, so the phone has to
+      if (run.askedNow) run.wordingVersion = await wording();
       // B first, so the request is safe on the phone before the first network attempt can fail or the app close
       try {
         await keep(run);
@@ -170,8 +185,8 @@ export function createHelpRequester(deps) {
       await attempt(run);
     },
     /** He was asked about a request kept from before, and said yes: the same request, with this page's own tries.
-     *  @param {{ clientRef?: string, tappedAt: number | undefined, askedNow?: boolean, notHim?: boolean, yesAt?: number }} b @param {boolean} kept its copy is still on the phone */
-    again: (b, kept) => attempt(begin({ ref: b.clientRef, tappedAt: b.tappedAt, askedNow: b.askedNow === true, notHim: b.notHim === true, yesAt: b.yesAt, kept })),
+     *  @param {{ clientRef?: string, tappedAt: number | undefined, askedNow?: boolean, notHim?: boolean, yesAt?: number, wordingVersion?: string, fromBefore?: boolean }} b @param {boolean} kept its copy is still on the phone */
+    again: (b, kept) => attempt(begin({ ref: b.clientRef, tappedAt: b.tappedAt, askedNow: b.askedNow === true, notHim: b.notHim === true, yesAt: b.yesAt, wordingVersion: b.wordingVersion, fromBefore: b.fromBefore === true, kept })),
     /** The kept copy was tried and no answer came: it may have arrived, so this page doesn't say "not sent". @param {string | undefined} ref */
     maybeArrived(ref) {
       if (!cur || cur.ref !== ref || cur.over) return;
@@ -179,8 +194,8 @@ export function createHelpRequester(deps) {
       if (!cur.busy) deps.setState(lineOf(cur));
     },
     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
-    /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] @param {any} [body] the copy that was answered */
-    settledByQueue(ref, sent, line, body) {
+    /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] @param {any} [body] the copy that was answered @param {string} [about] what it was and how old */
+    settledByQueue(ref, sent, line, body, about) {
       if (!cur || cur.ref !== ref) return false;
       if (cur.notHim && !body?.notHim) { // N20: that was the first copy, under a name he has since said is not his: the marked one is still to go
         if (sent && !cur.over) { cur.told = true; if (!cur.busy) deps.setState(lineOf(cur)); } // the team has it now, and that name may be on it
@@ -189,14 +204,15 @@ export function createHelpRequester(deps) {
       cur.over = true; // answered: never again when signal is back
       if (sent) cur.told = true;
       finish(cur);
-      deps.setState(sent ? (line ?? 'sent') : 'notTaken');
+      deps.setState(sent ? (line ?? 'sent') : 'notTaken', sent && cur.fromBefore ? about : undefined);
       return true;
     },
     /** The kept copy was not taken for want of his yes. 'other': not this page's request. 'going': it is, and he has said it isn't him: it is on its way
-     *  without the name. 'mine': its tries stop, and he is asked. @param {string | undefined} ref @returns {'other' | 'going' | 'mine'} */
-    noYes(ref) {
+     *  without the name. or the copy was read before his yes was written into it: his yes is on its way, or arrived. 'mine': its tries stop, and he is asked.
+     *  @param {string | undefined} ref @param {any} [body] the copy that was answered @returns {'other' | 'going' | 'mine'} */
+    noYes(ref, body) {
       if (!cur || cur.ref !== ref) return 'other';
-      if (cur.notHim && !cur.over) return 'going';
+      if ((cur.notHim && !cur.over) || (cur.askedNow && !body?.askedNow)) return 'going';
       cur.over = true;
       finish(cur);
       deps.setState('');

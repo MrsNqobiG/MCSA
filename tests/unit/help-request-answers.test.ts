@@ -478,7 +478,7 @@ describe('L946, L948: what is said of a request that is stopped, asked about, or
   });
   it('no yes behind it: he is asked about that very request; his yes sends the same one, with when he pressed and when he said yes', async () => {
     const a = await app([() => json(403, { ok: false, reason: 'consent_required' }), down, () => json(200, { ok: true })]); const t = Date.now();
-    void a.r.start(); await vi.advanceTimersByTimeAsync(0); const ref = a.sent[0].clientRef as string; expect(a.asked).toEqual([{ clientRef: ref, tappedAt: t }]);
+    void a.r.start(); await vi.advanceTimersByTimeAsync(0); const ref = a.sent[0].clientRef as string; expect(a.asked).toEqual([{ clientRef: ref, tappedAt: t, kept: true, fromBefore: false }]);
     await vi.advanceTimersByTimeAsync(3600_000); expect(a.sent, 'nothing goes until he answers').toHaveLength(1);
     void a.r.again({ clientRef: ref, tappedAt: t, askedNow: true, yesAt: Date.now() }, true); await vi.advanceTimersByTimeAsync(0);
     expect(a.sent[1]).toMatchObject({ clientRef: ref, attemptedSeconds: 3600, askedNow: true, yesSeconds: 0 }); expect(a.states.at(-1), 'its copy is still on the phone').toBe('queuedOurs');

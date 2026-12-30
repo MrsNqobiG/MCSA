@@ -19,8 +19,8 @@ it('he is to be asked: it stays on the phone, and the rest still goes', async ()
   await press('one'); await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true }, MAN); await q.enqueue('/api/checkin', { moodId: 'm1' }, MAN);
   const a = await run((p, _b, last) => p !== HELP ? 'sent' : last ? 'ask' : 'after_consent');
   expect(a.went.map(([p, , last]) => [p, last])).toEqual([[HELP, false], ['/api/consent', false], [HELP, true], ['/api/checkin', false]]);
-  expect([a.sent, a.left]).toEqual([2, 1]); expect(await q.keptByPath()).toEqual({ [HELP]: 1 });
-  await press('two'); const b = await run((_p, body) => body.clientRef === 'one' ? 'ask' : 'sent'); expect([b.went.length, b.sent, b.left], 'asked about at once: the next one still goes').toEqual([2, 1, 1]);
+  expect([a.sent, a.left, a.asked], 'the one left waits only for him').toEqual([2, 1, 1]); expect(await q.keptByPath()).toEqual({ [HELP]: 1 });
+  await press('two'); const b = await run((_p, body) => body.clientRef === 'one' ? 'ask' : 'sent'); expect([b.went.length, b.sent, b.left, b.asked], 'asked about at once: the next one still goes').toEqual([2, 1, 1, 1]);
 });
 it('his answer is written into that copy, and only that one: closing the app now does not lose it', async () => {
   const at = Date.now() - 60_000; await press('one', at); await press('two', at); await q.enqueue('/api/checkin', { clientRef: 'one', moodId: 'm1' }, MAN);
@@ -53,7 +53,7 @@ it('one that answers nothing, or is another man\'s: kept in order, or gone unsen
   await press('one'); await press('two'); await q.enqueue('/api/checkin', { moodId: 'm1' }, MAN);
   const a = await run((_p, b) => b.clientRef === 'two' ? 'retry' : 'sent'); expect([a.went.length, a.sent, a.left]).toEqual([2, 1, 2]);
   const no = await q.flush(async () => { throw new Error('sent for nobody'); }, ''); expect(no).toEqual({ sent: 0, left: 2 });
-  expect(await q.flush(async () => { throw new Error('sent under another name'); }, 'somebody_else')).toEqual({ sent: 0, left: 0 }); expect(await q.keptByPath()).toEqual({});
+  expect(await q.flush(async () => { throw new Error('sent under another name'); }, 'somebody_else')).toEqual({ sent: 0, asked: 0, left: 0 }); expect(await q.keptByPath()).toEqual({});
 });
 it('asked again after his choices: the second answer is final, no answer stops there, and one settled meanwhile is not sent twice', async () => {
   const three = async () => { await press('one'); await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true }, MAN); await q.enqueue('/api/checkin', { moodId: 'm1' }, MAN); };
@@ -62,12 +62,12 @@ it('asked again after his choices: the second answer is final, no answer stops t
   await three(); const b = await run((p, _b, last) => (p !== HELP ? 'sent' : last ? 'retry' : 'after_consent')); expect([went(b), b.sent, b.left]).toEqual([['crisis', 'consent', 'crisis again'], 1, 2]); await q.removeWhere(() => true);
   await press('one'); await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true }, MAN); const c = await run((p, _b, last) => (p === HELP && !last ? 'after_consent' : 'sent')); expect([went(c), c.sent, c.left], 'nothing after his choices: asked at the end').toEqual([['crisis', 'consent', 'crisis again'], 2, 0]);
   await press('one'); await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true }, MAN); const gone: string[] = [];
-  const d = await q.flush(async (p) => { gone.push(p); if (p === HELP) return 'after_consent'; await q.removeWhere((x: string) => x === HELP); return 'sent'; }, MAN); expect([gone, d]).toEqual([[HELP, '/api/consent'], { sent: 1, left: 0 }]);
+  const d = await q.flush(async (p) => { gone.push(p); if (p === HELP) return 'after_consent'; await q.removeWhere((x: string) => x === HELP); return 'sent'; }, MAN); expect([gone, d]).toEqual([[HELP, '/api/consent'], { sent: 1, asked: 0, left: 0 }]);
 });
 it('pressed while the phone only remembered him: it goes as his when he signs in, and is thrown away for anyone else', async () => {
   await q.rememberSignedIn(MAN); const hinted = () => q.enqueue(HELP, { clientRef: 'h', tappedAt: Date.now() }, '', { hinted: true });
   await hinted(); await hinted(); const a = await run(() => 'sent'); expect(a.went.map(([, b]) => b.queuedBy)).toEqual([MAN, MAN]);
-  await hinted(); expect(await q.flush(async () => { throw new Error('another man'); }, 'somebody_else')).toEqual({ sent: 0, left: 0 });
+  await hinted(); expect(await q.flush(async () => { throw new Error('another man'); }, 'somebody_else')).toEqual({ sent: 0, asked: 0, left: 0 });
 });
 it('pressed as he had just come in, before the phone knew him: his by the name in his cookie, and nobody else\'s', async () => {
   const just = async (who: string) => { vi.stubGlobal('document', { cookie: `mcsa_here=${await tagOf(who)}` }); await q.enqueue(HELP, { clientRef: 'j', tappedAt: Date.now() }, '', { hinted: true }); vi.stubGlobal('document', { cookie: '' }); };

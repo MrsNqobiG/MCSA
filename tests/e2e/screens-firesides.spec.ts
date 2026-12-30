@@ -79,3 +79,13 @@ test('L621: a moderator approves a request on /moderate: the queue stays open, t
   await anon.close();
   await mctx.close(); await m.ctx.close();
 });
+
+test('Start a Fireside, and the answer is lost: "Check now" reads the page again and his words stay in it; sent after that, it counts', async ({ browser }) => {
+  const m = await newMan(browser); await m.page.goto('/firesides/request'); const panel = m.page.locator('main[data-screen-code="N7"]'), name = 'Early Shift ' + Math.random().toString(36).slice(2, 5);
+  await panel.getByLabel('Fireside name').fill(name); await panel.locator('[name="purpose"]').fill('Synthetic words about an early shift.');
+  await m.page.locator('select[name="language"]').selectOption('English');
+  await m.page.route('**/firesides/request*', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue())); await panel.getByRole('button', { name: /^send/i }).click();
+  await expect(panel).toContainText("We can't tell if that was saved."); await panel.getByRole('button', { name: 'Check now' }).click(); await expect(panel).toContainText('Checked. What you see here is up to date.');
+  await expect(panel.getByLabel('Fireside name')).toHaveValue(name); await expect(panel.locator('[name="purpose"]')).toHaveValue('Synthetic words about an early shift.');
+  await m.page.unroute('**/firesides/request*'); await panel.getByRole('button', { name: /^send/i }).click(); await expect(m.page.locator('[data-request-status="pending"]')).toBeVisible(); await m.ctx.close();
+});

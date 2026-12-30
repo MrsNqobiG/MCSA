@@ -5,11 +5,12 @@
   import { page } from '$app/state';
   import { enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
-  import { checkNow, keepWords, NO_ANSWER_BUTTON } from '$lib/keep-words.js';
+  import { checkNow, keepWords, NO_ANSWER, NO_ANSWER_BUTTON, SENDING } from '$lib/keep-words.js';
 
   let { data, form } = $props();
-  let noAnswer = $state('');
-  const say = (line: string) => { noAnswer = line; }, send = keepWords(say), press = keepWords(say, NO_ANSWER_BUTTON);
+  let noAnswer = $state(''), going = $state(0);
+  const say = (line: string) => { noAnswer = line; }, sending = (on: boolean) => { going += on ? 1 : -1; };
+  const send = keepWords(say, NO_ANSWER, sending), press = keepWords(say, NO_ANSWER_BUTTON, sending);
 </script>
 
 <svelte:head><title>{data.handle} · co-sign · Men's Conference SA</title></svelte:head>
@@ -22,7 +23,7 @@
   <h1 class="gm-h1">{data.handle}</h1>
   <p class="gm-lede">The goals he chose to share with you. Co-sign one, or suggest a single line. You can't change or stop his goal — it's his.</p>
 
-  <p class="gm-status" role="status" aria-live="polite">{noAnswer || (form?.message ?? '')}</p>
+  <p class="gm-status" role="status" aria-live="polite">{going ? SENDING : noAnswer || (form?.message ?? '')}</p>
   {#if noAnswer}<button type="button" class="gm-ghost" onclick={() => void checkNow(say, invalidateAll)}>Check now</button>{/if}
 
   {#if data.shares.length === 0}

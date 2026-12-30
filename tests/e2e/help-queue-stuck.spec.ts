@@ -108,6 +108,34 @@ test('signal comes back and the very first try still fails: it is tried once mor
   expect(beacons.filter((b) => b.includes('help_queue_stuck'))).toEqual([]);
 });
 
+/** pressed on an earlier visit, six minutes ago by the phone's clock, and still kept: only the queue tries it on this page */
+async function keptFromBefore(page: Page) {
+  const base = Date.now(); await page.clock.setFixedTime(base); await joinWithCrisisConsent(page);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]);
+  await page.route('**' + TICKET, (r) => r.abort()); await page.locator('[data-action="crisisNotSafe"]').click(); await page.waitForTimeout(700);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); await page.waitForTimeout(700);
+  const beacons: string[] = []; page.on('request', (r) => { if (new URL(r.url()).pathname === BEACON) beacons.push(r.postData() ?? ''); });
+  await page.clock.setFixedTime(base + 6 * 60_000); return () => beacons.filter((b) => b.includes('help_queue_stuck'));
+}
+test('the line comes back a moment after the phone says so: the queue waits before its second try, so staff are told nothing', async ({ page }) => {
+  const stuck = await keptFromBefore(page); let from = 0; const at: number[] = [];
+  await page.unroute('**' + TICKET); await page.route('**' + TICKET, (r) => { at.push(Date.now() - from); return at.at(-1)! < 1000 ? r.abort() : r.continue(); });
+  const landed = page.waitForResponse((r) => new URL(r.url()).pathname === TICKET && r.status() === 200, { timeout: 10_000 });
+  from = Date.now(); await flushNow(page); await landed; await page.waitForTimeout(500); expect(at).toHaveLength(2); expect(stuck()).toEqual([]);
+});
+test('nobody could check who he is, and the first check after signal comes back fails too: staff are told only if the timed check that follows fails as well', async ({ page }) => {
+  await keptFromBefore(page); const late = await page.evaluate(() => Date.now()); let answers = 0;
+  await page.route('**/api/me', (r) => { answers++; return r.abort(); }); const beacons: string[] = []; page.on('request', (r) => { if ((r.postData() ?? '').includes('help_queue_stuck')) beacons.push(r.url()); });
+  await page.clock.setFixedTime(late - 6 * 60_000); await page.goto('/?screen=home'); await expect.poll(() => answers).toBe(1); await page.waitForTimeout(700); await page.clock.setFixedTime(late);
+  await flushNow(page); await expect.poll(() => answers).toBe(2); await page.waitForTimeout(1500); expect(beacons).toEqual([]);
+  await expect.poll(() => beacons.length, { timeout: 40_000 }).toBe(1); expect(answers).toBeGreaterThan(2);
+});
+test('signal is back and his sign-in has ended meanwhile: the kept request cannot go, and staff are told once that one waits', async ({ page }) => {
+  const stuck = await keptFromBefore(page); await page.context().clearCookies({ name: 'mcsa_session' }); await page.unroute('**' + TICKET);
+  const no = page.waitForResponse((r) => new URL(r.url()).pathname === TICKET); await flushNow(page); expect((await no).status()).toBe(401);
+  await expect.poll(() => stuck().length, { timeout: 8000 }).toBe(1); await page.waitForTimeout(1000); expect(stuck()).toHaveLength(1);
+});
+
 // The likeliest one to be stuck: his sign-in ended, so the request cannot go until he signs in again.
 test('his sign-in has ended and a request is still kept: staff are told that one waits, and not whose it is', async ({ page }) => {
   const base = Date.now();

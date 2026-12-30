@@ -36,6 +36,10 @@ const Body = z.object({
   ageUnknown: z.boolean().optional().catch(undefined),
   // a request kept from before, and asked about later: how long ago he said yes to it, which is not when he pressed. -1: not known
   yesSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
+  // SG2: the version of the question on his screen when he said yes to it in the moment. A bad one is not used, and never refuses him
+  wordingVersion: z.string().max(64).optional().catch(undefined),
+  // pressed on an earlier visit, and asked about since: it goes as his or not at all, and he is told how old it was
+  fromBefore: z.boolean().optional().catch(undefined),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
   queuedBy: z.string().max(64).optional(),
   // F41: whose page a LIVE request comes from. Never a reason to refuse: see `shared` below. Empty = the page does not know.
@@ -80,13 +84,13 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   // the team has it, under the name he says is not his: never told to him as "not sent". 503, so his phone tries again until the name is off
   const withTeam = () => json({ ok: false, helpUrl: '/help', reason: 'with_team' }, { status: 503 });
   if (asked && notChecked && !notHim) return later();
-  const ageUnknown = waited === undefined && (saidAge === -1 || parsed.data.ageUnknown === true || !!parsed.data.queuedBy);
+  const ageUnknown = waited === undefined && (saidAge === -1 || parsed.data.ageUnknown === true || !!parsed.data.queuedBy || !!parsed.data.fromBefore);
   const yes = parsed.data.yesSeconds ?? waited, yesUnknown = parsed.data.yesSeconds === undefined ? ageUnknown : yes === -1;
   const nameless = shared || notHim || (asked && !locals.session);
   const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
   /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const arrived = (named: boolean) => {
-    if (!parsed.data.queuedBy) return {};
+    if (!parsed.data.queuedBy && (shared || !parsed.data.fromBefore)) return {}; // never told to another man
     const s = waited;
     const name = named ? '' : ', without your name';
     if (s === undefined) return { notice: `Your request for help has reached the on-call team${name}.` }; // never "1 minute ago" for an age nobody knows
@@ -108,6 +112,8 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       // still named, though he says it isn't him: only that man's own sign-in can take it off, and this isn't it. (It is, and there are messages: 'sentOnly'.)
       return sent(prior.tier, prior.raisedBy !== null, notHim && prior.raisedBy !== null && (shared || prior.raisedBy !== account));
     }
+    // one from an earlier visit (operator, 23 Dec: never without a name): it stays on his phone
+    if (parsed.data.fromBefore && nameless && !notHim) return shared ? json(NOT_YOURS, { status: 409 }) : json({ ok: false, helpUrl: '/help', reason: 'signed_out' }, { status: 401 });
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
     // L93: a FAILED consent lookup is not a "no" — for his own request it is "try again" (503), so an outage never
@@ -120,7 +126,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       // there already, as his: it is not asked about a second time, and never answered "not without your yes"
       nameless || prior ? { ok: true as const, raisedBy: prior?.raisedBy ?? null } : ticketIdentity({
         accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true,
-        ref: ref ?? null,
+        ref: ref ?? null, wordingVersion: parsed.data.wordingVersion,
         askedAt: yes === undefined || yesUnknown ? null : new Date(Date.now() - yes * 1000), ageUnknown: yesUnknown
       }),
       floodMark(address)

@@ -155,17 +155,19 @@ export async function recordConsent(accountId: string, purpose: string, granted:
  * racing with the same request still write one. captured_at is when he said Yes (the phone's tap time, bounded: not in the future, not older than a phone may keep it),
  * not when a kept copy finally arrived. A time we can't use is not made up: it is dated when it came, and `source` says so. Returns whether a row was written (the audit event only then).
  */
-export async function recordOnceConsent(accountId: string, purpose: 'crisis_request_once', ref: string, askedAt: Date | null, ageUnknown = false): Promise<boolean> {
+export async function recordOnceConsent(accountId: string, purpose: 'crisis_request_once', ref: string, askedAt: Date | null, ageUnknown = false, shown?: string): Promise<boolean> {
   const word = wordings().get(purpose)!;
   const op = getPool('operational');
   await op.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, purpose, word.wording]);
   const ago = askedAt === null ? 0 : Date.now() - askedAt.getTime(), unknown = ageUnknown || ago < 0 || ago > (MAX_QUEUED_SECONDS + 60) * 1000; // a minute: his wait was read a moment before this
   const at = unknown || !askedAt ? new Date() : askedAt;
+  // as recordConsent: the words his phone showed, if we published them; else ours of today, and the record says that his are not known
+  const known = shown !== undefined && (shown === word.version || Boolean((await op.query(`SELECT 1 FROM operational.consent_wordings WHERE version = $1 AND purpose = $2`, [shown, purpose])).rowCount));
   const { rowCount } = await op.query(
     `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, derived_from, source)
      VALUES ($1, $2, true, $3, $4, $5, $6)
      ON CONFLICT (account_id, purpose, derived_from) WHERE purpose = 'crisis_request_once' AND derived_from IS NOT NULL DO NOTHING`,
-    [accountId, purpose, word.version, at.toISOString(), ref, unknown ? 'asked-in-the-moment, time not known' : 'asked-in-the-moment']
+    [accountId, purpose, known ? shown : word.version, at.toISOString(), ref, `asked-in-the-moment${known ? '' : ', words on his phone not known'}${unknown ? ', time not known' : ''}`]
   );
   if (rowCount) await auditEvent(accountId, 'consent.changed', { purpose, granted: true, once: true });
   return Boolean(rowCount);

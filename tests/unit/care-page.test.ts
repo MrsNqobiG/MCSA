@@ -40,7 +40,7 @@ describe('/care', () => {
     }
     expect(care.postCareMessage).toHaveBeenLastCalledWith({ ticketId: '', senderId: 'me', text: 'w', clientRef: '' });
     care.postCareMessage.mockRejectedValueOnce(new Error('down'));
-    expect(await act('send', { id: A, text: 'w' })).toMatchObject({ status: 503, data: { text: 'w', message: 'Not sent. Please try again.' } });
+    expect(await act('send', { id: A, text: 'w' })).toMatchObject({ status: 503, data: { text: 'w', message: expect.stringMatching(/^We can't tell if that was sent\. .* use a number above now/) } });
     expect(await act('send', { id: A }, null)).toMatchObject({ status: 401, data: { text: '' } });
   });
   it('closing: done, or told it did not work', async () => {

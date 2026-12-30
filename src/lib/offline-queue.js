@@ -336,14 +336,14 @@ export function bodyToSend(msg) {
  * 'ask' (it still lacks one): the item stays, the rest goes on, and he is asked (kept-ask.js).
  * @param {(path: string, body: any, last: boolean) => Promise<'sent' | 'retry' | 'after_consent' | 'ask'>} send
  * @param {string} owner
- * @returns {Promise<{ sent: number, left: number }>}
+ * @returns {Promise<{ sent: number, left: number, asked?: number }>} asked: how many of those left wait only for his answer
  */
 export async function flush(send, owner) {
   const me = ownerOf(owner);
   if (!me) return { sent: 0, left: await pending() }; // nobody signed in: send nothing, keep everything
   let db;
   try { db = await open(); } catch { return { sent: 0, left: 0 }; }
-  let sent = 0;
+  let sent = 0, asked = 0;
   try {
     const { k, items } = await sealed(db);
     /** @type {string | null} L309: the signed-in man's tag, to match a request kept under the hint */
@@ -379,7 +379,7 @@ export async function flush(send, owner) {
         if (!still) continue;
         const answer = await send(l.path, l.body, true);
         if (answer === 'retry') { later.length = 0; return false; }
-        if (answer === 'ask') continue;
+        if (answer === 'ask') { asked++; continue; }
         await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(l.id));
         sent++;
       }
@@ -391,7 +391,7 @@ export async function flush(send, owner) {
       const body = bodyToSend(msg);
       const answer = await send(msg.path, body, false);
       if (answer === 'retry') { stopped = true; break; }
-      if (answer === 'ask') continue;
+      if (answer === 'ask') { asked++; continue; }
       // L315: his help request went first (the canonical order), but the server does not have the consent he gave on
       // this phone yet — it is later in this same queue. Keep it, and ask once more after the rest has been sent.
       if (answer === 'after_consent') { later.push({ id: it.id, path: msg.path, body }); continue; }
@@ -399,7 +399,7 @@ export async function flush(send, owner) {
       sent++;
     }
     if (!stopped) await reask(); // nothing came after the consent moves (or there were none)
-    return { sent, left: await done(db.transaction(ITEMS).objectStore(ITEMS).count()) };
+    return { sent, asked, left: await done(db.transaction(ITEMS).objectStore(ITEMS).count()) };
   } finally {
     db.close();
   }

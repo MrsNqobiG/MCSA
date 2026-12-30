@@ -1,6 +1,6 @@
 <!-- N103 Shoutouts. F2 (22 Dec 2026): real, from GET /api/shoutouts. Private until HE shows one; no counts, no ranking. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -22,7 +22,19 @@
   let removing = $state(false);
   let about = $state<{ id: string; handle: string } | null>(null);
 
-  async function load() { got = null; got = await loadShoutouts(fetch); }
+  let pages = 1;
+  async function load() { got = null; got = await loadShoutouts(fetch, pages); }
+  /** F487: one page further back in both lists. What was there stays. */
+  async function older(list: 'got' | 'sent') {
+    if (busy || got?.state !== 'ok') return;
+    const had = got[list === 'got' ? 'received' : 'sent'].length;
+    busy = list;
+    const r = await loadShoutouts(fetch, pages + 1);
+    busy = '';
+    if (r.state !== 'ok') { toast("Couldn't get older ones. Try again.", { kind: 'error' }); return; }
+    pages++; got = r; await tick();
+    document.querySelectorAll<HTMLElement>(list === 'got' ? '[data-shoutout]' : '[data-sent]')[had]?.focus();
+  }
   onMount(() => { void load(); });
 
   async function show(s: Shoutout, on: ShownOn, done: string, undoing = false) {
@@ -59,7 +71,7 @@
       {#if got.received.length === 0}<EmptyState icon="star" text={copy.emptyText}/>{/if}
       <ul aria-label="Shoutouts you got">
         {#each got.received as s (s.id)}
-          <li class="panel got" data-shoutout={s.id} data-shown-on={s.shownOn}>
+          <li class="panel got" tabindex="-1" data-shoutout={s.id} data-shown-on={s.shownOn}>
             <p class="who">{s.from} · <time datetime={s.at}>{ago(s.at)}</time>{#if s.reason}{' · ' + s.reason}{/if}</p>
             <p class="body">“{s.line}”</p>
             <div class="chips" role="group" aria-label="Where {s.from}'s shoutout shows">
@@ -72,18 +84,20 @@
           </li>
         {/each}
       </ul>
+      {#if got.older.received}<button type="button" class="lk-btn ghost wide" aria-disabled={busy === 'got'} onclick={() => older('got')}>{busy === 'got' ? 'Getting more…' : 'Show older shoutouts'}</button>{/if}
       {#if got.people.length || got.anyone}<a class="lk-btn wide" href="/shoutouts/new">Send a shoutout</a>{/if}
       {#if got.sent.length}
         <h2>Shoutouts you sent</h2>
         <ul aria-label="Shoutouts you sent">
           {#each got.sent as s (s.id)}
-            <li class="panel" data-sent={s.id}>
+            <li class="panel" tabindex="-1" data-sent={s.id}>
               <p class="who">To {s.to} · <time datetime={s.at}>{ago(s.at)}</time></p>
               <p class="body">“{s.line}”</p>
               <button type="button" class="quiet" onclick={() => { about = { id: s.id, handle: s.to }; removing = true; }}>Take it back</button>
             </li>
           {/each}
         </ul>
+        {#if got.older.sent}<button type="button" class="lk-btn ghost wide" aria-disabled={busy === 'sent'} onclick={() => older('sent')}>{busy === 'sent' ? 'Getting more…' : 'Show older ones you sent'}</button>{/if}
       {/if}
     {:else}
       <PageState state={got?.state ?? 'loading'} what="your shoutouts" retry={load}/>

@@ -9,3 +9,6 @@ export function setSessionCookie(cookies: Cookies, sessionId: string, handle: st
 }
 
 // L95: the rate limiter moved to ./ratelimit.ts (shared across processes, keys hashed, a per-process fall-back).
+
+/** F487: how much of a long list he has opened. Each "Show older" asks for one page more, and gets it with all before it, so nothing moves or shows twice. */
+export const pagesOf = (url: URL): number => Math.min(Math.max(Math.trunc(Number(url.searchParams.get('pages'))) || 1, 1), 100);

@@ -21,12 +21,12 @@ export const tryWin = (f: typeof fetch, id: string): Promise<Sent> => send(f, 'P
 export const ask = (f: typeof fetch, q: { body: string; clientRef?: string }): Promise<Sent> => send(f, 'POST', '/api/pass-it-down', q);
 export const markHelpful = (f: typeof fetch, id: string, on: boolean): Promise<Sent> => send(f, 'POST', `/api/pass-it-down/${encodeURIComponent(id)}/helpful`, { on });
 
-export type Shoutouts = { state: 'ok'; received: Shoutout[]; sent: { id: string; to: string; line: string; at: string }[]; people: string[]; anyone: boolean } | Failed;
-export async function loadShoutouts(f: typeof fetch): Promise<Shoutouts> {
-  const r = await read(f, '/api/shoutouts');
+export type Shoutouts = { state: 'ok'; received: Shoutout[]; sent: { id: string; to: string; line: string; at: string }[]; people: string[]; anyone: boolean; /** F487 */ older: { received: boolean; sent: boolean } } | Failed;
+export async function loadShoutouts(f: typeof fetch, pages = 1): Promise<Shoutouts> {
+  const r = await read(f, '/api/shoutouts' + (pages > 1 ? '?pages=' + pages : ''));
   if (r.state !== 'ok') return r;
   const b = r.body as unknown as Extract<Shoutouts, { state: 'ok' }>;
-  return [b.received, b.sent, b.people].every(Array.isArray) ? { state: 'ok', received: b.received, sent: b.sent, people: b.people, anyone: b.anyone === true } : { state: 'error' };
+  return [b.received, b.sent, b.people].every(Array.isArray) ? { state: 'ok', received: b.received, sent: b.sent, people: b.people, anyone: b.anyone === true, older: b.older ?? { received: false, sent: false } } : { state: 'error' };
 }
 export const sendShoutout = (f: typeof fetch, s: { to: string; line: string; reason: string | null; clientRef?: string }): Promise<Sent> => send(f, 'POST', '/api/shoutouts', s);
 export const showShoutout = (f: typeof fetch, id: string, shownOn: ShownOn): Promise<Sent> => send(f, 'PATCH', `/api/shoutouts/${encodeURIComponent(id)}`, { shownOn });

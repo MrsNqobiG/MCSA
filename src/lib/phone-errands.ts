@@ -16,7 +16,7 @@ export async function nextSession(api: (path: string) => Promise<{ ok?: boolean;
   const r = await api('/api/expert/bookings'), list = r?.ok ? r.bookings ?? [] : [], at = (b: Session) => Date.parse(b.startsAt ?? '');
   const next = list.filter((b) => b.status === 'confirmed' && at(b) > Date.now() - 3600_000).sort((a, b) => at(a) - at(b))[0] ?? list[0];
   if (!next) return null;
-  const box = await api('/api/dm');
+  const box = await api('/api/dm?pages=100');
   const thread = (box?.ok ? box.threads ?? [] : []).find((t) => t.handle.toLowerCase() === next.memberHandle.toLowerCase());
   return thread ? { thread: thread.id } : { notYet: next.memberHandle };
 }

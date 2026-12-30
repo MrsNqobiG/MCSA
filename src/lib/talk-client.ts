@@ -4,7 +4,7 @@ import type { Standing, TalkRequest } from './server/talk';
 
 export type Row = { id: string; handle: string; expert: boolean; lastAt: string; last: string; unread: boolean };
 type Waiting = { id: string; handle: string; mine: boolean; at: string };
-export type Inbox = { state: 'ok'; me: string; unlocked: boolean; marks: boolean[]; threads: Row[]; requests: Waiting[]; canAsk: boolean } | Failed;
+export type Inbox = { state: 'ok'; me: string; unlocked: boolean; marks: boolean[]; threads: Row[]; requests: Waiting[]; canAsk: boolean; /** F487: there are older conversations */ more?: boolean } | Failed;
 export type Message = { id: string; mine: boolean; body: string; card?: string | null; createdAt: string; edited: boolean; deleted: boolean; mark: 'sent' | 'delivered' | 'read' | null; editFor: number; editUntil: number };
 export type Thread = { state: 'ok'; me: string; threadId: string; handle: string; met: string | null; blocked: boolean; readOnly: boolean; /** F442: both of them may use stickers */ stickers?: boolean; /** F436 */ over?: boolean; pair?: { id: string; his: boolean } | null; earlier: boolean; messages: Message[] } | Failed;
 export type Stand = { state: 'ok'; stand: Standing & { handle?: string } } | Failed;
@@ -13,7 +13,7 @@ export type OneRequest = { state: 'ok'; request: TalkRequest } | Failed;
 const as = <T>(r: Awaited<ReturnType<typeof read>>, ok: (b: Record<string, unknown>) => boolean): T | Failed =>
   r.state !== 'ok' ? r : ok(r.body) ? ({ ...r.body, state: 'ok' } as T) : { state: 'error' };
 const e = encodeURIComponent;
-export const loadInbox = async (f: typeof fetch) => as<Extract<Inbox, { state: 'ok' }>>(await read(f, '/api/dm'), (b) => Array.isArray(b.threads) && Array.isArray(b.requests));
+export const loadInbox = async (f: typeof fetch, pages = 1) => as<Extract<Inbox, { state: 'ok' }>>(await read(f, '/api/dm' + (pages > 1 ? '?pages=' + pages : '')), (b) => Array.isArray(b.threads) && Array.isArray(b.requests));
 export async function loadThread(f: typeof fetch, id: string, before?: string): Promise<Thread> {
   const t = as<Extract<Thread, { state: 'ok' }>>(await read(f, `/api/dm/${e(id)}${before ? `?before=${e(before)}` : ''}`), (b) => Array.isArray(b.messages));
   // the server says how many seconds are left to change a message; the end of it is kept by this phone's own clock

@@ -158,7 +158,10 @@ async function metWord(meId: string, other: Acc): Promise<Met | 'expert' | 'reac
 }
 
 /** A19 — his threads: the other man's handle and role, when, the last line (his own thread's content, for him). */
-export async function threads(meId: string) {
+export const threads = async (meId: string) => (await inbox(meId)).threads;
+export const INBOX_PAGE = 50;
+/** F487: newest first, `pages` pages of them, and whether there are older ones */
+export async function inbox(meId: string, pages = 1) {
   await delivered(meId);
   const { rows } = await getPool('operational').query(
     `SELECT t.id, a.handle, a.role, a.expert_status AS "expertStatus", COALESCE(l.created_at, t.last_at) AS "lastAt", t.opened_by = $1 AS "openedByMe",
@@ -170,8 +173,8 @@ export async function threads(meId: string) {
                            ORDER BY m.created_at DESC, m.id DESC LIMIT 1) l ON true
       WHERE ($1 = t.a_id OR $1 = t.b_id) AND a.deletion_requested_at IS NULL AND (d.removed_at IS NULL OR l.created_at IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = a.id) OR (b.blocker_id = a.id AND b.blocked_id = $1))
-      ORDER BY 5 DESC LIMIT 50`, [meId]);
-  return rows.map((r) => ({ id: r.id, handle: r.handle, expert: r.role === 'expert' && r.expertStatus === 'verified', lastAt: r.lastAt, last: r.gone ? 'Message deleted' : (r.last ?? ''), unread: r.unread, openedByMe: r.openedByMe }));
+      ORDER BY 5 DESC, t.id LIMIT $2`, [meId, INBOX_PAGE * pages + 1]);
+  return { more: rows.length > INBOX_PAGE * pages, threads: rows.slice(0, INBOX_PAGE * pages).map((r) => ({ id: r.id, handle: r.handle, expert: r.role === 'expert' && r.expertStatus === 'verified', lastAt: r.lastAt, last: r.gone ? 'Message deleted' : (r.last ?? ''), unread: r.unread, openedByMe: r.openedByMe })) };
 }
 
 /** His phone has fetched his messages: everything written to him before now is on it. Never for a pair with a block between them. */

@@ -18,6 +18,7 @@
   let said = $state('');
   const rows = $derived(box?.state === 'ok' ? box.threads.filter((t) => filter === 'all' || t.expert === (filter === 'staff')) : []);
   const asks = $derived(box?.state === 'ok' && filter !== 'staff' ? box.requests : []);
+  const more = $derived(box?.state === 'ok' && !!box.more);
   const locked = $derived(box?.state === 'ok' && !box.unlocked);
 
   let away = $state(0); // no answer from MCSA: when this phone last saw the inbox
@@ -34,9 +35,10 @@
     await say(ok ? 'Gone from this phone.' : "This phone couldn't do that. Try again in a moment.");
   }
   async function say(words: string) { said = ''; await tick(); said = words; }
-  let run = 0;
+  let run = 0, pages = 1;
+  let busy = $state(false);
   async function load(asked = false) {
-    const nth = ++run, at = mark(), b = await loadInbox(fetch);
+    const nth = ++run, at = mark(), b = await loadInbox(fetch, pages);
     if (nth !== run) return;
     if (b.state === 'ok') {
       box = b; away = 0; last = Date.now();
@@ -45,7 +47,7 @@
       show(await waitingFor(b.me).catch(() => []));
       if (w && tell(w)) {
         await say(tell(w));
-        const now = await loadInbox(fetch);
+        const now = await loadInbox(fetch, pages);
         if (nth === run && now.state === 'ok') { box = now; await keepInbox(now.me, now.threads, now.unlocked, at).catch(() => {}); }
       } else if (asked) await say('Your inbox is up to date.');
       if (asked) document.getElementById('inbox-h')?.focus(); // the button he pressed has gone
@@ -61,6 +63,14 @@
       if (b.state === 'signed_out') await onlyFor(null).catch(() => {});
       box = b; away = last = 0; show([]);
     }
+  }
+  /** F487: one page further back. What was there stays, and he goes on at the first one that is new. */
+  async function older() {
+    if (busy) return;
+    const had = rows.length;
+    busy = true; pages++; await load(); busy = false; await tick();
+    const next = document.querySelectorAll<HTMLElement>('#talks + ul a')[had];
+    if (next) next.focus(); else if (!away) await say('Nothing older here.');
   }
   onMount(() => {
     void load();
@@ -107,7 +117,7 @@
           {#each rows as t (t.id)}<li><a href="/messages/{t.id}" class:unread={t.unread}><span class="top"><b>{t.handle}</b>{#if t.expert}<span class="tag">Pro</span>{/if}{#if t.unread}<span class="tag">New</span>{/if}{#if waits.has(t.id)}<span class="tag">{waits.get(t.id)}</span>{/if}<time datetime={t.lastAt}>{ago(t.lastAt)}</time></span><span class="last">{t.last || 'No messages yet.'}</span></a></li>{/each}
         </ul>
       </section>
-    {:else if filter !== 'staff' && !asks.length}
+    {:else if filter !== 'staff' && !asks.length && !more}
       {#if locked}
         <section class="panel"><h2>Inbox opens once you've been in the Firesides a bit.</h2>
           <p>It keeps this place safe. Post twice in a Fireside and it opens. After that you can ask a man you've answered, or who answered you, if he wants to talk.</p>
@@ -117,8 +127,9 @@
         <a class="lk-btn ghost wide" href="/?screen=rooms">Find a Fireside</a>
       {/if}
     {/if}
+    {#if more && !away}<button type="button" class="lk-btn ghost wide" aria-disabled={busy} onclick={older}>{busy ? 'Getting more…' : 'Show older conversations'}</button>{/if}
     {#if filter === 'staff'}
-      {#if !rows.length}<p role="status">No messages about a session yet.</p>{/if}
+      {#if !rows.length && !more}<p role="status">No messages about a session yet.</p>{/if}
       <ul class="list"><li><a href="/messages/notices"><b>Staff notices</b><span class="last">Decisions about something you posted, with the reason</span></a></li>
         <li><a href="/profile/pros"><b>My pros and sessions</b><span class="last">What you booked, and when</span></a></li></ul>
     {/if}

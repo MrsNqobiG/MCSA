@@ -40,22 +40,25 @@ export const NOTES = {
   'webinars.v0.json': ['_refs', 'status'],
   'posts-rally-wins.v0.json': ['_refs', 'status'],
   'profile-settings.v0.json': ['_refs', 'status', 'n27._whatCounts'],
-  'settings-account.v0.json': ['_refs', 'status'],
+  'settings-account.v0.json': ['_refs', 'status', 'n41.dataNotSoldSource', 'n35.whatSource'],
   // L1201: which source it came from and who still has to sign: no page shows it, and every phone was saving it
-  'firesides.v0.json': ['status', 'operatorDecisions', 'consent.status', 'words.sources'],
+  'firesides.v0.json': ['status', 'operatorDecisions', 'tiers', 'consent.status', 'words.sources', 'opening.accessibilityGate'],
   'bookings-flow.v0.json': ['source', 'status'],
   'system-resilience.v0.json': ['source', 'status'],
   'better-man-core.v0.json': ['source', 'status'],
   'tools.v0.json': ['source', 'status', 'copyStatus', 'afterwards.keptNoteStatus', 'tools.1.stepsStatus'],
   'plans.v0.json': ['source', 'status', 'cosign.brother.status'],
   'grootman.v0.json': ['source', 'status', 'tasks._note', 'checkIn._note', 'notBuilt'],
-  'goals.v0.json': ['source', 'status', 'notBuilt'],
+  'goals.v0.json': ['source', 'status', 'notBuilt', 'sensitiveStarters'],
   'week-checkins.v0.json': ['status'],
   'booking-followups.v0.json': ['source', 'status', 'share._note'],
   'brotherhood-map.v0.json': ['status', 'minProvinceCountStatus', 'roundToStatus'],
   'safety-plan.v0.json': ['source', 'status'],
   'walls.v0.json': ['_note'],
-  'journal.v0.json': ['source', 'status']
+  'journal.v0.json': ['source', 'status'],
+  // F487: found by comparing every saved word with what a page asks for
+  'ask-expert.v0.json': ['status', 'note', 'typesNote'],
+  'i18n.v0.json': ['unreviewedMarkNote', 'copyStatus']
 };
 
 /** Throws when a named note is gone, so this list can never go stale unnoticed.

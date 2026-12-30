@@ -185,9 +185,9 @@ import { createRequestWatch } from './request-watch.js';
     keep: (body) => (outElsewhere || loggedOut || !signedIn ? Promise.reject(new Error('logged out')) : enqueue('/api/crisis/tickets', body, myHandle)),
     flush: async () => { if (flushRun) await flushRun; await flushQueue(); }, // the round that runs now may have passed it already
     post: (body) => sendQueued('/api/crisis/tickets', bodyToSend({ path: '/api/crisis/tickets', queuedAt: Date.now(), owner: myHandle, body })),
-    say: (on) => { helpTrying = on; logic.setState({ x_trying: on }); }
+    say: (on) => { helpTrying = olderGoing = on; logic.setState({ x_trying: on }); }
   });
-  let helpTrying = $state(false); // said until he has read it, or it is answered
+  let helpTrying = $state(false), olderGoing = $state(false); // the first is said until he has read it, or it is answered
   /** SG2: the version of the words he says yes to, the question and its button as they are on his screen. Asked for once, never waited for */
   let onceVersion = /** @type {Promise<string | undefined> | null} */ (null);
   const onceWords = () => (onceVersion ??= Promise.race([wordingVersion('crisis_request_once', `${copyOverrides.additions.askNowQuestion.value}\n${copyOverrides.additions.askNowYes.value}`).catch(() => undefined), new Promise((/** @type {(v: undefined) => void} */ ok) => setTimeout(() => ok(undefined), 200))]));
@@ -1458,7 +1458,7 @@ import { createRequestWatch } from './request-watch.js';
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
-      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} />
+      {#if del === 'logout'}<Out who={myHandle} {half} trying={olderGoing} out={logOut} {stay} />
       {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">

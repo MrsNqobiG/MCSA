@@ -2,7 +2,7 @@
 <!-- F42 (N38): before a log-out he reads what goes from this phone. A log-out used to take his journal with one tap. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { goes, type Goes } from './log-out';
-  let { who, half, out, stay }: { who: string; half: boolean; out: () => Promise<void>; stay: () => void } = $props();
+  let { who, half, trying, out, stay }: { who: string; half: boolean; trying: boolean; out: () => Promise<void>; stay: () => void } = $props();
   let g = $state<Goes | undefined>(), busy = $state(false), head = $state<HTMLElement>();
   $effect(() => { if (!half) void goes(who).then((r) => { g = r; }); });
   $effect(() => { void half; head?.focus(); });
@@ -31,7 +31,7 @@
         {#if g === undefined}<p>Looking at what is kept here…</p>
         {:else if g === null}<p class="only">Your journal and goals are only on this phone. If you have any, logging out deletes them for good.</p>
         {:else if mine}<p class="only">You have {mine} on this phone and nowhere else. Logging out deletes {g.journal + g.goals === 1 ? 'it' : 'them'} for good.</p>{/if}
-        {#if g?.asked}<p class="only">Your request for a person may not have gone yet. Please use a number now.</p>{/if}<!-- MCSA's answer may be what was lost, so never "nobody has seen it" ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+        {#if g?.asked || trying}<p class="only">Your request for a person may not have gone yet. Please use a number now.</p>{/if}<!-- MCSA's answer may be what was lost, so never "nobody has seen it" ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
         {#if g?.unsent}<p class="only">{n(g.unsent, 'thing is', 'things are')} still waiting on this phone. Logging out deletes {g.unsent === 1 ? 'it' : 'them'}. Wait for signal if you can.</p>{/if}
       </div>
       <p>Everything else MCSA kept on this phone for you goes too, like finished lessons, your week in check-ins and words you haven't shared yet. Settings on this phone, like dark mode, start again for anyone who uses it. The help numbers stay. Your account and what you already sent are safe: sign in again any time.</p>

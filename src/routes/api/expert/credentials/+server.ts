@@ -23,5 +23,5 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (file.size > MAX_CREDENTIAL_BYTES) return json({ ok: false, reason: 'bad_size' }, { status: 413 });
   const buf = Buffer.from(await file.arrayBuffer());
   const res = await addCredential(locals.session.accountId, kind as CredentialKind, file.name, buf);
-  return json(res.ok ? { ok: true, kind } : res, { status: res.ok ? 200 : res.reason === 'already_verified' ? 409 : 400 });
+  return json(res.ok ? { ok: true, kind } : res, { status: res.ok ? 200 : 400 });
 };

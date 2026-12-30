@@ -56,8 +56,8 @@ export const actions: Actions = {
     const note = String(form.get('note') ?? '').trim();
     if (!/^[0-9a-f-]{36}$/i.test(accountId) || !['verified', 'declined'].includes(decision)) return fail(400, { message: 'Bad request.' });
     if (!note) return fail(400, { message: 'A note is required — it is logged with your decision.' });
-    const res = await decideVerification({ accountId: me.accountId, role: me.role }, accountId, decision as 'verified' | 'declined', note, String(form.get('seen') ?? ''));
-    if (!res.ok) return fail(400, { message: res.reason === 'changed' ? 'The details or papers changed after you opened this page. Nothing was recorded. Look at them again, then decide.' : res.reason === 'not_expert' ? 'That account is not an expert account.' : 'Could not record the decision.' });
+    const res = await decideVerification({ accountId: me.accountId, role: me.role }, accountId, decision as 'verified' | 'declined', note);
+    if (!res.ok) return fail(400, { message: res.reason === 'not_expert' ? 'That account is not an expert account.' : 'Could not record the decision.' });
     return { decided: decision };
   }
 };

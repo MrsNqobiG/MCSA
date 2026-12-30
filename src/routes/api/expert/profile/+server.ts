@@ -5,7 +5,7 @@ import { saveProfile } from '$lib/server/experts';
 import { limited } from '$lib/server/ratelimit';
 import { isPendingExpert, isStaff } from '$lib/server/authz';
 
-/** E1 — his practice details. His own account only (an expert who is not verified yet: what was checked can't change, L1147); the registration number is encrypted at rest. */
+/** E1 — his practice details. His own account only (an expert, pending or verified); the registration number is encrypted at rest. */
 const Body = z.object({
   profession: z.string().min(1).max(40),
   years: z.string().min(1).max(10),
@@ -20,5 +20,5 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   const res = await saveProfile(locals.session.accountId, parsed.data);
-  return json(res, { status: res.ok ? 200 : res.reason === 'already_verified' ? 409 : 400 });
+  return json(res, { status: res.ok ? 200 : 400 });
 };

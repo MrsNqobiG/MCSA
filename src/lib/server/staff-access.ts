@@ -1,6 +1,7 @@
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { recordStaffRead } from './staff-read';
+import { lines, notify } from './notifications';
 
 /** F171 (AD-03, AD-05) — who holds a staff role, and whose registration is due to be looked up again. OPERATIONAL + the audit log's times. Admins only. */
 export const RECHECK_MONTHS = 6; // the list, PR-05
@@ -45,6 +46,7 @@ export async function recordRecheck(admin: { accountId: string; role: string }, 
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   if (!done) return { ok: false, reason: 'not_due' };
   await auditEvent(admin.accountId, 'expert.rechecked', { accountId: expertId, result }); // never the note
+  void notify(expertId, 'System', lines.registerChecked(), null, 'registerChecked').catch(() => {}); // F488: what was found is on his page, never in the line
   return { ok: true };
 }
 /** PR-05 (F253): his own. When his registration was last looked up, what was found, and when the next look is due. Nothing he sends changes it. */

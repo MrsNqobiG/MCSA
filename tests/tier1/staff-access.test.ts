@@ -43,6 +43,9 @@ describe.skipIf(!HAVE_DB)('who has access', () => {
     const both = await Promise.all([s.recordRecheck(admin, e.id, 'missing', 'Not on the list today.'), s.recordRecheck(admin, e.id, 'missing', 'Not on the list today.')]);
     expect(both.filter((r) => r.ok)).toHaveLength(1);
     expect((await row(e.id))!.check).toMatchObject({ due: false, result: 'missing', note: 'Not on the list today.' });
+    // F488: he hears of it once, from a line that says nothing of what was found, and it leads to the page that does
+    const { listNotifications } = await import('../../src/lib/server/notifications'); await expect.poll(async () => (await listNotifications(e.id)).map((n) => n.href)).toEqual(['/expert/registration']);
+    expect((await listNotifications(e.id))[0].text).not.toMatch(/missing|not on the/i);
     const his = (await s.myRecheck(e.id))!; expect(his).toMatchObject({ due: false, result: 'missing', note: 'Not on the list today.' }); expect(Math.round((Date.parse(his.next!) - Date.parse(his.on!)) / 86_400_000)).toBeGreaterThan(180); // PR-05: his own page (F253)
     // F265: a note from before the admin was told he can read it is not on his page; it stays in his download
     await owner.query('UPDATE operational.register_checks SET note_shown = false WHERE account_id = $1', [e.id]); expect(await s.myRecheck(e.id)).toMatchObject({ result: 'missing', note: null }); await owner.query('UPDATE operational.register_checks SET note_shown = true WHERE account_id = $1', [e.id]);

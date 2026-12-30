@@ -86,6 +86,7 @@
       "supervisionEnded": "You see this because you are a professional here.",
       "supervisionFlag": "You see this because you supervise the professionals.",
       "supervisionTime": "You see this because you gave, booked or asked for supervision.",
+      "registerChecked": "You see this because you work here as a professional.",
       "questionAsked": "You see this because you answer men's questions.",
       "questionAnswered": "You see this because you asked a professional.",
       "notesAsked": "You see this because you wrote those notes.",

@@ -307,7 +307,7 @@ for (const pressed of [true, false]) test(`"we can't check who is signed in", he
   await page.goto('/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(STATUS)).toContainText("we can't check who is signed in"); await page.locator('[data-action="back"]:visible').first().click();
   await page.unroute('**/api/me'); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.clock.runFor(11_000)]); await expect(page.locator('[data-host="ask-now"]')).toHaveCount(0);
   const posts: string[] = []; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith(TICKET)) posts.push(r.url()); });
-  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); if (pressed) await page.locator(BUTTON).click();
+  await page.getByRole('button', { name: pressed ? "I'm not safe right now" : 'Talk to a human now' }).click();
   await expect(page.locator('[data-host="ask-now"]')).toContainText('without your name'); await expect(page.locator(STATUS), 'no old "not sent" beside the question').toHaveCount(0); expect(posts, 'never by itself').toEqual([]);
   await page.locator('[data-action="askNowYes"]').click(); await expect(page.locator(STATUS)).toContainText(DONE); expect(posts).toHaveLength(1);
 });

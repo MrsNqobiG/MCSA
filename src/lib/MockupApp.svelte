@@ -1520,7 +1520,7 @@ import { createRequestWatch } from './request-watch.js';
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
-      {#if del === 'logout'}<Out who={myHandle} {half} trying={olderGoing || liveGoing} ended={helpLost} numbers={() => { readIt(); helpInFront(); }} out={logOut} {stay} />
+      {#if del === 'logout'}<Out who={myHandle} {half} trying={olderGoing || liveGoing} ended={`${helpTold} ${helpLost}`.trim()} numbers={() => { readIt(); helpInFront(); }} out={logOut} {stay} />
       {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">

@@ -181,7 +181,7 @@ test('F300: left on the phone from before, and his session ends with the page op
   page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith(TICKET)) answers.push(r.status()); });
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => answers.length).toBeGreaterThan(0);
-  await expect(page.locator(NOTICE)).toContainText("Not sent: you're signed out. It's saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.");
+  await expect(page.locator(NOTICE)).toContainText("You're signed out. Your request is saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.");
   await expect(page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' })).toBeVisible();
   await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 640 });

@@ -8335,6 +8335,16 @@ GUARD: `tests/e2e/log-out-two-men.spec.ts` ("F321: a full phone never wrote down
 
 GUARD: `tests/e2e/logged-out-kept.spec.ts` ("a full phone": red 2 of 2 without the fix)
 
+### F323 — An iPhone with a slow next page called the log-out off
+
+**Limits first:** checked in browser engines with the "this page will be left" event taken away, not on a real iPhone. Only a tap on a link is covered. Where a button or the address bar opens the next page, and that page takes longer than two seconds, an iPhone still calls the log-out off, as before.
+
+**DEFECT (in main; the limit F316 named, raised again by the supervisor, 30 Dec):** he confirmed a log-out that had to wait, opened the app again and tapped a link before MCSA had answered. An iPhone cuts the question off without saying that the page will be left. When the next page took longer than two seconds, the page told him "We stopped the log-out" while it was going, and his journal stayed on the phone.
+
+**Now:** a tap on a link that really loads another page counts as leaving, like the word other phones send. A link the app handles itself doesn't: that page stays, and with no signal he is told as before.
+
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F323": 4 and 9 seconds red without the change in WebKit; "he taps a link that does not leave the page, and there is no signal: he is still told")
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

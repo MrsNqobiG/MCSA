@@ -6,11 +6,12 @@ vi.mock('$lib/server/ratelimit', async (real) => ({ ...(await real<object>()), o
 vi.mock('$lib/server/mfa', async (real) => ({ ...(await real<object>()), completeSignIn: f.done, openPending: f.pending }));
 vi.mock('$lib/server/db', async (real) => ({ ...(await real<object>()), storeConfigured: () => true }));
 import { NotReadable } from '../../src/lib/server/crypto';
-import { actions } from '../../src/routes/mfa/+page.server';
+import { actions, load } from '../../src/routes/mfa/+page.server';
 
-const cookies = { get: () => 'token', set: vi.fn(), delete: vi.fn() };
+let held: string | undefined = 'token';
+const cookies = { get: (k: string) => (k === 'mcsa_mfa' ? held : undefined), set: vi.fn(), delete: vi.fn() };
 const send = async (code?: string) => { const body = new URLSearchParams(code === undefined ? {} : { code }); try { const r = (await actions.default({ request: new Request('https://mcsa.test/mfa', { method: 'POST', body }), cookies } as never)) as unknown as { status: number; data: { message: string; recover?: boolean } }; return [r.status, r.data.message, r.data.recover]; } catch (e) { return [(e as { status?: number }).status, (e as { location?: string }).location ?? String(e)]; } };
-beforeEach(() => { for (const m of Object.values(f)) m.mockReset(); cookies.delete.mockReset(); cookies.set.mockReset(); f.pending.mockReturnValue({ accountId: 'a1', handle: 'dr' }); f.over.mockResolvedValue(false); f.guard.mockImplementation(async (_k, _m, _w, go) => ({ limited: false, result: await go() })); f.done.mockResolvedValue({ ok: true, sessionId: 's1' }); });
+beforeEach(() => { held = 'token'; for (const m of Object.values(f)) m.mockReset(); cookies.delete.mockReset(); cookies.set.mockReset(); f.pending.mockReturnValue({ accountId: 'a1', handle: 'dr' }); f.over.mockResolvedValue(false); f.guard.mockImplementation(async (_k, _m, _w, go) => ({ limited: false, result: await go() })); f.done.mockResolvedValue({ ok: true, sessionId: 's1' }); });
 
 const NOT_A_CODE = [400, 'Enter the 6-digit code from your authenticator app.', undefined], TOO_MANY = [429, 'Too many codes tried. Wait five minutes and sign in again.', undefined];
 describe('the code step', () => {
@@ -29,5 +30,6 @@ describe('the code step', () => {
     f.done.mockRejectedValueOnce(new NotReadable('x' as never)); const [status, words, recover] = await send('123456'); expect([status, recover]).toEqual([503, true]); expect(words).toContain('The fault is on our side'); expect(words).toContain('call another on-call professional');
     f.done.mockRejectedValueOnce(new Error('down')); expect(await send('123456')).toEqual([undefined, 'Error: down']); expect(cookies.set).not.toHaveBeenCalled();
   });
-  it('his half-finished sign-in ran out: back to the start, and the page says so', async () => { f.pending.mockReturnValue(null); expect(await send('123456')).toEqual([303, '/signin?again']); });
+  it('his half-finished sign-in ran out: back to the start, and the page says so', async () => { f.pending.mockReturnValue(null); expect(await send('123456')).toEqual([303, '/signin?again']); expect(f.pending.mock.calls).toEqual([['sign-in', 'token']]); });
+  it('he never began one here: the sign-in page, with no word of a second try', async () => { f.pending.mockReturnValue(null); held = undefined; expect(await send('123456')).toEqual([303, '/signin']); await expect(Promise.resolve(load({ cookies, locals: { session: null } } as never))).rejects.toMatchObject({ status: 303, location: '/signin' }); });
 });

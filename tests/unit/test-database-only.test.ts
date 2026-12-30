@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import os from 'node:os';
+import path from 'node:path';
 import { forTests, refuseRealDatabase } from '../tier1/test-database-only';
 
 describe('the tests refuse a database that is not a test one', () => {
@@ -10,7 +12,7 @@ describe('the tests refuse a database that is not a test one', () => {
     const away = (name: string) => () => refuseRealDatabase({ PG_URL_OWNER: `postgres://u:p@db.example:5432/${name}`, CI: 'true' }); expect(away('mcsa'), 'CI, but not the machine\'s own').toThrow(); expect(away('mcsa_test')).not.toThrow(); expect(at('mcsa_demo', { CI: 'true' })).toThrow();
   });
   it('an address the shell leaves out is read from .env, as the code under test does: refused there too', async () => {
-    const fs = await import('node:fs'), dir = fs.mkdtempSync((await import('node:path')).join((await import('node:os')).tmpdir(), 'env-')), name = 'PG_URL_MADE_UP';
+    const fs = await import('node:fs'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'env-')), name = 'PG_URL_MADE_UP';
     fs.writeFileSync(`${dir}/.env`, `${name}=postgres://u:p@h/mcsa_demo\n`); try { expect(() => refuseRealDatabase(forTests(dir))).toThrow(`REFUSED: ${name}`); process.env[name] = 'postgres://u:p@h/mcsa_test'; expect(() => refuseRealDatabase(forTests(dir)), 'the shell wins').not.toThrow(); }
     finally { delete process.env[name]; fs.rmSync(dir, { recursive: true }); }
     expect(fs.readFileSync('tests/tier1/test-database-only.ts', 'utf8')).toMatch(/^refuseRealDatabase\(forTests\(\)\);/m);

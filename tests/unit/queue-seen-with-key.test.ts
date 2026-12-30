@@ -6,13 +6,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
  */
 type Req = { result?: unknown; error?: unknown; transaction?: unknown; onsuccess?: () => void; onerror?: () => void; onupgradeneeded?: () => void; addEventListener: (k: string, f: () => void) => void };
 type Box = { rows: Map<unknown, unknown>; next: number; keyPath?: string };
+let closed = 0;
 let before: (names: string[], mode: string) => Promise<unknown> | undefined;
 
 function browserStore() {
   const dbs = new Map<string, Map<string, Box>>(), running: { names: string[]; mode: string; over: Promise<void> }[] = [];
   const request = () => { const heard: [string, () => void][] = []; const r: Req = { addEventListener: (k, f) => void heard.push([k, f]) }; return { r, tell: (k: 'success' | 'error' | 'upgradeneeded') => { r[`on${k}` as 'onsuccess']?.(); for (const [n, f] of heard) if (n === k) f(); } }; };
   const connection = (boxes: Map<string, Box>) => ({
-    version: 1, close() {}, objectStoreNames: Object.assign([...boxes.keys()], { contains: (n: string) => boxes.has(n) }),
+    version: 1, close() { closed++; }, objectStoreNames: Object.assign([...boxes.keys()], { contains: (n: string) => boxes.has(n) }),
     createObjectStore: (n: string, o?: { keyPath?: string }) => { const b: Box = { rows: new Map(), next: 1, keyPath: o?.keyPath }; boxes.set(n, b); },
     transaction(which: string | string[], mode = 'readonly') {
       const names = [which].flat(), asks: (() => void)[] = []; let open = true, end = () => {};
@@ -106,4 +107,16 @@ it('one that could not be stored now does not hold back what is behind it, nor d
   const seal = vi.spyOn(crypto.subtle, 'encrypt').mockRejectedValue(new Error('QuotaExceededError'));
   expect(await run(['kept', 'kept'])).toEqual([{ sent: 0, left: 2 }, [['made-up-2', false], ['made-up-3', false]]]); await expect(q.markTold([mood.clientRef])).rejects.toThrow('Quota'); seal.mockRestore();
   expect(await run(['kept', 'sent'])).toEqual([{ sent: 1, left: 1 }, [['made-up-2', false], ['made-up-3', false]]]);
+});
+it('his request for a person waits for the yes behind it and is asked once more; not when the line drops on the way', async () => {
+  await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true }, 'made_up_man'); await keep();
+  const run = async (answers: string[]) => { const seen: [string, boolean][] = []; const r = await q.flush(async (p, _b, last) => { seen.push([p, last]); return (answers.shift() ?? 'too many') as never; }, 'made_up_man'); return [r, seen]; };
+  expect(await run(['after_consent', 'retry'])).toEqual([{ sent: 0, left: 2 }, [[HELP, false], ['/api/consent', false]]]);
+  expect(await run(['after_consent', 'sent', 'sent'])).toEqual([{ sent: 2, left: 0 }, [[HELP, false], ['/api/consent', false], [HELP, true]]]);
+});
+it('one that can not be read does not keep the next from being marked, nor does one with nothing in it; the queue is closed again', async () => {
+  await q.enqueue(CHECKIN, undefined as never, 'made_up_man'); await q.enqueue(CHECKIN, { ...mood, clientRef: 'first' }, 'made_up_man'); await q.enqueue(CHECKIN, mood, 'made_up_man');
+  const real = crypto.subtle.decrypt.bind(crypto.subtle); let n = 0; const broken = vi.spyOn(crypto.subtle, 'decrypt').mockImplementation(async (...a) => { if (++n === 2) throw new Error('unreadable'); return real(...a); });
+  const seal = vi.spyOn(crypto.subtle, 'encrypt'); closed = 0; await q.markTold([mood.clientRef]); expect([n, seal.mock.calls.length, closed]).toEqual([3, 1, 1]); broken.mockRestore(); seal.mockRestore();
+  closed = 0; await q.flush(async () => 'retry', 'made_up_man'); expect(closed).toBe(1);
 });

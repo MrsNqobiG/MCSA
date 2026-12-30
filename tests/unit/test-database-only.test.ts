@@ -20,7 +20,11 @@ describe('the tests refuse a database that is not a test one', () => {
     for (const n of ['mcsa', 'mcsa_demo', 'mcsa_latest', 'mcsa_default', 'contest', 'testing_live', '']) expect([n, ok(n)]).toEqual([n, false]);
     for (const n of ['mcsa_fault', 'MCSA_TEST', 'test', 'mcsa-disposable-2', 'mcsa_demo_evtest']) expect([n, ok(n)]).toEqual([n, true]);
     expect([isDisposable(undefined), isDisposable('nonsense')]).toEqual([false, false]);
-    for (const f of ['fault-inject', 'gameday', 'load', 'chain-cost']) expect(read(`tools/${f}.mjs`, 'utf8')).toMatch(/if \(!isDisposable\(process\.env\.PG_URL_OWNER\)\) \{/);
+    const { notDisposable } = await import('../../tools/disposable-database.mjs'); expect(notDisposable({ PG_URL_OWNER: 'postgres://u:p@h/mcsa_test', PG_URL_AUDIT: 'postgres://u:p@h/mcsa', PG_URL_CHANNEL: '', OTHER: 'mcsa' })).toEqual(['PG_URL_AUDIT']);
+    // each tool, run: one store's address is a real one, and it stops before it connects (nothing answers there)
+    const { spawnSync } = await import('node:child_process'), names = ['OWNER', 'OPERATIONAL', 'CLINICAL', 'ANALYTICS', 'AUDIT', 'CHANNEL', 'MONITOR'], env = (real: string) => ({ PATH: process.env.PATH, ...Object.fromEntries(names.map((n) => [`PG_URL_${n}`, `postgres://u:p@127.0.0.1:1/${n === real ? 'mcsa' : 'mcsa_test'}`])) });
+    for (const f of ['fault-inject', 'gameday', 'load', 'chain-cost']) for (const real of ['OWNER', 'AUDIT']) { const r = spawnSync(process.execPath, [`tools/${f}.mjs`], { env: env(real), encoding: 'utf8', timeout: 20_000 }); expect([f, real, r.status, /REFUSES/.test(r.stderr), r.stderr.includes('u:p')]).toEqual([f, real, 2, true, false]); }
+    for (const f of ['fault-inject', 'gameday', 'load', 'chain-cost']) expect(read(`tools/${f}.mjs`, 'utf8')).toContain('notDisposable(process.env).length');
   });
   it('what .env.example names is a test one, so a copied file does not aim the tests at a real one', async () => {
     const lines = (await import('node:fs')).readFileSync('.env.example', 'utf8').split('\n').filter((l) => l.startsWith('PG_URL_')); expect(lines.length).toBeGreaterThan(5);

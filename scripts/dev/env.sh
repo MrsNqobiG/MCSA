@@ -2,7 +2,7 @@
 cd "$(git rev-parse --show-toplevel)" || exit 1
 # L141: reset_db drops the database it is given. These helpers only ever touch a database whose name says it is a test
 # one, so the demo database (mcsa_demo) and anything real are out of reach. Guard: tests/unit/dev-db-guard.test.ts.
-db_guard() { case "$1" in *test*) return 0 ;; *) echo "REFUSED: '$1' is not a test database. These helpers reset what they point at; use a name containing 'test'." >&2; return 1 ;; esac; }
+db_guard() { case "$1" in test|test[_-]*|*[_-]test|*[_-]test[_-]*|*[_-]evtest) return 0 ;; *) echo "REFUSED: '$1' is not a test database. These helpers reset what they point at; use a name with 'test' as a word in it, like mcsa_test." >&2; return 1 ;; esac; }
 DB=${DB:-mcsa_test}; db_guard "$DB" || exit 1
 export DB
 export AGE_POLICY=18_PLUS CLINICAL_RULES_MODE=demo AI_MODE=synthetic AI_PROVIDER=fake

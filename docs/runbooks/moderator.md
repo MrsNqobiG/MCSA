@@ -1,25 +1,52 @@
-# Moderator guidance — DRAFT for operator review
+# Moderator guide — DRAFT for the operator to sign
 
-*Accessibility addendum v3.4, H8; M6. Drafted by the build, 23 Sep 2026. Nothing here is policy until the operator signs it. Shown to moderators at `/moderate/rules` (L1152): write only headings, paragraphs and `-` lists.*
+*Rewritten 30 Dec 2026 (L1153) from what the app does today; first draft 23 Sep 2026 (accessibility addendum v3.4, H8; M6). Nothing here is policy until the operator signs it. Shown to moderators at `/moderate/rules`: write only headings, paragraphs and `-` lists.*
 
-## What you see, and where
+## Your two pages
 
-- **The reports queue** (`/moderate`): what men reported with the Report button. You keep or remove, with a note that is logged with your name. It cannot show you a distress disclosure — those live in a different queue on a different store, by construction.
-- **The distress queue** (`/review`): posts the word list pre-sorted for a human to read. There is no remove, hide or penalise there — the only action is to mark it reviewed and, where the design says so, offer help.
-- Opening either asks why. The reason is logged to the audit chain. That is an accountability control, not a formality.
+- **Reports** holds what men reported, and the requests that need a person's yes or no.
+- **Distress** holds posts that a word list picked out because a man may be struggling. The word list can be wrong. You read the post yourself.
+- The two are kept apart on purpose. You can't punish a man for a post on the Distress page: there is no button to hide it, remove it or pause him.
+- Each page asks why you are opening it. Your reason is kept in the record of your work, and a man can see that staff read his post.
 
-## Reading distressing content aloud
+## Deciding on a report
 
-If you use a screen reader, or the read-aloud feature when it exists, a man's words will be spoken by your device. **Use headphones.** The rule that user content never leaves the phone for a network voice applies to you too: only the device's own voices are used — nobody else hears what he wrote, and no third party receives it.
+- Read the post, and the post it answered if one is shown. Then keep it or remove it.
+- Write a note for the team every time. It is kept with your decision.
+- To remove something, pick the rule it broke. The man reads that rule, and any line you add for him. He never sees your name or your note.
+- You can also pause him from posting in that room for a time. Use it when removing the post isn't enough. Help always stays open to him.
+- If you see an AI suggestion, it is advice. The decision is yours.
+- If you can't decide, leave the report open for another moderator.
+
+## The other things you decide
+
+- **Second looks:** a man asked for his removal or pause to be looked at again. Someone who didn't make the first decision answers, and he reads the reason.
+- **Rallies:** words open on a man's post only after he has said yes. If you are not sure, keep it to stickers.
+- **Rally words:** a man's words on a rally carry the mark "In review" until you have read them and pressed Show. That page can't take words down: words that break a rule have to be reported first, then decided on like any report.
+- **Fireside requests:** approve it and name the moderator who will hold the room, ask for changes, or say no with a reason. A name comes from daily life, never from an illness.
+- **New crews:** say yes only if you will hold that crew yourself.
+
+## When a post worries you
+
+- Don't decide that a man is or isn't in crisis, and don't try to counsel him.
+- "Mark reviewed" only says that a person has read the post. It doesn't send him help, and it doesn't tell anyone else.
+- Not decided yet: who you tell when you think a man is in danger. The operator has to name that person before this guide is signed.
+
+## Reading hard things
+
+- Some of what you read will be heavy. Stop when you need to.
+- If your phone reads aloud to you, use headphones, so nobody near you hears a man's words.
+- Use a voice that is stored on your phone. Some screen readers send the words to a company online to be spoken, and a man's words must not go there.
+- If you are not okay yourself, the help link at the top of every page is for you too.
 
 ## What you never do
 
-- Decide that a man is in crisis — you route to a human who can, and the numbers are always one tap away on every screen.
-- Copy a post, a handle or a reason anywhere outside the app.
-- Act on a distress disclosure with an enforcement action. The system will not let you; do not try to work around it.
+- Copy, photograph or repeat a man's post, name or story outside the app.
+- Open a page because you are curious about someone.
+- Decide on a post by a man you know in real life. Leave it for another moderator.
 
 ## When something goes wrong
 
-- A report you cannot decide: leave it open and tell the operator.
-- Anything that looks like a breach of a man's data: tell the operator at once.
-- You are not okay yourself: the same numbers are yours too — the help link is first on every screen.
+- If you think a man's private details got out, tell the operator at once, even if you are not sure.
+- If you made a wrong decision, tell the operator. A mistake that is told early can be put right.
+- Not decided yet: how you reach the operator quickly.

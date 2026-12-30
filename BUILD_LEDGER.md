@@ -8270,6 +8270,10 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("a slow phone": the stores answe
 
 **Not changed, for the operator:** a sign-in that simply ends also leaves the journal readable on that phone (F37's design, still "OPERATOR TO CONFIRM").
 
+**DEFECT (in this change; found by the reviewer on PR 169, 30 Dec):** a tap on a number, and the question to MCSA failing within a second after it: he had stayed, but was not told that his log-out was stopped. **Now** he is told a second later, if the page is still there.
+
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316: the same, and the answer fails straight after the tap"; red without the change)
+
 GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit and Firefox; and "with no signal he reads that the log-out was stopped, and leaves: that stays true"; "he taps a link that opens the phone": red on ffd40f70 2 of 2 in Firefox and 1 of 2 in Chromium)
 
 ### F317 — Signal came back during a try that was failing, and his kept request was not tried again (27 Dec)
@@ -8320,6 +8324,10 @@ GUARD: `tests/e2e/help-tab-large-text.spec.ts`
 **Now:** the cookie goes first, whether or not anything can be written down.
 
 **Also, F304 with batch 2:** a phone that keeps neither marker nor list, but still has the name cookie, now knows that his sign-in merely ended: his help request stays and goes once when he signs in. Before, it was taken away. Without that cookie it still goes, with the same words.
+
+**DEFECT (in this change, never on `main`; found by the reviewer on PR 169, 30 Dec):** on a full phone that could not write down who was here, a log-out with no signal took his name cookie away and then tried again to note who was leaving. By then only the last man's name was left, so the **other** man's journal and goals were deleted. Shown by a test: both stores gone. **Now** who is leaving is read once, before the cookie goes, and both tries use it.
+
+GUARD: `tests/e2e/log-out-two-men.spec.ts` ("F321: a full phone never wrote down that he is here"; red without the change)
 
 GUARD: `tests/e2e/logged-out-kept.spec.ts` ("a full phone": red 2 of 2 without the fix)
 

@@ -191,6 +191,15 @@ test('F316: he taps a link that opens the phone or a message, and stays: no sign
   expect(await kept(next, 'mcsa-journal')).toBe(1);
 });
 
+test('F316: the same, and the answer fails straight after the tap: he is still told', async ({ page, context }) => {
+  const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
+  let fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; }); await context.route('**/api/me', async (r) => { await held; await r.abort().catch(() => {}); });
+  await next.goto('/?screen=home', { waitUntil: 'commit' }); await next.locator('.phone[data-screen="home"]').waitFor(); await next.waitForTimeout(700);
+  await next.evaluate(() => dispatchEvent(new Event('beforeunload', { cancelable: true }))); fail(); // what a tap on a number sends in Chromium and Firefox
+  await expect(next.getByText('nothing was deleted from this phone')).toBeVisible({ timeout: 10_000 });
+  expect(await kept(next, 'mcsa-journal')).toBe(1);
+});
+
 test('F316: with no signal he reads that the log-out was stopped, and leaves: that stays true', async ({ page, context }) => {
   const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
   await context.route('**/api/**', (r) => r.abort()); await next.goto('/?screen=home');

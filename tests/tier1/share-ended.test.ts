@@ -162,6 +162,7 @@ describe.skipIf(!HAVE_DB)('a share that ended', async () => {
         expect(all).not.toContain(p.g.handle);
         expect(cosignState({ title: GOAL.title }, await gm.mySharedGoals(p.a.id)).state).toBe('gone');
         expect((await gm.grootmanExport(p.a.id)).sharedGoals).toMatchObject([{ title: GOAL.title, noLongerShared: true }]);
+        expect((await gm.grootmanExport(p.a.id)).grootman, 'his data copy says what his screens say (L1001)').toBeNull();
         seen.add(all);
         const next = await man();
         await owner.query(`INSERT INTO operational.mentorship (member_id, grootman_id) VALUES ($1, $2)`, [p.a.id, next.id]);

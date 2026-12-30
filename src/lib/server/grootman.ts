@@ -106,7 +106,7 @@ export async function mySharedGoals(memberId: string): Promise<(SharedGoal & { e
 export async function grootmanExport(accountId: string): Promise<{ grootman: string | null; mentees: { handle: string; status: string }[]; sharedGoals: (Omit<SharedGoal, 'memberHandle' | 'shareId'> | { title: string; createdAt: string; noLongerShared: true })[] }> {
   const op = getPool('operational');
   const g = (await op.query(
-    `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id WHERE m.member_id = $1 AND m.status = 'active' LIMIT 1`, [accountId])).rows[0];
+    `SELECT a.handle FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.grootman_id WHERE m.member_id = $1 AND m.status = 'active' AND ${HE_STAYS} LIMIT 1`, [accountId])).rows[0];
   const mentees = (await op.query(
     `SELECT a.handle, m.status FROM operational.mentorship m JOIN operational.accounts a ON a.id = m.member_id WHERE m.grootman_id = $1 ORDER BY a.handle`, [accountId])).rows;
   const shares = await mySharedGoals(accountId);

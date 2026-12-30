@@ -29,6 +29,10 @@ describe('one line to one phone', () => {
     expect(call.mock.calls).toEqual([[URL_, { method: 'POST', headers: { TTL: '5', Urgency: 'high' }, body: new Uint8Array(Buffer.from('abc')), redirect: 'manual', signal: expect.any(AbortSignal) }]]); expect(cancel).toHaveBeenCalledTimes(1);
     expect(wrote()).toEqual(['last_token', 'accepted_at']);
   });
+  it('an ordinary alert says no kind, and every write is about that one phone, by the token it was sent', async () => {
+    await pushTo('me', 'words'); const sent = JSON.parse(f.details.mock.calls[0][1]); expect(sent).toEqual({ t: expect.any(String), b: 'words' }); expect(f.details.mock.calls[0][2].topic).toBe('staff-alert');
+    expect(f.query.mock.calls.filter(([sql]) => sql.startsWith('UPDATE')).map(([, args]) => args)).toEqual([['d1', sent.t], ['d1']]);
+  });
   it.each([[200, true], [299, true], [199, false], [300, false], [400, false], [500, false]])('an answer of %s: accepted is %s', async (n, ok) => { status(n); expect(await pushTo('me', 'w')).toBe(ok); expect(wrote()).toEqual(ok ? ['last_token', 'accepted_at'] : ['last_token']); });
   it.each([404, 410])('%s: that phone takes no more, and is marked', async (n) => { status(n); expect(await pushTo('me', 'w')).toBe(false); expect(wrote()).toEqual(['last_token', 'gone_at']); });
   it('the practice sender accepts without calling anybody', async () => { vi.stubEnv('ALERT_SENDER', 'fake'); vi.stubEnv('VAPID_PUBLIC_KEY', ''); expect(await pushTo('me', 'w')).toBe(true); expect(call).not.toHaveBeenCalled(); });

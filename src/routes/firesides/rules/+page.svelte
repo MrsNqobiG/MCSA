@@ -45,8 +45,13 @@
   .f10 { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p, .panel li { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   ol, ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+  /* the rules are the strong thing on the page: large lines, his place in them kept by the number */
+  .panel ol { gap: 0; padding-left: min(calc(30px * var(--lk-a)), 14vw); }
+  .panel ol li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 10vw) / 1.2 var(--lk-display); font-synthesis: none; }
+  .panel ol li + li { border-top: 1px solid var(--lk-hair); }
+  .panel ol li::marker { color: var(--w-ember-text); }
   .plain { padding: 0; list-style: none; }
   .small { font-size: calc(14px * var(--lk-a)); }
   .small a { display: inline-flex; align-items: center; min-height: 48px; }

@@ -54,6 +54,7 @@ function moved() {
 }
 if (typeof window !== 'undefined') {
   addEventListener('storage', (e) => { if (e.key === WHOSE || e.key === MARK || e.key === null) moved(); });
+  addEventListener('mcsa:cleared', () => { under = bound = null; }); // F315: the app's page finished a log-out by itself (beginClearing)
   addEventListener('pageshow', (e) => { if (e.persisted) moved(); }); // brought back by the Back button: it heard nothing meanwhile
 }
 

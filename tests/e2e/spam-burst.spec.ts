@@ -22,9 +22,8 @@ test('a burst is held with one press, one is let through, the rest are removed a
     await sql.query(`INSERT INTO operational.rooms (id, name, description, tier, community) VALUES ($1, $2, 'synthetic', 'open', true)`, [room, name]);
     expect((await c.request.post('/api/auth/signup', { headers, data: { handle: `sb_${tag}`, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] } })).ok()).toBeTruthy();
     const post = async (i: number) => (await c.request.post('/api/posts', { headers, data: { roomId: room, body: `Join the ${only} club ${only} today and double your ${only} money in ${i} days, ask me how` } })).json();
-    // L844: the room went straight into the database, and the app looks for new rooms at most every 5 seconds (posts.ts knownRoom). Only that answer is asked again.
-    let first = await post(0); for (let n = 0; n < 8 && first.reason === 'bad_room'; n++) { await page.waitForTimeout(1000); first = await post(0); }
-    expect(first).toMatchObject({ ok: true }); for (let i = 1; i < 5; i++) expect(await post(i)).toMatchObject({ ok: true });
+    // F464: the room went straight into the database, as another server opens it; it is found at the first try
+    for (let i = 0; i < 5; i++) expect(await post(i)).toMatchObject({ ok: true });
 
     await page.goto('/moderate?why=e2e'); await page.getByRole('link', { name: /Many posts that say almost the same/ }).click();
     const found = page.locator('[data-burst="found"]', { hasText: only }), held = page.locator('[data-burst="held"]', { hasText: only });

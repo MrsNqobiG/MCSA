@@ -59,8 +59,9 @@ async function loadCommunity(): Promise<void> {
 export function rememberCommunityRoom(r: { id: string; name: string; desc: string }): void { COMMUNITY.set(r.id, { ...r }); }
 
 /**
- * L613: roomConfig, but a room opened by another process since this one last looked is found too. A miss re-reads the
- * community rooms at most once every 5 seconds, so made-up room ids cannot turn into a query each.
+ * L613: roomConfig, but a room opened by another process since this one last looked is found too. A miss re-reads all the
+ * community rooms at most once every 5 seconds; in between it looks up that one room by its id (F464), so a man is never told a
+ * room is not here when it is. A made-up id costs one look at the primary key, as a crew's id does.
  */
 export async function knownRoom(roomId: string): Promise<RoomCfg | null> {
   if (/^k-[0-9a-f]{10}$/.test(roomId)) { // F7: a crew's own room; never named to anyone outside it (sensitive)
@@ -68,8 +69,12 @@ export async function knownRoom(roomId: string): Promise<RoomCfg | null> {
     return rows[0] ? { id: rows[0].id, name: rows[0].name, desc: '', minors: false, sensitive: true, stickers: null } : null;
   }
   const hit = roomConfig(roomId);
-  if (hit || !/^c-[0-9a-f]{10}$/.test(roomId) || Date.now() - communityAt < 5000) return hit;
-  await loadCommunity();
+  if (hit || !/^c-[0-9a-f]{10}$/.test(roomId)) return hit;
+  if (Date.now() - communityAt >= 5000) await loadCommunity();
+  else {
+    const r = (await getPool('operational').query(`SELECT id, name, description FROM operational.rooms WHERE id = $1 AND community AND tier = 'open'`, [roomId])).rows[0];
+    if (r) COMMUNITY.set(r.id, { id: r.id, name: r.name, desc: r.description });
+  }
   return roomConfig(roomId);
 }
 

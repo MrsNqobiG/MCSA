@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
+import { letters } from './made-up';
 import { signInAsSyntheticExpert } from './targets';
 const SHAPE = ['0' + '1'.repeat(2), '1'.repeat(3), '1'.repeat(4)].join(' '); // the shape of a phone number, never a real one
 
@@ -14,7 +15,7 @@ test('he answers a waiting rally, a brother reads it at once, and it no longer w
   test.setTimeout(120_000); await page.setViewportSize({ width: 320, height: 640 });
   const handle = await signInAsSyntheticExpert(page); test.skip(!handle, 'NO DATABASE — this test DID NOT RUN');
   const sql = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await sql.connect();
-  const c = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, serviceWorkers: 'block', viewport: { width: 320, height: 640 } }), headers = { origin: baseURL! }, tag = randomBytes(4).toString('hex');
+  const c = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, serviceWorkers: 'block', viewport: { width: 320, height: 640 } }), headers = { origin: baseURL! }, tag = letters(); // F465: letters only; eight digits by chance look like a phone number, and the pin is rightly refused
   try {
     expect((await c.request.post('/api/auth/signup', { headers, data: { handle: `er_${tag}`, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] } })).ok()).toBeTruthy();
     const post = (await (await c.request.post('/api/posts', { headers, data: { roomId: 'father', body: `Rally words ${tag}` } })).json()).postId as string;

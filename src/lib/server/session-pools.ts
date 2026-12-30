@@ -96,6 +96,8 @@ export async function leaveWait(me: string): Promise<void> {
   const r = await getPool('operational').query('DELETE FROM operational.session_waits WHERE account_id = $1', [me]);
   if (r.rowCount) await auditEvent('system', 'session.wait_left', {});
 }
+/** F467: a man who asked for his account to be deleted keeps his spot in case he stays, but no session is held or told for him */
+const STAYS = 'account_id IN (SELECT id FROM operational.accounts WHERE deletion_requested_at IS NULL)';
 /** As many men are told as there are sessions free and not already told about, the longest wait first. After HOLD_DAYS he leaves the list. */
 export async function sweepWaits(): Promise<number> {
   const c = await getPool('operational').connect();
@@ -104,8 +106,8 @@ export async function sweepWaits(): Promise<number> {
     await c.query('BEGIN');
     await c.query(`SELECT pg_advisory_xact_lock(hashtext('session-waits'))`);
     await c.query('DELETE FROM operational.session_waits WHERE told_at < now() - make_interval(days => $1)', [HOLD_DAYS]);
-    const p = await poolNow(c, null), free = (p ? p.left - p.kept : 0) - (await c.query('SELECT count(*)::int AS n FROM operational.session_waits WHERE told_at IS NOT NULL')).rows[0].n;
-    if (free > 0) told = (await c.query(`UPDATE operational.session_waits SET told_at = now() WHERE account_id IN (SELECT account_id FROM operational.session_waits WHERE told_at IS NULL ORDER BY captured_at LIMIT $1) RETURNING account_id AS id`, [free])).rows.map((r) => r.id as string);
+    const p = await poolNow(c, null), free = (p ? p.left - p.kept : 0) - (await c.query('SELECT count(*)::int AS n FROM operational.session_waits WHERE told_at IS NOT NULL AND ' + STAYS)).rows[0].n;
+    if (free > 0) told = (await c.query(`UPDATE operational.session_waits SET told_at = now() WHERE account_id IN (SELECT account_id FROM operational.session_waits WHERE told_at IS NULL AND ${STAYS} ORDER BY captured_at LIMIT $1) RETURNING account_id AS id`, [free])).rows.map((r) => r.id as string);
     await c.query('COMMIT');
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
   for (const id of told) void notify(id, 'Mentions', lines.freeSession(), null, 'free_session');
@@ -118,7 +120,7 @@ export const leftWords = (p: Pool): { left: string; kept: string } => ({ left: a
 export async function generalDesk(): Promise<{ set: number; per: number; since: Date; left: string; kept: string; waiting: string | null } | null> {
   const op = getPool('operational'), g = (await op.query('SELECT sessions AS set, per_man AS per, pool_set_at AS since FROM operational.general_pool')).rows[0];
   if (!g) return null;
-  const w = (await op.query('SELECT count(*)::int AS n FROM operational.session_waits')).rows[0].n as number;
+  const w = (await op.query('SELECT count(*)::int AS n FROM operational.session_waits WHERE ' + STAYS)).rows[0].n as number;
   return { set: g.set, per: g.per, since: g.since, ...leftWords((await poolNow(op, null))!), waiting: w === 0 ? null : w < TENS ? `Fewer than ${TENS} men are` : `At least ${Math.floor(w / TENS) * TENS} men are` };
 }
 export async function setGeneral(admin: string, sessions: number, per: number): Promise<void> {

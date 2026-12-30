@@ -2,6 +2,7 @@ import type { QueryResult } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { LOG_ROLES, markOf } from './log-viewer';
+import { noNewMen } from './grootman-match';
 import { lines, notify } from './notifications';
 
 /**
@@ -68,6 +69,7 @@ const request = async (q: Ask, id: string): Promise<Row | undefined> => (await q
 const close = (q: Ask, id: string, by: string, outcome: string, note: string | null) => q('UPDATE operational.approvals SET outcome = $2, decided_by = $3, decided_at = now(), note = $4 WHERE id = $1', [id, outcome, by, note]);
 
 export async function approve(me: Me, id: string): Promise<Answer> {
+  let tellMen = () => {};
   const got = await asAdmin(me, async (q) => {
     const r = await request(q, id); if (!r) return no('gone');
     if (r.asked_by === me.accountId) return no('own_request');
@@ -76,6 +78,7 @@ export async function approve(me: Me, id: string): Promise<Answer> {
     if (r.kind === 'give_role') {
       if (!(await q(`UPDATE operational.accounts SET role = $2 WHERE id = $1 AND role = 'member' AND deletion_requested_at IS NULL`, [r.subject_id, r.role])).rowCount) return no('gone');
       await q('DELETE FROM operational.sessions WHERE account_id = $1', [r.subject_id]);
+      tellMen = await noNewMen(q, r.subject_id); // F467: the men he walks with stay his
     }
     if (r.kind === 'supervision') {
       if ((await q('SELECT 1 FROM operational.supervisors', [])).rowCount) return no('taken');
@@ -86,6 +89,7 @@ export async function approve(me: Me, id: string): Promise<Answer> {
   });
   if (!('id' in got)) return got;
   await auditEvent(me.accountId, 'approval.approved', { request: id, kind: got.kind, ...(got.role ? { role: got.role } : {}), accountId: got.subject_id });
+  tellMen();
   if (got.kind === 'give_role') void notify(got.subject_id, 'System', lines.roleGiven(), null, 'roleGiven').catch(() => {});
   if (got.kind === 'supervision') void notify(got.subject_id, 'System', lines.supervisionGiven(), null, 'supervisionGiven').catch(() => {});
   void notify(got.asked_by!, 'System', lines.approvalDone(), null, 'approvalDone').catch(() => {});

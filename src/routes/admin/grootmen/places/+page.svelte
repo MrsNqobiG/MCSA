@@ -4,7 +4,7 @@
   import PlainForms from '$lib/PlainForms.svelte';
   import { FMT_DAY } from '$lib/sa-time';
   let { data, form } = $props();
-  const STATE = { paused: 'Paused while a report is looked at', leaving: 'Stepping back', break: 'On a break', full: 'Full', free: 'Has room' };
+  const STATE = { paused: 'Paused while a report is looked at', leaving: 'Stepping back', break: 'On a break', full: 'Full', free: 'Has room', staff: 'Has a staff role, so he gets no new man' };
   const free = $derived(data.men.reduce((n, g) => n + (g.state === 'free' ? g.places - g.men - g.asked : 0), 0)), numbers = $derived(Array.from({ length: data.most }, (_, i) => i + 1));
 </script>
 
@@ -25,9 +25,9 @@
     <ul class="rows">{#each data.men as g (g.grootman)}<li data-grootman={g.grootman} data-state={g.state}>
       <h3>{g.grootman}</h3>
       <p><b>{STATE[g.state]}.</b> Walks with {g.men} of {g.places}.{g.asked ? ` Asked about ${g.asked} more.` : ''}</p>
-      <form method="POST" class="fields"><input type="hidden" name="grootman" value={g.grootman} />
+      {#if g.state !== 'staff'}<form method="POST" class="fields"><input type="hidden" name="grootman" value={g.grootman} />
         <label>Places for {g.grootman}<select name="places">{#each numbers as n (n)}<option value={n} selected={n === g.places}>{n}</option>{/each}</select></label>
-        <button class="ghost" aria-label="Save the places: {g.grootman}">Save</button></form>
+        <button class="ghost" aria-label="Save the places: {g.grootman}">Save</button></form>{/if}
     </li>{:else}<li>There is no grootman yet.</li>{/each}</ul>
   {/if}
   <a class="back" href="/admin/grootmen">Back to Grootmen</a>

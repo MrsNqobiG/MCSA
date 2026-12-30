@@ -37,6 +37,7 @@ export function doorsFor(who: Who, facts: { mentors: boolean; newCard?: boolean;
   else if (who.role === 'expert') { if (who.expertStatus === 'verified') doors.push(EXPERT, REVIEW); } // a verified expert is a reviewer too (review/+page.server.ts)
   else if (who.role === 'moderator') doors.push(MODERATE, REVIEW);
   else if (who.role === 'admin') doors.push(ADMIN, MODERATE, REVIEW);
+  if (facts.mentors && doors.length && who.role !== 'member') doors.push(YOUR_MEN); // F467: a staff role does not part him from the men he walks with
   doors.push(DIRECTORY);
   return doors.map((d) => ({ ...d }));
 }

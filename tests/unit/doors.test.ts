@@ -23,6 +23,10 @@ describe('doorsFor: one list per role', () => {
     expect(hrefs('member', 'none', true)).toContain('/grootman');
     expect(hrefs('member')).not.toContain('/grootman');
   });
+  it('F467: a grootman who was given a staff role still gets to his men; one with no desk yet gets no extra door', () => {
+    expect([['expert', 'verified'], ['moderator'], ['admin']].map(([r, s]) => hrefs(r, s, true).includes('/grootman'))).toEqual([true, true, true]);
+    expect(hrefs('expert', 'pending', true)).toEqual(['/directory']); expect(hrefs('root', 'none', true)).toEqual(['/directory']);
+  });
   it('F268: only a man who is a community partner sees the door to his partner page', () => {
     const has = (role: string, partner?: boolean) => doorsFor({ role, expertStatus: 'verified' }, { mentors: false, partner }).some((d) => d.href === '/partner');
     expect([has('member', true), has('member'), has('expert', true), has('moderator', true), has('admin', true)]).toEqual([true, false, false, false, false]);

@@ -14,19 +14,19 @@ export const CEILING: number = cfg.startsWithAtMost;
 export const room = (g: string) => `least(${CEILING}, coalesce((SELECT r.places FROM operational.grootman_places r WHERE r.grootman_id = ${g}), ${CEILING}))`;
 export const placesOf = async (id: string): Promise<number> => (await getPool('operational').query(`SELECT ${room('$1::uuid')} AS n`, [id])).rows[0].n;
 
-export type Standing = 'paused' | 'leaving' | 'break' | 'full' | 'free';
+export type Standing = 'paused' | 'leaving' | 'break' | 'full' | 'free' | 'staff';
 export interface Load { grootman: string; men: number; asked: number; places: number; state: Standing }
-/** every man who is a grootman now, by name: never by how he does */
+/** every man who is a grootman now, by name: never by how he does. F467: one who was given a staff role is on it for as long as he walks with somebody; he gets nobody new */
 export async function caseloads(admin: { accountId: string; role: string }): Promise<Load[]> {
   if (admin.role !== 'admin') throw new Error('forbidden');
   const { rows } = await getPool('operational').query(
-    `SELECT g.id, g.handle, ${room('g.id')} AS places, ${paused('g.id')} AS paused, ${onBreak('g.id')} AS resting, s.grootman_id IS NOT NULL AS leaving,
+    `SELECT g.id, g.handle, g.role, ${room('g.id')} AS places, ${paused('g.id')} AS paused, ${onBreak('g.id')} AS resting, s.grootman_id IS NOT NULL AS leaving,
             (SELECT count(*)::int FROM operational.mentorship x WHERE x.grootman_id = g.id AND x.status = 'active') AS men,
             (SELECT count(*)::int FROM operational.grootman_matches y WHERE y.grootman_id = g.id AND y.closed_at IS NULL) AS asked
        FROM operational.accounts g LEFT JOIN operational.grootman_step_backs s ON s.grootman_id = g.id
-      WHERE g.role = 'member' AND g.deletion_requested_at IS NULL AND s.done_at IS NULL AND EXISTS (SELECT 1 FROM operational.mentorship h WHERE h.grootman_id = g.id) ORDER BY lower(g.handle)`);
+      WHERE g.deletion_requested_at IS NULL AND s.done_at IS NULL AND EXISTS (SELECT 1 FROM operational.mentorship h WHERE h.grootman_id = g.id AND (g.role = 'member' OR h.status = 'active')) ORDER BY lower(g.handle)`);
   await recordStaffRead(admin, rows.map((r) => r.id), 'grootman_match');
-  return rows.map((r) => ({ grootman: r.handle, men: r.men, asked: r.asked, places: r.places, state: r.paused ? 'paused' : r.leaving ? 'leaving' : r.resting ? 'break' : r.men + r.asked >= r.places ? 'full' : 'free' }));
+  return rows.map((r) => ({ grootman: r.handle, men: r.men, asked: r.asked, places: r.places, state: r.paused ? 'paused' : r.leaving ? 'leaving' : r.resting ? 'break' : r.role !== 'member' ? 'staff' : r.men + r.asked >= r.places ? 'full' : 'free' }));
 }
 /** how many men wait for a suggestion, and since when */
 export async function waitingSince(): Promise<{ men: number; since: string | null }> {

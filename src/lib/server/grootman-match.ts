@@ -1,4 +1,4 @@
-import type { PoolClient } from 'pg';
+import type { PoolClient, QueryResult } from 'pg';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { onBreak } from './grootman-break';
@@ -87,7 +87,7 @@ export async function answerMatch(who: { member: string } | { grootman: string; 
       `SELECT x.id, x.ask_id, x.grootman_id, k.member_id, x.member_yes_at, x.grootman_yes_at, m.handle AS man, g.handle AS groot
          FROM operational.grootman_matches x JOIN operational.grootman_asks k ON k.id = x.ask_id AND k.closed_at IS NULL
          JOIN operational.accounts m ON m.id = k.member_id JOIN operational.accounts g ON g.id = x.grootman_id
-        WHERE x.closed_at IS NULL AND ${NO_BLOCK('g.id')} AND ${isMan ? 'k.member_id = $1' : 'x.grootman_id = $1 AND x.id = $2'}`, isMan ? [who.member] : [who.grootman, who.matchId])).rows[0];
+        WHERE x.closed_at IS NULL AND m.deletion_requested_at IS NULL AND ${NO_BLOCK('g.id')} AND ${isMan ? 'k.member_id = $1' : 'x.grootman_id = $1 AND x.id = $2'}`, isMan ? [who.member] : [who.grootman, who.matchId])).rows[0];
     if (!x) return null;
     if (!yes) {
       await c.query('UPDATE operational.grootman_matches SET closed_at = now() WHERE id = $1', [x.id]);
@@ -159,9 +159,25 @@ export async function suggest(admin: string, askId: string, grootman: string): P
 
 /** A suggestion nobody answers: the admin takes it back, and the man waits for another. Neither is told; neither did anything. */
 export async function withdraw(admin: string, askId: string): Promise<boolean> {
-  const done = !!(await getPool('operational').query('UPDATE operational.grootman_matches SET closed_at = now() WHERE ask_id = $1 AND closed_at IS NULL', [askId])).rowCount;
+  const done = await inTurn(async (c) => !!(await c.query('UPDATE operational.grootman_matches SET closed_at = now() WHERE ask_id = $1 AND closed_at IS NULL', [askId])).rowCount); // F467: in turn, so a yes on its way can't still pair them
   if (done) await auditEvent(admin, 'grootman.suggestion_withdrawn', { askId });
   return done;
+}
+
+/**
+ * F467 — inside the change that makes him leave: the offer he was in ends, so it doesn't go on taking one of the grootman's places where nobody
+ * can see it. His ask stays, and with it his spot in the line if he keeps his account. Call the function it gives back once that change is saved.
+ */
+export async function leaveOffer(c: PoolClient, memberId: string): Promise<() => void> {
+  await c.query(LOCK);
+  const { rows } = await c.query(`UPDATE operational.grootman_matches x SET closed_at = now() FROM operational.grootman_asks k WHERE k.id = x.ask_id AND k.member_id = $1 AND x.closed_at IS NULL RETURNING x.grootman_id, x.grootman_yes_at`, [memberId]);
+  return () => { for (const r of rows) if (r.grootman_yes_at) tell(r.grootman_id, 'grootNoMatch', lines.grootNoMatch()); };
+}
+/** F467 — inside the change that gives a grootman a staff role: the men he was only asked about go back in the line. The men he walks with stay his. */
+export async function noNewMen(q: (text: string, values: unknown[]) => Promise<QueryResult>, grootmanId: string): Promise<() => void> {
+  await q(LOCK, []);
+  const { rows } = await q(`UPDATE operational.grootman_matches x SET closed_at = now() FROM operational.grootman_asks k WHERE k.id = x.ask_id AND x.grootman_id = $1 AND x.closed_at IS NULL RETURNING k.member_id`, [grootmanId]);
+  return () => { for (const r of rows) tell(r.member_id, 'grootStillLooking', lines.grootStillLooking()); };
 }
 
 /** his own asks and answers, for his copy of his data (s23). Another man's handle is there only where they were both asked. */

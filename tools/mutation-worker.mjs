@@ -13,10 +13,11 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { TEST_NAME } from './disposable-database.mjs';
 
 const [db, slotsArg, ...tests] = process.argv.slice(2);
 const slots = Number(slotsArg);
-if (!db || !/test/.test(db) || !Number.isInteger(slots) || slots < 2 || tests.length === 0) {
+if (!db || !TEST_NAME.test(db) || !Number.isInteger(slots) || slots < 2 || tests.length === 0) {
   console.error(`mutation-worker: refused (db "${db}", slots ${slotsArg}, ${tests.length} test files)`);
   process.exit(2);
 }

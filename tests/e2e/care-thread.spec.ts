@@ -47,7 +47,7 @@ test('he asks for help, writes, is answered, closes the messages, and writes aga
   await submitForm(ex, ex.getByRole('button', { name: 'Send' }));
   await expect(ex.getByText('synthetic: I am here with you')).toBeVisible();
 
-  await submitForm(he, he.getByRole('button', { name: 'Check for a reply' }));
+  await submitForm(he, he.getByRole('button', { name: 'Check for a reply' })); // the second press with nothing new in between: asked again, not only a jump down the page
   await expect(he.getByText('synthetic: I am here with you')).toBeVisible();
   await expect(he.locator('#messages')).toContainText('There is a new reply below.');
   await submitForm(he, he.getByRole('button', { name: 'Stop messages' }));

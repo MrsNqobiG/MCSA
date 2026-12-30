@@ -49,7 +49,7 @@
       <label>Write a message<textarea name="text" rows="4" maxlength="2000" required>{form?.text ?? ''}</textarea></label>
       <button>Send</button>
     </form>{/if}
-    <form method="GET" action="/care#messages"><input type="hidden" name="t" value={data.thread.id} />{#if !data.down}<input type="hidden" name="seen" value={fromTeam} />{/if}<button class="ghost">Check for a reply</button></form>
+    <form method="GET" action="/care#messages"><input type="hidden" name="t" value={data.thread.id} />{#if !data.down}<input type="hidden" name="seen" value={fromTeam} />{/if}<!-- another address each time: to the same one, with the same #messages, a browser only jumps, and nothing is asked --><input type="hidden" name="look" value={data.ref.slice(0, 8)} /><button class="ghost">Check for a reply</button></form>
     <p>This page does not update by itself, and your phone will not tell you about a reply.</p>
     {#if !data.thread.closed}
       <form method="POST" action="?/close&t={data.thread.id}#messages"><input type="hidden" name="id" value={data.thread.id} /><button class="ghost">Stop messages</button></form>

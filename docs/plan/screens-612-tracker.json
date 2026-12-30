@@ -1,8 +1,8 @@
 {
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md",
   "totals": {
-    "works": 311,
-    "partly": 145,
+    "works": 315,
+    "partly": 141,
     "demo": 5,
     "listed-built": 5,
     "code+test": 5,
@@ -1727,10 +1727,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§3 Better Man: growth, learning and Man Power",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/events, /events/on/[id], /admin/events — tests/e2e/events.spec.ts, tests/tier1/events.test.ts, tests/tier1/crew-linkups.test.ts, tests/e2e/crew-linkups.spec.ts",
-      "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. F446: crew link-ups are real: suggested by a man in the crew, read by a moderator, then seen by the crew. Not kept for no signal. F423: a community partner can be named as the one who runs it"
+      "evidence": "/events, /events/on/[id], /admin/events — tests/e2e/events.spec.ts, tests/tier1/events.test.ts, tests/tier1/crew-linkups.test.ts, tests/e2e/crew-linkups.spec.ts, tests/e2e/kept-lists.spec.ts",
+      "note": "F173: staff post events, he says he's coming (only he sees it), calendar, tickets, directions, called off is told. No event is posted yet, so he sees labelled samples. F446: crew link-ups are real: suggested by a man in the crew, read by a moderator, then seen by the crew. F502: with no signal the last list opens, \"as of\". F423: a community partner can be named as the one who runs it"
     },
     {
       "code": "BM-45",
@@ -2345,8 +2345,8 @@
       "section": "§4 Help: the human safety net",
       "status": "partly",
       "how": "set by hand",
-      "evidence": "/bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16)",
-      "note": "F21, F384: coming up, past, cancelled, How was it?, who pays, and his kept course one press away. Missing: joining a call (N30, no call provider), the list with no signal"
+      "evidence": "/bookings — tests/e2e/bookings-native.spec.ts, tests/tier1/booking-followups.test.ts (chromium pass 22 Dec 2026, Postgres 16), tests/e2e/kept-lists.spec.ts",
+      "note": "F21, F384: coming up, past, cancelled, How was it?, who pays, and his kept course one press away. Missing: joining a call (N30, no call provider). F502: with no signal the bookings still to come open, \"as of\""
     },
     {
       "code": "HP-28",
@@ -2442,10 +2442,10 @@
       "tag": "D",
       "disposition": "moved",
       "section": "§4 Help: the human safety net",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/partners — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts, tests/tier1/pro-lessons.test.ts",
-      "note": "F268: partners an admin checked come first, A to Z, with filters; three made-up ones below them say so. Not kept on the phone; which area is a province only"
+      "evidence": "/partners — tests/tier1/partners.test.ts, tests/e2e/partners.spec.ts, tests/tier1/pro-lessons.test.ts, tests/e2e/kept-lists.spec.ts",
+      "note": "F268: partners an admin checked come first, A to Z, with filters; three made-up ones below them say so. F502: with no signal the checked ones open, \"as of\"; which area is a province only"
     },
     {
       "code": "N122",
@@ -2453,10 +2453,10 @@
       "tag": "D",
       "disposition": "moved",
       "section": "§4 Help: the human safety net",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/partners/[id] — tests/tier1/partners.test.ts, tests/tier1/partner-events.test.ts, tests/e2e/partners.spec.ts, tests/e2e/partner-events.spec.ts",
-      "note": "F268: offer, cost, languages, province, lessons, a report a person reads, \"No longer listed\". F423: the events and talks he runs that are still to come. Not kept on the phone"
+      "evidence": "/partners/[id] — tests/tier1/partners.test.ts, tests/tier1/partner-events.test.ts, tests/e2e/partners.spec.ts, tests/e2e/partner-events.spec.ts, tests/e2e/kept-lists.spec.ts",
+      "note": "F268: offer, cost, languages, province, lessons, a report a person reads, \"No longer listed\". F423: the events and talks he runs that are still to come. F502: with no signal the list with his offer, cost, province and languages opens; his talks and lessons do not"
     },
     {
       "code": "A19",
@@ -3641,10 +3641,10 @@
       "tag": "P",
       "disposition": "changed",
       "section": "§7 Grootman (mentor) journey",
-      "status": "partly",
+      "status": "works",
       "how": "set by hand",
-      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts, tests/e2e/weekly-ask.spec.ts, tests/tier1/weekly-ask.test.ts",
-      "note": "F148, F153, F159, F435: handle, together since, when they last wrote, tasks he is busy with, the next time to talk (first in the list), goals, and \"asked for a weekly check-in\" with the start and the ticks of a Plan (courses are paused). Not built: the list with no signal (keeping his men's names on the phone needs the operator's yes)"
+      "evidence": "/grootman — tests/e2e/grootman-break.spec.ts, tests/tier1/grootman-break.test.ts, tests/e2e/grootman-man.spec.ts, tests/tier1/grootman-man.test.ts, tests/e2e/weekly-ask.spec.ts, tests/tier1/weekly-ask.test.ts, tests/e2e/kept-lists.spec.ts",
+      "note": "F148, F153, F159, F435: handle, together since, when they last wrote, tasks he is busy with, the next time to talk (first in the list), goals, and \"asked for a weekly check-in\" with the start and the ticks of a Plan (courses are paused). F502: with no signal the last list opens (/settings/kept): handle, since when, the next time to talk, with \"as of\""
     },
     {
       "code": "N53",

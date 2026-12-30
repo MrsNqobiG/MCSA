@@ -146,6 +146,7 @@ export const TARGETS: Target[] = [
   { name: '/settings/contact', url: '/settings/contact', group: 'native' }, // F38
   { name: '/settings/phone-mode/mix', url: '/settings/phone-mode/mix', group: 'native' }, // F44
   { name: '/settings/waiting', url: '/settings/waiting', group: 'native' }, // F43
+  { name: '/settings/kept', url: '/settings/kept', group: 'native' }, // F502
   { name: '/settings/devices', url: '/settings/devices', group: 'native' }, // F41
   { name: '/settings/keep-account', url: '/settings/keep-account', group: 'native' }, // F34
   { name: '/settings/shared-phone', url: '/settings/shared-phone', group: 'native' }, // G36

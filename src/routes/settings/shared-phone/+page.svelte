@@ -23,6 +23,7 @@
     // F147: what box-drafts.js keeps, and the risk the operator accepted on 25 Dec 2026
     { id: 'unsent', title: 'Words you have not sent, and unsaved profile picks', now: 'Kept on this phone, encrypted, until you send or save them, clear them or log out. If your sign-in ends by itself and there is no signal, the next person could still see them. A question to a professional is never kept.', href: '/?screen=settings' },
     { id: 'waits', title: 'What is still waiting to go', now: 'What you sent with no signal stays here, encrypted, until it goes or you log out. The same person has to be signed in for it to go.', href: '/settings/waiting' },
+    { id: 'lists', title: 'Lists you last saw', now: 'Your men if you are a grootman, your bookings, events and partners stay here, encrypted, until you log out, for when there is no signal. If your sign-in ends by itself and there is no signal, the next person could still see them.', href: '/settings/kept' },
     { id: 'sound', title: 'Sounds', now: soundOn && look.mode === 'best' ? 'On. Someone near you could hear the app.' : 'Off.', href: '/?screen=settings' },
     { id: 'lock', title: 'Lock screen', now: 'Empty, unless you turned on "Tell me on my phone". Then it says one line, with no name and no reason.', href: '/settings/reminders' },
     { id: 'icon', title: 'App icon', now: 'The name under the usual one says MCSA. There is a plain one.', href: '/settings/icon' },

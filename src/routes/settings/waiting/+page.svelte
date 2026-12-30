@@ -87,6 +87,7 @@
       <p>What is here needs signal. Logging out deletes it.</p>
     {/if}
     <p class="said" role="status" tabindex="-1" bind:this={line}>{said}</p>
+    <p><a class="go" href="/settings/kept">Lists on this phone</a></p>
     <p><a class="go" href="/?screen=settings" data-sveltekit-reload>Back to Settings</a></p>
     <WorkNote />
   </main>

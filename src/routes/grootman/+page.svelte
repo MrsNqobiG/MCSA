@@ -2,10 +2,14 @@
      handle only, and what waits. The "not safe" card opens the help options: it never alerts a team about another man (new
      crisis behaviour with no consent basis; config.notBuilt lists it). Men are in name order, never by activity. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { keepList } from '$lib/kept-lists';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { FMT_DAY, WHEN, dayOf } from '$lib/sa-time';
   let { data } = $props();
+  // F502: his list for when there is no signal: a handle, and a time to talk
+  onMount(() => { void keepList('men', data.men.map((m) => ({ t: m.handle, d: [`Together since ${FMT_DAY.format(new Date(m.since))}`, ...(m.plan ? [`${m.plan.accepted ? 'You talk' : m.plan.mine ? 'You suggested' : 'He suggested'} ${WHEN.format(new Date(m.plan.at))}`] : [])] }))); });
   const waiting = $derived(data.men.reduce((n, m) => n + m.toCosign, 0));
 </script>
 

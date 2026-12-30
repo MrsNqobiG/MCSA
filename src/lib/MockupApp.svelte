@@ -673,7 +673,8 @@ import { createRequestWatch } from './request-watch.js';
   function pageLeft() { if (infoNotice && !signedIn && Date.now() - saidAt < 2000 && !['s', 'o', 'w'].some((w) => owes(/** @type {'s'} */ (w)))) owe('s'); }
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
   function sayStopped(noAnswer = false) {
-    if (!stopped() || leavingNow || onHelp() || (noAnswer && cutOff)) return;
+    if (!stopped() || leavingNow || onHelp()) return;
+    if (noAnswer && cutOff) { cutOff = false; setTimeout(sayStopped, 1000, true); return; } // still here after that: it was a tap on a number, and he is told
     saidAt = noAnswer ? Date.now() : 0;
     owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // words approved by the operator, 26 Dec 2026
   }
@@ -690,8 +691,8 @@ import { createRequestWatch } from './request-watch.js';
   async function logOut() {
     if (half) return endSignIn();
     goingOut = true;
-    const before = asking();
-    const listed = await leavingMan(myHandle); // F135, L795: whose records go is written down first, so the clearing never has to guess
+    const before = asking(), named = cookieMan() ?? '';
+    const listed = await leavingMan(myHandle, named); // F135, L795: whose records go is written down first, so the clearing never has to guess
     owe('ow'); // before anything else: closing the app now does not undo it
     if (!before) { leavingNow = 'ow'; holdLogOut(); }
     const out = await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false);
@@ -714,7 +715,7 @@ import { createRequestWatch } from './request-watch.js';
       return;
     }
     let able = listed;
-    if (!able && makeRoom() && (able = await leavingMan(myHandle))) owe((out ? '' : 'o') + 'w'); // the phone was full: written down now, so another man's things stay
+    if (!able && makeRoom() && (able = await leavingMan(myHandle, named))) owe((out ? '' : 'o') + 'w'); // the phone was full: written down now, so another man's things stay
     await wipeDevice({ keepCrisisCard: true, listed: able });
     if (!able && !out) owe('o'); // there is room to write it now
     if (out) { await offHelpNow(); window.location.href = '/'; return; }

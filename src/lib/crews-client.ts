@@ -16,10 +16,10 @@ export async function loadMine(f: typeof fetch): Promise<({ state: 'ok' } & Mine
   if (r.state !== 'ok') return r;
   return Array.isArray(r.body.crews) ? { state: 'ok', ...(r.body as unknown as Mine) } : { state: 'error' };
 }
-export async function loadOpen(f: typeof fetch): Promise<{ state: 'ok'; crews: CrewCard[] } | Failed> {
-  const r = await read(f, '/api/crews/open');
+export async function loadOpen(f: typeof fetch, pages = 1): Promise<{ state: 'ok'; crews: CrewCard[]; more: boolean } | Failed> {
+  const r = await read(f, '/api/crews/open?pages=' + pages);
   if (r.state !== 'ok') return r;
-  return Array.isArray(r.body.crews) ? { state: 'ok', crews: r.body.crews as CrewCard[] } : { state: 'error' };
+  return Array.isArray(r.body.crews) ? { state: 'ok', crews: r.body.crews as CrewCard[], more: r.body.more === true } : { state: 'error' };
 }
 export async function loadCharter(f: typeof fetch, id: string): Promise<{ state: 'ok'; crew: CrewCard } | Failed> {
   const r = await read(f, at(id, '/charter'));

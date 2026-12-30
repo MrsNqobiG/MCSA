@@ -131,14 +131,15 @@ export const lessonsWaiting = async (): Promise<number> => (await op().query(`SE
 
 /** What men read: live ones by a professional who is checked and staying. Never who looked at it, only that somebody did. */
 export interface Read { id: string; title: string; by: string; partner: boolean; partnerId: string | null; minutes: number; body: string[]; sources: string[]; goals: string[]; at: string }
-export async function liveLessons(id?: string): Promise<Read[]> {
+export const LESSONS_PAGE = 100;
+export async function liveLessons(id?: string, most = LESSONS_PAGE): Promise<Read[]> {
   if (id !== undefined && !UUID.test(id)) return [];
-  const { rows } = await op().query(`SELECT l.id, l.title, l.body, l.sources, l.goals, l.live_at, l.partner, l.partner_id::text AS partner_id, a.handle FROM operational.pro_lessons l LEFT JOIN operational.accounts a ON a.id = l.author_id WHERE l.status = 'live' AND NOT l.sensitive AND ${GOOD} AND ($1::uuid IS NULL OR l.id = $1) ORDER BY l.live_at DESC LIMIT 100`, [id ?? null]);
+  const { rows } = await op().query(`SELECT l.id, l.title, l.body, l.sources, l.goals, l.live_at, l.partner, l.partner_id::text AS partner_id, a.handle FROM operational.pro_lessons l LEFT JOIN operational.accounts a ON a.id = l.author_id WHERE l.status = 'live' AND NOT l.sensitive AND ${GOOD} AND ($1::uuid IS NULL OR l.id = $1) ORDER BY l.live_at DESC, l.id LIMIT $2`, [id ?? null, most]);
   return rows.map((r) => ({ id: r.id, title: r.title, by: r.partner ?? r.handle, partner: !!r.partner, partnerId: r.partner_id, minutes: Math.max(1, Math.round(r.body.split(/\s+/).length / 180)), body: r.body.split(/\n\s*\n/).filter((p: string) => p.trim()), sources: r.sources.split('\n').filter((s: string) => s.trim()), goals: r.goals, at: r.live_at.toISOString() }));
 }
 /** N121, N122 (F253): partners with no listing yet that men can read something by, A to Z, never by how much or how popular. */
 export async function partnersWithLessons(): Promise<{ name: string; lessons: { id: string; title: string }[] }[]> {
-  const by = new Map<string, { id: string; title: string }[]>(); for (const l of await liveLessons()) if (l.partner && !l.partnerId) by.set(l.by, [...(by.get(l.by) ?? []), { id: l.id, title: l.title }]);
+  const by = new Map<string, { id: string; title: string }[]>(); for (const l of await liveLessons(undefined, 1000)) if (l.partner && !l.partnerId) by.set(l.by, [...(by.get(l.by) ?? []), { id: l.id, title: l.title }]);
   return [...by].map(([name, lessons]) => ({ name, lessons })).sort((a, b) => a.name.localeCompare(b.name));
 }
 /** CP-05, N122 (F268): one partner's own lessons: all of them for himself, the live ones for men */

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { isPendingExpert, requireStaff } from '$lib/server/authz';
 import { colleagues } from '$lib/server/expert-handover';
-import { askToPassOn, canPassOn, closePassOn, passedToMe, sentOn } from '$lib/server/referrals';
+import { askToPassOn, canPassOn, closePassOn, passedToMe, sentOn, SHOWN } from '$lib/server/referrals';
 import { recordStaffRead } from '$lib/server/staff-read';
 
 // plain page: the app's own code is not loaded here
@@ -16,11 +16,12 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
   const me = expert(locals);
   try {
-    const [can, names, sent, got] = await Promise.all([canPassOn(me.accountId), colleagues(me.accountId), sentOn(me.accountId), passedToMe(me.accountId)]);
+    const [canAll, names, sentAll, gotAll] = await Promise.all([canPassOn(me.accountId), colleagues(me.accountId), sentOn(me.accountId), passedToMe(me.accountId)]);
+    const [can, sent, got] = [canAll.slice(0, SHOWN), sentAll.slice(0, SHOWN), gotAll.slice(0, SHOWN)]; // F489: he is told when there are others
     await recordStaffRead(me, [...can, ...sent, ...got].map((x) => x.memberId), 'booking');
     const bare = <T extends { memberId: string }>(l: T[]) => l.map(({ memberId: _m, ...x }) => x);
-    return { down: false, names, can: bare(can), sent: bare(sent), got: bare(got) };
-  } catch { return { down: true, names: [], can: [], sent: [], got: [] }; }
+    return { down: false, names, can: bare(can), sent: bare(sent), got: bare(got), more: { can: canAll.length > SHOWN, sent: sentAll.length > SHOWN, got: gotAll.length > SHOWN } };
+  } catch { return { down: true, names: [], can: [], sent: [], got: [], more: { can: false, sent: false, got: false } }; }
 };
 const Ask = z.object({ session: z.uuid(), colleague: z.string().trim().min(1).max(60) }), Id = z.uuid();
 const WHY = {

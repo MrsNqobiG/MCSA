@@ -48,8 +48,9 @@ export const FITS = `w.status = 'open' AND ${THEME_OPEN} AND ${HELD}
   AND NOT EXISTS (SELECT 1 FROM operational.crew_members n WHERE n.crew_id = w.id AND (n.account_id = $1 OR EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE b.blocker_id = n.account_id AND b.blocked_id = $1)))`;
 export const APART = `NOT EXISTS (SELECT 1 FROM operational.crew_members n WHERE n.crew_id = w.id AND NOT ${notBlocked('$1', 'n.account_id')})`;
 
-export async function openCrews(accountId: string): Promise<CrewCard[]> {
-  const { rows } = await getPool('operational').query(`SELECT ${CARD} FROM operational.crews w WHERE ${FITS} ORDER BY w.name, w.id LIMIT 50`, [accountId]);
+export const CREWS_PAGE = 50;
+export async function openCrews(accountId: string, most = CREWS_PAGE): Promise<CrewCard[]> {
+  const { rows } = await getPool('operational').query(`SELECT ${CARD} FROM operational.crews w WHERE ${FITS} ORDER BY w.name, w.id LIMIT $2`, [accountId, most]);
   return rows.map(card);
 }
 

@@ -339,13 +339,15 @@ export function hrefFor(why: Why | null, ref: string | null): string | null {
   }
 }
 
+/** F489: his newest 50, and every older one he has not read, up to 200. Without the second part "Mark all read" would tick off lines he was never shown. */
+const SHOWN = `SELECT id FROM (SELECT id, read_at, row_number() OVER (ORDER BY created_at DESC, id) AS n FROM operational.notifications WHERE account_id = $1) x WHERE n <= 50 OR read_at IS NULL ORDER BY n LIMIT 200`;
 export async function listNotifications(accountId: string) {
   const { rows } = await getPool('operational').query(
-    `SELECT id, kind, text, ref, why, created_at AS "createdAt", read_at IS NULL AS unread FROM operational.notifications WHERE account_id = $1 ORDER BY created_at DESC LIMIT 50`, [accountId]);
+    `SELECT id, kind, text, ref, why, created_at AS "createdAt", read_at IS NULL AS unread FROM operational.notifications WHERE id IN (${SHOWN}) ORDER BY created_at DESC, id`, [accountId]);
   return rows.map(({ ref, ...n }) => ({ ...n, href: hrefFor(n.why, ref) })); // the ref stays here: for a notice it is the report's id
 }
 
 export async function markAllRead(accountId: string): Promise<number> {
-  const r = await getPool('operational').query(`UPDATE operational.notifications SET read_at = now() WHERE account_id = $1 AND read_at IS NULL`, [accountId]);
+  const r = await getPool('operational').query(`UPDATE operational.notifications SET read_at = now() WHERE id IN (${SHOWN}) AND read_at IS NULL`, [accountId]);
   return r.rowCount ?? 0;
 }

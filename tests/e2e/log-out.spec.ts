@@ -151,7 +151,7 @@ for (const answered of [true, false]) test(`he asks for a person on HELP during 
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await page.locator('.help-badge').click(); if (answered) await saysNoSignal(page); // so it is certain that nothing of it went
   await page.locator('[data-action="x.notSafe"], [data-action="notSafe"]').or(page.getByRole('button', { name: /not safe/i })).first().click();
-  await expect(page.locator('.phone')).toContainText(/not sent yet|Sending|Asking/i);
+  await expect(page.locator('.phone')).toContainText(answered ? /not sent yet/i : /not sent yet|Sending|Asking|tell yet/i); // a try still on its way at the sign-out is rightly "we can't tell"
   go();
   if (answered) await expect(page.locator('.phone')).toContainText(/signed out/i);
   await page.waitForTimeout(800);

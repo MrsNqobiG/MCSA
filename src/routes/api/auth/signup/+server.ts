@@ -8,7 +8,7 @@ import { limited } from '$lib/server/ratelimit';
 
 const Body = z.object({
   handle: z.string().min(3).max(24),
-  passphrase: z.string().min(1).max(200),
+  passphrase: z.string().min(1), // its length is signUp's to refuse, so he is told why
   role: z.enum(['member', 'expert']).default('member'),
   acks: z.array(z.boolean()).length(3),
   consents: z.array(z.boolean()).length(4)
@@ -23,7 +23,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
   if (await limited(`signup:${getClientAddress()}`, 60, 60 * 60 * 1000)) return json({ ok: false, reason: 'rate_limited', helpUrl: '/help' }, { status: 429 });
   const res = await signUp(parsed.data);
   if (!res.ok) return json(res, { status: res.reason === 'handle_taken' ? 409 : 400 });
-  setSessionCookie(cookies, res.sessionId);
+  setSessionCookie(cookies, res.sessionId, res.handle);
   // recovery codes leave the server exactly once — here
   return json({ ok: true, handle: res.handle, recoveryCodes: res.recoveryCodes });
 };

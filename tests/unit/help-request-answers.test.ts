@@ -107,3 +107,112 @@ describe('F41: another man has signed in on this phone since the page was opened
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('another tab logs him out and what this phone kept is gone (F261)', () => {
+  type W = { addEventListener: (k: string, f: () => void) => void; removeEventListener: (k: string, f: () => void) => void };
+  async function page(enqueue: () => Promise<void> = async () => {}) {
+    const on = new Set<() => void>(), was = g.window, states: string[] = [], refs: string[] = []; let up = false;
+    g.window = { addEventListener: (_k, f) => { on.add(f); }, removeEventListener: (_k, f) => { on.delete(f); } } as W;
+    const r = createHelpRequester({ enqueue, removeQueued: async () => {}, setState: (x) => { states.push(x); },
+      fetchImpl: (async (_u: string, o: RequestInit) => { refs.push(JSON.parse(String(o.body)).clientRef); if (!up) throw new Error('no signal'); return json(200, { ok: true, line: 'sentNoReply' }); }) as unknown as typeof fetch });
+    return { r, states, refs, signal: () => { up = true; for (const f of [...on]) f(); }, listeners: () => on.size, end: () => { r.cancel(); g.window = was; } };
+  }
+  it('it was kept: he is told at once that it is not, it goes when signal is back, though every attempt was spent', async () => {
+    vi.useFakeTimers(); const p = await page();
+    try {
+      await p.r.start(); expect(p.states.at(-1)).toBe('queued');
+      await vi.advanceTimersByTimeAsync(24 * 3600_000);
+      p.r.keptIsGone(); await vi.advanceTimersByTimeAsync(100);
+      expect(p.states.at(-1)).toBe('notSaved');
+      await vi.advanceTimersByTimeAsync(24 * 3600_000); expect(p.states.at(-1)).toBe('notSaved');
+      p.signal(); await vi.advanceTimersByTimeAsync(100);
+      expect(p.states.at(-1)).toBe('sentNoReply'); expect(new Set(p.refs).size, 'one request, however often it was tried').toBe(1); expect(p.listeners()).toBe(0);
+    } finally { p.end(); vi.useRealTimers(); }
+  });
+  it('it goes while it is being kept: never "saved"', async () => {
+    let done = () => {}; const p = await page(() => new Promise<void>((ok) => { done = ok; }));
+    try { const s = p.r.start(); p.r.keptIsGone(); done(); await s; expect(p.states).not.toContain('queued'); expect(p.states.at(-1)).toBe('notSaved'); } finally { p.end(); }
+  });
+  it('a second press after it was spent is a new try, and the old one is over', async () => {
+    vi.useFakeTimers(); const p = await page(async () => { throw new Error('emptied meanwhile'); });
+    try {
+      await p.r.start(); await vi.advanceTimersByTimeAsync(24 * 3600_000); const n = p.refs.length;
+      await p.r.start(); expect(p.refs.length).toBe(n + 1); expect(p.listeners()).toBe(1);
+      p.signal(); await vi.advanceTimersByTimeAsync(100); expect(p.refs.length).toBe(n + 2); expect(p.states.at(-1)).toBe('sentNoReply');
+    } finally { p.end(); vi.useRealTimers(); }
+  });
+  it('the queue had already delivered it when it went: it is never sent again with signal', async () => {
+    const p = await page();
+    try { await p.r.start(); const n = p.refs.length; p.r.keptIsGone(); expect(p.r.settledByQueue(p.refs[0], true, 'sent')).toBe(true); p.signal(); await new Promise((ok) => setTimeout(ok, 20)); expect(p.refs).toHaveLength(n); expect(p.states.at(-1)).toBe('sent'); expect(p.listeners()).toBe(0); } finally { p.end(); }
+  });
+  it('already sent, or nothing asked: nothing changes', async () => {
+    const p = await page(); try { p.r.keptIsGone(); expect(p.states).toEqual([]); p.signal(); await p.r.start(); p.r.keptIsGone(); expect(p.states.at(-1)).toBe('sentNoReply'); expect(p.refs).toHaveLength(1); } finally { p.end(); }
+  });
+});
+
+describe('N20 joined with F261: "it isn\'t me" on a page where another tab has logged him out', () => {
+  /** a page with no signal until `ok` is set; every kept copy and every send is written down */
+  function page() {
+    const states: string[] = [], sent: { notHim?: boolean; clientRef: string }[] = [], kept: { notHim?: boolean }[] = [], on = new Set<() => void>();
+    const was = g.window; const p = { states, sent, kept, ok: false, gate: null as Promise<void> | null };
+    g.window = { addEventListener: (_: string, l: () => void) => on.add(l), removeEventListener: (_: string, l: () => void) => on.delete(l) };
+    const r = createHelpRequester({
+      enqueue: async (_p: string, b: { notHim?: boolean }) => { if (p.gate) await p.gate; kept.push(b); }, removeQueued: async () => { kept.length = 0; }, setState: (s) => { states.push(s); },
+      fetchImpl: (async (_u: string, o: { body: string }) => { if (!p.ok) throw new Error('no signal'); sent.push(JSON.parse(o.body)); return json(200, { ok: true, ticketId: 't' }); }) as unknown as typeof fetch
+    });
+    return { p, r, signal: async () => { for (const l of [...on]) l(); await new Promise((ok) => setTimeout(ok, 10)); }, end: () => { r.cancel(); g.window = was; } };
+  }
+  it('logged out first: nothing is kept on the phone again, he is not told it is saved, and it goes when signal is back', async () => {
+    const { p, r, signal, end } = page();
+    try {
+      await r.start(); expect(p.states.at(-1)).toBe('queued'); p.kept.length = 0; r.keptIsGone(); p.states.length = 0;
+      await r.notHim(); expect(p.kept).toEqual([]); expect(p.states).not.toContain('queued'); expect(p.states.at(-1)).toBe('notSaved');
+      p.ok = true; await signal(); expect(p.sent.map((b) => b.notHim)).toEqual([true]); expect(p.states.at(-1)).toBe('sent');
+    } finally { end(); }
+  });
+  it('logged out while the marked copy is being kept: never told it is saved', async () => {
+    const { p, r, end } = page(); let open = () => {};
+    try {
+      await r.start(); p.states.length = 0; p.gate = new Promise((ok) => { open = () => ok(); });
+      const n = r.notHim(); await new Promise((ok) => setTimeout(ok, 5)); r.keptIsGone(); open(); await n;
+      expect(p.states).not.toContain('queued'); expect(p.states.at(-1)).toBe('notSaved');
+    } finally { end(); }
+  });
+  it('it had gone under that name, and the phone would keep nothing: the marked one still goes when signal is back', async () => {
+    const { p, r, signal, end } = page();
+    try {
+      p.ok = true; await r.start(); expect(p.states.at(-1)).toBe('sent'); p.ok = false; r.keptIsGone(); p.gate = Promise.reject(new Error('full')); p.gate.catch(() => {});
+      await r.notHim(); expect(p.states.at(-1)).toBe('notSaved');
+      p.ok = true; await signal(); expect(p.sent.map((b) => b.notHim ?? false)).toEqual([false, true]); expect(new Set(p.sent.map((b) => b.clientRef)).size).toBe(1);
+    } finally { end(); }
+  });
+  it('the tries are spent as well: it still goes when signal is back', async () => {
+    vi.useFakeTimers(); const { p, r, signal, end } = page();
+    try {
+      p.ok = true; await r.start(); p.ok = false; p.gate = Promise.reject(new Error('full')); p.gate.catch(() => {}); await r.notHim();
+      await vi.advanceTimersByTimeAsync(60 * 60_000); p.ok = true; await vi.advanceTimersByTimeAsync(60 * 60_000); expect(p.sent.length).toBe(1);
+      vi.useRealTimers(); r.keptIsGone(); await signal(); expect(p.sent.length).toBe(2);
+    } finally { vi.useRealTimers(); end(); }
+  });
+  it('logged out while the marked copy is being kept: that copy does not stay on the phone', async () => {
+    const { p, r, end } = page(); let open = () => {};
+    try {
+      await r.start(); p.gate = new Promise((ok) => { open = () => ok(); });
+      const n = r.notHim(); await new Promise((ok) => setTimeout(ok, 5)); r.keptIsGone(); open(); await n;
+      expect(p.kept).toEqual([]);
+    } finally { end(); }
+  });
+  it.each([['is kept', false], ['can not be kept', true]])('the queue delivered it while this page\'s own try was still on its way, then "it isn\'t me", which %s: the marked one goes at once', async (_, full) => {
+    const states: string[] = [], sent: { notHim?: boolean; clientRef: string }[] = [], was = g.window; let land = () => {};
+    g.window = { addEventListener() {}, removeEventListener() {} };
+    const r = createHelpRequester({
+      enqueue: async (_p: string, b: { notHim?: boolean }) => { if (full && b.notHim) throw new Error('full'); }, removeQueued: async () => {}, setState: (x) => { states.push(x); },
+      fetchImpl: (async (_u: string, o: { body: string }) => { sent.push(JSON.parse(o.body)); if (sent.length === 1) await new Promise<void>((ok) => { land = ok; }); return json(200, { ok: true, line: sent.length === 1 ? 'sent' : 'sentNoName' }); }) as unknown as typeof fetch
+    });
+    try {
+      const first = r.start(); await new Promise((ok) => setTimeout(ok, 5)); expect(sent).toHaveLength(1);
+      r.settledByQueue(r.ref(), true, 'sent'); await r.notHim(); land(); await first; await new Promise((ok) => setTimeout(ok, 5));
+      expect(sent.map((b) => b.notHim ?? false)).toEqual([false, true]); expect(new Set(sent.map((b) => b.clientRef)).size).toBe(1); expect(states.at(-1)).toBe('sentNoName');
+    } finally { r.cancel(); g.window = was; }
+  });
+});

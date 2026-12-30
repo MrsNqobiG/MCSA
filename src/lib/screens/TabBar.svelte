@@ -3,7 +3,7 @@
      high contrast and in the same place on every screen. Outline icons; the active tab alone is filled (7 Nov). -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   import { look, mixed } from '$lib/look/mode.svelte.js';
   let { v } = $props();
   // Only what is true today (operator, 11 Nov: "True today + 'Coming'"); never a freshness or saving claim.
@@ -33,11 +33,14 @@
   .mode-line { display: flex; align-items: center; gap: var(--rel-xs); margin: 0; padding: 6px 20px; border-bottom: 1px solid var(--t-wash); color: var(--t-muted); font-size: calc(12px * var(--access-text, 1)); line-height: 1.35; }
   .mode-line i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--mood-strong); }
   .mode-line i.quiet { background: var(--t-line); }
+  /* F314: HELP takes the room its word needs, at any text size; the others share the rest, and their words grow as far as they fit beside it */
+  .tabbar { container-type: inline-size; }
   .tabs { display: flex; padding: 4px 4px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .tab { position: relative; flex: 1; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: transparent; padding: 0; color: var(--t-line); cursor: pointer; font: 600 calc(11px * var(--access-text, 1)) / 1 "DM Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  .tab { position: relative; flex: 1; min-width: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: transparent; padding: 0; color: var(--t-line); cursor: pointer; font: 600 calc(11px * var(--access-text, 1)) / 1 "DM Sans", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
   .tab.on { color: var(--t-text); background: var(--t-wash); border-radius: var(--lk-radius-btn); }
-  .tab.help { color: var(--t-text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .ic { width: 28px; height: 28px; display: grid; place-items: center; }
+  .tab:not(.help) .lb { font-size: min(calc(11px * var(--access-text, 1)), 5cqi); }
+  .tab.help { min-width: max-content; color: var(--t-text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .ic { min-width: 28px; height: 28px; display: grid; place-items: center; }
   .me { width: 26px; height: 26px; border-radius: 50%; padding: 2px; background: var(--ring); }
   .me img { width: 100%; height: 100%; border-radius: 50%; display: block; }
   .hb { min-height: 22px; padding: 0 7px; display: flex; align-items: center; border: 1.75px solid currentColor; border-radius: 3px; font: 800 calc(10px * var(--access-text, 1)) / 1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0.08em; }

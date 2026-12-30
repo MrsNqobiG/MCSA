@@ -2,7 +2,7 @@
      Today's words, tracks, progress and handlers from the same view model (v). Best experience: a dusk header photograph. -->
 <script>
   import '$lib/look/look.css';
-  import Icon from '$lib/look/Icon.svelte';
+  import Icon from '$lib/look/FirstIcon.svelte';
   import Photo from '$lib/look/Photo.svelte';
   import { photos } from '$lib/look/mode.svelte.js';
   let { v } = $props();

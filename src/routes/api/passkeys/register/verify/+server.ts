@@ -15,6 +15,6 @@ export const POST: RequestHandler = async ({ locals, url, request, cookies }) =>
   if (!body || typeof body !== 'object' || typeof body.id !== 'string') return json({ ok: false, reason: 'bad_request' }, { status: 400 });
   const res = await verifyRegistration(locals.session.accountId, body, relyingParty(url));
   if (!res.ok) return json({ ok: false, reason: res.reason }, { status: 400 });
-  setSessionCookie(cookies, res.sessionId);
+  setSessionCookie(cookies, res.sessionId, locals.session.handle);
   return json({ ok: true, next: '/signin/next' });
 };

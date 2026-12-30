@@ -24,6 +24,21 @@
     "noVoiceNote": "This phone has no voice ready for this language. The numbers above work right now.",
     "offlineCardLink": "Open the simple offline help card"
   },
+  "n23": {
+    "title": "Write instead of calling",
+    "status": "⟦CLINICIAN-UNSIGNED⟧ ⟦COPY-UNREVIEWED⟧ N23 (F82).",
+    "numbers": "Call instead: all the numbers",
+    "lead": "Your own phone sends the message. MCSA does not send it and cannot see it. You can change the words first.",
+    "lineHeading": "WhatsApp a help line",
+    "lineMessage": "Hi. I need help and I can't talk on the phone. Can we write here?",
+    "lineNote": "WhatsApp needs data or Wi-Fi, and the line will see your phone number. We don't know how fast they answer.",
+    "smsHeading": "SMS someone you trust",
+    "smsNote": "We have no line that is known to take SMS. You can SMS someone you trust: you pick who. It works without data.",
+    "smsLabel": "Write the SMS",
+    "smsMessage": "I'm not okay right now and I can't talk on the phone. Can you come, or stay with me on SMS?",
+    "callHeading": "If you can call",
+    "back": "Back to MCSA"
+  },
   "n22": {
     "title": "Someone else is in danger",
     "lead": "Tap police or ambulance below to open your dialler right away. Nothing here is recorded or sent by MCSA.",

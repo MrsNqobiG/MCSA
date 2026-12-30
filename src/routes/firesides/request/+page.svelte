@@ -8,6 +8,7 @@
   import { onMount } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { Field, Picker, SubmitButton, Toaster } from '$lib/look/kit/index.js';
   import { kitForm } from '$lib/look/kit/form.js';
@@ -68,6 +69,7 @@
         <p><strong>{copy.pendingNotice}</strong></p>
         <a class="lk-btn wide" href="/?screen=rooms">Back to the Firesides</a>
       </section>
+      <HeavyOffer text={`${$form.name}\n${$form.purpose}`} verb={null}/>
     {:else if data.signedIn}
       {#if failure}
         <p class="err" role="alert" data-request-status="failed">{failure}</p>
@@ -76,6 +78,7 @@
         <Field bind:value={$form.name} error={errs.name?.[0]} hint={copy.nameHint} label={copy.nameLabel} maxlength={40} name="name" required={true}/>
 
         <Field bind:value={$form.purpose} error={errs.purpose?.[0]} hint={copy.purposeHint} label={copy.purposeLabel} maxlength={280} multiline={true} name="purpose" required={true}/>
+        <HeavyOffer text={`${$form.name}\n${$form.purpose}`} verb="send"/>
 
         <Picker bind:value={$form.language} error={errs.language?.[0]} items={languageItems} label={copy.languageLabel} name="language" required={true}/>
 

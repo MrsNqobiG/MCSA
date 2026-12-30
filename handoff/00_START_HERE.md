@@ -40,7 +40,7 @@ You are Claude Code. You build MCSA v2 in a working copy, **`Projects/MCSA-v2`**
 - **Never type a phone number.** Crisis lines come only from `docs/extracted/crisis-lines.json` through `tools/gen-crisis-card.mjs`. Never hand-edit generated files.
 - **Synthetic data only.** Never rewrite `audit.log` rows.
 - **§12 stops:** deploy or paid services (§12.2), new dependencies (§12.3), weakening a LOCKED rule (§12.5), grootman design (§12.6).
-- **Commits only when the operator asks.** Author as **MrsNqobiG <mmope.nsl15@gmail.com>**, with no AI co-author lines. Never push to `main`. Never deploy.
+- **Commits only when the operator asks.** Author as **MrsNqobiG <131915232+MrsNqobiG@users.noreply.github.com>**, with no AI co-author lines. Never push to `main`. Never deploy.
 - **The operator's own words** are never edited. Additions go beside them, and only with his specific yes.
 - **Every report:** limits first, then what you ran (commands and pass/fail counts), then your confidence with a reason.
 - **Tools:** follow `prompts/MCSA_Claude_Code_Tools_Prompt_v1.md` for which repos and tools to use, when and how. Nothing unapproved is installed. No third-party hooks.

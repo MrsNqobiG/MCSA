@@ -58,6 +58,6 @@ test('a room rule makes a link wait; the man is told and can mend it; the modera
     await his.goto('/posts/held'); await expect(mine).toContainText('Nothing of yours is waiting.');
     await his.goto('/messages/notices'); await expect(his.locator('[data-notice="removal"]')).toHaveCount(1);
     expect((await c.request.get('/moderate/held?why=me')).status()).toBe(403);
-    await page.goto('/moderate/held'); await expect(page).toHaveURL(/\/moderate$/); // no reason given: he is asked for one first
+    await page.goto('/moderate/held?ask'); await expect(page).toHaveURL(/\/moderate$/); // no reason given: he is asked for one first
   } finally { await c.close(); await sql.query('DELETE FROM operational.rooms WHERE id = $1', [room]).catch(() => {}); await sql.end(); }
 });

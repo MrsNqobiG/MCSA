@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { reasonFor } from '$lib/server/shift-reason';
 import { requireStaff } from '$lib/server/authz';
 import { MODERATORS } from '$lib/server/reports';
 import { readRuling } from '$lib/server/notices';
@@ -15,7 +16,7 @@ const MODS = [...MODERATORS] as ('moderator' | 'admin')[];
 /** MD-13 (L975). A logged, justified view, as on /moderate: without a reason he goes there to give one. */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const me = requireStaff(locals, MODS, 'moderator role');
-  const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
+  const why = await reasonFor(me.accountId, 'unchecked', url);
   if (!why) throw redirect(303, '/moderate');
   setHeaders({ 'cache-control': 'no-store' });
   const back = `/moderate?why=${encodeURIComponent(why)}`;

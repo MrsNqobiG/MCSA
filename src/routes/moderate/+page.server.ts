@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { fail } from '@sveltejs/kit';
+import { reasonFor } from '$lib/server/shift-reason';
 import { requireStaff } from '$lib/server/authz';
 import type { Actions, PageServerLoad } from './$types';
 import { openReportsWithSubjects, decideReport, MODERATORS } from '$lib/server/reports';
@@ -19,6 +20,7 @@ import { findBursts, heldBursts } from '$lib/server/spam-burst';
 import { openAsks } from '$lib/server/edit-asks';
 import { autoRules, setAutoRules, waitingCount } from '$lib/server/post-holds';
 import { getPool } from '$lib/server/db';
+import mod from '../../../config/moderation.v0.json';
 
 /** L613: the rooms this moderator holds (an admin sees every held room), with their rules, pins and weekly Fireside */
 async function heldRooms(me: { accountId: string; role: string }) {
@@ -36,7 +38,7 @@ const MODS = [...MODERATORS] as ('moderator' | 'admin')[];
  */
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
-  const why = (url.searchParams.get('why') ?? '').trim();
+  const why = await reasonFor(me.accountId, 'reports', url);
   if (!why) return { needsWhy: true, withCare: [] as string[], taken: [] as Awaited<ReturnType<typeof takenReports>>, editAsks: 0, bursts: 0, waitingPosts: 0, crews: [] as Omit<Awaited<ReturnType<typeof crewRequests>>[number], 'author'>[], moves: [] as { id: string; name: string; handle: string }[], crewsAlone: [] as { id: string; name: string }[], crewPlaces: [] as { id: string; label: string }[], names: [] as Awaited<ReturnType<typeof awardNames>>, waits: [] as Awaited<ReturnType<typeof waitingFor>>, why: '', ai: false, suggestions: {} as Awaited<ReturnType<typeof latestSuggestions>>, items: [] as Awaited<ReturnType<typeof openReportsWithSubjects>>['items'], rallies: [] as Awaited<ReturnType<typeof openRallyRequests>>, words: [] as Awaited<ReturnType<typeof wordsInReview>>, requests: [] as Omit<Awaited<ReturnType<typeof openRequests>>[number], 'author'>[], held: [] as Awaited<ReturnType<typeof heldRooms>>, looks: { items: [] as Omit<Awaited<ReturnType<typeof openSecondLooks>>['items'][number], 'author'>[], waitingForAnother: 0 } };
   await auditEvent(me.accountId, 'moderate.queue_viewed', { reason: why.slice(0, 200) });
   // M5.3: rally requests and peers' words in review sit beside the reports — a person decides each
@@ -208,7 +210,7 @@ export const actions: Actions = {
     const res = await decideReport({ accountId: me.accountId, role: me.role }, id, decision, note, ruling);
     if (!res.ok && (res.reason === 'review_queue' || res.reason === 'cannot_check')) return fail(res.reason === 'review_queue' ? 409 : 503, { message: LEFT_ALONE[res.reason] }); // L976
     if (!res.ok && res.reason === 'taken') return fail(409, { message: 'Another moderator is reading that report now. Nothing changed.' }); // L839
-    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'own' ? 'This is about you, so a different moderator decides. Nothing changed.' : res.reason === 'bad_request' ? 'A decision needs your note. To remove something, also pick the rule; "Another rule" needs a line he will read (up to 300 characters each).' : 'That report is no longer open.' });
+    if (!res.ok) return fail(res.reason === 'forbidden' ? 403 : 400, { message: res.reason === 'own' ? 'This is about you, so a different moderator decides. Nothing changed.' : res.reason === 'needs_note' ? `This was reported ${mod.noteWhenReported} times or more. To keep it, write why in your note. Nothing changed.` : res.reason === 'bad_request' ? 'To remove something, pick the rule; "Another rule" needs a line he will read (up to 300 characters each).' : 'That report is no longer open.' });
     await recordDecision(id, decision).catch(() => {}); // L75: did it match the AI suggestion? never blocks the decision
     return { decided: decision };
   }

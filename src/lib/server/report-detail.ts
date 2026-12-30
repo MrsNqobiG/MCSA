@@ -1,6 +1,6 @@
 import { getPool } from './db';
 import { withReviewQueue } from './heavy-words';
-import { MODERATORS, type Decision, type TargetKind } from './reports';
+import { MODERATORS, TIMES, type Decision, type TargetKind } from './reports';
 import type { Notice } from './notices';
 import { rulesAndPins } from './fireside-community';
 
@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const THREAD_MOST = 30;
 export interface ThreadLine { handle: string; body: string; at: string; reported: boolean }
 export interface ReportDetail {
-  id: string; kind: TargetKind; filedAt: string; reason: string | null; isDemo: boolean; others: number;
+  id: string; kind: TargetKind; filedAt: string; reason: string | null; isDemo: boolean; others: number; times: number;
   /** null: the post is gone, or the report is not about a post */
   post: { handle: string; body: string; at: string; editedAt: string | null; hidden: boolean; before: { body: string; at: string }[] } | null;
   gone: boolean;
@@ -51,7 +51,7 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
   if (!MODERATORS.has(me.role)) throw new Error('forbidden');
   if (!UUID.test(id)) return null;
   const op = getPool('operational');
-  const r = (await op.query(`SELECT id, target_kind, target_ref, created_at, reason, is_demo_target, reporter_account_id::text AS reporter FROM operational.reports WHERE id = $1 AND status = 'open'`, [id])).rows[0];
+  const r = (await op.query(`SELECT id, target_kind, target_ref, created_at, reason, is_demo_target, reporter_account_id::text AS reporter, ${TIMES} AS times FROM operational.reports r WHERE id = $1 AND status = 'open'`, [id])).rows[0];
   if (!r) return null;
   const same = [r.target_kind, r.target_ref];
   const [earlier, others, post] = await Promise.all([
@@ -71,7 +71,7 @@ export async function reportDetail(me: { accountId: string; role: string }, id: 
   const base = {
     care,
     pro: b?.role === 'expert',
-    canBan: (!b || care !== false ? null : b.role !== 'member' ? 'staff' : b.waits === null ? 'yes' : b.waits ? 'asked' : 'banned') as ReportDetail['canBan'], id: r.id, kind: r.target_kind, filedAt: r.created_at.toISOString(), reason: r.reason, isDemo: r.is_demo_target, others: others.rows[0].n, told: told || null, mine: man === me.accountId,
+    canBan: (!b || care !== false ? null : b.role !== 'member' ? 'staff' : b.waits === null ? 'yes' : b.waits ? 'asked' : 'banned') as ReportDetail['canBan'], id: r.id, kind: r.target_kind, filedAt: r.created_at.toISOString(), reason: r.reason, isDemo: r.is_demo_target, others: others.rows[0].n, times: r.times, told: told || null, mine: man === me.accountId,
     canWarn: shout && !shout.removed ? { what: 'shoutout' as const, room: null } : null as ReportDetail['canWarn'],
     earlier: earlier.rows.map((e) => ({ decision: e.status, at: e.decided_at.toISOString(), by: e.handle, note: e.decision_note })) };
   if (!p) return { report: { ...base, post: null, gone: r.target_kind === 'post', answers: null, replies: [], more: false, room: null }, subjects, reporter: r.reporter };

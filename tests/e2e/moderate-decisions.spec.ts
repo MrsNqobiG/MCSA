@@ -42,7 +42,7 @@ test('a moderator: asks why; his decision shows in the log with his note; no rep
 
     const m = await mctx.newPage();
     expect(await signInAsDemoModerator(m)).toBe(true);
-    const first = await m.goto('/moderate/decisions');
+    const first = await m.goto('/moderate/decisions?ask'); // L985: ?ask, as another test may have this moderator on shift
     expect(first?.status()).toBe(200);
     expect(first?.headers()['cache-control']).toContain('no-store');
     await expect(m.locator('label[for="why"]')).toContainText('Why are you opening the decision log?');

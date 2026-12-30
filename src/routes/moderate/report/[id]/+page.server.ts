@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { reasonFor } from '$lib/server/shift-reason';
 import { requireStaff } from '$lib/server/authz';
 import { MODERATORS, decideReport } from '$lib/server/reports';
 import { askBan } from '$lib/server/bans';
@@ -11,6 +12,7 @@ import { LEFT_ALONE_HERE } from '$lib/server/leave-distress';
 import { coverFromReport, NOT_COVERED } from '$lib/server/cover';
 import { recordStaffRead } from '$lib/server/staff-read';
 import { auditEvent } from '$lib/server/audit';
+import mod from '../../../../../config/moderation.v0.json';
 
 // plain page: the app's own code is not loaded here
 export const csr = false;
@@ -19,7 +21,7 @@ export const csr = false;
 export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
-  const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
+  const why = await reasonFor(me.accountId, 'reports', url);
   if (!why) throw redirect(303, '/moderate');
   const back = `/moderate?why=${encodeURIComponent(why)}`;
   let got; try { got = await reportDetail(me, params.id); } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: null }; }
@@ -39,13 +41,15 @@ export const load: PageServerLoad = async ({ locals, params, url, setHeaders }) 
   } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: null }; }
   try { return { why, back, down: false, report: got.report, whatMost: WHAT_MOST, side: got.report.pro ? await hisSide(got.report.id) : null, until, taken: null }; } catch { return { why, back, down: true, report: null, whatMost: WHAT_MOST, side: null, until: null, taken: null }; }
 };
+const NEEDS_NOTE = `This was reported ${mod.noteWhenReported} times or more. To keep it up, write why in your note. Nothing changed.`;
 const SAY = {
   ...LEFT_ALONE_HERE,
   forbidden: 'You are not a moderator any more, so nothing changed.', own: 'This is about you, so a different moderator decides. Nothing changed.',
   not_found: 'Somebody decided this report already. Nothing changed.', taken: 'Another moderator is reading this one now. Nothing changed.',
-  bad_request: 'Pick what happens and the rule, and write your note. "Another rule" also needs a line to him. Nothing changed.'
+  bad_request: 'Pick what happens and the rule. "Another rule" also needs a line to him. Nothing changed.',
+  needs_note: NEEDS_NOTE
 };
-const Step = z.object({ step: z.string().regex(/^(warn|[1-9]\d{0,3})$/), rule: z.string().min(1).max(40), toHim: z.string().max(300), note: z.string().trim().min(1).max(300) });
+const Step = z.object({ step: z.string().regex(/^(warn|[1-9]\d{0,3})$/), rule: z.string().min(1).max(40), toHim: z.string().max(300), note: z.string().trim().max(300) });
 /** MD-10, MD-11 (F194): it stays up, and he is warned or paused in this one room. The report is closed with it. */
 const Ban = z.object({ rule: z.string().min(1).max(40), toHim: z.string().max(300), note: z.string().trim().min(1).max(300) });
 const NO_BAN = {

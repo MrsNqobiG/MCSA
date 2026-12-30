@@ -28,6 +28,7 @@
     <p class="err" role="alert">That page of decisions could not be found.</p>
     <p><a href={q('')}>Back to the newest decisions</a></p>
   {:else}
+    <p class="demo" data-reason>Your reason: {data.why}. While you are on shift this log asks once. <a href="/moderate/decisions?ask">Give another reason</a></p>
     {#if data.rooms.length}
       <form method="GET" class="why">
         <input type="hidden" name="why" value={data.why} />
@@ -45,7 +46,7 @@
           <li class="line" data-decision={d.decision}>
             <p><strong>{d.decision === 'removed' ? 'Removed' : 'Kept'}</strong>: {what(d.kind)}{#if d.room} in {d.room}{/if}{#if d.isDemo} (demo){/if}</p>
             <p>Decided by {d.decidedBy ?? 'a moderator whose account is gone'}, <time datetime={d.decidedAt}>{when(d.decidedAt)}</time></p>
-            <p>Note: {d.note}</p>
+            <p>{d.note ? `Note: ${d.note}` : 'No note.'}</p>
             {#if d.warned}<p>He was warned. It stayed up.</p>{/if}
             {#if d.pausedUntil}<p>Paused in that room until <time datetime={d.pausedUntil}>{when(d.pausedUntil)}</time>.</p>{/if}
             {#each d.secondLooks as l, i (i)}<p data-second-look={l.outcome}>Second look at the {l.about === 'timeout' ? 'pause' : l.about === 'warning' ? 'warning' : 'removal'}: {l.outcome === 'changed' ? 'changed' : 'kept'} by {l.by ?? 'a moderator whose account is gone'}, <time datetime={l.at}>{when(l.at)}</time>. Reason: {l.reason}</p>{/each}
@@ -63,6 +64,7 @@
 </LookPage>
 
 <style>
+  .demo a { text-decoration: underline; }
   .demo { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
   .why { display: grid; gap: 8px; min-width: 0; }
   .empty { color: var(--t-muted); }

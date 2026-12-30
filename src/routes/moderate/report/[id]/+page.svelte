@@ -57,7 +57,7 @@
     {:else if r.kind === 'dm'}<p>You can't see private messages. Decide on what the reporter wrote.</p>{/if}
 
     <h2>Decided before</h2>
-    {#each r.earlier as e, i (i)}<div class="line"><p><b>{e.decision === 'removed' ? 'Removed' : 'Kept'}</b> by {e.by ?? 'a moderator whose account is gone'}, <time datetime={e.at}>{when(e.at)}</time></p><p class="words">{e.note}</p></div>
+    {#each r.earlier as e, i (i)}<div class="line"><p><b>{e.decision === 'removed' ? 'Removed' : 'Kept'}</b> by {e.by ?? 'a moderator whose account is gone'}, <time datetime={e.at}>{when(e.at)}</time></p><p class="words">{e.note || 'No note.'}</p></div>
     {:else}<p>Nobody has decided about this before.</p>{/each}
 
     {#if r.told}
@@ -97,7 +97,7 @@
         <label>What happens<select name="step" required><option value="">Pick one</option><option value="warn" selected={kept.step === 'warn'}>Warn him</option>{#if r.canWarn.room}{#each mod.timeoutHours as h (h)}<option value={h} selected={kept.step === String(h)}>Pause his posting in {r.canWarn.room} for {span(h)}</option>{/each}{/if}</select></label>
         <label>The rule (he reads these words)<select name="rule" required><option value="">Pick one</option>{#each mod.rules as x (x.id)}<option value={x.id} selected={!('ban' in kept) && kept.rule === x.id}>{x.id === 'other' ? x.label : x.words}</option>{/each}</select></label>
         <label>A line to him (optional)<input name="toHim" maxlength="300" value={'ban' in kept ? '' : (kept.toHim ?? '')} /></label>
-        <label>Your note (other moderators read it, he does not)<input name="note" required maxlength="300" value={'ban' in kept ? '' : (kept.note ?? '')} /></label>
+        <label>Your note (other moderators read it, he does not){r.times >= mod.noteWhenReported ? `. Reported ${r.times} times, so to keep it up, write why` : ', if you want to add one'}<input name="note" required={r.times >= mod.noteWhenReported} maxlength="300" value={'ban' in kept ? '' : (kept.note ?? '')} /></label>
         <button>Tell him, and close this report</button>
       </form>
     {/if}

@@ -2,7 +2,7 @@
   "version": "v0",
   "status": "⟦COPY-UNREVIEWED⟧ DRAFT. F170 (25 Dec 2026). `guide` puts docs/runbooks/moderator.md in plain words: nothing in it is policy until the operator signs it. `practice` is made up: no real man wrote any of it. The suggested answers are for the moderation lead to confirm; the one about a man who is not coping is ⟦CLINICIAN-UNSIGNED⟧ and describes the post instead of quoting one.",
   "guide": [
-    { "title": "What you see", "lines": ["The reports page shows what men reported. You keep it or remove it, with a note.", "The review queue shows posts a word list set aside for a person to read. Nothing can be removed or punished there.", "Both ask why you open them. Your reason is written down."] },
+    { "title": "What you see", "lines": ["The reports page shows what men reported. You keep it or remove it. A note is up to you, unless you keep something that was reported many times.", "The review queue shows posts a word list set aside for a person to read. Nothing can be removed or punished there.", "Both ask why you open them. On shift, the reports page asks once. Your reason is written down."] },
     { "title": "What you never do", "lines": ["Never decide that a man is in crisis. Bring in a person who can.", "Never copy a post, a name or a reason to anywhere outside MCSA.", "Never remove or pause a man because he said he is struggling."] },
     { "title": "When you can't decide", "lines": ["Leave the report open and tell the operator."] },
     { "title": "When a man's details may have leaked", "lines": ["Tell the operator at once. Don't try to fix it alone."] },

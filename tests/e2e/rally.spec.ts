@@ -41,7 +41,7 @@ test('F6: a brother asks for a rally; the man says yes; only then can the modera
   await mod.goto('/moderate?why=e2e');
   const rq = mod.locator('article.rally', { hasText: marker });
   await expect(rq.locator('[data-said-yes="false"]')).toBeVisible();
-  await expect(rq.getByRole('button', { name: /^Open words/ })).toBeDisabled();
+  await expect(rq.getByLabel('Open words too')).toBeDisabled(); await expect(rq.getByLabel('Keep to stickers')).toBeChecked(); // L986: already picked
 
   // the brother can't answer for him
   await bro.goto('/rally/confirm?post=' + id);
@@ -60,7 +60,7 @@ test('F6: a brother asks for a rally; the man says yes; only then can the modera
   await expect(ask).toHaveAttribute('data-answer', 'yes');
 
   await mod.goto('/moderate?why=e2e');
-  await rq.getByRole('button', { name: /^Open words/ }).click();
+  await expect(rq.getByLabel('Keep to stickers')).toBeChecked(); await rq.getByLabel('Open words too').check(); await rq.getByRole('button', { name: /^Save for/ }).click();
   await expect(mod.getByRole('status').first()).toContainText(/opened/);
   await bro.goto('/posts/' + id);
   await expect(bro.locator('main')).toContainText('A rally is open');
@@ -102,7 +102,7 @@ test('ask for a rally → moderator opens words → a peer word is in review unt
   const rq = mod.locator('article.rally', { hasText: marker });
   await expect(rq).toBeVisible();
   await expect(rq).toContainText('including him');
-  await rq.getByRole('button', { name: /^Open words/ }).click();
+  await expect(rq.getByLabel('Keep to stickers')).toBeChecked(); await rq.getByLabel('Open words too').check(); await rq.getByRole('button', { name: /^Save for/ }).click();
   await expect(mod.getByRole('status').first()).toContainText(/opened/);
 
   // a brother sees the rally card, opens A12 and writes a word

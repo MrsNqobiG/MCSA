@@ -1,3 +1,4 @@
+import { reasonFor } from '$lib/server/shift-reason';
 import { requireStaff } from '$lib/server/authz';
 import type { PageServerLoad } from './$types';
 import { decidedReports, decidedRooms, MODERATORS, type DecidedReport } from '$lib/server/reports';
@@ -13,7 +14,7 @@ import { auditEvent } from '$lib/server/audit';
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
   const me = requireStaff(locals, [...MODERATORS] as ('moderator' | 'admin')[], 'moderator role');
-  const why = (url.searchParams.get('why') ?? '').trim();
+  const why = await reasonFor(me.accountId, 'decisions', url);
   const room = (url.searchParams.get('room') ?? '').slice(0, 100);
   const empty = { why, room, rooms: [] as { id: string; name: string }[], items: [] as DecidedReport[], next: null as string | null, paged: false, badCursor: false };
   if (!why) return { ...empty, needsWhy: true };

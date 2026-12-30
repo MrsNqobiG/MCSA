@@ -18,7 +18,7 @@
   {#if data.down}<p class="box" role="alert">This page could not be loaded. Open it again in a moment.</p>
   {:else if said}
     <p class="box" role="status">Saved. {said.same ? `The first moderator ${DID[said.was]} too.` : `The first moderator ${DID[said.was]}.`}</p>
-    <p>The note with that decision: {said.note}</p>
+    <p>{said.note ? `The note with that decision: ${said.note}` : 'There is no note with that decision.'}</p>
     <p>Nothing changes for the man. The first moderator reads what you wrote, without your name.{said.same ? '' : ' If you think a man was treated wrongly, tell an admin today.'}</p>
     <a class="back" href="/staff/look-again?read">Read another one</a>
   {:else if data.reading}
@@ -47,7 +47,7 @@
     <h2 id="mine">About your own decisions</h2>
     {#if data.mine.length}<p>Only you see these.</p><ul class="rows" aria-labelledby="mine">{#each data.mine as m, i (i)}<li data-same={m.same}>
       <h3>You {DID[m.was]}, {at(m.decidedAt)}</h3>
-      <p>Your note: {m.note}</p>
+      <p>{m.note ? `Your note: ${m.note}` : 'You wrote no note.'}</p>
       <p>{m.same ? 'Somebody else would do the same.' : `Somebody else would ${WOULD[m.would]}.`} Why: {m.reason}</p></li>{/each}</ul>
     {:else}<p>Nobody has looked at one of yours yet.</p>{/if}
     {#if data.team}<p>The whole team: the same answer {data.team.same} times out of {data.team.of}.</p>{/if}

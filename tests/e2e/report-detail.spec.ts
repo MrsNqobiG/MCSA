@@ -26,7 +26,7 @@ test('the reported reply is read with the post it answers, and the men whose wor
     await expect(main).not.toContainText(`rdc_${tag}`); await clean(page); // who reported it is never shown
     const here = new URL(page.url()).pathname; expect((await men[2].request.get(`${here}?why=me`)).status()).toBe(403);
     await page.getByRole('link', { name: 'Keep or remove it, on the reports page' }).click(); await expect(page.locator('article.item', { hasText: `synthetic reply ${tag}` })).toBeVisible();
-    await page.goto(here); await expect(page).toHaveURL(/\/moderate$/); // no reason given: he is asked for one first
+    await page.goto(`${here}?ask`); await expect(page).toHaveURL(/\/moderate$/); // no reason given: he is asked for one first
 
     const a = await men[0].newPage(); await a.goto('/privacy/access'); await expect(a.locator('main')).toContainText('read something of yours, while checking posts and profiles'); // the author of the first post sees the read too
 

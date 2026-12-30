@@ -27,7 +27,7 @@ describe.skipIf(!HAVE_DB)('shifts', () => {
     expect(await s.endShift(a.id, 'again')).toEqual({ ok: false, reason: 'not_on' });
     expect((await owner.query('SELECT note_enc FROM operational.staff_shifts WHERE account_id = $1', [a.id])).rows[0].note_enc.toString('latin1')).not.toContain('rally');
     expect(await events(a.id)).toEqual([{ event_type: 'shift.started', meta: {} }, { event_type: 'shift.ended', meta: { note: true } }]);
-    expect(await s.shiftsExport(a.id)).toEqual([{ from: since, to: expect.any(String), note: 'Two rally requests are old.', breakUntil: null, howYouWere: null }]); expect(await s.shiftsExport(b.id)).toEqual([]);
+    expect(await s.shiftsExport(a.id)).toEqual([{ from: since, to: expect.any(String), note: 'Two rally requests are old.', breakUntil: null, howYouWere: null, reasons: {} }]); expect(await s.shiftsExport(b.id)).toEqual([]);
   });
 
   it("a note with a man's name is refused and his shift stays on; a colleague's name is fine; too long is refused", async () => {

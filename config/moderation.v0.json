@@ -12,5 +12,7 @@
   "timeoutHours": [24, 72, 168],
   "holdMinutes": 15,
   "holdMinutesNote": "L839. How long one moderator has a report after he opens it. A stand-in: the moderation lead sets it.",
+  "noteWhenReported": 3,
+  "noteWhenReportedNote": "L984. Keeping something that was reported this often needs a note (operator, 25 Oct 2026: a note is optional except when keeping a post reported 3+ times, value OPEN). A stand-in: the moderation lead sets it.",
   "secondLookAnswers": ["My words were misunderstood", "The rule doesn't match what I wrote", "I fixed or removed the part that crossed the line"]
 }

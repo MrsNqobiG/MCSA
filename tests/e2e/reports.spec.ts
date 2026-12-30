@@ -62,7 +62,7 @@ test('a man reports a post with a button; the moderator removes it; the distress
   await expect(item).not.toContainText(reporter); // the reporter is never shown
   await item.locator('input[name="note"]').fill('synthetic removal');
   await item.locator('button[value="removed"]').click(); // F5: no rule picked, so nothing is removed yet
-  await expect(mod.locator('body')).toContainText('also pick the rule');
+  await expect(mod.locator('body')).toContainText('To remove something, pick the rule');
   await item.locator('input[name="note"]').fill('synthetic removal');
   await item.locator('select[name="rule"]').selectOption('selling');
   await item.locator('button[value="removed"]').click();

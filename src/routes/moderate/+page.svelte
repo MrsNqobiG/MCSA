@@ -62,6 +62,7 @@
       <button>Open queue</button>
     </form>
   {:else}
+    <p class="demo" data-reason>Your reason: {data.why}. While you are on shift this queue asks once. <a href="/moderate?ask">Give another reason</a></p>
     <p><a class="more" href="/moderate/held?why={encodeURIComponent(data.why)}">Posts waiting for a person: {data.waitingPosts}</a></p>
     {#if data.bursts}<p><a class="more" href="/moderate/burst?why={encodeURIComponent(data.why)}">Many posts that say almost the same: {data.bursts}</a></p>{/if}
     <!-- F7 (N88, MJ-21): new crews, and men who asked to be moved out of a crew you hold -->
@@ -211,8 +212,11 @@
         <p class="meta" data-said-yes={rq.saidYes}>{rq.saidYes ? 'He said yes.' : 'He was asked and has not answered. Words can open only after his yes.'}</p>
         <form method="POST" action={act('rally')} class="row">
           <input type="hidden" name="postId" value={rq.id} /><input type="hidden" name="edits" value={rq.edits} />
-          <button name="decision" value="opened" disabled={!rq.saidYes}>Open words for {rq.handle}</button>
-          <button name="decision" value="declined" class="ghost">Keep {rq.handle}'s to stickers</button>
+          <!-- L986 (operator, Q46): stickers are already picked, so words open only when he picks them -->
+          <fieldset><legend>What men can send {rq.handle}</legend>
+            <label class="pick"><input type="radio" name="decision" value="declined" checked /> Keep to stickers</label>
+            <label class="pick"><input type="radio" name="decision" value="opened" disabled={!rq.saidYes} /> Open words too</label></fieldset>
+          <button>Save for {rq.handle}</button>
         </form>
       </article>
     {/each}
@@ -240,7 +244,7 @@
         <p class="body" class:muted={!l.words}>{l.words ?? '(his words are gone)'}</p>
         {#each l.before as old, i}<p class="meta">Before edit {i + 1}:</p><p class="body">{old}</p>{/each}
         <p class="meta">What he was told: {l.reason}{l.note ? ` ${l.note}` : ''}</p>
-        {#each l.staffNotes as sn}<p class="meta">Note from {l.staffNotes.length > 1 ? 'a moderator who removed it' : 'the first moderator'}: {sn}</p>{/each}
+        {#each l.staffNotes.filter(Boolean) as sn}<p class="meta">Note from {l.staffNotes.length > 1 ? 'a moderator who removed it' : 'the first moderator'}: {sn}</p>{/each}
         <p class="reason">He says: {[...l.answers, ...(l.hisNote ? [l.hisNote] : [])].join('. ') || 'nothing more'}</p>
         <form method="POST" action={act('look')} class="decide">
           <input type="hidden" name="id" value={l.id} /><input type="hidden" name="rulings" value={l.staffNotes.length} />
@@ -305,8 +309,8 @@
         {/if}
         {#if !item.mine}<form method="POST" action={act('decide')} class="decide">
           <input type="hidden" name="id" value={item.id} />
-          <label for="note-{item.id}">Your note (logged with your decision)</label>
-          <input id="note-{item.id}" name="note" required maxlength="300" />
+          <label for="note-{item.id}">{item.times >= mod.noteWhenReported ? `Your note. This was reported ${item.times} times, so to keep it, write why` : 'Your note, if you want to add one (kept with your decision)'}</label>
+          <input id="note-{item.id}" name="note" maxlength="300" />
           {#if data.withCare.includes(item.id)}<!-- L977: nothing here lands on him -->
           {:else if item.kind === 'post' || item.kind === 'shoutout'}
             <!-- F5: only used when it is removed: the rule's words go to him, then your line -->
@@ -333,8 +337,12 @@
 
 <style>
   /* U2d: the look comes from the shared page shell (look.css .lk-page); here only this page's own parts */
+  .demo a { text-decoration: underline; }
   .demo { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); font-size: calc(13px * var(--lk-a)); }
   .why, .decide { display: grid; gap: 8px; min-width: 0; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 4px; }
+  .pick { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+  .pick input { width: 22px; height: 22px; min-height: 0; margin: 0; flex: none; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
   .empty, .muted, .ok { color: var(--t-muted); }
   .ok { margin: 0; }

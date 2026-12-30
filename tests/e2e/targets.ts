@@ -257,12 +257,12 @@ export const MODERATOR_TARGETS: Target[] = [
   { name: '/staff/ended (signed in)', url: '/staff/ended', group: 'staff' }, // F183, MD-25
   { name: '/staff/notice (signed in)', url: '/staff/notice', group: 'staff' }, // F180, MD-01
   { name: '/staff/shift (signed in)', url: '/staff/shift', group: 'staff' }, // F168, MD-03
-  { name: '/moderate (asks why, signed in)', url: '/moderate', group: 'staff' },
+  { name: '/moderate (asks why, signed in)', url: '/moderate?ask', group: 'staff' },
   { name: '/moderate (queue, signed in)', url: '/moderate?why=accessibility%20audit', group: 'staff' },
   { name: '/moderate/bans (signed in)', url: '/moderate/bans', group: 'staff' }, // F200, MD-10
   { name: '/moderate/held (signed in)', url: '/moderate/held?why=accessibility%20audit', group: 'staff' }, // F196, MD-07
   { name: '/moderate/burst (signed in)', url: '/moderate/burst?why=accessibility%20audit', group: 'staff' }, // F207, MD-27
-  { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions', group: 'staff' }, // GH2
+  { name: '/moderate/decisions (asks why, signed in)', url: '/moderate/decisions?ask', group: 'staff' }, // GH2
   { name: '/moderate/decisions (log, signed in)', url: '/moderate/decisions?why=accessibility%20audit', group: 'staff' }, // GH2
   { name: '/verify (asks why, signed in)', url: '/verify', group: 'staff' },
   { name: '/verify (queue, signed in)', url: '/verify?why=accessibility%20audit', group: 'staff' }

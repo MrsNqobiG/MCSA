@@ -504,7 +504,7 @@ test('section 5d: an expert joins and is verified by a person; a booking; a rall
   const rq = m.page.locator('article.rally', { hasText: marker });
   await expect(rq).toBeVisible();
   await pause(m.page);
-  await rq.getByRole('button', { name: /^Open words/ }).click();
+  await rq.getByLabel('Open words too').check(); await rq.getByRole('button', { name: /^Save for/ }).click();
   await expect(m.page.getByRole('status').first()).toContainText(/opened/);
   await pause(m.page, 2);
   await openOnScreen(mp, '?screen=home');

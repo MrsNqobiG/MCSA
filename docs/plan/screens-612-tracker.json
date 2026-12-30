@@ -5096,7 +5096,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/moderate — tests/e2e/reports.spec.ts, tests/tier1/reports.test.ts, tests/tier1/notices.test.ts",
-      "note": "Keep or remove, the rule he reads, a note that is always asked for, the notice and the second look. F193: he reads the man's notice before he sends it. F215: pressing with no signal keeps his note; what he typed is not kept"
+      "note": "Keep or remove, the rule he reads, a note that is his choice except when he keeps what was reported 3 times or more (L984; the number is a stand-in), the notice and the second look. F193: he reads the man's notice before he sends it. F215: pressing with no signal keeps his note; what he typed is not kept"
     },
     {
       "code": "MD-10",
@@ -5129,7 +5129,7 @@
       "status": "partly",
       "how": "set by hand",
       "evidence": "/moderate — tests/e2e/rally.spec.ts",
-      "note": "The request, his private yes first, words open or stickers only, words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided)"
+      "note": "The request, his private yes first, words open or stickers only with stickers already picked (L986), words in review. No quiet check on him, and no opening by itself when no moderator is on shift (the wait is not decided)"
     },
     {
       "code": "MD-28",

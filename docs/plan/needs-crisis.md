@@ -229,6 +229,9 @@ Not a leak, and I did not change your test. In a full Firefox run on 68dd292d it
 29 Dec: it stopped at the same line in a full Firefox run on e3586833, and in 1 of 3 runs on its own on 3ea01a38. The other two ran to the end and passed, so the second man saw nothing of the first man's. It is now often enough to turn the Firefox checks red.
 30 Dec: the same line again in Firefox part 2 on 896ba3ee (the other 502 passed). Repeated 8 times on its own on a busy machine: 5 ran to the end and passed, 3 stopped at that line. No run found anything of the first man's with the second.
 
+## `early-press-stuck.spec.ts:148` stopped once at "answered: crossed off" (Firefox part 1 on 4732d282, 30 Dec 2026)
+Once in a full run on a busy machine; then 24 of 24 passed on their own. The test expects the queue to have answered before the page is left, and looks once. My reading, not proved: the queue answered later than that, so the note that it was still opening was true. I changed nothing; it is your test.
+
 ## The heavy-day card can lead to his safety plan now (MJ-03, HP-13; 28 Dec 2026)
 The list wants "My safety plan" on that card, and N24 has been built since (F152): `/safety-plan`, kept encrypted on his phone, and it opens with no signal. The journal's own help card links to it already (`journal-safety-plan.spec.ts`). In `HelpMore.svelte` it is one more link in the heavy part, under Talk to someone. It is your screen, so I left it. Mind the size: the saved scripts stand at 519.6 of 520 kB.
 

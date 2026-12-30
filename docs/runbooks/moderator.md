@@ -52,4 +52,7 @@
 
 - If you think a man's private details got out, tell the operator at once, even if you are not sure.
 - If you made a wrong decision, tell the operator. A mistake that is told early can be put right.
-- Not decided yet: how you reach the operator quickly.
+- If it can't wait, phone the operator. Do this first if a man may be in danger or his details got out, once you have called the emergency services if he needs them.
+- If it can wait, send an email, or write in the app under Settings, "Contact us". The app doesn't alert the operator, so never use it for something urgent.
+- Leave a man's name and his words out of an email. Say what happened and which page to look at.
+- The operator gives you the phone number and the email address privately when you start. They are not written here.

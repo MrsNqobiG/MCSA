@@ -123,9 +123,9 @@ export async function exportData(accountId: string) {
   const countsShownOnNewPosts = await countsDefault(accountId);
   const menYouBlocked = await listBlocked(accountId);
   const expertHours = (await op.query(`SELECT open_slots AS open, updated_at AS "setAt" FROM operational.expert_hours WHERE account_id = $1`, [accountId])).rows[0] ?? null; // N45
-  const expertProfile = (await op.query(`SELECT profession, years_band, languages, how_i_work, modes, registration_number_enc, submitted_at FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
+  const expertProfile = (await op.query(`SELECT profession, years_band, languages, registration_number_enc, submitted_at FROM operational.expert_profiles WHERE account_id = $1`, [accountId])).rows[0] ?? null;
   const expertFile = expertProfile ? {
-    profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages, howIWork: expertProfile.how_i_work, waysToTalk: expertProfile.modes,
+    profession: expertProfile.profession, years: expertProfile.years_band, languages: expertProfile.languages,
     registration: expertProfile.registration_number_enc ? decryptField(expertProfile.registration_number_enc) : null, submittedAt: expertProfile.submitted_at,
     credentials: (await op.query(`SELECT kind, original_name AS "fileName", mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1`, [accountId])).rows,
     decisions: (await op.query(`SELECT decision, note, decided_at FROM operational.verification_decisions WHERE account_id = $1 ORDER BY decided_at`, [accountId])).rows

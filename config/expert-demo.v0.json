@@ -574,7 +574,69 @@
         }
       ],
       "act": "Save my choice",
-      "after": "This is a demo, so nothing was posted or saved."
+      "after": "This is a demo, so nothing was posted or saved.",
+      "link": [
+        "profile",
+        "Set up your profile"
+      ]
+    },
+    "profile": {
+      "code": "N49",
+      "group": "Joining as a professional",
+      "title": "Your profile",
+      "lede": "What men would see before they book you. These details are made up.",
+      "blocks": [
+        {
+          "h": "Shown to men",
+          "rows": [
+            [
+              "Name",
+              "Example Name"
+            ],
+            [
+              "Profession",
+              "Counsellor"
+            ],
+            [
+              "Checked with",
+              "His council"
+            ],
+            [
+              "Languages",
+              "English, isiZulu"
+            ],
+            [
+              "Area",
+              "Exampletown"
+            ]
+          ]
+        },
+        {
+          "h": "How you work",
+          "field": "In your own words",
+          "long": true
+        },
+        {
+          "h": "Sessions you offer",
+          "many": [
+            "Text",
+            "Call",
+            "Video",
+            "In person"
+          ]
+        },
+        {
+          "h": "What men don’t see",
+          "text": [
+            "Ratings go to MCSA staff only. There are no public scores and no “most booked” lists."
+          ]
+        }
+      ],
+      "act": "Try saving it",
+      "after": "This is a demo, so nothing was saved.",
+      "notes": [
+        "Whether a man can ask for a man, and how we’d show that, is still with our lawyer."
+      ]
     },
     "recheck": {
       "code": "PR-05",

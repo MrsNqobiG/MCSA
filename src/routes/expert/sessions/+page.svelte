@@ -95,7 +95,6 @@
     <section aria-labelledby="n45-open" data-screen-code="N45">
       <h2 id="n45-open">Times men can ask for</h2>
       <p>{data.hours === null ? "You haven't set your hours, so men can ask for any time below." : data.hours === 0 ? "You've closed every time, so men can't ask for new sessions." : 'The next five days, from the hours you set.'}</p>
-      <a class="ghost" href="/expert/profile" data-sveltekit-reload>What men see about me</a>
       <a class="ghost" href="/expert/hours" data-sveltekit-reload>{data.hours === null ? 'Set my hours' : 'Change my hours'}</a>
       <ul class="days">
         {#each data.days as d (d.date)}<li><strong>{d.label}</strong> <span>{d.times.length ? d.times.map((t) => t.time).join(', ') : 'Nothing open'}</span></li>{/each}

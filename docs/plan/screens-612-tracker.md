@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 178 |
-| partly works | 103 |
+| works (checked) | 179 |
+| partly works | 102 |
 | demo only | 214 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 12 |
@@ -35,7 +35,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §6 Profile and Settings | 28 | 14 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 42 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 0 | 1 | 0 |
 | §8 Professional (pro) journey | 5 | 10 | 42 | 2 | 0 | 4 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 5 | 9 | 21 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| §9 Moderators | 6 | 8 | 21 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 2 | 1 | 46 | 0 | 1 | 1 | 1 | 0 | 0 | 2 | 0 | 1 | 3 |
 | §11 Screens and states that cut across every journey | 13 | 14 | 17 | 4 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
@@ -541,7 +541,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | MD-06 | Room auto-rules | [-] MERGED into MD-04 | removed or merged | list disposition | MERGED into MD-04 |
 | MD-07 | Held posts (approve or remove) | [D] changed | demo only | set by hand | /moderate/demo/held — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
 | MD-27 | Spam burst: hold all | [D] NEW | demo only | set by hand | /moderate/demo/burst — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the moderator check; nothing is sent or kept |
-| N60 | Room requests approval | [P] changed | partly works | set by hand | /moderate — tests/e2e/screens-firesides.spec.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: approve with a named moderator, or decline with a note he reads; no "ask for changes" |
+| N60 | Room requests approval | [P] changed | works (checked) | set by hand | /moderate — tests/e2e/fireside-changes.spec.ts, tests/e2e/screens-firesides.spec.ts, tests/tier1/firesides-community.test.ts (chromium pass 30 Dec 2026, Postgres 16) — L1150: approve with a named moderator, ask for changes (he sends the same request again), or decline with a note he reads; needs signal |
 | D2 | Moderator queue (mock-up) | [-] MERGED into /moderate | removed or merged | list disposition | MERGED into /moderate |
 | /moderate | Reports queue | [B] changed | named in code, no test (unchecked) | route exists | src/routes/moderate/+page.svelte |
 | MD-08 | Report detail | [D] changed | partly works | set by hand | /moderate — tests/e2e/notices.spec.ts, tests/tier1/notices.test.ts, tests/tier1/reports.test.ts (chromium pass 28 Dec 2026, Postgres 16) — L1144: the post, what it answered, the reporter's words, versions before an edit, earlier decisions; not the replies under it |

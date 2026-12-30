@@ -9,10 +9,12 @@ import type { Actions, PageServerLoad } from './$types';
 // Validates name (no diagnosis terms, Δ138), purpose and language at the boundary, then files the request through the
 // existing requestFireside (L613) — the same store and audit write as POST /api/firesides/requests. Staff decide; a room
 // moderator is assigned when approved (Δ077). Reviewed 19 Dec: Gemini's action saved nothing and still said "Sent".
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
   const signedIn = Boolean(locals.session);
   const requests = locals.session ? await myRequests(locals.session.accountId).catch(() => null) : [];
-  return { form: await readForm(null, schema), signedIn, requests };
+  const form = await readForm(null, schema), id = url.searchParams.get('again'), old = requests?.find((r) => r.id === id && r.status === 'changes'); // only his own, and only one staff asked about
+  if (old) Object.assign(form.data, { name: old.name, purpose: old.purpose, language: old.language, again: old.id });
+  return { form, signedIn, requests, note: old?.reason ?? null };
 };
 
 export const actions: Actions = {
@@ -28,6 +30,7 @@ export const actions: Actions = {
     if (!r.ok) {
       const message = r.reason === 'too_many_open'
         ? 'You already have requests waiting. Nothing new was sent.'
+        : r.reason === 'not_found' ? 'That request isn’t waiting for a change any more. Nothing was sent.'
         : r.reason === 'bad_name' ? 'That name was not accepted. Nothing was sent.' : 'That did not go through. Nothing was sent.';
       return fail(400, { form, message });
     }

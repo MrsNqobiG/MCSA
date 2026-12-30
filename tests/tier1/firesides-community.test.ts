@@ -72,6 +72,20 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     expect((await fc.myRequests(a.accountId))[0]).toMatchObject({ status: 'declined', reason: 'A room like this already exists: Fatherhood.', roomId: null });
   });
 
+  it('N60 (L1150): staff ask for a change; only he can send that one again, once, and it is the same request', async () => {
+    const a = await join(), b = await join(), mod = await moderator(), ask = { name: 'Low Days', purpose: 'For men who like to walk.', language: 'English' };
+    const q = (await fc.requestFireside(a.accountId, ask)) as { id: string };
+    expect(await fc.requestFireside(a.accountId, { ...ask, again: q.id })).toEqual({ ok: false, reason: 'not_found' }); // nobody asked yet
+    expect(await fc.decideRequest(mod, q.id, { decision: 'changes', note: ' ' })).toEqual({ ok: false, reason: 'note_required' });
+    expect(await fc.decideRequest(mod, q.id, { decision: 'changes', note: 'Use a life word in the name.' })).toEqual({ ok: true });
+    expect(await fc.myRequests(a.accountId)).toMatchObject([{ id: q.id, status: 'changes', reason: 'Use a life word in the name.', roomId: null }]);
+    expect((await fc.openRequests(mod)).some((r) => r.id === q.id)).toBe(false);
+    expect(await fc.requestFireside(b.accountId, { ...ask, again: q.id })).toEqual({ ok: false, reason: 'not_found' }); // another man's
+    expect(await fc.requestFireside(a.accountId, { ...ask, name: 'Morning Walkers', again: q.id })).toEqual({ ok: true, id: q.id });
+    expect(await fc.requestFireside(a.accountId, { ...ask, again: q.id })).toEqual({ ok: false, reason: 'not_found' });
+    expect(await fc.myRequests(a.accountId)).toMatchObject([{ id: q.id, name: 'Morning Walkers', status: 'requested', reason: null }]);
+    expect((await fc.openRequests(mod)).find((r) => r.id === q.id)?.name).toBe('Morning Walkers');
+  });
   it('N7: a name that is too short, too long, or not words is refused; three open requests at most', async () => {
     const a = await join();
     expect(await fc.requestFireside(a.accountId, { name: 'ab', purpose: 'x', language: 'English' })).toEqual({ ok: false, reason: 'bad_name' });

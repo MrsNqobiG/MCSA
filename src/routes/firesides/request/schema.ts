@@ -10,7 +10,8 @@ export const schema = z
       .trim()
       .min(10, 'Write at least 10 characters explaining what this Fireside is for.')
       .max(280, 'Keep the purpose under 280 characters.'),
-    language: z.string().trim().min(1, 'Choose a main language.')
+    language: z.string().trim().min(1, 'Choose a main language.'),
+    again: z.string().max(40).optional() // L1150: the request staff asked him to change
   })
   .superRefine((val, ctx) => {
     const check = validateFiresideRequest(val);

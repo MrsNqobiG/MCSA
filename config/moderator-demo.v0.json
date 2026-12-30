@@ -554,39 +554,6 @@
         "A person decides if a question is a cry for help. No machine does."
       ]
     },
-    "rules-library": {
-      "code": "MD-19",
-      "group": "You and MCSA",
-      "title": "Rules and how we work",
-      "lede": "To look up while you decide. Nothing here is policy until the operator signs it.",
-      "blocks": [
-        {
-          "h": "House rules",
-          "list": [
-            "Respect every man",
-            "No selling",
-            "No names or numbers of other people"
-          ]
-        },
-        {
-          "h": "How we work",
-          "rows": [
-            [
-              "How to work a queue",
-              "Draft"
-            ],
-            [
-              "Safe words about suicide",
-              "Not written yet"
-            ],
-            [
-              "When to pass it on",
-              "Draft"
-            ]
-          ]
-        }
-      ]
-    },
     "alerts": {
       "code": "MD-24",
       "group": "You and MCSA",

@@ -52,6 +52,7 @@
   {#if form?.ritual}<p class="ok" role="status">Weekly Fireside saved.</p>{/if}
 
   <p><a href="/moderate/handover" data-sveltekit-reload>Shift handover{data.handover ? `: ${data.handover} ${data.handover === 1 ? 'note' : 'notes'} to read` : ''}</a></p>
+  <p><a href="/moderate/rules" data-sveltekit-reload>Rules and how we work</a></p>
   <p><a href="/moderate/demo" data-sveltekit-reload>More pages to try (demos)</a></p>
 
   {#if data.needsWhy}

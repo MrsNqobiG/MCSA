@@ -26,10 +26,11 @@ function browserStore() {
       if (!held) running.push(me);
       void go();
       return { objectStore: (n: string) => {
+        const writes = () => { if (mode !== 'readwrite') throw new Error('ReadOnlyError'); };
         const b = boxes.get(n)!, ask = (f: () => unknown) => { if (!open) throw new Error('TransactionInactiveError'); const { r, tell } = request(); asks.push(() => { try { r.result = f(); tell('success'); } catch (e) { r.error = e; tell('error'); } }); return r; };
         return {
-          get: (k: unknown) => ask(() => b.rows.get(k)), getAll: () => ask(() => [...b.rows.values()]), count: () => ask(() => b.rows.size), delete: (k: unknown) => ask(() => void b.rows.delete(k)), put: (v: unknown, k?: unknown) => ask(() => void b.rows.set(b.keyPath ? (v as Record<string, unknown>)[b.keyPath] : k, v)),
-          add: (v: object, k?: unknown) => ask(() => { if (b.keyPath) { const id = b.next++; b.rows.set(id, { ...v, [b.keyPath]: id }); return id; } if (b.rows.has(k)) throw new Error('ConstraintError'); b.rows.set(k, v); return k; })
+          get: (k: unknown) => ask(() => b.rows.get(k)), getAll: () => ask(() => [...b.rows.values()]), count: () => ask(() => b.rows.size), delete: (k: unknown) => ask(() => { writes(); b.rows.delete(k); }), put: (v: unknown, k?: unknown) => ask(() => { writes(); b.rows.set(b.keyPath ? (v as Record<string, unknown>)[b.keyPath] : k, v); }),
+          add: (v: object, k?: unknown) => ask(() => { writes(); if (b.keyPath) { const id = b.next++; b.rows.set(id, { ...v, [b.keyPath]: id }); return id; } if (b.rows.has(k)) throw new Error('ConstraintError'); b.rows.set(k, v); return k; })
         };
       } };
     }
@@ -91,4 +92,11 @@ it('taken out by a log-out while it was being sent: it is never put back', async
   await q.enqueue(CHECKIN, mood, 'made_up_man');
   await q.flush(async () => { await q.removeWhere(() => true); return 'kept'; }, 'made_up_man');
   expect(await q.keptByPath()).toEqual({});
+});
+it('one that could not be stored now does not hold back what is behind it; no answer at all does, and every first try says that more may follow', async () => {
+  const other = { ...mood, clientRef: 'made-up-3' }, run = async (answers: string[]) => { const seen: [unknown, boolean][] = []; const r = await q.flush(async (_p, b, last) => { seen.push([(b as typeof mood).clientRef, last]); return answers.shift() as never; }, 'made_up_man'); return [r, seen]; };
+  await q.enqueue(CHECKIN, mood, 'made_up_man'); await q.enqueue(CHECKIN, other, 'made_up_man'); const seal = vi.spyOn(crypto.subtle, 'encrypt');
+  expect(await run(['retry'])).toEqual([{ sent: 0, left: 2 }, [['made-up-2', false]]]); expect(seal).not.toHaveBeenCalled();
+  expect(await run(['kept', 'kept'])).toEqual([{ sent: 0, left: 2 }, [['made-up-2', false], ['made-up-3', false]]]); expect(seal).toHaveBeenCalledTimes(2);
+  expect(await run(['kept', 'sent'])).toEqual([{ sent: 1, left: 1 }, [['made-up-2', false], ['made-up-3', false]]]); expect(seal, 'told already: nothing is written again').toHaveBeenCalledTimes(2); seal.mockRestore();
 });

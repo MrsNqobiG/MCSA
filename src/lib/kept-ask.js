@@ -13,8 +13,8 @@
  *
  * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined, kept?: boolean, unsure?: boolean }} Kept kept: false: this phone could not keep it. unsure: a try of it may have arrived
  * @typedef {{ askedNow?: boolean, notHim?: boolean } | undefined} Said
- * @param {{ show: (how: 'asked' | 'kept') => void, free: () => boolean, send: (k: Kept, marks: Record<string, unknown>, own: boolean) => void, drop: (ref: string | undefined, never: boolean) => void }} page
- *   drop: takes it off the phone; never: it was never on it, and MCSA has not taken it, so a missing copy means nothing.
+ * @param {{ show: (how: 'asked' | 'kept') => void, free: () => boolean, send: (k: Kept, marks: Record<string, unknown>, own: boolean) => void, drop: (ref: string | undefined, never: boolean, older: boolean) => void }} page
+ *   drop: takes it off the phone; never: it was never on it, and MCSA has not taken it, so a missing copy means nothing. older: one from before, whose button says "delete it".
  *   show: puts the question up ('asked': the request made on this page; 'kept': one from before). free: nothing else of his is on the screen or on its way.
  */
 export function createKeptAsk(page) {
@@ -70,7 +70,7 @@ export function createKeptAsk(page) {
       const k = on; on = null;
       if (!k) return;
       refused.set(k.clientRef, Date.now()); waiting.delete(k.clientRef); asked.delete(k.clientRef); // another one with no reference is another request
-      page.drop(k.clientRef, k.own && k.kept === false && !k.unsure);
+      page.drop(k.clientRef, k.own && k.kept === false && !k.unsure, !k.own);
     },
     /** nobody is signed in any more */
     signedOut: putBack,

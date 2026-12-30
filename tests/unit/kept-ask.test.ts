@@ -15,7 +15,7 @@ describe('one kept from before', () => {
     expect([ask.holds('old'), ask.yes(undefined), f.send.mock.calls.length, f.drop.mock.calls.length], 'answered: the next press is a new one').toEqual([false, false, 1, 0]);
   });
   it('his switch is on by now: no one-time yes, but still when he said it', () => { ask.need(OLD, false); ask.yes(undefined); expect(f.send.mock.calls[0][1]).toEqual({ tappedAt: T - DAY, yesAt: T }); });
-  it('"No" takes that one off the phone, once', () => { ask.need(OLD, false); ask.no(); ask.no(); expect([f.drop.mock.calls, ask.holds('old')]).toEqual([[['old', false]], false]); });
+  it('"No" takes that one off the phone, once', () => { ask.need(OLD, false); ask.no(); ask.no(); expect([f.drop.mock.calls, ask.holds('old')]).toEqual([[['old', false, true]], false]); });
   it('"I\'m not him": a new request, and his stays on the phone for him, not asked about again now', () => {
     ask.need(OLD, false); expect(ask.yes({ notHim: true })).toBe(false); expect([ask.holds('old'), shown().length, f.send.mock.calls.length, f.drop.mock.calls.length]).toEqual([true, 1, 0, 0]);
   });
@@ -35,7 +35,7 @@ describe('a new press while an older one waits for his answer', () => {
 });
 describe('the request made on this page', () => {
   it('its question comes at once, in place of an older one\'s; the older one is not deleted by a "No"', () => {
-    ask.need(OLD, false); free = false; ask.need(OWN, true); expect(shown()).toEqual(['kept', 'asked']); ask.no(); expect([f.drop.mock.calls, ask.holds('old'), ask.holds('own')]).toEqual([[['own', false]], true, false]);
+    ask.need(OLD, false); free = false; ask.need(OWN, true); expect(shown()).toEqual(['kept', 'asked']); ask.no(); expect([f.drop.mock.calls, ask.holds('old'), ask.holds('own')]).toEqual([[['own', false, false]], true, false]);
   });
   it('pressed again before he answered: still that one, with the time of this press', () => {
     ask.need(OWN, true); vi.setSystemTime(T + 60_000); ask.pressed(); expect(ask.yes({ askedNow: true })).toBe(true);
@@ -51,7 +51,7 @@ describe('the request made on this page', () => {
 });
 it('two from before: one at a time, the next when the first is answered', () => {
   ask.need(OLD, false); ask.need({ clientRef: 'older', tappedAt: undefined }, false); expect(shown()).toEqual(['kept']); expect([ask.holds('older'), ask.holds('old'), shown().length]).toEqual([true, true, 1]);
-  ask.no(); expect(f.drop.mock.calls).toEqual([['old', false]]); expect(ask.holds('older')).toBe(true); expect(shown().length).toBe(2);
+  ask.no(); expect(f.drop.mock.calls).toEqual([['old', false, true]]); expect(ask.holds('older')).toBe(true); expect(shown().length).toBe(2);
   ask.yes(undefined); expect(f.send.mock.calls).toEqual([[{ clientRef: 'older', tappedAt: undefined }, { tappedAt: undefined, yesAt: T }, false]]);
 });
 it('he turns the switch on: nothing is held any more, and no question is open', () => {
@@ -84,6 +84,6 @@ describe('he said no to it: this page never sends it, whether or not the phone c
   });
   it('another man, or a cleared phone: his no is not held against anybody', () => { ask.need(OLD, false); ask.no(); ask.clear(); expect(ask.refused('old', T)).toBe(false); });
   it.each([['the phone never kept it, and MCSA surely has not got it', { kept: false }, true, true], ['it may have arrived', { kept: false, unsure: true }, true, false], ['the phone kept it', { kept: true }, true, false], ['nobody said whether it was kept', {}, true, false], ['one from before', { kept: false }, false, false]] as const)('%s: that is what a missing copy means', (_w, o, own, never) => {
-    ask.need({ ...OWN, ...o }, own); ask.no(); expect(f.drop.mock.calls).toEqual([['own', never]]);
+    ask.need({ ...OWN, ...o }, own); ask.no(); expect(f.drop.mock.calls).toEqual([['own', never, !own]]);
   });
 });

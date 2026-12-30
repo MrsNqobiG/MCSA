@@ -152,6 +152,8 @@ import { createRequestWatch } from './request-watch.js';
   const GONE_NO_ONE_LINE = "We can't tell if something from this phone was sent, and it is not being tried any more. If you need help, call a number now.";
   /** he said "No, delete it", and the phone did not do it. This page holds it back (kept-ask.js), but the next one to open does not know what he said ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const HELP_STAYS_LINE = "We couldn't delete that request for a person from this phone. This page won't send it, but it may still go the next time MCSA is opened here. Please use a number now.";
+  /** what "No, delete it" promised, said only once the phone has done it ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
+  const HELP_DELETED_LINE = "That request is deleted from this phone. We won't send it.";
   const HELP_KEPT_LINE = "You're signed out. Something is saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.";
   // F43: at start-up, signed out, with something still kept. Anyone may be holding the phone, so it never says what it is.
   const WAITING_LINE = "Something saved on this phone hasn't been sent. Sign in to send it."; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
@@ -184,7 +186,7 @@ import { createRequestWatch } from './request-watch.js';
       await helpRequester.again({ ...k, ...marks }, async () => { const m = await all(); return { kept: await inTime(markKept(k.clientRef, m)), wordingVersion: /** @type {string | undefined} */ (m.wordingVersion) }; });
     },
     // gone already: another tab may have sent it, so "No" does not leave him thinking that nobody was told. Not deleted: said, and each round of the queue tries again
-    drop: (ref, never) => { void removeWhere((p, b) => p === '/api/crisis/tickets' && b?.clientRef === ref).catch(() => -1).then((n) => { if (n < 1 && !never) helpEnded(n ? HELP_STAYS_LINE : HELP_GONE_LINE); }); }
+    drop: (ref, never, older) => { void removeWhere((p, b) => p === '/api/crisis/tickets' && b?.clientRef === ref).catch(() => -1).then((n) => { if (n < 1 && !never) helpEnded(n ? HELP_STAYS_LINE : HELP_GONE_LINE); else if (older && onHelp()) logic.setState({ x_kept: HELP_DELETED_LINE }); }); }
   });
   /** the requests for a person that this phone keeps now; it throws where that can't be read */
   const refsHere = () => queueInTime(keptHelpAges()).then((all) => all.map((k) => k.ref));
@@ -466,7 +468,7 @@ import { createRequestWatch } from './request-watch.js';
         r.left += await older.rest(there, broken, looked);
         // the request made on this page too: with its own tries spent, it had only the queue
         if (broken && helpRequester.unanswered() && !helpRequester.open()) { await helpRequester.goNow(); if (helpRequester.unanswered()) r.left += 1; }
-        if (r.dropped && helpLost === HELP_STAYS_LINE) { helpLost = ''; if (logic.state.x_kept === HELP_STAYS_LINE) logic.setState({ x_kept: '' }); }
+        if (r.dropped && helpLost === HELP_STAYS_LINE) { helpLost = ''; if (logic.state.x_kept === HELP_STAYS_LINE) logic.setState({ x_kept: HELP_DELETED_LINE }); }
         stillAsked(there);
         if (r.sent && r.left === r.asked) helpKept = false;
         if (r.sent && r.left === r.asked && [QUEUED_LINE, SIGNED_OUT_LINE, LATER_LINE, MAYBE_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = '';

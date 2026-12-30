@@ -389,8 +389,8 @@ test('the same, and he presses "No, delete it" first: he reads that it may have 
   await bothKept(page); const { p } = await asked(context); await p.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const t = r.result.transaction('items', 'readwrite'); t.objectStore('items').clear(); t.oncomplete = () => { r.result.close(); document.querySelector<HTMLElement>('[data-action="askNowNo"]')!.click(); ok(); }; }; }));
   await expect(p.locator(OLDER)).toHaveText(GONE); // pressed the moment it went: on a busy machine the page's own next look came first and took the question away
 });
-test('"No, delete it" with the request still here: it goes, and nothing more is said', async ({ context, page }) => {
-  await bothKept(page); const { p } = await asked(context); await p.locator('[data-action="askNowNo"]').click(); await expect.poll(() => keptCount(p)).toBe(0); await p.waitForTimeout(500); await expect(p.locator(OLDER)).toHaveText('');
+test('"No, delete it" with the request still here: it goes, and he reads that it did', async ({ context, page }) => {
+  await bothKept(page); const { p } = await asked(context); await p.locator('[data-action="askNowNo"]').click(); await expect.poll(() => keptCount(p)).toBe(0); await expect(p.locator(OLDER)).toHaveText("That request is deleted from this phone. We won't send it."); await p.locator('[data-action="back"]:visible').first().click(); await expect(p.locator('[data-host-screen="queued"]'), 'said once, on the numbers only').toHaveCount(0);
 });
 test('he is asked about an old request and logs out in another tab: the question no longer promises his name, nor that something is kept', async ({ context, page }) => {
   await bothKept(page); const { p, answers } = await asked(context); const ask = p.locator(QUESTION); await expect(ask).toContainText('It is still on this phone'); const n = answers.length;
@@ -448,7 +448,7 @@ test('"No, delete it", and the phone can\'t delete it: he reads so, this page ne
   await p.evaluate(() => { const real = IDBObjectStore.prototype.delete, w = window as unknown as { mend: () => void }; IDBObjectStore.prototype.delete = () => { throw new Error('broken'); }; w.mend = () => { IDBObjectStore.prototype.delete = real; }; });
   await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toHaveText("We couldn't delete that request for a person from this phone. This page won't send it, but it may still go the next time MCSA is opened here. Please use a number now.");
   await p.evaluate(() => dispatchEvent(new Event('online'))); await p.waitForTimeout(1500); expect(answers.slice(before).filter(([, b]) => b.clientRef === old), 'he said no').toEqual([]); expect(await keptCount(p)).toBe(1);
-  await p.evaluate(() => { (window as unknown as { mend: () => void }).mend(); dispatchEvent(new Event('online')); }); await expect.poll(() => keptCount(p), { timeout: 20_000 }).toBe(0); await expect(p.locator(OLDER), 'true no longer').toHaveText(''); expect(answers.slice(before).filter(([, b]) => b.clientRef === old)).toEqual([]);
+  await p.evaluate(() => { (window as unknown as { mend: () => void }).mend(); dispatchEvent(new Event('online')); }); await expect.poll(() => keptCount(p), { timeout: 20_000 }).toBe(0); await expect(p.locator(OLDER), 'true no longer').toHaveText("That request is deleted from this phone. We won't send it."); expect(answers.slice(before).filter(([, b]) => b.clientRef === old)).toEqual([]);
 });
 test('"No" about a request that the phone never kept and MCSA has not taken: nothing is said, because nothing is left', async ({ page }) => {
   await heldHere(page); await page.locator('[data-action="askNowNo"]').click(); await expect(page.locator(QUESTION)).toHaveCount(0); await page.waitForTimeout(1000); await expect(page.locator(OLDER)).toHaveText(''); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();

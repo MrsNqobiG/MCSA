@@ -1,3 +1,10 @@
+# Crisis and security: 30 Dec 2026, 19:30 UTC: the cloud machine was replaced; work not yet pushed is lost
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. GitHub holds the last backups only; every commit and edit made after them on the old machine is gone, and so are that day's results (they were for code that no longer exists).
+- **What is left:** `claude/session-lookup-honest` ed40580b (28 Dec 07:05), `wip/field-key-rotation-main` 36a683ff (28 Dec 07:10), `wip/stuck-phone-alerts` b3623a2f (28 Dec 00:08). Main is not affected.
+- **Lost:** sign-in branch: the repairs after its eighth, ninth and tenth gates. Key branch: the repairs after its ninth gate, and part of those for its tenth (BLOCK, 26 findings). Stuck alerts: two joins with the sign-in branch. My session's log has only the edits from 28 Dec 19:03 on; the rest has to be written again from notes.
+- **Waiting for:** the operator's yes to rebuild it. From now on each commit is backed up at once.
+- **Answered:** the operator holds the offline key copy and is the night backup until launch (see operator-answers).
+
 # Crisis and security: 28 Dec 2026, 14:40 UTC: sign-in branch simplified after its seventh gate; gate 8 is reading it now
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. The sign-in branch's seventh gate was a BLOCK (37 findings). Gate 8 runs now on the repaired code. Firefox can't run on this machine; no real phone.
 - **What changed there:** most findings had one cause: a help request left from an earlier visit was sent by the same code as one pressed now, so they got in each other's way. The old one now goes only through the phone's own queue, with its own line that tells him to call. Also: a request and its first record are stored together or not at all; a Yes after a log-out no longer stops without a word.

@@ -161,3 +161,5 @@ Cloud sessions: read this file on each kb/vault fetch. Each entry is the operato
 
 - **27 Dec 2026, 19:54 UTC, typed to the supervisor: "Yes, merge batch 1"** (PR 162 at c6e3ab72, while the rest stays paused). Done: main 62171293.
 - **27 Dec 2026, typed to the Crisis builder and passed on by it: "yep"**, to "Does your yes also cover the corrected repair?" F315 as corrected (50b938da) only; not F316 or F317.
+
+- **Offline key copy and night backup (30 Dec 2026, typed in the older Crisis session)**, asked "Will you hold the offline key copy and be the night backup until launch?", answer, word for word: "I will do both". Until launch the operator holds the offline copy of the keys and is the backup person for alerts at night. Still open: who takes over at launch, a second person who can reach the key copy, and the main person for night alerts.

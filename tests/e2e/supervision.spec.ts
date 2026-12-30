@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { enrolMfaIfAsked, signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
 import { findOpenTicket } from './expert-queue';
 const SHAPE = ['0' + '1'.repeat(2), '1'.repeat(3), '1'.repeat(4)].join(' '); // the shape of a phone number, never a real one

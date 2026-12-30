@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
 
 /** F237 (N63) — an admin opens a record, adds a step, says if men's data is touched, and closes it with what stops it now. 320 px, light and dark. */

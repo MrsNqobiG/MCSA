@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled, turn } from './targets';
 
 /** F421 (N114, BM-01): what the Better Man home shows on the day it matters, and where each door goes. All of it is read on his phone. */

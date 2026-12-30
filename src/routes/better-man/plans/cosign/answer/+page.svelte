@@ -1,6 +1,7 @@
 <!-- BM-08 Co-sign answer (his view): co-signed / a suggested line with Use it · Keep mine / he can't this time / no answer yet.
      The Plan carries on whatever the answer. "Use it" changes only his step's "I will" part, on this phone, when he taps it. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import Slow from '$lib/look/Slow.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -61,7 +62,7 @@
   {:else if view === 'loading'}
     <p role="status">Loading…</p>
   {:else if view === 'unavailable'}
-    <p role="alert">This phone's browser won't open its private storage, so the Plan can't load here.</p>
+    <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing></p>
   {:else if view === 'missing' || !row}
     <p>This Plan isn't on this phone. It may have been deleted.</p>
   {:else if cs.state === 'cosigned'}

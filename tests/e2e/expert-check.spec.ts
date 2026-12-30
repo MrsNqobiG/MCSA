@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
 
 /** F195 (PR-03, PR-04) — more is asked for, then a no; he reads each one, asks for a second look, and the one who said no can't answer it. */

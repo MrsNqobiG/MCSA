@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
 
 /** F358 (PR-44) — an admin asks a professional how it goes, he answers once, the admin reads it. 320 px. Who may do what: tests/tier1/quality-checkin.test.ts. */

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F342 (N45): one professional asks, another says he will, an admin agrees, and the shift is the other one's. 320 px, light and dark. */

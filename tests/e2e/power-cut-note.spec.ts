@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin } from './targets';
 import { test as signalTest } from './signal';
 import { BASE } from './base';

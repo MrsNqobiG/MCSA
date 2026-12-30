@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F224 (N31, X-37) — the pages that load no app code obey his accessibility settings too: double text really doubles, contrast passes, and nothing runs off a 320 px screen. */

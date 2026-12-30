@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { BUSY_HTML } from '../../src/lib/server/busy-page';
 
 /** N81 (F261): the server put his request aside (when, and what never is: tests/unit/load-shed.test.ts). The real page, pressed as he would, with scripts off. */

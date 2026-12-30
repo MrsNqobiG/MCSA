@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F183 (N72, MD-25), F189 (PR-47) — an admin takes a role away with a reason; the person is signed out, comes back as a man and reads why. Real screens. */

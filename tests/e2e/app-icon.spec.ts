@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './settled';
 
 /** F396 (ST-24): the app under a plain name. What the phone would read is what the server sends: no phone installed anything here. */

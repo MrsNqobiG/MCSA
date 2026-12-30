@@ -2,6 +2,7 @@
      F418: "You did it." only for a goal his phone says he reached (?plan=<id>, reach() in goals.js); share it as a win
      (nothing is posted for him), start another Plan, his milestones. No Man Power for a goal he ticks off himself. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -41,7 +42,7 @@
     <p role="status">Opening your Plan on this phone…</p>
   {:else if view === 'unavailable'}
     <h1>Your goal</h1>
-    <p role="alert">This phone's browser won't open its private storage, so your Plan can't load here.</p>
+    <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so your Plan can't load here.</StillClearing></p>
   {:else if goal?.reached}
     <section class="panel" role="status">
       <h1>You did it.</h1>

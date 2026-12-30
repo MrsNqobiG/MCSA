@@ -13,7 +13,7 @@
   const shown = $derived(withTopic(/** @type {Pro[]} */ (v.expertList), topic, man));
 </script>
 
-<div class="lk" data-screen-label="A22 Find an expert" data-motion>
+<div class="lk lk-open" data-screen-label="A22 Find an expert" data-motion>
   <div class="lk-bar back">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <div class="lk-titles"><div class="lk-title" role="heading" aria-level="1">Find an expert</div><p class="lk-sub">Verified by hand. Free sessions, funded by MCSA.</p></div>
@@ -28,8 +28,8 @@
       {#if !shown.length}<div class="say" data-host="nobody"><p class="lk-note" role="status">{man ? 'Nobody here fits what you picked yet.' : 'Nobody here ticked that yet.'} Everyone is still open to you.</p><button class="lk-btn ghost" data-action="everyone" onclick={(e) => { /** @type {HTMLElement | null} */ (e.currentTarget.closest('.lk-scroll'))?.focus(); topic = ''; man = false; v.expertFilters[0].pick(); }}>Show everyone</button></div>{/if}
     {/if}
     {#each shown as ex}
-      <button class="lk-card ex" data-action="ex.open" onclick={ex.open}>
-        <img class="lk-av big" src={ex.av} alt="" width="56" height="56" />
+      <button class="ex" data-action="ex.open" onclick={ex.open}>
+        <img class="lk-av big" src={ex.av} alt="" width="72" height="72" />
         <span class="info">
           <span class="nm"><span class="n">{ex.real?.name ?? ex.name}</span><span class="verified">VERIFIED{ex.real ? ` · ${ex.real.council}` : ''}</span></span>
           <span class="role">{ex.role}{ex.real ? ` · here as ${ex.name}` : ''}</span>
@@ -44,19 +44,20 @@
 </div>
 
 <style>
-  .say { display: flex; flex-direction: column; align-items: flex-start; gap: var(--rel-sm); padding: 0 20px; }
-  .topic { display: flex; flex-direction: column; gap: 6px; padding: 14px 20px 0; font-weight: 600; font-size: calc(14px * var(--lk-a)); }
-  .topic select { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--t-line); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font: 500 calc(16px * var(--lk-a)) "DM Sans", system-ui, sans-serif; }
-  .man { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; font-weight: 600; font-size: calc(14px * var(--lk-a)); }
-  .man input { width: 24px; height: 24px; flex: none; accent-color: var(--t-accent); }
-  .filters { padding: 14px 20px 14px; }
+  .filters { padding: 14px var(--lk-m); }
+  .lk-bar .lk-title { font-size: min(calc(38px * var(--lk-a)), 13vw); overflow-wrap: anywhere; }
+  .say { display: flex; flex-direction: column; align-items: flex-start; gap: var(--rel-sm); padding: 0 var(--lk-m); }
   .filters button { font-family: "DM Sans", system-ui, sans-serif; letter-spacing: 0; font-size: calc(13px * var(--lk-a)); font-weight: 600; padding: 0 14px; white-space: nowrap; }
-  .ex { display: flex; gap: var(--rel-md); align-items: flex-start; width: calc(100% - 32px); padding: 18px; border: 0; }
-  .big { width: 56px; height: 56px; }
+  .ex { display: flex; gap: var(--rel-md); align-items: flex-start; width: calc(100% - 2 * var(--lk-m)); margin-inline: var(--lk-m); padding: 20px 0; border: 0; border-top: 1px solid var(--lk-hair); background: transparent; text-align: left; }
+  .big { width: 72px; height: 72px; }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .nm { display: flex; align-items: center; flex-wrap: wrap; gap: var(--rel-xs); }
-  .n { font: 500 calc(22px * var(--lk-a)) / 1.1 var(--lk-display); color: var(--t-text); min-width: 0; overflow-wrap: anywhere; } /* J2: a long handle wraps, never clips */
+  .n { font: 500 calc(28px * var(--lk-a)) / 1.1 var(--lk-display); color: var(--t-text); min-width: 0; overflow-wrap: anywhere; } /* J2: a long handle wraps, never clips */
   .verified { font: 700 calc(9.5px * var(--lk-a)) / 1 var(--lk-label); letter-spacing: 0.14em; color: var(--t-accent); background: var(--t-wash); padding: 5px 7px; border-radius: 3px; text-transform: uppercase; }
   .role { font-weight: 600; font-size: calc(14px * var(--lk-a)); color: var(--t-text); overflow-wrap: anywhere; }
   .next { margin-top: 4px; color: var(--w-ember-text); font-weight: 600; font-size: calc(13.5px * var(--lk-a)); }
+  .topic { display: flex; flex-direction: column; gap: 6px; padding: 14px var(--lk-m) 0; font-weight: 600; font-size: calc(14px * var(--lk-a)); }
+  .topic select { width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--t-line); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font: 500 calc(16px * var(--lk-a)) "DM Sans", system-ui, sans-serif; }
+  .man { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 var(--lk-m); font-weight: 600; font-size: calc(14px * var(--lk-a)); }
+  .man input { width: 24px; height: 24px; flex: none; accent-color: var(--t-accent); }
 </style>

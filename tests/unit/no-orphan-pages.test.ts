@@ -6,8 +6,6 @@ import path from 'node:path';
 /** F422: a page nothing links to is a page no man can reach, however well it works. Each exception says why. */
 const NO_DOOR: Record<string, string> = {
   '/directory/[id]': 'no entry is published until a person has checked it by phone',
-  '/recover/cant-get-in': 'waits for a link on /recover (needs-crisis.md)',
-  '/welcome/access': 'the front page opens /access, the same settings; the joining step belongs to the sign-up pages',
   '/welcome/no-signal': 'the worker shows the help card at that moment (needs-crisis.md)',
   '/system/update-available': 'the update line on the page does this job',
   '/showcase/kit': 'for the builders'
@@ -19,7 +17,7 @@ const text = new Map(files.map((f) => [f, fs.readFileSync(f, 'utf8').replace(/<!
 describe('every page has a door', () => {
   it('is linked from somewhere other than itself, or is on the list with a reason', () => {
     const orphans = files.filter((f) => /^src\/routes\/.+\/\+page\.svelte$/.test(f)).filter((f) => {
-      const segs = path.dirname(f).slice('src/routes/'.length).split('/');
+      const segs = path.dirname(f).slice('src/routes/'.length).split('/').filter((s) => !s.startsWith('[[')); // an optional part needs no door of its own
       const p = new RegExp('(?<![\\w.$-])/' + segs.map((s) => (s.startsWith('[') ? '[^\\s"\'`?#/]+' : s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('/') + '(?=["\'`?#\\\\ {]|\\$\\{|$)', 'm');
       return ![...text].some(([g, t]) => path.dirname(g) !== path.dirname(f) && p.test(t));
     }).map((f) => '/' + path.dirname(f).slice('src/routes/'.length));

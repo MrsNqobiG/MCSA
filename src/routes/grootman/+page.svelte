@@ -107,6 +107,7 @@
     <a class="lk-btn wide" href="/help" data-sveltekit-reload>{data.onCall.label}</a>
   </section>
   <p><a class="back" href="/">Back to the app</a></p>
+  <p><a class="back" href="/grootman/demo" data-sveltekit-reload>More pages to try (demos)</a></p>
 </main>
 </LookPage>
 

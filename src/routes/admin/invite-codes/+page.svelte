@@ -2,6 +2,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
+  import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   let { data, form } = $props();
   const codes = $derived(form && 'codes' in form ? (form.codes ?? []) : []);
@@ -11,6 +12,7 @@
 
 <HelpLink />
 <LookPage>
+<PlainForms />
 <main class="desk" data-screen-code="AD-INVITES">
   <h1>Invites</h1>
   <p class="lede">Each code lets one man in, once. We don't keep who used it. MCSA is open for testing, so nobody needs one yet.</p>

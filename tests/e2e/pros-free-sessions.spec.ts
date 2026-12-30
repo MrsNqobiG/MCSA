@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import pg from 'pg';
 
 /** PF-07, his sponsor on My pros and bookings: what they offer, from his saved code (synthetic sponsor, set straight in the database). */

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled, turn } from './targets';
 
 /** F418 (BM-10): he reached a goal. The day is kept on his phone, it rests, and he can share it or carry on. Nothing is sent by itself. */

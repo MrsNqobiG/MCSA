@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F428 (X-21) — the words of look-backs from before F16 are his only copy: deleting them asks first and says what goes. Synthetic words only. */
 test.use({ viewport: { width: 320, height: 640 }, contextOptions: { reducedMotion: 'reduce' } });

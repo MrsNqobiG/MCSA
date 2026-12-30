@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F233 (N42) — the page at 320 px, light and dark, for somebody who has not sent his papers yet. Signing and sending: expert-onboarding.spec.ts. */
 test('the agreement says it is not approved yet, fits 320 px, passes axe and can be signed with no code', async ({ page, browser, baseURL }) => {

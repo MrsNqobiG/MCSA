@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin } from './targets';
 
 /** F192 (AD-04) — an admin opens the distress queue; he can't clear his own visit; another admin reads why and looks at it. */

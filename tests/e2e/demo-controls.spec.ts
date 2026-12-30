@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin } from './targets';
 
 /** F244 (AD-16) — an admin sees that demo is on, walks a path, and what he saved is there after a reload. 320 px, light, dark and big text. */

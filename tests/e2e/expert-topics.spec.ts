@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert } from './targets';
 
 /** F344 (N49): a professional ticks what he can help with; a man finds him by it, and what the man picks never leaves his phone. */

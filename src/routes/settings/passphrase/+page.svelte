@@ -2,7 +2,7 @@
      and kept nowhere on the phone. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import type { SubmitFunction } from './$types';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';

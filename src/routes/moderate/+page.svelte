@@ -325,6 +325,7 @@
     {/each}
   {/if}
   <AppLink />
+  <p><a class="back" href="/moderate/demo" data-sveltekit-reload>More pages to try (demos)</a></p>
 </main>
 </LookPage>
 

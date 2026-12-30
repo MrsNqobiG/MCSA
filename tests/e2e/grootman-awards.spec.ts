@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import pg from 'pg';
 import names from '../../config/crews-community.v0.json' with { type: 'json' };
 import { awardNamesAlone } from './made-up';

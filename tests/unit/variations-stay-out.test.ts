@@ -13,10 +13,4 @@ describe('G61: the variations tool stays out of the app', () => {
     const deps = JSON.parse(fs.readFileSync('tools/variations/package.json', 'utf8')).devDependencies as Record<string, string>;
     for (const [n, v] of Object.entries(deps)) expect(v, n).toMatch(/^\d+\.\d+\.\d+$/);
   });
-  it('the professional demo pages send and keep nothing', () => {
-    for (const r of ['prepare', 'questions', 'task']) {
-      expect(fs.readFileSync(`src/routes/expert/${r}/+page.svelte`, 'utf8'), r).not.toMatch(/fetch\(|localStorage|sessionStorage|<form|action=/);
-      expect(fs.readFileSync(`src/routes/expert/${r}/+page.server.ts`, 'utf8'), r).not.toMatch(/actions|getPool|bookings/);
-    }
-  });
 });

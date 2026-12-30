@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** F172 (N98) — he picks what he works towards, says who sees it, starts a Plan from it, and another man reads it. Real screens. */
 const clean = async (page: Page) => {

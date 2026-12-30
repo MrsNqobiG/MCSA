@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 
 /** X-05 (F211) — connected, but nothing gets through: he is told while he waits, Help still opens, the page gives up by itself, and one press tries again. */
 test.use({ serviceWorkers: 'block', viewport: { width: 320, height: 640 } });

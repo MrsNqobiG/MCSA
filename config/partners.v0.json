@@ -12,7 +12,7 @@
   "copy": {
     "title": "Community partners",
     "lead": "Community groups near you. Listed in A to Z order, never by payment. Not for emergencies.",
-    "demoNote": "These partners are made up for the prototype. No real partner is listed yet, and none has been checked by a person.",
+    "demoNote": "These partners are made up for the prototype. No real partner is listed yet. A real one must be a registered group that two of our founders have checked.",
     "demoNoteReal": "The partners below are made up for the prototype. The ones above are listed for real.",
     "needProHeading": "Need a health professional?",
     "needProLead": "Community partners are not clinicians. For medical or psychological care, speak with a verified professional.",

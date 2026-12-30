@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin } from './targets';
 
 /** F188 (AD-02) — two real admins on two phones: a role asked for and given, a no with a reason, and the name behind a mark. */

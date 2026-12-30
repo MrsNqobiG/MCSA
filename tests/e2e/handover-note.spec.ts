@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert, submitForm } from './targets';
 
 /** F357 (PR-46): he hands a session over and writes a note; the man reads it first, books the colleague, passes it on, and stops it. Three phones at 320 px.

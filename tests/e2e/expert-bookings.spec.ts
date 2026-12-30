@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert } from './targets';
 
 /** F163 (N46, PR-22, PR-23) — the professional answers a request, puts it in his calendar, calls it off, and the man reads that. Real screens. */

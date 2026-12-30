@@ -2,6 +2,7 @@
      from this page. The help lines are always on it, from the list kept with the app, whatever he has filled in. Our own words,
      ⟦CLINICIAN-UNSIGNED⟧; not the Stanley-Brown template. Nothing here checks, scores or passes on what he writes. -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
@@ -94,7 +95,7 @@
   </div>
   {#if view === 'loading'}<p role="status">Opening your plan on this phone…</p>
   {:else if view === 'unavailable'}
-    <p role="alert">This browser won't let the app keep anything on the phone (private browsing can do this), so your plan can't open here. The help lines below still work.</p>
+    <p role="alert"><StillClearing stores={['mcsa-safety-plan']}>This browser won't let the app keep anything on the phone (private browsing can do this), so your plan can't open here. The help lines below still work.</StillClearing></p>
   {:else if step && at !== null}
     <p class="small">Step {at + 1} of {STEPS.length}. Fill in what you can. You can leave it blank.</p>
     <form onsubmit={(e) => { e.preventDefault(); void save(true); }}>

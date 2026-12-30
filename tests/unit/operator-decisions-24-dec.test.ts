@@ -5,9 +5,7 @@ import fs from 'node:fs';
 const page = (r: string) => fs.readFileSync(`src/routes/${r}/+page.svelte`, 'utf8');
 describe('G60: decided on 24 Dec 2026', () => {
   it.each([
-    ['bookings/sessions', 'three free sessions a year for each man, if sponsors fund them'],
     ['bookings/session', 'you and the professional agree how to talk'],
-    ['better-man/courses/awards', "once you've finished it. Voting opens once a year"],
     ['welcome/invite', 'Each code works once'],
     ['avatar/do-over', 'three brothers must say yes within 7 days'],
     ['avatar/do-over/vote', 'three yes votes in 7 days'],

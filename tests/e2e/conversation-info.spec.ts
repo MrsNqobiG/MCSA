@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled, signInAsSyntheticExpert } from './targets';
 
 /** F426 — MS-05: every control on a conversation's info page does its job, and the server holds it. X-37: a professional gets the alerts row. 320 px. */

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator } from './targets';
 
 /** F168 (MD-03, MD-18) — a moderator starts a shift, sees what waits, and ends it with a note the next one reads. Real screens. */

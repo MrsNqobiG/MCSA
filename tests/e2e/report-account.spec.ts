@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled, signInAsDemoModerator, signInAsSyntheticExpert } from './targets';
 
 /** F218 (PR-54) — a man reports a professional from his booking, a moderator asks for his side, he gives it once, the moderator reads both and closes it. Real screens. */

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert, submitForm } from './targets';
 
 /** F356 (PR-42): what he was told, and when he read it, on his own record. A professional has two notices. 320 px. */

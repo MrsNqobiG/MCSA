@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
 
 /** F359 (PR-47, AD-05) — his registration lapsed: an admin stops his work, he sends a newer paper, and a person still has to say yes. Real screens. */

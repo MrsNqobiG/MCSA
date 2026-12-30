@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert } from './targets';
 
 /** F343 (N45): a professional with ten men in hand is offered to no new man; one he already sees still finds times. Real screens; the ten are made in the database. */

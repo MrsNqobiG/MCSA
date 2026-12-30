@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert } from './targets';
 
 /** F249 (PR-38) — a professional pastes a made-up paper and keeps its outline as a draft; without the rights nothing is saved. 320 px. */

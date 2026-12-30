@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator, signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F228 (N57) — a moderator decides; an admin reads it again without seeing that; the moderator alone reads what was said. Real screens and database, 320 px. */

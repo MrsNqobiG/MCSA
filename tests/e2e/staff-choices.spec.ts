@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
 
 /** F223 (MD-02) — off at first; refusing everything leaves every desk open; a yes is saved and shown to admins, a no is not. Real screens at 320 px. */

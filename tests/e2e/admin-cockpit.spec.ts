@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin } from './targets';
 
 /** F234 (N62) — a man writes to the team: it comes up under "Waiting for you", and it stands in one place only. 320 px, light and dark. */

@@ -3,6 +3,7 @@
      (BM-30), Pause · Delete. Every change is made to the Plan as stored NOW (changeGoal), as /goals does, so another tab's
      ticks are never undone. Buttons wait for the page's code (they are never a form that could reload). -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import Slow from '$lib/look/Slow.svelte';
   import { onMount, tick as settle } from 'svelte';
   import { page } from '$app/state';
@@ -128,7 +129,7 @@
   {#if view === 'loading'}
     <h1>Plan</h1><p role="status">Loading…</p>
   {:else if view === 'unavailable'}
-    <h1>Plan</h1><p role="alert">This phone's browser won't open its private storage, so the Plan can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
+    <h1>Plan</h1><p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing> <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else if deleted}
     <!-- F68: the Plan is gone from this phone already. He is told now; the list opens when its code is here (Safari in CI: 5 s on the deleted Plan, no word). -->
     <h1 id="bm09-gone" tabindex="-1">Plan deleted</h1>

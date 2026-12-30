@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
 
 /** F243 (AD-15) — an admin types a cut in, sees who is short, and the one on duty then sees it on his shift. 320 px, light and dark. */

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert } from './targets';
 
 /** F222 (PR-33, PR-34) — a professional asks, the man reads what a yes means and says it, the colleague sees his name, and he takes it back. Real screens at 320 px. */

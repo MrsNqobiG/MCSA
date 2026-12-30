@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import pg from 'pg';
 import { test, expect, openFresh } from './signal';
 import { letters } from './made-up';

@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { test, expect, type Page, type Browser } from '@playwright/test';
 import { BASE } from './base';
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   // L430 — Better Man → Journal (N119; Better Me Journal spec §4). Private, encrypted on this phone, works offline,
   // nothing sent. Help comes first. The heavy-words card is his alone: nothing is sent, flagged or read by anyone.
   // States, as the 7 Nov rules ask: loading (words), empty (what is missing, why, a way out), saving, saved, a specific
@@ -241,7 +242,7 @@
     {#if view === 'loading'}
       <p>Opening your journal on this phone…</p>
     {:else if view === 'unavailable'}
-      <p>This browser won't let the app keep anything on the phone (private browsing can do this), so the journal can't open here. Nothing you wrote was sent anywhere.</p>
+      <p><StillClearing stores={['mcsa-journal']}>This browser won't let the app keep anything on the phone (private browsing can do this), so the journal can't open here. Nothing you wrote was sent anywhere.</StillClearing></p>
     {:else if entries.length === 0}
       <p>Nothing written yet. Write a line when you want: it stays here, and only you see it.</p>
     {:else}

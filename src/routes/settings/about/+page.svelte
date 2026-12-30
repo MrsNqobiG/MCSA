@@ -57,7 +57,8 @@
 
     <p><a class="inline-link" href="/settings/contact">Contact us</a></p>
     <p><a class="inline-link" href="/?screen=settings">Back to Settings</a></p>
-  </main>
+    <p><a class="back" href="/demo" data-sveltekit-reload>Pages to try (demos)</a></p>
+</main>
 </LookPage>
 
 <style>

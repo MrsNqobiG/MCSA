@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F190 (PR-45, N105, N106) — a professional steps back, changes his mind, steps back again; when the window closes he is thanked. What the sweep does is proven in tests/tier1/staff-step-back.test.ts. */

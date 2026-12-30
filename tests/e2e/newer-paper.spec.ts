@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert, submitForm } from './targets';
 
 /** F347 (PR-05): a professional sends a newer paper, an admin opens it and writes down what she found, and he reads that. 320 px, synthetic file. */

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin } from './targets';
 
 /** F175 (GM-43) — an admin writes down a talk with a grootman, plans the next, and reads both back. Real screens, synthetic men. */

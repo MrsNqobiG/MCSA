@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F171 (AD-03, AD-05) — an admin sees who has access, shows one number with a reason, and saves what the register says. Real screens. */

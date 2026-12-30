@@ -3,7 +3,7 @@
      never asks for one. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { enhance } from '$app/forms';
+  import { enhance } from '$lib/enhance';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { SubmitButton } from '$lib/look/kit/index.js';

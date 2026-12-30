@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin } from './targets';
 
 /** F219 (MD-26) — an admin makes a link, a new man opens it, says yes, and another admin agrees; and a link that reached the wrong person is closed by them. Real screens. */

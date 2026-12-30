@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator, signInAsSyntheticAdmin } from './targets';
 
 /** F187 (AD-01) — an admin reads what each role can see; two answers are tried on the real pages; a moderator is refused. */

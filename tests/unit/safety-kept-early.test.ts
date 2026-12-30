@@ -120,7 +120,8 @@ describe('what keeps him safe, in the first moments', () => {
     localStorage.setItem(MARK, 'the next man’s');
     const m = await import('../../src/lib/message-store');
     await m.onlyFor('me', 'a mark from before the log-out');
-    expect((await m.actSafe(offline, his('me')[0])).state).toBe('unkept');
+    const done = m.actSafe(offline, his('me')[0]); await vi.advanceTimersByTimeAsync(3000); // F77: it waits a moment for a newer answer first
+    expect((await done).state).toBe('unkept');
     expect(safeOnes()).toHaveLength(0);
   });
 

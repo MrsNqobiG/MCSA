@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator, signInAsSyntheticAdmin, turn } from './targets';
 
 /** F200 (MD-10): a moderator asks, one admin agrees, the man reads why with Help still open, and another admin ends it after his second look. Real screens. */

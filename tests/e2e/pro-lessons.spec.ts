@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F245 (PR-36, N120, PR-37, AD-10) — one professional writes, another sends it back and then says yes, an admin publishes, and a man signed out reads it and starts a Plan. 320 px. */

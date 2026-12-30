@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert, submitForm } from './targets';
 
 /** F352 (PR-26, PR-28, PR-29, PR-30): his yes, a note written, signed and locked, what is added, his request, what he says is wrong, the answer,

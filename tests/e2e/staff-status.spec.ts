@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator } from './targets';
 
 /** F220 (PR-06, X-24) — from the line on his shift page to every part in words. Real screens, real counts. */

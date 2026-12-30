@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert } from './targets';
 
 /** F164 (PR-42) — from his desk a professional opens My record and finds what he just did; a member gets nothing. Real screens. */

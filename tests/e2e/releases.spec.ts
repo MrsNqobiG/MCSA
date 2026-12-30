@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 import { signInAsDemoModerator, signInAsSyntheticAdmin, submitForm } from './targets';

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator, signInAsSyntheticExpert } from './targets';
 
 /** F227 (PR-31, MD-16, PR-32) — a man changes his post; a professional asks what it said; a moderator reads and sends it; the man sees it in his log. Real screens and database, 320 px. */

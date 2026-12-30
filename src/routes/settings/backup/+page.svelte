@@ -2,6 +2,7 @@
      There is no backup service, so there is no switch: the page says what would be lost and points to the real export.
      F69: his Plans can be exported here too, to a plain text file made on this phone. Nothing is sent. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import { onMount, tick } from 'svelte';
@@ -92,7 +93,7 @@
       {#if plans === 'loading'}
         <p role="status">Looking for your Plans on this phone…</p>
       {:else if plans === 'unavailable'}
-        <p role="alert">This phone's browser won't open its private storage, so your Plans can't be read here.</p>
+        <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so your Plans can't be read here.</StillClearing></p>
         <button type="button" class="lk-btn ghost wide" onclick={again}>Try again</button>
       {:else if plans === 'none'}
         <p>{lost ? `This phone could not open ${lost} saved ${lost === 1 ? 'item' : 'items'}, and found no Plans it can read, so there is nothing to export.` : 'There are no Plans on this phone, so there is nothing to export.'}</p>

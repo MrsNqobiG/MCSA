@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** F246 (PR-39) — a professional offers a talk, an admin gives it a time and a link, a man finds it from Courses, and the professional calls it off. 320 px. */

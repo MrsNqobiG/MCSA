@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert } from './targets';
 
 /** F351 (N51): a professional reaches his counts from his sessions, reads what is counted, and nobody else gets in. 320 px, large text. */

@@ -18,7 +18,7 @@ export const COPY_FILE = path.join('config', 'copy-overrides.v0.json');
 export const NOTES = {
   'triage.v0.json': ['note', 'claimLeaseNote', 'checkinEscalatesNote'],
   'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus', 'earlyTapStatus', 'statusAtStatus'],
-  'lexicon.v2.json': ['note', 'categories.distress.source', 'categories.gbv_experiencing.source', 'categories.gbv_witness.source', 'categories.gbv_own_behaviour.source'], // L1127: where each list came from; the terms all stay
+  'lexicon.v2.json': ['note', 'categories.distress.source', 'categories.gbv_experiencing.source', 'categories.gbv_witness.source', 'categories.gbv_own_behaviour.source', 'categories.gbv_experiencing.meaning', 'categories.gbv_witness.meaning', 'categories.gbv_own_behaviour.meaning'], // L1127: where each list came from; the terms all stay
   'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'demoThreads.status', 'helpFirstCard.status', 'room.pinnedResources', 'operatorDecisions.Q3_ownBehaviourInterim', 'operatorDecisions.stickers']
 };
 /** @param {string} name @param {Record<string, any>} json */

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 /** F232 (PR-01) — the notice over the app. */
 test("the notice for a professional passes axe at 320 px, light and dark", async ({ page, baseURL }) => {
   test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN'); await page.setViewportSize({ width: 320, height: 640 }); const h = 'zz_' + Math.random().toString(36).slice(2, 9), headers = { origin: baseURL! };

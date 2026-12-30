@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled, turn } from './targets';
 
 /** F420 (BM-35, BM-36): the two tools and the card that were missing, and a sound or buzz only when he asks for it. */

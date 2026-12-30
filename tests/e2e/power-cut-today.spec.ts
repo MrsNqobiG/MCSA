@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled, signInAsSyntheticAdmin, turn } from './targets';
 import { homeThatKnowsHim } from './phone-has';
 import { BASE } from './base';

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { test as signalTest, expect as signalExpect } from './signal';
 import { settled, turn } from './targets';
 

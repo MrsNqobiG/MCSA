@@ -1,6 +1,6 @@
 import pg from 'pg';
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled, signInAsSyntheticAdmin, submitForm } from './targets';
 import { letters } from './made-up';
 import { LETTER } from '../helpers/made-up-letter';

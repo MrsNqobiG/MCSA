@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { TASKS, THEMES, LANGUAGES, RULES } from '../../src/lib/grootman-demo.js';
 
-const PAGES = ['become', 'crews', 'request', 'support', 'tasks', 'training'];
+const PAGES = ['become', 'training'];
 const page = (r: string) => fs.readFileSync(`src/routes/grootman/${r}/+page.svelte`, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
 
 describe('G59: the grootman pages are demos and say so', () => {
@@ -15,7 +15,7 @@ describe('G59: the grootman pages are demos and say so', () => {
   });
   it('a pressed button never claims a success', () => {
     for (const r of PAGES) expect(page(r), r).not.toMatch(/\b(saved|submitted|offer sent|request sent|break mode)\b/i);
-    for (const r of ['become', 'request', 'support', 'tasks', 'training']) expect(page(r), r).toMatch(/This is a demo, so/);
+    for (const r of PAGES) expect(page(r), r).toMatch(/This is a demo, so/);
   });
   it('what a man in danger needs stays on /help: no number, tier or hand-off words here', () => {
     for (const r of PAGES) expect(page(r), r).not.toMatch(/tel:|\d{7,}|tier|imminent|he can't go on/i);

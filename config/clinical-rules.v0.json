@@ -271,6 +271,7 @@
       "what": "How many sessions are kept for him, and how long after his last one.",
       "group": "men"
     },
+    { "file": "family-guidance", "name": "Words for a brother who is worried", "what": "What to say and do for another man, on the front pages.", "group": "help" },
     {
       "file": "for-family",
       "name": "Advice for the people who love him",
@@ -279,7 +280,7 @@
     }
   ],
   "signed": [],
-  "notRules": [
+  "notRules": ["admin-demo.v0.json", "expert-demo.v0.json", "grootman-demo.v0.json", "men-demo.v0.json", "moderator-demo.v0.json", 
     "settings-account.v0.json",
     "clinical-rules.v0.json",
     "screens-612.v0.json",

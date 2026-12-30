@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsDemoModerator } from './targets';
 
 /** F169 (MD-08, MD-15) — a moderator opens one report from the queue, reads it in its thread, and goes back to decide. Real screens. */

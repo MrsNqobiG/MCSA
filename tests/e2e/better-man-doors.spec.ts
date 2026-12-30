@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import tools from '../../config/better-man-tools.v0.json' with { type: 'json' };
 import { settled, turn } from './targets';
 

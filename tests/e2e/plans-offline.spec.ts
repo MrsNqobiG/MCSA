@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { test, expect, openFresh } from './signal';
 
 // F54 (N91, N92, BM-09): his Plans live on his phone, so they open and work with no signal. Signal is really cut (GC17).

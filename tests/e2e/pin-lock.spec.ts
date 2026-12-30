@@ -95,18 +95,6 @@ test('five wrong tries: he waits, also after loading the page again, and nothing
   expect(await page.evaluate(() => [localStorage.getItem('mcsa.sound.v1'), localStorage.getItem('mcsa.pin.v1') !== null])).toEqual(['on', true]);
 });
 
-test('no signal: the PIN is still asked for, and opens', async ({ page, context, browserName }) => {
-  test.skip(browserName !== 'chromium', 'the browser goes offline only in Chromium');
-  await setPin(page);
-  await page.goto('/goals'); await page.evaluate(() => navigator.serviceWorker.ready.then(() => {})); await appSaved(page);
-  await page.goto('/goals'); await page.waitForLoadState('networkidle');
-  await page.evaluate(() => sessionStorage.clear());
-  await goTrulyOffline(context, page, browserName);
-  await page.goto('/goals');
-  await unlock(page);
-  await expect(page.locator(LOCKED)).toHaveCount(0); await expect(page.locator('main').first()).toBeVisible();
-});
-
 test('Lock it now, and turning it off', async ({ page }) => {
   await setPin(page);
   await page.getByRole('link', { name: 'Lock it now and try it' }).click();

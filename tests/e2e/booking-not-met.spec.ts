@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert, submitForm } from './targets';
 
 /** F350 (PR-23): the professional says they did not meet, the man reads it without blame, and it can be taken back. 320 px. */

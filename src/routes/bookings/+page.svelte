@@ -64,8 +64,6 @@
     <nav aria-label="About your sessions" class="about">
       <a href="/bookings/session">Your next session</a>
       <a href="/bookings/sessions">Free sessions and codes</a>
-      <a href="/bookings/share-details">What a professional sees</a>
-      <a href="/bookings/refer">Refer a brother</a>
     </nav>
   </main>
 </LookPage>

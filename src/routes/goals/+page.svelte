@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StillClearing from '$lib/StillClearing.svelte';
   // L431 — Better Man → My goals (N91 My goals, N92 Set a goal + if-then step; Brotherhood Growth spec §3). Private and
   // encrypted on this phone, works offline, nothing sent. Done / Not today / Change the step; no run counts, no loss;
   // "days you showed up"; pause with one tap; the Sunday look-back. Help first. States: loading, empty, saving, saved,
@@ -169,7 +170,7 @@
   {#if view === 'loading'}
     <p>Opening your goals on this phone…</p>
   {:else if view === 'unavailable'}
-    <p>This browser won't let the app keep anything on the phone (private browsing can do this), so your goals can't open here. Nothing was sent anywhere.</p>
+    <p><StillClearing stores={['mcsa-goals']}>This browser won't let the app keep anything on the phone (private browsing can do this), so your goals can't open here. Nothing was sent anywhere.</StillClearing></p>
   {:else}
     {#if rows.length}<p class="showed"><b>{showedUp}</b> {showedUp === 1 ? 'day' : 'days'} you showed up</p>{/if}
     {#if unreadable}<p>{unreadable} {unreadable === 1 ? 'goal' : 'goals'} could not be opened on this phone.</p>{/if}

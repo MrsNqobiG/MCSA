@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { signInAsSyntheticExpert, signInAsDemoModerator } from './targets';
 
 /** F346 (N49): he types his name, a moderator checks it, a man sees name, council and number; taken back, only his handle is left. 320 px, synthetic. */

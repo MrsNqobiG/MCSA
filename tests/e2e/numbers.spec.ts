@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from './axe';
 import { settled } from './targets';
 
 /** F242 (N77) — anyone reads how our numbers are made: signed out, from About MCSA, 320 px, large text, light and dark. */

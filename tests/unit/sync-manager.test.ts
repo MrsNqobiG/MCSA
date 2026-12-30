@@ -42,6 +42,9 @@ describe('sync manager — the state machine', () => {
     m.add(item('c2', CHECKIN)); expect(pending()).toBe(0);
     m.add(item('c3', CHECKIN), true); m.cancelAll(); expect(pending(), 'log-out stops it').toBe(0);
   });
+  it('of one kind, the first asked goes first', async () => {
+    const { m, calls } = rig({}); for (const k of ['a', 'b', 'c']) m.add(item(k, CHECKIN)); await m.drain(); expect(calls).toEqual(['a', 'b', 'c']);
+  });
   it('sends in the canonical order: help, then consent, then check-in; each ends "sent"', async () => {
     const { m, calls } = rig();
     m.add(item('c1', CHECKIN)); m.add(item('k1', CONSENT)); m.add(item('h1', CRISIS));

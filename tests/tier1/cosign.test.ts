@@ -54,6 +54,11 @@ describe.skipIf(!HAVE_DB)('F12: a brother backs a Plan', async () => {
     expect(await s.openAsk(a.id, r1.id)).toBeNull();
     expect((await s.myBackers(a.id))[0]).toMatchObject({ by: b.handle, seen: false, cosignedAt: null });
     expect(await s.askedOfMe(b.id)).toEqual([{ id: r1.id, handle: a.handle, ...PLAN, answer: null, tweak: null, tweakLost: false, lost: false, titleLost: false, at: expect.stringMatching(/^20\d\d-.*Z$/) }]);
+    for (const [col, lost, titleLost] of [['step_enc', true, false], ['title_enc', true, true]] as const) { // L942: either one that does not open marks the whole as lost
+      await owner.query(`UPDATE operational.plan_backers SET ${col} = '\\x01' WHERE id = $1`, [r1.id]);
+      expect((await s.askedOfMe(b.id))[0], col).toMatchObject({ lost, titleLost });
+      await owner.query(`UPDATE operational.plan_backers SET title_enc = $2, step_enc = $3 WHERE id = $1`, [r1.id, raw.title_enc, raw.step_enc]);
+    }
     await s.openAsk(b.id, r1.id);
     expect((await s.myBackers(a.id))[0].seen).toBe(true);
     expect(await s.answerAsk(c.id, r1.id, { as: 'cosigned' })).toEqual({ ok: false, reason: 'not_found' });

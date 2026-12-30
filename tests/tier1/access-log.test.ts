@@ -64,6 +64,19 @@ describe.skipIf(!HAVE_DB)('who has seen my record (Tier 1)', () => {
     expect(await access.accessLogFor(b.accountId)).toHaveLength(1);
   });
 
+  it('L942: words that could not be opened are a line of their own, in plain words, and never read as "read" what was not read', async () => {
+    const man = await join(), other = await join(), pro = await join('expert'), admin = await join('moderator'), q = randomUUID();
+    await cl.query(`INSERT INTO clinical.expert_questions (id, asked_by, expert_ref, pro_type, question_enc) VALUES ($1, $2, $3, 'gp', '\\x01')`, [q, man.accountId, pro.accountId]);
+    await audit.auditEvent(pro.accountId, 'question.decrypt', { questionId: q }); await audit.auditEvent(pro.accountId, 'question.not_opened', { questionId: q });
+    await audit.auditEvent(admin.accountId, 'registration.decrypt', { accountId: man.accountId, role: 'admin' }); await audit.auditEvent(admin.accountId, 'registration.not_opened', { accountId: man.accountId, role: 'admin' });
+    for (const what of ['fund_request_lost', 'contact_note_lost'] as const) await access.recordStaffRead({ accountId: admin.accountId, role: 'admin' }, [man.accountId], what);
+    expect((await access.accessLogFor(man.accountId)).reverse().map((l) => [l.what, l.role, l.purpose])).toEqual([
+      ['expert_question', 'expert', 'opened the question you asked, to answer it'], ['expert_question_lost', 'expert', 'opened the question you asked, but could not read your words'],
+      ['expert_registration', 'admin', 'read your registration number, to verify you'], ['expert_registration_lost', 'admin', 'asked for your registration number, but it could not be opened'],
+      ['fund_request_lost', 'admin', "saw what you asked the brother's fund for, but could not open your note"], ['contact_note_lost', 'admin', 'saw that you wrote to the team, but could not open your words']]);
+    expect(await access.accessLogFor(other.accountId)).toEqual([]);
+  });
+
   it('one read of several men is one line in each of their logs; the subject list never shows another man', async () => {
     const a = await join();
     const b = await join();

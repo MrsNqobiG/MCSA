@@ -5,7 +5,7 @@ import { newClientRef, refForContent } from '../../src/lib/client-ref.js';
 it('an older phone without randomUUID still gives a request its own reference; with nothing to make one from, it goes without', () => {
   const real = globalThis.crypto;
   try {
-    vi.stubGlobal('crypto', { getRandomValues: (b: Uint8Array) => real.getRandomValues(b) }); const made = Array.from({ length: 50 }, () => newClientRef());
+    vi.stubGlobal('crypto', { getRandomValues: (b: Uint8Array<ArrayBuffer>) => real.getRandomValues(b) }); const made = Array.from({ length: 50 }, () => newClientRef());
     for (const ref of made) expect(ref).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/); expect(new Set(made).size).toBe(50);
     vi.stubGlobal('crypto', undefined); expect(newClientRef()).toBeUndefined();
   } finally { vi.unstubAllGlobals(); }

@@ -28,7 +28,7 @@ async function join(page: Page, handle: string) {
   await open(page, 'home', handle);
 }
 async function signIn(page: Page, handle: string) {
-  await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
+  await page.goto('/signin'); await page.locator('html[data-ready]').waitFor({ state: 'attached' }); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
   await submitForm(page, page.locator('form button'));
   await open(page, 'home', handle);
 }
@@ -126,8 +126,8 @@ test('nothing owed: "I\'m not safe" is kept, and still there at the next open (t
 // ---- the fix (F244): each store that must go is written down by name and deleted once, before anybody opens it again ----
 
 const quietJoin = async (page: Page, handle: string) => { await page.goto('/help'); expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, [handle, PASS])).toBe(200); };
-/** through the real sign-in page; it ends on Home */
-const through = async (page: Page, handle: string) => { await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); };
+/** through the real sign-in page; it ends on Home. It waits for the page's code: F320 empties a name typed before that, where this tab was signed in from before */
+const through = async (page: Page, handle: string) => { await page.goto('/signin'); await page.locator('html[data-ready]').waitFor({ state: 'attached' }); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); };
 const settings = (page: Page) => Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
 const keep = async (page: Page, words: string) => { if (new URL(page.url()).pathname !== '/journal') await page.goto('/journal'); await page.getByLabel('Write what you want').fill(words); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.getByRole('status')).toHaveText('Saved on this phone.'); };
 const main = (page: Page) => page.locator('main');

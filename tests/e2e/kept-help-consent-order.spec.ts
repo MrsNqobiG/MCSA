@@ -385,8 +385,8 @@ test('he is asked about an old request, and another tab sends it: the question g
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await expect(p.locator(OLDER)).toHaveText(GONE); await expect(p.locator(QUESTION)).toHaveCount(0); expect(answers).toHaveLength(before);
 });
 test('the same, and he presses "No, delete it" first: he reads that it may have been sent', async ({ context, page }) => {
-  await bothKept(page); const { p } = await asked(context); await p.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const t = r.result.transaction('items', 'readwrite'); t.objectStore('items').clear(); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
-  await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toHaveText(GONE);
+  await bothKept(page); const { p } = await asked(context); await p.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const t = r.result.transaction('items', 'readwrite'); t.objectStore('items').clear(); t.oncomplete = () => { r.result.close(); document.querySelector<HTMLElement>('[data-action="askNowNo"]')!.click(); ok(); }; }; }));
+  await expect(p.locator(OLDER)).toHaveText(GONE); // pressed the moment it went: on a busy machine the page's own next look came first and took the question away
 });
 test('"No, delete it" with the request still here: it goes, and nothing more is said', async ({ context, page }) => {
   await bothKept(page); const { p } = await asked(context); await p.locator('[data-action="askNowNo"]').click(); await expect.poll(() => keptCount(p)).toBe(0); await p.waitForTimeout(500); await expect(p.locator(OLDER)).toHaveText('');

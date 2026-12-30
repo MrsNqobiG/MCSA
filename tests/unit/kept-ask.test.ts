@@ -70,5 +70,6 @@ describe('the phone is looked at again while he is asked', () => {
   it('one that waits behind the question is gone: he is not asked about it later; one with no reference can not be looked for', () => {
     ask.need(OLD, false); ask.need({ clientRef: 'two', tappedAt: T }, false); expect(ask.stillThere(['old'])).toBe(false); expect([ask.holds('two'), ask.holds('old')]).toEqual([false, true]);
     ask.clear(); ask.need({ clientRef: undefined, tappedAt: T }, false); expect(ask.stillThere([])).toBe(false);
+    ask.need(OWN, true); ask.stillThere([]); expect(ask.allowed(), 'neither the one made on this page nor one that can not be looked for is dropped').toEqual([{ clientRef: undefined, tappedAt: T }, OWN]);
   });
 });

@@ -51,8 +51,11 @@
   .charter { display: flex; flex-direction: column; gap: var(--rel-md); }
   .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
-  .panel h2 { margin: 0; font: 500 calc(24px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
+  .panel h2 { margin: 0; font: 500 min(calc(28px * var(--lk-a)), 12vw) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-text); }
   .err { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 600; }
-  ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  /* what he says yes to is the strong thing on the page: large lines with a thin line between them */
+  ul { margin: 0; padding: 0; list-style: none; }
+  ul li { padding: 12px 0; font: 500 min(calc(23px * var(--lk-a)), 10vw) / 1.2 var(--lk-display); font-synthesis: none; overflow-wrap: anywhere; }
+  ul li + li { border-top: 1px solid var(--lk-hair); }
   .small a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; }
 </style>

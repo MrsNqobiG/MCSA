@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
+/* `hold`: WebKit forgets a stand-in put on `indexedDB` unless something keeps hold of it, and the test would check nothing (L1418) */
 
 /**
  * F334: a browser may never answer when a page opens its storage (Safari has done this). "I'm not safe" waited for that, so it was never sent.
@@ -35,7 +36,7 @@ const silent = (page: Page) => page.evaluate(() => {
   const w = window as unknown as { answer: () => void };
   let on = true;
   w.answer = () => { on = false; held.splice(0).forEach((f) => f()); };
-  indexedDB.open = ((name: string, v?: number) => {
+  (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.open = ((name: string, v?: number) => {
     if (!on || name !== 'mcsa-queue') return v ? real(name, v) : real(name);
     const fake: any = { onsuccess: null, onerror: null, onupgradeneeded: null, result: null, addEventListener() {} };
     held.push(() => { const r = v ? real(name, v) : real(name); for (const k of ['onsuccess', 'onerror', 'onupgradeneeded'] as const) r[k] = (e: any) => { Object.defineProperty(fake, 'result', { get: () => r.result, configurable: true }); fake.error = r.error; fake.transaction = r.transaction; fake[k]?.(e); }; });

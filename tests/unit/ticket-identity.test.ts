@@ -1,28 +1,20 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
+/** Whose is this "I'm not safe" request? Every way it can end, and what is written down or left alone on the way. The same on the real database: tests/tier1/crisis-ask-now.test.ts. */
+const f = vi.hoisted(() => ({ has: vi.fn(), once: vi.fn(), since: vi.fn() }));
+vi.mock('../../src/lib/server/identity', () => ({ hasConsent: f.has, recordOnceConsent: f.once, saidNoSince: f.since }));
+const { ticketIdentity } = await import('../../src/lib/server/crisis-consent');
+const ask = (o: object = {}) => ticketIdentity({ accountId: 'him', consented: false, askedNow: false, ref: 'r1', ...o }), AT = new Date('2026-12-31T08:00:00Z');
+const NOBODY = { ok: true, raisedBy: null }, HIS = { ok: true, raisedBy: 'him' }, no = (reason: string) => ({ ok: false, reason });
+beforeEach(() => { vi.resetAllMocks(); f.has.mockResolvedValue(false); f.since.mockResolvedValue(false); });
 
-/** With whose name a request for a person goes (POPIA s26/s27, L93, L133, L948): every answer there is. Never a refusal of help itself. */
-const f = vi.hoisted(() => ({ has: vi.fn(), once: vi.fn(), no: vi.fn() }));
-vi.mock('$lib/server/identity', () => ({ hasConsent: f.has, recordOnceConsent: f.once, saidNoSince: f.no }));
-vi.mock('../../src/lib/server/identity', () => ({ hasConsent: f.has, recordOnceConsent: f.once, saidNoSince: f.no }));
-import { ticketIdentity } from '../../src/lib/server/crisis-consent';
-const REF = 'r1', at = new Date('2026-12-28T01:00:00Z'), ask = (o: object) => ticketIdentity({ accountId: 'me', consented: false, askedNow: false, ref: REF, askedAt: null, ...o });
-const nameless = { ok: true, raisedBy: null }, his = { ok: true, raisedBy: 'me' }, no = (reason: string) => ({ ok: false, reason });
-beforeEach(() => { f.has.mockReset().mockResolvedValue(false); f.once.mockReset().mockResolvedValue(undefined); f.no.mockReset().mockResolvedValue(false); });
-describe('whose name', () => {
-  it('nobody signed in: without a name; one that was meant as his is told so', async () => {
-    expect([await ask({ accountId: null }), await ask({ accountId: null, consented: true }), await ask({ accountId: null, askedNow: true })]).toEqual([nameless, no('signed_out'), no('signed_out')]); expect(f.has).not.toHaveBeenCalled();
-  });
-  it('his switch is on: his, and nothing more is recorded', async () => { f.has.mockResolvedValue(true); expect(await ask({ consented: true, askedNow: true })).toEqual(his); expect([f.has.mock.calls, f.once.mock.calls]).toEqual([[['me', 'crisis_features']], []]); });
-  it('his switch can not be read: "try again", never "no"', async () => { f.has.mockRejectedValue(new Error('down')); expect(await ask({ consented: true })).toEqual(no('store_unavailable')); });
-  it('a yes in the moment: recorded for this one request, with when he said it, or that this is not known', async () => {
-    expect(await ask({ askedNow: true, askedAt: at })).toEqual(his); expect(await ask({ askedNow: true, askedAt: undefined, ageUnknown: true })).toEqual(his); await ask({ askedNow: true, ageUnknown: false, wordingVersion: 'v1' });
-    expect(f.once.mock.calls).toEqual([['me', 'crisis_request_once', REF, at, false, undefined], ['me', 'crisis_request_once', REF, null, true, undefined], ['me', 'crisis_request_once', REF, null, false, 'v1']]);
-    f.once.mockRejectedValue(new Error('down')); expect(await ask({ askedNow: true })).toEqual(no('store_unavailable'));
-  });
-  it('he has said no to Crisis features after that yes: he is asked again, and nothing is recorded; when that can not be read, "try again"', async () => {
-    f.no.mockResolvedValue(true); expect(await ask({ askedNow: true, askedAt: at })).toEqual(no('consent_required')); expect(f.no.mock.calls).toEqual([['me', 'crisis_features', at]]); expect(await ask({ askedNow: true }), 'said just now, or nobody knows when').toEqual(his); expect([f.no.mock.calls.length, f.once.mock.calls.length]).toEqual([1, 1]);
-    f.no.mockRejectedValue(new Error('down')); expect(await ask({ askedNow: true, askedAt: at })).toEqual(no('store_unavailable')); expect(f.once).toHaveBeenCalledTimes(1);
-  });
-  it('a yes that belongs to no request: nothing is recorded, and it goes without a name', async () => { expect(await ask({ askedNow: true, ref: null })).toEqual(nameless); expect(f.once).not.toHaveBeenCalled(); });
-  it('his switch is off and he was not asked: his own is refused, any other goes without a name', async () => { expect([await ask({ consented: true }), await ask({})]).toEqual([no('consent_required'), nameless]); });
+it('nobody signed in: without a name; one that was to go as his is not turned into that by itself', async () => { expect(await ask({ accountId: null })).toEqual(NOBODY); for (const o of [{ consented: true }, { askedNow: true }]) expect(await ask({ accountId: null, ...o })).toEqual(no('signed_out')); expect(f.has).not.toHaveBeenCalled(); });
+it('his switch is on: his, and no yes for once is written', async () => { f.has.mockResolvedValue(true); for (const o of [{}, { consented: true }, { askedNow: true }]) expect(await ask(o)).toEqual(HIS); expect(f.has.mock.calls[0]).toEqual(['him', 'crisis_features']); expect(f.once).not.toHaveBeenCalled(); });
+it('his switch is off: a request that counted on it asks him; one that says nothing goes without his name', async () => { expect(await ask({ consented: true })).toEqual(no('consent_required')); expect(await ask()).toEqual(NOBODY); expect(f.once).not.toHaveBeenCalled(); });
+it('a no is still on its way from his phone: he is asked, whatever the switch says; help without his name is never held back', async () => { f.has.mockResolvedValue(true); for (const o of [{ consented: true }, { askedNow: true }]) expect(await ask({ saidNo: true, ...o })).toEqual(no('consent_required')); f.has.mockResolvedValue(false); expect(await ask({ saidNo: true })).toEqual(NOBODY); });
+it('his Yes in the moment: written down first, with its time, and then it is his', async () => {
+  f.once.mockImplementation(async () => { expect(f.since.mock.calls).toEqual([['him', 'crisis_features', AT]]); }); expect(await ask({ askedNow: true, askedAt: AT, wordingVersion: 'v1' })).toEqual(HIS); expect(f.once.mock.calls).toEqual([['him', 'crisis_request_once', 'r1', AT, false, 'v1']]);
 });
+it('a Yes whose time nobody can say: it counts for this one, is written down as that, and no older no is looked for', async () => { expect(await ask({ askedNow: true, ageUnknown: true })).toEqual(HIS); expect(f.once.mock.calls).toEqual([['him', 'crisis_request_once', 'r1', null, true, undefined]]); expect(f.since).not.toHaveBeenCalled(); });
+it('he said no after that Yes: he is asked again, and nothing is written', async () => { f.since.mockResolvedValue(true); expect(await ask({ askedNow: true, askedAt: AT })).toEqual(no('consent_required')); expect(f.once).not.toHaveBeenCalled(); });
+it('a Yes with no number of its request: nothing can be written down, so it goes without his name', async () => { expect(await ask({ askedNow: true, ref: null })).toEqual(NOBODY); expect(f.once).not.toHaveBeenCalled(); });
+it('one of the three can\'t be read or written: "try again", never a quiet no, and never his without the record', async () => { for (const one of [f.has, f.since, f.once]) { one.mockRejectedValueOnce(new Error('x')); expect(await ask({ askedNow: true, askedAt: AT })).toEqual(no('store_unavailable')); } });

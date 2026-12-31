@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** L942: the fund page always says whether he can write a new request now, so he is never told to take one back and ask again when he can't. */
-const f = vi.hoisted(() => ({ canSeal: vi.fn(), money: vi.fn(), mine: vi.fn(), names: vi.fn() }));
+const f = vi.hoisted(() => ({ ask: vi.fn(), back: vi.fn(), many: vi.fn(), canSeal: vi.fn(), money: vi.fn(), mine: vi.fn(), names: vi.fn() }));
 vi.mock('$lib/server/crypto', () => ({ canSeal: f.canSeal }));
-vi.mock('$lib/server/ratelimit', () => ({ limited: vi.fn() }));
-vi.mock('$lib/server/brothers-fund', () => ({ askFund: vi.fn(), takeBackFund: vi.fn(), fundHasMoney: f.money, myFund: f.mine, whoCanIName: f.names }));
-const { load } = await import('../../src/routes/better-man/brothers-fund/+page.server');
+vi.mock('$lib/server/ratelimit', () => ({ limited: f.many }));
+vi.mock('$lib/server/brothers-fund', () => ({ askFund: f.ask, takeBackFund: f.back, fundHasMoney: f.money, myFund: f.mine, whoCanIName: f.names }));
+const { load, actions } = await import('../../src/routes/better-man/brothers-fund/+page.server');
 const none = { hasMoney: false, asks: [], named: [], brothers: [] };
 const page = async (role?: string) => { const setHeaders = vi.fn(); const d = await load({ locals: { session: role ? { accountId: 'me', role } : null }, setHeaders } as never); expect(setHeaders).toHaveBeenCalledWith({ 'cache-control': 'no-store' }); return d; };
 beforeEach(() => { vi.clearAllMocks(); f.canSeal.mockReturnValue(true); f.money.mockResolvedValue(true); f.mine.mockResolvedValue({ asks: [{ id: 'a' }], named: [{ id: 'n' }] }); f.names.mockResolvedValue(['b']); });
@@ -20,4 +20,19 @@ describe.each([true, false])('the server can seal words: %s', (can) => {
     expect(await page()).toEqual({ state: 'signed_out', canWrite: can, ...none }); expect(await page('admin')).toEqual({ state: 'staff', canWrite: can, ...none }); expect(f.mine).not.toHaveBeenCalled();
     f.money.mockRejectedValue(new Error('SYNTH')); expect(await page('member')).toEqual({ state: 'failed', canWrite: can, ...none });
   });
+});
+
+describe('what he sends', () => {
+  const send = async (name: 'ask' | 'takeBack', body: Record<string, string>, role = 'member') => { const form = new FormData(); for (const [k, v] of Object.entries(body)) form.set(k, v); return (actions[name] as unknown as (e: object) => Promise<{ status?: number; data?: { message: string }; message?: string }>)({ locals: { session: { accountId: 'me', role } }, request: new Request('https://x/', { method: 'POST', body: form }) }); };
+  beforeEach(() => { f.many.mockResolvedValue(false); f.ask.mockResolvedValue({ ok: true }); f.back.mockResolvedValue(true); });
+  it('a ticket or a course, his words of up to 300 letters, and a brother or none: handed on as he gave them', async () => {
+    for (const what of ['ticket', 'course']) expect(await send('ask', { what, note: 'n'.repeat(300) })).toEqual({ bad: false, message: 'Sent. Only staff can see it.' });
+    await send('ask', { what: 'ticket', note: '', brother: 'b'.repeat(64) }); expect(f.ask.mock.calls).toEqual([['me', { what: 'ticket', note: 'n'.repeat(300) }], ['me', { what: 'course', note: 'n'.repeat(300) }], ['me', { what: 'ticket', note: '', brother: 'b'.repeat(64) }]]);
+  });
+  it('anything else is refused, in words that say what is missing, and nothing is handed on', async () => {
+    for (const [body, says] of [[{ note: '' }, 'Pick a ticket or a course. Nothing was sent.'], [{ what: 'cash', note: '' }, 'Pick a ticket or a course. Nothing was sent.'], [{ what: 'ticket', note: '', brother: '' }, 'Pick a brother first. Nothing was sent.'], [{ what: 'ticket', note: '', brother: 'b'.repeat(65) }, 'Pick a ticket or a course. Nothing was sent.']] as const) expect(await send('ask', body as never)).toMatchObject({ status: 400, data: { message: says } });
+    expect(f.ask).not.toHaveBeenCalled();
+  });
+  it.each([['empty_fund', "There's no money in the fund right now. Nothing was sent."], ['not_allowed', "You can't name him here. Pick a brother from the list. Nothing was sent."], ['already_asked', 'You already have one of these waiting. Nothing new was sent.'], ['too_many', 'You already have three brothers waiting. Nothing was sent.']])('refused because %s: he reads that', async (reason, says) => { f.ask.mockResolvedValue({ ok: false, reason }); expect(await send('ask', { what: 'ticket', note: '' })).toMatchObject({ status: 409, data: { message: says } }); });
+  it('taking one back: only by a number that is one', async () => { const id = crypto.randomUUID(); expect(await send('takeBack', { id })).toEqual({ bad: false, message: 'Taken back. The request is deleted.' }); expect(await send('takeBack', { id: 'x' })).toMatchObject({ status: 404 }); expect(f.back.mock.calls).toEqual([['me', id]]); });
 });

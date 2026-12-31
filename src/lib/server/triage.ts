@@ -90,9 +90,9 @@ export async function auditRaised(raisedBy: string | null, r: Raised): Promise<v
 }
 
 /** F43: the request this phone has already sent (its own one-time ref), if any. */
-export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null; nameWaits: boolean } | null> {
-  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier, name_waits FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
-  return r ? { raisedBy: r.raised_by, tier: r.severity_tier, nameWaits: r.name_waits } : null;
+export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null; nameWaits: boolean; closed: boolean } | null> {
+  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier, name_waits, status FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
+  return r ? { raisedBy: r.raised_by, tier: r.severity_tier, nameWaits: r.name_waits, closed: r.status === 'closed' } : null;
 }
 /**
  * F336 ("do both"): it went at once, without his name, while the sign-in check was failing. The same phone sends it again (its one-time

@@ -23,6 +23,8 @@ const Body = z.object({
   // L91 DG1: a one-time uuid from the phone — the same request re-sent is one ticket. A bad or missing ref is never
   // a refusal: it is simply not used (the help path accepts every request).
   clientRef: z.string().max(64).optional(),
+  // F903: he pressed again after every try went unanswered. Only used when the team has closed the first one: then this press is a new request.
+  nextRef: z.string().max(64).optional(),
   // L93 (F-009): the phone sends consented:true for HIS request (it only asks with his Crisis-features switch on).
   // Consent is read again here, at every attempt: withdrawn since the tap → a definite refusal, and the phone stops.
   consented: z.boolean().optional(),
@@ -71,7 +73,9 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   const asked = parsed.data.consented === true || parsed.data.askedNow === true;
   const notHim = parsed.data.notHim === true;
   const nameless = shared || notHim || (asked && !locals.session);
-  const ref = parsed.data.clientRef && UUID.test(parsed.data.clientRef) ? parsed.data.clientRef : undefined;
+  const uuid = (r?: string) => (r && UUID.test(r) ? r : undefined);
+  let ref = uuid(parsed.data.clientRef), moved = false;
+  const next = uuid(parsed.data.nextRef);
   const waits = asked && !notHim && !locals.session && locals.sessionUnknown === true && !!ref;
   /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const arrived = (named: boolean) => {
@@ -83,8 +87,9 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   };
   /** What his page may say. No request id, and no way to a thread, unless the request is his and he is signed in. */
   const sent = (tier: number | null, named: boolean, again = false) =>
-    json({ ok: true, tier, named, ...arrived(named), line: named ? 'sentOnly' : shared ? 'sentNoName' : 'sentNoReply', ...(again ? { again: true } : {}), helpUrl: '/help' });
+    json({ ok: true, tier, named, ...arrived(named), line: named ? 'sentOnly' : shared ? 'sentNoName' : 'sentNoReply', ...(again ? { again: true } : {}), ...(moved ? { ref } : {}), helpUrl: '/help' });
   try {
+    if (ref && next && (await ticketByRef(ref))?.closed) { ref = next; moved = true; } // F903: that one is over; nobody would be alerted for it again
     // the same request again (a lost reply, a kept copy), now from another session than the one that raised it: it is
     // already with the team. Nothing is raised, and no consent or audit entry is written that would tie it to an account.
     const account = locals.session?.accountId;
@@ -136,7 +141,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     if (notHim && ref) await noNameLater(ref);
     if (notHim && !shared && ref && account) await takeNameOff(ref, account);
     if (nameless) return sent(res.tier, false, waits);
-    return json({ ok: true, ticketId: res.ticketId, tier: res.tier, ...arrived(who.raisedBy !== null), helpUrl: '/help' });
+    return json({ ok: true, ticketId: res.ticketId, tier: res.tier, ...arrived(who.raisedBy !== null), ...(moved ? { ref } : {}), helpUrl: '/help' });
   } catch {
     return json({ ok: false, helpUrl: '/help', reason: 'error' }, { status: 500 });
   }

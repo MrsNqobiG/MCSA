@@ -240,7 +240,7 @@ import { createRequestWatch } from './request-watch.js';
       if (answered && path === '/api/crisis/tickets') {
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
         else {
-          const here = helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line, body), is = logic.state.x_ticket ?? '';
+          const here = helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line, body, json?.ref), is = logic.state.x_ticket ?? '';
           if (!here && outcome === 'sent') queuedNotice = json.notice ?? ''; // F43: what it was and how old, in the server's words
           // F335 (operator: "Take him to help"): a kept one was refused. The numbers first, then why, and he can ask again. Never over a newer request
           if (outcome === 'refused' && !body?.went && (here ? is === 'refused' : !helpRequester.unanswered() && !is.startsWith('sent'))) {
@@ -1096,8 +1096,8 @@ import { createRequestWatch } from './request-watch.js';
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
-    document.addEventListener('visibilitychange', () => { void watch.look(); }); // N21: he is back in the app
-    window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
+    document.addEventListener('visibilitychange', () => { void watch.look(); if (document.visibilityState === 'visible') helpRequester.back(); }); // N21: he is back in the app. F903
+    window.addEventListener('pageshow', (e) => { if (e.persisted) helpRequester.back(); if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
   });

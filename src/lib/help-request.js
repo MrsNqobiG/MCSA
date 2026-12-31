@@ -1,4 +1,4 @@
-import { attemptsAtSeconds, attemptTimeoutMs, jitterFraction, keepWaitMs } from '../../config/crisis-retry.v0.json';
+import { attemptsAtSeconds, attemptTimeoutMs, jitterFraction, keepWaitMs, samePressMinutes } from '../../config/crisis-retry.v0.json';
 import { newClientRef } from './client-ref.js';
 import { classifyAnswer } from './server-answer.js';
 
@@ -29,7 +29,7 @@ const TICKET = '/api/crisis/tickets';
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, sent?: boolean, went?: boolean, late?: boolean, unsure?: boolean, saving?: Promise<unknown>, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, sent?: boolean, went?: boolean, late?: boolean, unsure?: boolean, nextRef?: string, seen?: string, saving?: Promise<unknown>, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -39,13 +39,14 @@ export function createHelpRequester(deps) {
     const t = setTimeout(() => ctrl.abort(), attemptTimeoutMs);
     run.busy = true;
     let outcome = 'retry', line, second, onTap;
+    const next = run.nextRef;
     // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
     // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
     const now = run.page ? '' : deps.whoIsHere?.();
     if (now && now !== run.by) { run.notHim = true; run.askedNow = false; }
     const asHim = !run.notHim;
     try {
-      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: run.page || deps.pageHandle?.() || undefined };
+      const body = { source: 'help', hint: 'not_safe', clientRef: run.ref, nextRef: run.nextRef, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(asHim ? {} : { notHim: true }), attemptedSeconds: Math.round((Date.now() - run.tappedAt) / 1000), pageHandle: run.page || deps.pageHandle?.() || undefined };
       // F318: keepalive: Safari cuts off what is on its way when he taps a number, and every browser when he leaves the page; this one still arrives.
       // Safari then never tells the page: so after such a tap it is asked again on the usual time, beside the first. One clientRef: one request
       const send = () => doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true, signal: ctrl.signal });
@@ -57,12 +58,13 @@ export function createHelpRequester(deps) {
       })]);
       const json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
-      if (answer === 'sent') { outcome = json.again === true && !run.notHim ? 'again' : 'sent'; line = json.line; } // F41, F43: how it went, when it did not go as his
+      if (answer === 'sent') { outcome = json.again === true && !run.notHim ? 'again' : 'sent'; line = json.line; if (json.ref) run.seen = json.ref; } // F41, F43: how it went, when it did not go as his
       else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required' && !run.askedNow) outcome = 'ask'; // L133: the phone thought the switch was on
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
     finally { clearTimeout(t); clearTimeout(second); if (onTap) globalThis.removeEventListener?.('click', onTap, true); run.busy = false; }
     if (run !== cur || run.done) return;
+    if (next !== run.nextRef) { void attempt(run); return; } // F903: this answers his first press; he has pressed again since
     if (asHim && run.notHim) { void attempt(run); return; } // N20: he said it isn't him while this copy was on its way: again, without the name
     if (outcome === 'again') went(run, line);
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
@@ -107,7 +109,7 @@ export function createHelpRequester(deps) {
   /** 'notYet': the phone has not said if it keeps a copy. Only a real no from it is "could not keep it" */
   const where = (run) => run.kept ? 'queued' : run.unsure ? 'notYet' : 'notSaved';
   /** the copy on the phone */
-  const keep = (run) => deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(run.notHim ? { notHim: true } : run.went ? { went: true } : {}), tappedAt: run.tappedAt });
+  const keep = (run) => deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, nextRef: run.nextRef, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(run.notHim ? { notHim: true } : run.went ? { went: true } : {}), tappedAt: run.tappedAt });
   const unkeep = (run) => deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
 
   /** F334: writes the copy, however long the phone takes. What became of the request meanwhile decides what becomes of the copy: answered, stopped or logged
@@ -139,9 +141,27 @@ export function createHelpRequester(deps) {
     if (run === cur && !run.over && !run.gone && !run.busy && !run.went) deps.setState('notSaved');
   }
 
+  const spent = () => Boolean(cur && cur.done && !cur.busy && !cur.over && !cur.went && !cur.gone);
+  /** F903: he presses again just after every try went unanswered. The first may have arrived, so it is the same request, a whole round of tries again. It carries a
+   *  second reference: if the team has closed the first one, the server makes a new request of it, with its own alert */
+  async function pressAgain(run, askedNow) {
+    run.done = false; run.attempt = 0; run.unsure = false;
+    if (askedNow) run.askedNow = true;
+    window.addEventListener('online', run.onOnline);
+    deps.setState('sending');
+    const was = run.kept;
+    // the copy on the phone gets it too, before the old one goes
+    run.saving = Promise.resolve(run.saving).then(async () => { await save(run); await deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref && !b.nextRef); })
+      .catch(() => { if (was && !run.gone) run.kept = true; else notKept(run); });
+    await soon(run);
+    await attempt(run);
+  }
+
   return {
+    /** F903: he is back on this page and every try was spent without an answer: the same request goes once more. No timer, no loop */
+    back() { if (cur && spent()) { cur.done = false; void attempt(cur); } },
     /** the one-time reference of the request on this page */
-    ref: () => cur?.ref,
+    ref: () => cur?.seen ?? cur?.ref,
     /** still going: another press is this same request */
     open: () => Boolean(cur && !cur.done && !cur.went),
     /** F305: a request on this page that MCSA has not answered, its tries spent or not: this page still sends it when signal is back */
@@ -172,6 +192,7 @@ export function createHelpRequester(deps) {
     /** @param {{ askedNow?: boolean, notHim?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch); N20: he is not the man signed in here */
     async start(opts = {}) {
       if (cur && !cur.done && !cur.went) return; // one request at a time: a second tap is the same request
+      if (cur && spent() && !cur.nextRef && !cur.notHim && !opts.notHim && (deps.whoIsHere?.() || '') === cur.by && Date.now() - cur.tappedAt < samePressMinutes * 60_000 && (cur.nextRef = newClientRef())) return pressAgain(cur, opts.askedNow === true);
       const run = { ref: newClientRef(), tappedAt: Date.now(), page: deps.pageHandle?.() || '', by: deps.whoIsHere?.() || '', timer: null, attempt: 0, done: false, kept: false, over: false, gone: false, askedNow: opts.askedNow === true && !opts.notHim, notHim: opts.notHim === true, onOnline: () => {} };
       run.onOnline = () => { if (!run.kept && !run.over) run.done = false; attempt(run); };
       if (cur) { window.removeEventListener('online', cur.onOnline); clearTimeout(cur.timer); }
@@ -184,10 +205,12 @@ export function createHelpRequester(deps) {
       await attempt(run);
     },
     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
-    /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] @param {any} [body] the copy that was answered */
-    settledByQueue(ref, sent, line, body) {
+    /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] @param {any} [body] the copy that was answered @param {string} [seen] F903: the request it became */
+    settledByQueue(ref, sent, line, body, seen) {
       if (!cur || cur.ref !== ref) return false;
       if (cur.notHim && !body?.notHim) return true; // N20: that was the first copy, under a name he has since said is not his: the marked one is still to go
+      if (cur.nextRef && !body?.nextRef) return true; // F903: that was his first press; the new one is still to go
+      if (seen) cur.seen = seen;
       if (cur.sent && !sent) return true; // the team has it: a no to the copy changes nothing
       cur.over = true; // answered: never again when signal is back
       cur.sent = sent;

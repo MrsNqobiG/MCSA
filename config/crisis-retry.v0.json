@@ -4,6 +4,8 @@
   "attemptsAtSeconds": [0, 5, 15, 45, 120, 300],
   "statusAtSeconds": [5, 30, 90, 150, 300, 600],
   "statusAtStatus": "F82 (N21): when his phone looks at where his request is, after it was sent and only while the help screen is up. The build's proposal.",
+  "samePressMinutes": 10,
+  "samePressStatus": "F903: every try went unanswered and he presses again: for this many minutes after his first press it counts as the same request, unless the team has closed that one. Later it is a new request. The build's proposal, ⟦CLINICIAN-UNSIGNED⟧.",
   "earlyTapMinutes": 10,
   "earlyTapStatus": "F63 (operator, 23 Dec: kept briefly, and he is asked first). How many minutes is the build's proposal, ⟦CLINICIAN-UNSIGNED⟧.",
   "jitterFraction": 0.2,

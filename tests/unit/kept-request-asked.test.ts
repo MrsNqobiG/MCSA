@@ -129,6 +129,11 @@ describe('he turned Crisis features off after he pressed, and neither has reache
     await q.enqueue('/api/consent', { ...NO, granted: true, clientRef: 'y2' }, MAN); expect(await q.keptNo(), 'turned on again since').toBeNull();
     await q.removeWhere(() => true); await q.enqueue('/api/consent', { ...NO, clientRef: 'n', tappedAt: T - 700 }, MAN); expect((await q.keptNo())?.at).toBe(T - 700); vi.setSystemTime(T - 86_400_000); expect(await q.keptNo()).toMatchObject({ at: T - 86_400_000, ahead: true });
   });
+  it('what he moved or asked after that no leaves it standing; the store on the phone breaks meanwhile: none, and the page still opens', async () => {
+    await q.enqueue('/api/consent', { ...NO, clientRef: 'n' }, MAN); await q.enqueue('/api/consent', { purpose: 'daily_checkin', granted: true, clientRef: 'd' }, MAN); await press('p'); await q.enqueue('/api/checkin', { ...NO, granted: true, clientRef: 'c' }, MAN); await q.enqueue('/api/checkin', undefined as never, MAN); await q.enqueue('/api/consent', undefined as never, MAN);
+    expect(await q.keptNo()).toMatchObject({ ref: 'n', owner: MAN });
+    hold.before = () => { throw new Error('the store broke'); }; expect(await q.keptNo()).toBeNull(); hold.before = () => undefined;
+  });
   it('a yes, or a no to something else: not about this request', async () => {
     await press('one'); await q.enqueue('/api/consent', { ...NO, granted: true }, MAN); await q.enqueue('/api/consent', { ...NO, purpose: 'daily_checkin' }, MAN);
     const it = (await run((p) => (p === HELP ? 'ask' : 'sent'))).went.find(([p]) => p === HELP)!; expect(it[1]).not.toHaveProperty('saidNo');

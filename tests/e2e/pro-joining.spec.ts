@@ -111,3 +111,10 @@ test('a verified professional still gets both screens, with nothing for axe to f
     await expect(page.locator('[data-pro-stop]')).toHaveCount(0); await clean(page);
   }
 });
+
+for (const [status, head] of [['declined', 'Not approved'], ['verified', 'Verified']])
+  test(`${status}: the steps never say the council was phoned, because no record of it exists`, async ({ page }) => {
+    await asVerifiedPro(page); await page.route('**/api/expert/status', (r) => r.fulfill({ json: { ok: true, status, hasProfile: true, submittedAt: '2026-12-01T08:00:00.000Z', attached: ['certificate', 'id_document', 'proof_of_practice'] } }));
+    await page.goto('/?screen=pro3'); await expect(page.getByRole('heading', { level: 1 })).toHaveText(head);
+    const main = page.locator('main.phone'); await expect(main).toContainText('Documents received'); await expect(main).toContainText('Decision'); await expect(main).not.toContainText('Registration check'); await clean(page);
+  });

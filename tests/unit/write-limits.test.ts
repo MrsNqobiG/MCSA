@@ -26,6 +26,7 @@ const NO_LIMIT_FORMS: Record<string, string> = {
   'signin default': 'counted in auth.passphraseStep, by name',
   'recover regenerate': 'needs his passphrase, and those tries are counted (confirm.ts whyNotHim)',
   'care send': 'his words to the professional helping him: the help path is never refused',
+  'care look': 'the help path: he looks for a reply, and what he sends is stored nowhere',
   'care close': 'he can always close his own thread',
   'goals stopShare': 'he can always take back what he shared; sharing is limited',
   'cosign takeBack': 'he can always take it back',

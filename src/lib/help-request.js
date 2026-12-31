@@ -294,7 +294,7 @@ export function createHelpRequester(deps) {
      *  @returns {boolean} false: there is none, so his press is a new request */
     tryAgain() {
       if (!cur || cur.over || (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60) return false;
-      void this.goNow();
+      if (cur.attempt || cur.done) void this.goNow(); // else its first try is under way
       return true;
     },
     /** Sign-out, deletion, wipe: nothing more is sent. @returns {'sentNamed' | 'sentOnly' | 'notSure' | 'signedOut'} what is true of it then */

@@ -350,6 +350,7 @@ import { createRequestWatch } from './request-watch.js';
         if (!helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef))) queuedNotice = REMOVED_LINE; // left from before
         refusedKinds.add(path); return 'sent';
       }
+      if (over && path !== '/api/crisis/tickets') signedOutHere = true; // a check-in or a choice waits for him to sign in, and the line says so
       // F300: his session ended while this page was open: it stays on the phone, and he is told so
       if (path === '/api/crisis/tickets' && over) {
         const others = older.signedOut(), here = helpRequester.sessionOver(/** @type {string | undefined} */ (body?.clientRef)); // the round stops at this answer: the others can't go either

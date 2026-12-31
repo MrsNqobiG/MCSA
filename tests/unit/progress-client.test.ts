@@ -31,5 +31,15 @@ describe('his progress on this phone', () => {
     expect((await loadMine(answer(500, {}))).state).toBe('error');
     expect((await loadMine(answer(200, { ok: true }))).state).toBe('error');
   });
+  it('F331: a phone slow to answer: the server\'s part comes at once, once, and the whole after it', async () => {
+    let answers = (_: unknown) => {}; vi.mocked(loadGoals).mockReturnValueOnce(new Promise((ok) => { answers = ok; }) as never);
+    const early: unknown[] = [], all = loadMine(answer(200, { ok: true, progress: server }), (m) => early.push(m));
+    await vi.waitFor(() => expect(early).toHaveLength(1)); expect(early[0]).toMatchObject({ state: 'ok', week: { days: 1, backed: 2, steps: 0 } });
+    answers({ goals: [{ goal: { log: [{ day: '2026-12-22', outcome: 'done' }] } }], unreadable: 0 }); expect(await all).toMatchObject({ plansUnread: false, week: { days: 2, steps: 1 } }); expect(early).toHaveLength(1);
+  });
+  it('F331: a phone that answers in time shows one answer, not two; signed out does not wait for the phone', async () => {
+    const soon = vi.fn(); vi.mocked(loadGoals).mockResolvedValueOnce({ goals: [], unreadable: 0 } as never); await loadMine(answer(200, { ok: true, progress: server }), soon); await new Promise((r) => setTimeout(r, 450)); expect(soon).not.toHaveBeenCalled();
+    vi.mocked(loadGoals).mockReturnValueOnce(new Promise(() => {}) as never); expect((await loadMine(answer(401, { ok: false }), soon)).state).toBe('signed_out'); expect(soon).not.toHaveBeenCalled();
+  });
   it('names a day the same whatever the phone\'s time zone', () => expect(longDay('2026-12-22')).toMatch(/Tuesday.*22.*December 2026/));
 });

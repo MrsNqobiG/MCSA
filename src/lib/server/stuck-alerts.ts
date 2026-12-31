@@ -8,7 +8,8 @@ import { pushTo } from './staff-push';
 /**
  * L951 (operator, 27 Dec 2026) — a request for a person that is still kept on a man's phone, unsent, rings the phones of the people who
  * run MCSA. The phone says so itself, without a name (src/lib/help-stuck.js); this only counts those reports and tells people.
- *   30 minutes: the admins, day or night. 2 hours: again, and the backup person too. Three or more at once: all admins, straight away.
+ *   30 minutes: the main person, day or night. 2 hours: again, and the backup person too. Three or more at once: all admins, straight away.
+ *   All admins too while those two are not named, or when no phone of theirs took it.
  *   (5 minutes shows on the monitoring page only; a day opens an incident that must be written up: monitor-core.js.)
  * Told means that a phone took it. Until one did, it is tried again every retryMinutes.
  * It reads reports with the monitor's credential, which cannot see who anybody is, and keeps counts only. Every number is a person's, in config.

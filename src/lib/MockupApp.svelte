@@ -690,6 +690,7 @@ import { createRequestWatch } from './request-watch.js';
    *  page that is going: the log-out stays owed, and the next page finishes it or tells him. iPhones don't say that a page will be left, only that it
    *  is: a message shown less than two seconds before that wasn't read either. */
   let leavingAt = 0, cutOff = false, saidAt = 0, wrote = ''; // leaving counts for one second (the cut comes within 0.05)
+  // iPhones never say it: there, a tap on a link the app did not take for itself is the word (F323)
   let callAt = 0; // a tap that opens the phone or a message says "leaving" too, and stays: he is told. Never by a wait: a slow next page leaves this one up for seconds
   function pageLeft() { if (infoNotice && !signedIn && Date.now() - saidAt < 2000 && !['s', 'o', 'w'].some((w) => owes(/** @type {'s'} */ (w)))) owe('s', wrote = String(Math.random())); }
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
@@ -1194,6 +1195,7 @@ import { createRequestWatch } from './request-watch.js';
 <svelte:window
   onpopstate={() => { if (codes || (join && busy)) hold(); else held = false; }}
   onclickcapture={(e) => { taps += 1; callAt = e.target instanceof Element && e.target.closest('a[href]:not([href^="/"], [href^="#"], [href^="http"])') ? Date.now() : 0; if (e.target instanceof Element && e.target.closest('a[href^="/help"]')) { toHelp = true; if (!signedIn || codes) quiet(true); } }}
+  onclick={(e) => { if (!e.defaultPrevented && e.target instanceof Element && e.target.closest('a[href^="/"]:not([target], [download])')) leavingAt = Date.now(); }}
   onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); else if (Date.now() - callAt > 1000) leavingAt = Date.now(); }}
   onpagehide={pageLeft}
   onpageshow={(e) => { if (e.persisted && stillBy(wrote) && stopped()) owe(''); wrote = ''; }}

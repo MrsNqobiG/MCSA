@@ -188,6 +188,26 @@ for (const [iphone, wait] of [[false, 0], [false, 4000], [false, 9000], [true, 0
   expect(await waiting(next), 'his request still waits for him alone').toBe(1);
 });
 
+for (const wait of [0, 4000, 9000]) test(`F323: an iPhone, and he taps a link to a page that takes ${wait} ms to come: his log-out is still finished`, async ({ page, context }) => {
+  await context.addInitScript(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true)); // an iPhone has no beforeunload
+  const { next, answer } = await beforeTheAnswer(page, context, () => write(page), '/');
+  await context.route((u) => u.searchParams.get('screen') === 'home', async (r) => { await new Promise((f) => setTimeout(f, wait)); await r.fallback(); });
+  const come = next.waitForURL(/screen=home/, { timeout: 30_000 });
+  await next.evaluate(() => { const a = document.createElement('a'); a.href = '/?screen=home'; a.setAttribute('data-sveltekit-reload', ''); document.querySelector('main')!.append(a); a.click(); });
+  await come; await next.waitForTimeout(1500); await answer();
+  await expect.poll(() => kept(next, 'mcsa-journal')).toBe(0);
+});
+
+test('F323: he taps a link that does not leave the page, and there is no signal: he is still told', async ({ page, context }) => {
+  await context.addInitScript(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true));
+  const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
+  let fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; }); await context.route('**/api/me', async (r) => { await held; await r.abort().catch(() => {}); });
+  await next.goto('/?screen=home', { waitUntil: 'commit' }); await next.locator('.phone[data-screen="home"]').waitFor(); await next.waitForTimeout(700);
+  await next.evaluate(() => { const a = document.createElement('a'); a.href = '/?screen=home'; a.addEventListener('click', (e) => e.preventDefault()); document.querySelector('main')!.append(a); a.click(); }); fail(); // the app moves by itself: the page stays
+  await expect(next.getByText('nothing was deleted from this phone')).toBeVisible({ timeout: 10_000 });
+  expect(await kept(next, 'mcsa-journal')).toBe(1);
+});
+
 test('F316: he taps a link that opens the phone or a message, and stays: no signal after that is still told', async ({ page, context }) => {
   const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
   await context.route('**/api/me', async (r) => { await new Promise((f) => setTimeout(f, 2500)); await r.abort().catch(() => {}); }); await next.goto('/?screen=home');

@@ -8356,6 +8356,16 @@ GUARD: `tests/e2e/log-out-two-men.spec.ts` ("F321: a full phone never wrote down
 
 GUARD: `tests/e2e/logged-out-kept.spec.ts` ("a full phone": red 2 of 2 without the fix)
 
+### F323 — An iPhone with a slow next page called the log-out off
+
+**Limits first:** checked in browser engines with the "this page will be left" event taken away, not on a real iPhone. Only a tap on a link is covered. Where a button or the address bar opens the next page, and that page takes longer than two seconds, an iPhone still calls the log-out off, as before.
+
+**DEFECT (in main; the limit F316 named, raised again by the supervisor, 30 Dec):** he confirmed a log-out that had to wait, opened the app again and tapped a link before MCSA had answered. An iPhone cuts the question off without saying that the page will be left. When the next page took longer than two seconds, the page told him "We stopped the log-out" while it was going, and his journal stayed on the phone.
+
+**Now:** a tap on a link that really loads another page counts as leaving, like the word other phones send. A link the app handles itself doesn't: that page stays, and with no signal he is told as before.
+
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F323": 4 and 9 seconds red without the change in WebKit; "he taps a link that does not leave the page, and there is no signal: he is still told")
+
 ### F324 — Tests left Home while Home was still opening a store (31 Dec)
 
 **Limits first:** the failure was seen once, in another session's run, and never here in 48 tries beside other browser runs. That it had this cause is not shown; the message was the same.

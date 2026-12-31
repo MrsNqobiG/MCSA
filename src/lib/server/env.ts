@@ -107,12 +107,12 @@ export function releaseEnv(): Env {
   // with one of them left out or mistyped, the migrations would run, the key check would blame a slow database, and a store would be shut for the men
   if (missing.length && (missing.length < stores.length || process.env.PG_URL_OWNER)) throw new Error(`REFUSING TO START: ${missing.join(', ')}: not set. A server with a database needs all of these`);
   // one login for two stores would hold both roles, and the wall between the stores is gone without a sign (tools/provision-db.mjs grants by login)
-  const login = (s: string) => { try { return decodeURIComponent(new URL((e as Record<string, unknown>)[s] as string ?? process.env[s] ?? '').username); } catch { return ''; } }, all = [...stores, 'PG_URL_OWNER'].filter((s) => login(s));
+  const set: Record<string, unknown> = { ...e, PG_URL_OWNER: process.env.PG_URL_OWNER }, login = (s: string) => (URL.canParse(String(set[s])) ? decodeURIComponent(new URL(String(set[s])).username) : ''), all = [...stores, 'PG_URL_OWNER'].filter((s) => login(s));
   const same = all.filter((s) => all.some((o) => o !== s && login(o) === login(s)));
   if (same.length) throw new Error(`REFUSING TO START: ${same.join(', ')}: the same database login. Each store needs one of its own, and none may be the owner's`);
   // the right address can't be known here, only one that can't be right: with it every form a man sends is refused
-  const origin = process.env.ORIGIN; let bare = !origin; try { bare ||= /^https?:$/.test(new URL(origin!).protocol) && new URL(origin!).origin === origin; } catch { /* not an address */ }
-  if (!bare) throw new Error('REFUSING TO START: ORIGIN: must be the public address alone, like https://example.org, with no path and no slash at the end');
+  const origin = process.env.ORIGIN;
+  if (origin && !(origin.startsWith('http') && URL.canParse(origin) && new URL(origin).origin === origin)) throw new Error('REFUSING TO START: ORIGIN: must be the public address alone, like https://example.org, with no path and no slash at the end');
   if (!e.CLINICAL_FIELD_KEY && !e.FIELD_KEYS && (e.PG_URL_CLINICAL || e.PG_URL_OPERATIONAL)) throw new Error('REFUSING TO START: FIELD_KEYS: a server with a database needs a field key: without one no words can be stored or read');
   return e;
 }

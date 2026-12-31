@@ -36,10 +36,10 @@ const waiting = (page: Page) => page.evaluate(async () => !(await indexedDB.data
   const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('items')) { db.close(); ok(0); return; } const c = db.transaction('items').objectStore('items').count(); c.onsuccess = () => { db.close(); ok(c.result); }; };
 }));
 const words = async (page: Page) => (await page.locator('body').innerText()).replace(/\s+/g, ' ');
-/** the next time this page asks for the queue, it waits for `go` */
+/** from now on this page's queue opens only at `go`, every time it asks: a consent switch looks in it for up to a second before it sends, and keeps the change with a second opening */
 const slowNow = (page: Page) => page.evaluate(() => {
   const g = globalThis as unknown as Held, wait = new Promise<void>((ok) => { g.go = ok; }), real = indexedDB.open.bind(indexedDB), set = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'onsuccess')!.set!;
-  IDBFactory.prototype.open = (n: string, v?: number) => { const r = v ? real(n, v) : real(n); if (n === 'mcsa-queue' && !g.at) { g.at = true; Object.defineProperty(r, 'onsuccess', { set(f: (e: Event) => void) { set.call(r, (e: Event) => { void wait.then(() => f.call(r, e)); }); } }); } return r; };
+  IDBFactory.prototype.open = (n: string, v?: number) => { const r = v ? real(n, v) : real(n); if (n === 'mcsa-queue') { g.at = true; Object.defineProperty(r, 'onsuccess', { set(f: (e: Event) => void) { set.call(r, (e: Event) => { void wait.then(() => f.call(r, e)); }); } }); } return r; };
 });
 /** his page, open in a second tab, `heard`: it hears what another tab does to the phone */
 async function hisPage(page: Page, kind: Kind, heard: boolean, signal: boolean) {

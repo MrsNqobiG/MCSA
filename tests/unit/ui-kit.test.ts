@@ -70,6 +70,7 @@ describe('kit layers keep the look when moved to <body> (defects found 13 Dec)',
   // the tokens are scoped to .phone; a portalled sheet lost every colour until its box carried "phone lk lk-layer"
   for (const f of kitFiles.filter((x) => x.endsWith('.svelte'))) {
     const s = read(f);
+    if (s.includes('{@attach layer(')) it(`${f}: what moves to <body> is a "phone lk lk-layer" box`, () => expect(s).toMatch(/<div class="phone lk lk-layer">/));
     if (!s.includes('.Portal>')) continue;
     it(`${f}: every portal opens a "phone lk lk-layer" box`, () => {
       const portals = s.split(/\.Portal>/).length - 1;

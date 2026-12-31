@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * secret-scan — no secret in the repo, no .env tracked, no suspicious literals
- * in code (CLAUDE.md §4). Mechanical: catches what it greps for, nothing more.
+ * secret-scan — no secret in any tracked text file, no .env tracked (CLAUDE.md §4).
+ * Mechanical: catches what it greps for, nothing more. It says where, and never prints what it found.
  */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,23 +10,43 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 let failures = [];
 
-const tracked = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-if (tracked.includes('.env')) failures.push('.env is tracked by git');
+const tracked = execSync('git ls-files -z', { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
+// .env.example is the template, and is read like any other file
+for (const f of tracked) if (/^\.env(\..+)?$/.test(path.posix.basename(f)) && path.posix.basename(f) !== '.env.example') failures.push(`${f}: an environment file is tracked by git`);
 
-const CODE_DIRS = ['src/', 'scripts/', 'tools/', 'db/', 'config/'];
+const NAMED = '(?:password|passwd|passphrase|secret|api[_-]?key|token|private[_-]?key)';
+/** What a secret looks like. Every match in every tracked text file is judged, not the first of each file (L1008). */
 const SUSPICIOUS = [
-  /(password|passwd|secret|api[_-]?key|token)\s*[:=]\s*['"][A-Za-z0-9+/_-]{12,}['"]/i,
-  /FIELD_KEYS\s*[:=]\s*['"]?\d{1,3}:[0-9a-f]{64}/i, // the MCS2 key ring: its name ends in neither "key" nor "secret"
-  /-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY-----/,
-  /postgres:\/\/[^'"\s]*:[^'"\s]*@(?!localhost|127\.0\.0\.1)/ // credentials to a non-local host (loopback is local)
+  ['a named secret', new RegExp(`${NAMED}['"]?\\s*[:=]\\s*(['"])(?<v>[\\w+/.=-]{12,})\\1`, 'gi')],
+  ['a key ring', /FIELD_KEYS\s*[:=]\s*['"]?(?<v>\d{1,3}:[0-9a-f]{64})/gi], // the MCS2 key ring: its name ends in neither "key" nor "secret"
+  ['a private key', /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/g],
+  ['a database password', /postgres(?:ql)?:\/\/[^'"\s:/]*:(?<v>[^'"\s@]*)@(?!localhost|127\.0\.0\.1)/g], // loopback is local
+  ['a signed token', /\beyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}/g],
+  ['a GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{40,})/g],
+  ['a service key', /\b(?:sk-(?:ant-|proj-)?[\w-]{20,}|[sr]k_live_\w{16,}|AKIA[0-9A-Z]{16}\b|xox[abprs]-[\w-]{10,}|AIza[\w-]{35})/g]
 ];
-const ALLOW = [/change-me/, /0{64}/, /EXCLUDED\.pass_hash/, /pass_hash/, /code_hash/, /PASSWORD '\$\{/, /\$\{/ /* an interpolated template holds no literal credential */];
+// Files without quotes round a value: NAME: value or NAME=value on a line of its own.
+const BARE = ['a named secret', new RegExp(`(?:^|[\\s;])[\\w-]*${NAMED}\\s*[:=]\\s*(?<v>[\\w+/.-]{12,})(?=\\s|$)`, 'gim')];
+const isBare = (f) => /\.(ya?ml|env|example|toml|ini|conf|sh)$|(^|\/)Dockerfile/.test(f);
+/** Judged on the value itself, never on what stands beside it. An interpolated value holds no secret here. */
+const ALLOW = [/change-me/, /^0{64}$/, /^\d{1,3}:0{64}$/, /\$\{/];
+/** Made up, read one by one (31 Dec 2026), whole values only, and only where no real one belongs: tests, CI and the developer scripts. */
+const MADE_UP = new Set(['ci-session-secret-32-chars-minimum-x', 'unit-test-session-secret-32-chars-min-x', 'ci-owner-pass', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 'words-that-must-not-be-logged-', 'local-mod-synthetic', 'long-enough-pass']);
+const isPractice = (f) => /^(tests|\.github\/workflows|scripts\/dev)\//.test(f);
 
-for (const f of tracked.filter((f) => CODE_DIRS.some((d) => f.startsWith(d)))) {
-  const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  for (const re of SUSPICIOUS) {
-    const m = text.match(re);
-    if (m && !ALLOW.some((a) => a.test(m[0]))) failures.push(`${f}: suspicious literal ${JSON.stringify(m[0].slice(0, 60))}`);
+for (const f of tracked) {
+  if (f === 'package-lock.json') continue; // checksums and registry addresses only
+  const abs = path.join(ROOT, f);
+  if (!fs.lstatSync(abs, { throwIfNoEntry: false })?.isFile()) continue;
+  const data = fs.readFileSync(abs);
+  if (data.includes(0)) continue; // not text
+  const text = data.toString('utf8');
+  for (const [what, re] of isBare(f) ? [...SUSPICIOUS, BARE] : SUSPICIOUS) {
+    for (const m of text.matchAll(re)) {
+      const v = m.groups?.v ?? m[0];
+      // where, never what: the build log is public
+      if (!ALLOW.some((a) => a.test(v)) && !(isPractice(f) && MADE_UP.has(v))) failures.push(`${f}:${text.slice(0, m.index).split('\n').length}: ${what}`);
+    }
   }
 }
 

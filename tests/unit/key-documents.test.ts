@@ -84,8 +84,30 @@ describe('what the documents say about changing the encryption key is true', () 
   });
   it('L942: the lawyer reads every line in which a man is told that his words are lost', () => {
     const page = read('docs/quality/signoff/lawyer-lost-words.md');
-    for (const [file, line] of [['src/routes/settings/contact/+page.svelte', />(We lost these words for good[^<]+)</], ['src/routes/settings/contact/+page.svelte', />(We can't open this one now[^<]+)</], ['src/routes/better-man/brothers-fund/+page.svelte', /"(We can't open what you wrote[^"]+?) ?"/], ['src/lib/server/rights.ts', /(The fault is on our side\. Asking again will not bring them back\.)/]] as const) { const said = read(file).match(line)?.[1]; expect(said, file).toBeTruthy(); expect(page, file).toContain(said); }
+    // every piece of text under src that says so, by what it says: one that is on neither list fails, so a new line has to be placed
+    const SAYS = /can't open (what|this one now)|not be opened|cannot be opened|lost (these words|what you wrote|for good)|could not keep them|may open again|not open your|not read your words|One or more messages/;
+    const NOT_HIS: Record<string, string> = {
+      'lib/offline-fallback.ts': 'the help card, no words of his', 'lib/server/field-reseal.ts': 'the key tool, read by the person who runs it', 'lib/server/care.ts': 'shown to the professional only, on the clinician\'s sheet (line 11)',
+      'routes/expert/+page.server.ts': 'the professional', 'routes/expert/alerts/Body.svelte': 'the professional, his own number', 'routes/expert/care/[id]/Body.svelte': 'the professional', 'routes/verify/+page.server.ts': 'the admin',
+      'routes/goals/+page.svelte: could not be opened on this phone.': 'kept on his phone only, never with us', 'routes/journal/+page.svelte': 'kept on his phone only, never with us',
+      'lib/server/crypto.ts: field could not be opened': 'an error for the program', 'lib/server/crypto.ts: These words cannot be opened. The fault is on our side, and it is recorded. Nothing was changed.': 'staff, when they try to answer'
+    };
+    const code = (f: string) => read('src/' + f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[\s;,{(])\/\/[^\n]*/g, '$1');
+    const found = fs.readdirSync('src', { recursive: true, encoding: 'utf8' }).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.(svelte|ts|js)$/.test(f)).flatMap((f) => (code(f).match(/[^<>{}`"\n]+/g) ?? []).flatMap((r) => r.split(/(?<![A-Za-z.])'|'(?![A-Za-z])/)).filter((t) => SAYS.test(t)).map((t) => [f, t.replace(/\$$/, '').trim()] as const));
+    expect(found.length).toBeGreaterThan(30); const used = new Set<string>();
+    for (const [f, t] of found) { const why = [f, `${f}: ${t}`].find((k) => k in NOT_HIS); if (why) used.add(why); else expect(page, f).toContain(t); }
+    expect(Object.keys(NOT_HIS).filter((k) => !used.has(k)), 'left out, and not there any more').toEqual([]);
     for (const p of ['docs/legal/staff-lawful-basis.md', 'docs/quality/signoff/lawyer-lost-words.md']) expect(read(p), p).toContain('up to five values in each stored form, old and new, under each key');
+  });
+  it('L942: nobody is told that a key change seals everything again: questions to professionals stay under the old key, also after a leak', () => {
+    const kept = [...read('src/lib/server/field-reseal.ts').matchAll(/purpose: '([^']+)'[^\n]*neverChanges: true/g)].map((m) => m[1]); expect(kept).toEqual(['expert.question.content', 'expert.answer.content']);
+    const rows = read('docs/quality/signoff/lawyer-lost-words.md').split('\n'), row = (n: number) => rows.find((l) => l.startsWith(`| ${n} |`))!;
+    expect(row(8)).toContain('except questions to professionals and their answers, which stay under their old key'); expect(row(7)).toContain('in the live database, every question a man sent to a professional');
+    expect(read('docs/legal/staff-lawful-basis.md')).toContain('all except questions to professionals and their answers are sealed again'); expect(read('docs/runbooks/breach.md')).toContain('or the questions men sent to professionals and the answers in the live database'); expect(read('docs/runbooks/field-key-rotation.md')).toContain('whoever has the leaked key and can read the live database can still read every one');
+  });
+  it('L942: a restored backup is brought up to date before a row is copied; and the way back names the one migration that takes a word away', () => {
+    const book = read('docs/runbooks/field-key-rotation.md'), at = (t: string) => { const i = book.indexOf(t); expect(i, t).toBeGreaterThan(-1); return i; }; expect(at('`node tools/migrate.mjs`')).toBeLessThan(at('copy these from the live database')); expect(at('`node tools/provision-db.mjs`')).toBeLessThan(at('copy these from the live database')); expect(read('docs/runbooks/backup-restore.md')).toContain('Run the migrations it does not have yet');
+    const back = read('docs/DEPLOY.md').split('## Rollback')[1].split('\n## ')[0]; expect(back).not.toContain('no destructive migration exists'); for (const n of ['0224', '0225']) { expect(back).toContain(`\`${n}\``); expect(fs.readdirSync('db/migrations').filter((f) => f.startsWith(n))).toHaveLength(1); }
   });
   it('L942: a launch waits for a person who holds the keys offline', () => {
     const g = JSON.parse(read('config/prelaunch-gates.v0.json')).gates.find((x: { id: string }) => x.id === 'key-custody');
@@ -98,7 +120,7 @@ describe('what the documents say about changing the encryption key is true', () 
     for (const said of ['tracker S-404', 'you have not decided', 'unreadable for good']) expect(step, said).toContain(said); expect(step).not.toContain('Proposed by the build');
   });
   it('L942: the number of lines a clinician is asked to sign is the number that stands there', () => {
-    const part = read('docs/quality/signoff/clinician-crisis-path.md').split(/\n(?=(?:#+ |\*\*))/).find((x) => /lines, none read by a clinician yet/.test(x.split('\n')[0]))!, WORDS = ['fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three'];
+    const part = read('docs/quality/signoff/clinician-crisis-path.md').split(/\n(?=(?:#+ |\*\*))/).find((x) => /lines, none read by a clinician yet/.test(x.split('\n')[0]))!, WORDS = ['fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four'];
     const nums = [...part.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1])); expect(nums).toEqual(nums.map((_, i) => i + 1)); expect(part.split('\n')[0]).toContain(`${WORDS[nums.length - 15]} lines`);
   });
   it('L942: the breach test is "reasonable grounds to believe", and not knowing is not a no', () => {

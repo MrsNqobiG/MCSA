@@ -146,7 +146,7 @@ test('L942: the heaviest mood could not be saved, but its request is with the te
   await expect(told.getByRole('heading')).toHaveText('Your check-in');
   await expect(page.locator(STATUS)).toContainText('The fault is on our side.');
   await expect(page.locator('body')).not.toContainText(/no connection|Not sent|when there is signal/);
-  await told.getByRole('button', { name: 'Sharp' }).click();
+  await told.getByRole('button', { name: 'OK', exact: true }).click();
   await expect(page.locator(STATUS)).toContainText('Your check-in is saved on this phone, not sent yet. The fault is on our side. We try again each time you open Home.');
   // tried again by itself: told once, not at every try
   let again = page.waitForResponse((r) => r.url().endsWith('/api/checkin')); await page.clock.runFor(11_000); await again;
@@ -213,7 +213,7 @@ test('L942: nobody could keep it: every tap is its own check-in, so a second hea
   await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('refused'); } }); });
   const sent: { moodId: string; clientRef: string }[] = []; await page.route('**/api/checkin', (r) => { sent.push(r.request().postDataJSON()); return noKey(r); });
   await openCheckin(page);
-  const tap = async (face: number, n: number) => { await page.locator(MOOD).nth(face).click(); await expect.poll(() => sent.length).toBe(n); if (face === 0) await page.locator('[data-action="back"]').click(); await page.locator(TOLD).getByRole('button', { name: 'Sharp' }).click(); await page.locator('[data-action="openCheckin"]').first().click(); };
+  const tap = async (face: number, n: number) => { await page.locator(MOOD).nth(face).click(); await expect.poll(() => sent.length).toBe(n); if (face === 0) await page.locator('[data-action="back"]').click(); await page.locator(TOLD).getByRole('button', { name: face === 0 ? 'OK' : 'Sharp' }).click(); await page.locator('[data-action="openCheckin"]').first().click(); };
   await tap(0, 1); await tap(0, 2); await tap(2, 3); await tap(0, 4);
   expect(sent.map((x) => x.moodId)).toEqual(['heavy', 'heavy', 'okay', 'heavy']);
   expect(new Set(sent.map((x) => x.clientRef)).size).toBe(4);
@@ -229,7 +229,7 @@ test('L942: sent while he is at the numbers: the line about his request waits fo
   await expect(page.locator(TOLD), 'never over the numbers').toHaveCount(0);
   one = asked(); await page.goto('/?screen=home'); await one;
   await expect(page.locator(TOLD)).toContainText('Your request is in the list the on-call team works through.');
-  await page.locator(TOLD).getByRole('button', { name: 'Sharp' }).click(); await page.waitForTimeout(500);
+  await page.locator(TOLD).getByRole('button', { name: 'OK', exact: true }).click(); await page.waitForTimeout(500);
   one = asked(); await page.goto('/?screen=home'); await one; await page.waitForTimeout(500);
   await expect(page.locator(TOLD), 'he has read it').toHaveCount(0);
 });
@@ -243,13 +243,17 @@ test('L942: it goes when Home is open, as the line says: not from another page',
 });
 
 for (const later of ['has no answer', 'is stored'] as const) test(`L942: one check-in is kept for a fault on our side and a later one ${later}: opening Home still sends the first`, async ({ page }) => {
-  await join(page); await page.clock.install(); let mode: 'fault' | 'later' | 'ok' = 'fault'; const stored: string[] = [], first: { ref?: string } = {};
-  await page.route('**/api/checkin', async (r) => { const ref = r.request().postDataJSON().clientRef as string; first.ref ??= ref; if (mode === 'ok' || (mode === 'later' && ref !== first.ref && later === 'is stored')) { stored.push(ref); return r.continue(); } return mode === 'later' && ref !== first.ref ? r.abort() : noKey(r); });
-  await openCheckin(page); await page.locator(MOOD).nth(2).click(); await page.locator(TOLD).getByRole('button', { name: 'Sharp' }).click(); mode = 'later';
-  await page.clock.runFor(700_000); await page.waitForTimeout(300); // past the ten minutes in which a second tap is the same check-in, and past its timed tries
-  await openCheckin(page); await page.locator(MOOD).nth(3).click(); await page.waitForTimeout(500); const close = page.locator(TOLD).getByRole('button', { name: 'Sharp' }); if (await close.isVisible()) await close.click();
-  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); mode = 'ok'; expect(stored).not.toContain(first.ref);
-  await page.locator('[data-action="back"]:visible').first().click(); await expect.poll(() => stored, { timeout: 10_000 }).toContain(first.ref);
+  await join(page); await page.clock.install(); let mode: 'fault' | 'later' | 'ok' = 'fault'; const stored: string[] = [], asked: string[] = [];
+  await page.route('**/api/checkin', async (r) => { const ref = r.request().postDataJSON().clientRef as string; asked.push(ref); if (mode === 'ok' || (mode === 'later' && ref !== asked[0] && later === 'is stored')) { stored.push(ref); return r.continue(); } return mode === 'later' && ref !== asked[0] ? r.abort() : noKey(r); });
+  const close = page.locator(TOLD).getByRole('button', { name: 'Sharp' }), first = () => asked.filter((x) => x === asked[0]).length;
+  await openCheckin(page); await page.locator(MOOD).nth(2).click(); await close.click(); await page.clock.runFor(700_000); await page.waitForTimeout(300); // past the ten minutes in which a second tap is the same check-in
+  await openCheckin(page); // the page is new here, with timed tries of its own: they run out one by one BEFORE the second tap, so that only opening Home can send the first
+  for (const wait of [11_000, 61_000, 301_000]) { await page.waitForTimeout(300); const n = first(); await page.clock.runFor(wait); await expect.poll(first).toBe(n + 1); }
+  await page.waitForTimeout(300); const over = first(); await page.clock.runFor(900_000); await page.waitForTimeout(300); expect(first(), 'no try of its own is left').toBe(over);
+  mode = 'later'; await page.locator(MOOD).nth(3).click(); await expect.poll(() => new Set(asked).size, 'the second tap is a check-in of its own').toBe(2); await page.waitForTimeout(500); if (await close.isVisible()) await close.click();
+  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); const before = first(); mode = 'ok'; await page.waitForTimeout(1500);
+  expect([first(), stored.includes(asked[0])], 'nothing goes by itself').toEqual([before, false]);
+  await page.locator('[data-action="back"]:visible').first().click(); await expect.poll(() => stored, { timeout: 5_000 }).toContain(asked[0]);
 });
 
 test('L942: sent by another tab: this one no longer says that a check-in waits', async ({ page, context }) => {
@@ -274,7 +278,7 @@ test('L942: kept by an earlier page: tried again for a few minutes here too, and
   await page.clock.install();
   asked = 0; await page.goto('/?screen=home');
   await expect(page.locator(STATUS)).toContainText('The fault is on our side. We try again');
-  await expect.poll(() => asked).toBe(1); await expect(page.locator(TOLD), 'it waited behind the numbers, and he left from there').toContainText('Your check-in could not be saved'); await page.locator(TOLD).getByRole('button', { name: 'Sharp' }).click();
+  await expect.poll(() => asked).toBe(1); await expect(page.locator(TOLD), 'it waited behind the numbers, and he left from there').toContainText('Your check-in could not be saved'); await page.locator(TOLD).getByRole('button', { name: 'OK', exact: true }).click();
   await page.clock.runFor(11_000); await expect.poll(() => asked, 'no tap, no reload').toBe(2);
   for (const [wait, n] of [[61_000, 3], [301_000, 4]]) { await page.clock.runFor(wait); await expect.poll(() => asked).toBe(n); await page.waitForTimeout(300); }
   const after = asked; await page.clock.runFor(900_000); await page.waitForTimeout(300); expect(asked, 'the tries end').toBe(after);

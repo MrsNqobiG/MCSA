@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import pg from 'pg';
+import { readFileSync } from 'node:fs';
 import { createECDH, createHash, randomBytes, randomUUID } from 'node:crypto';
 
 /**
@@ -76,6 +77,17 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
       await expect((await import('../../src/lib/server/contact')).tellLost(expert, note)).rejects.toThrow('no field key');
       expect((await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1`, [man])).rowCount).toBe(0);
     } finally { await op.query('DELETE FROM operational.contact_notes WHERE id = $1', [note]); }
+  });
+  it('L942: the readable mood word can not get into a check-in\'s request, whatever version writes it; old rows lose it, and nothing else of any row changes', async () => {
+    const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER, max: 1 }), c = await owner.connect(), sql = (f: string) => readFileSync(`db/migrations/${f}`, 'utf8');
+    try {
+      await c.query('BEGIN'); const t = (await c.query(`INSERT INTO clinical.crisis_tickets (raised_by, source, status) VALUES ($1, 'checkin', 'closed') RETURNING id`, [man])).rows[0].id;
+      const put = async (kind: string, meta: object) => (await c.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, $2, $3) RETURNING id, meta`, [t, kind, JSON.stringify(meta)])).rows[0] as { id: string; meta: object }, now = async (id: string) => (await c.query(`SELECT meta FROM clinical.ticket_events WHERE id = $1`, [id])).rows[0].meta;
+      const heavy = { source: 'checkin', hint: 'heavy', tier: 2, queuedSeconds: 9 }, clean = { source: 'checkin', tier: 2, queuedSeconds: 9 }, others: [string, object][] = [['created', { source: 'help', hint: 'not_safe' }], ['broadcast', { source: 'checkin', hint: 'x' }], ['created', { source: 'checkin', tier: 1 }]];
+      const a = await put('created', heavy); expect(a.meta, 'as the version before this one writes it').toEqual(clean); const kept: [string, object][] = []; for (const [kind, meta] of others) { const r = await put(kind, meta); expect(r.meta).toEqual(meta); kept.push([r.id, meta]); }
+      await c.query(`UPDATE clinical.ticket_events SET meta = $2 WHERE id = $1`, [a.id, JSON.stringify(heavy)]); expect(await now(a.id), 'a row from before').toEqual(heavy);
+      await c.query(sql('0225_checkin_hint_out.sql')); expect(await now(a.id)).toEqual(clean); for (const [id, meta] of kept) expect(await now(id)).toEqual(meta);
+    } finally { await c.query('ROLLBACK'); c.release(); await owner.end(); }
   });
   it('a heavy check-in puts its request on the queue once; the mood waits on his phone and lands, with no second request, when the key is back', async () => {
     const { storeCheckin } = await import('../../src/lib/server/checkin'), before = await his(), ref = randomUUID();

@@ -119,9 +119,9 @@ export function repeatRef(ref: string, ticketId: string, senderId: string, text:
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-/** is there a line in the audit log that this message was posted? */
-const posted = async (actor: string, messageId: string, since: Date) => Boolean((await getPool('audit').query(
-  `SELECT 1 FROM audit.log WHERE event_type = 'clinical.care_posted' AND actor = $1 AND at >= $2::timestamptz - interval '1 minute' AND meta->>'messageId' = $3 LIMIT 1`, [actor, since, messageId])).rowCount);
+/** Which of the steps after storing the audit log holds for this message: that it was posted, and that the professional was told of it. */
+const stepsDone = async (actor: string, messageId: string, since: Date) => (await getPool('audit').query(
+  `SELECT event_type FROM audit.log WHERE event_type IN ('clinical.care_posted', 'clinical.care_told') AND actor = $1 AND at >= $2::timestamptz - interval '1 minute' AND meta->>'messageId' = $3`, [actor, since, messageId])).rows.map((r) => r.event_type as string);
 
 export type PostResult = { ok: true; messageId: string } | { ok: false; reason: string };
 
@@ -139,22 +139,25 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   const role = participantRole(t, input.senderId);
   if (!role) return { ok: false, reason: 'not_participant' };
   const cl = getPool('clinical');
-  /** once the message is stored */
-  const after = async (messageId: string) => {
-    await auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId });
+  /** once the message is stored: what is not done yet. Each step has a line of its own, written after it, so a stop between them leaves only that one to do again */
+  const after = async (messageId: string, done: string[] = []) => {
+    if (!done.includes('clinical.care_posted')) await auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId });
     // the professional holding his request is told there is a message; with no live claim the alert ladder is already running
-    if (role === 'member' && t.claimed_by && participantRole(t, t.claimed_by) === 'expert') {
-      await Promise.resolve().then(() => tell(t.claimed_by as string, alerting.replyText)).catch(() => { log.warn('care_reply_alert_failed'); });
+    if (role === 'member' && !done.includes('clinical.care_told') && t.claimed_by && participantRole(t, t.claimed_by) === 'expert') {
+      const told = await Promise.resolve().then(() => tell(t.claimed_by as string, alerting.replyText)).catch(() => false);
+      if (told === false) log.warn('care_reply_alert_failed'); // no line: his next try tells him again
+      else await auditEvent(input.senderId, 'clinical.care_told', { ticketId: input.ticketId, messageId });
     }
+  };
+  /** L942: this message is stored already, by an earlier try or by one at the same moment, which may have failed or stopped after storing. What the log does not hold is done now. A log that can't be read never fails his retry, it only tells the professional once more */
+  const again = async (m: { id: string; created_at: Date }): Promise<PostResult> => {
+    await after(m.id, await stepsDone(input.senderId, m.id, m.created_at).catch(() => []));
+    return { ok: true, messageId: m.id };
   };
   const ref = input.clientRef && UUID.test(input.clientRef) ? repeatRef(input.clientRef, input.ticketId, input.senderId, text) : null;
   if (ref) {
     const prior = (await cl.query(`SELECT id, created_at FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
-    if (prior) {
-      // L942: the first try may have stored it and then failed, with nobody told. No line about it in the audit log: the steps after it are done now. A log that can't be read never fails his retry, it only tells the professional once more
-      if (role === 'member' && !(await posted(input.senderId, prior.id, prior.created_at).catch(() => false))) await after(prior.id);
-      return { ok: true, messageId: prior.id };
-    }
+    if (prior) return again(prior);
   }
   const closed = await isClosed(input.ticketId);
   if (closed && role === 'expert') return { ok: false, reason: 'closed' };
@@ -175,8 +178,8 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
     [id, input.ticketId, role, input.senderId, body, ref, closed]);
   if (!ins.rows.length) {
     // a concurrent repeat with the same ref won the insert: its message is this request's message
-    const won = (await cl.query(`SELECT id FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
-    return { ok: true, messageId: won.id };
+    const won = (await cl.query(`SELECT id, created_at FROM clinical.care_messages WHERE client_ref = $1 AND ticket_id = $2`, [ref, input.ticketId])).rows[0];
+    return again(won);
   }
   await after(id);
   return { ok: true, messageId: id };

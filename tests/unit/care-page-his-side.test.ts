@@ -9,7 +9,7 @@ const A = '00000000-0000-4000-8000-00000000000a', B = '00000000-0000-4000-8000-0
 const page = () => import('../../src/routes/care/+page.server');
 const open = async (s: unknown, t = '') => (await page()).load({ locals: { session: s }, url: new URL('http://x/care' + t) } as never);
 type Out = { status?: number; data?: Record<string, unknown>; done?: string };
-const act = async (name: 'send' | 'close', body: Record<string, string>, s: unknown = session) => (await page()).actions[name]({ locals: { session: s }, request: new Request('http://x/care', { method: 'POST', body: new URLSearchParams(body) }) } as never) as unknown as Out;
+const act = async (name: 'send' | 'close' | 'look', body: Record<string, string>, s: unknown = session) => (await page()).actions[name]({ locals: { session: s }, request: new Request('http://x/care', { method: 'POST', body: new URLSearchParams(body) }) } as never) as unknown as Out;
 const none = { signedIn: true, down: false, canWrite: true, thread: null, messages: [], others: [], looked: '', ref: expect.stringMatching(/^[0-9a-f-]{36}$/) };
 beforeEach(() => { vi.resetAllMocks(); m.seal.mockReturnValue(true); m.threads.mockResolvedValue([{ id: A, at, closed: false }, { id: B, at, closed: true }]); m.read.mockResolvedValue({ ok: true, messages: ['his'] }); m.post.mockResolvedValue({ ok: true }); m.close.mockResolvedValue(true); });
 
@@ -29,6 +29,7 @@ describe('he opens his messages', () => {
     const pro = (n: number) => m.read.mockResolvedValue({ ok: true, messages: [{ role: 'member' }, ...Array(n).fill({ role: 'expert' })] });
     for (const [now, seen, says] of [[1, '1', 'none'], [2, '1', 'new'], [0, '0', 'none'], [2, null, ''], [2, 'x', ''], [2, '', '']] as const) { pro(now); expect(await open(session, `?t=${A}${seen === null ? '' : '&seen=' + seen}`), `${now}/${seen}`).toMatchObject({ looked: says }); }
     pro(1); expect(await open(session, `?t=${B}&seen=1`), 'he stopped them: nobody can write, so "no reply yet" would be wrong').toMatchObject({ thread: { closed: true }, looked: '' });
+    pro(2); expect(await open(session, `?t=${B}&seen=1`), 'a reply that came before he stopped them is still said').toMatchObject({ thread: { closed: true }, looked: 'new' });
     m.read.mockResolvedValue({ ok: false }); expect(await open(session, '?seen=0')).toMatchObject({ down: true, looked: '' });
   });
   it('they can not be read, or the store is down: he is told, never shown an empty thread as if that were all', async () => {
@@ -54,8 +55,14 @@ describe('he sends one', () => {
   it('a bad id or reference counts as none', async () => { await act('send', { id: 'x', ref: 'y' }); expect(m.post).toHaveBeenCalledWith({ ticketId: '', senderId: 'me', text: '', clientRef: '' }); });
 });
 
-it('he closes one: done, or told that it did not work', async () => {
-  expect(await act('close', { id: A })).toEqual({ done: '' }); expect(m.close).toHaveBeenCalledExactlyOnceWith(A, 'me');
+it('L942: "Check for a reply" gives back what he is writing, as it is, signed in or not; nothing is sent, stored or logged', async () => {
+  for (const s of [session, null]) expect(await act('look', { id: A, ref: B, text: ' SYNTH half a wo' }, s)).toEqual({ looked: true, id: A, ref: B, text: ' SYNTH half a wo' });
+  expect([m.post, m.close, m.error].map((x) => x.mock.calls.length)).toEqual([0, 0, 0]);
+});
+it('he closes one: done, or told that it did not work; what he was writing comes back either way', async () => {
+  const typed = { id: A, ref: B, text: 'SYNTH half' };
+  expect(await act('close', typed)).toEqual({ done: '', ...typed }); m.close.mockResolvedValue(false); expect(await act('close', typed)).toMatchObject({ status: 400, data: typed }); m.close.mockReset(); m.close.mockResolvedValue(true);
+  expect(await act('close', { id: A })).toEqual({ done: '', id: A, ref: '', text: '' }); expect(m.close).toHaveBeenCalledExactlyOnceWith(A, 'me');
   const not = { status: 400, data: { message: 'That did not work. Please try again.' } };
   m.close.mockResolvedValue(false); expect(await act('close', { id: A })).toMatchObject(not); m.close.mockRejectedValue(new Error('down')); expect(await act('close', { id: A })).toMatchObject(not);
   m.close.mockClear(); m.close.mockResolvedValue(true); expect(await act('close', { id: A }, null)).toMatchObject(not); expect(m.close).not.toHaveBeenCalled();

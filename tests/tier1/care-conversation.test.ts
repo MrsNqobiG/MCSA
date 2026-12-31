@@ -134,6 +134,13 @@ describe.skipIf(!HAVE_DB)('the professional\'s messages page (Tier 1)', () => {
     const log = vi.spyOn(getPool('audit'), 'query').mockRejectedValue(new Error('SYNTH down') as never); try { expect(await say(ref)).toMatchObject({ ok: true }); } finally { log.mockRestore(); } expect(told).toEqual([ex, ex]);
   });
 
+  it('the server stopped while the professional was being told: his next try tells him, with one line that it was posted', async () => {
+    const ex = expert(), t = await ticket(ex), him = (await cl.query(`SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1`, [t])).rows[0].raised_by as string, ref = id(), told: string[] = [];
+    const say = (tell: (who: string) => Promise<unknown>) => care.postCareMessage({ ticketId: t, senderId: him, text: 'synthetic: stopped halfway', clientRef: ref }, tell), log = async () => (await au.query(`SELECT event_type FROM audit.log WHERE actor = $1 AND event_type LIKE 'clinical.care_%' ORDER BY id`, [him])).rows.map((r) => r.event_type.split('.')[1]);
+    let reached!: () => void; const started = new Promise<void>((r) => { reached = r; }); void say(() => { reached(); return new Promise(() => {}); }); await started; expect(await log(), 'it is on record that he wrote, and not that anybody was told').toEqual(['care_posted']);
+    for (let i = 0; i < 2; i++) expect(await say(async (who) => { told.push(who); })).toMatchObject({ ok: true }); expect([told, await log()]).toEqual([[ex], ['care_posted', 'care_told']]);
+  });
+
   const lockdown = () => owner.query(`INSERT INTO operational.lockdowns (trigger, started_by, reason) VALUES ('admin', gen_random_uuid(), 'synthetic') RETURNING id`).then((r) => r.rows[0].id as string);
 
   it('a lockdown never cuts off a conversation he already held: he keeps reading that one, every read logged as break-glass', async () => {

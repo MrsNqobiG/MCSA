@@ -188,6 +188,8 @@ export function canOpen(purpose: FieldPurpose, rowRef: string, blob: Buffer): bo
 export function wouldOpen(purpose: FieldPurpose, rowRef: string, blob: Buffer): boolean {
   try { open(purpose, rowRef, blob); return true; } catch { return false; }
 }
+/** The same page, the same way: has a named person written down that no key opens this one? */
+export const goneForGood = (purpose: FieldPurpose, rowRef: string, blob: Buffer): boolean => isLostForGood(purpose, blob) && !wouldOpen(purpose, rowRef, blob);
 /** Before a person answers, agrees to or pays out on somebody's words: they must be words he could read. Throws NotReadable, counted. */
 export function mustOpen(purpose: FieldPurpose, rowRef: string, blob: Buffer): void {
   if (!canOpen(purpose, rowRef, blob)) throw new NotReadable();

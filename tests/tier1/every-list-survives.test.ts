@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi, afterEach } from 'vitest';
 import pg from 'pg';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { COLUMNS } from '../../src/lib/server/field-reseal';
 
 /**
@@ -202,7 +202,11 @@ describe.skipIf(!HAVE_DB)('one value that does not open (Tier 1)', () => {
       const { accessLogFor } = await import('../../src/lib/server/access-log');
       const log = async (who: string) => (await accessLogFor(who)).map((l) => l.what).filter((w) => w.startsWith('fund'));
       expect([[...new Set(await log(asker))], await log(other)], 'each man reads only what is true of his own').toEqual([['fund_request'], ['fund_request_lost']]);
-      expect((await fund.myFund(other)).asks).toEqual([expect.objectContaining({ id: lost, lost: true })]);
+      expect((await fund.myFund(other)).asks).toEqual([expect.objectContaining({ id: lost, lost: true, forGood: false })]);
+      // a named person wrote down that no key opens it: he is told that, at no view is it counted, and it is said of nothing that opens or is decided
+      const { snapshotAndReset } = await import('../../src/lib/server/metrics'), blob = async (id: string) => (await op.query(`SELECT note_enc FROM operational.fund_requests WHERE id = $1`, [id])).rows[0].note_enc as Buffer, had = crypto.LOST_FOR_GOOD.values.length;
+      for (const id of [lost, good, decided]) crypto.LOST_FOR_GOOD.values.push({ purpose: 'fund.request.note', sha256: createHash('sha256').update(await blob(id)).digest('hex') } as never);
+      try { snapshotAndReset(); expect((await fund.myFund(other)).asks).toEqual([expect.objectContaining({ id: lost, lost: true, forGood: true })]); expect((await fund.myFund(asker)).asks.map((a) => [a.lost, a.forGood])).toEqual([[false, false], [false, false]]); expect(snapshotAndReset().failOpen.field_unreadable ?? 0).toBe(0); } finally { crypto.LOST_FOR_GOOD.values.length = had; }
     } finally { await op.query(`DELETE FROM operational.fund_requests WHERE id = ANY($1)`, [made]); }
   });
 

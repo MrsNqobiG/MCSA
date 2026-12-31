@@ -1247,7 +1247,8 @@ import { createRequestWatch } from './request-watch.js';
       <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith(ON_LIST_LINE) ? 'Your check-in' : queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
-        <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>
+        {#if queuedNotice.startsWith(ON_LIST_LINE)}<!-- L942: about his request for help, so in plain words, the numbers first: "Sharp" is also the name of the good face ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ --><button class="primary" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button><button class="ghost" onclick={() => { queuedNotice = ''; }}>OK</button>
+        {:else}<button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button>{/if}</div>
     </div>
   {/if}
 

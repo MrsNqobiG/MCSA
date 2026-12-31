@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/better-man-more.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { mustOpen, openOrLost, openOrSay, seal, wouldOpen } from './crypto';
+import { goneForGood, mustOpen, openOrLost, openOrSay, seal, wouldOpen } from './crypto';
 import { notify, lines } from './notifications';
 import { recordStaffRead } from './staff-read';
 import { whoCanIThank } from './shoutouts';
@@ -68,10 +68,14 @@ export async function myFund(me: string) {
   const { rows } = await getPool('operational').query(
     `SELECT r.id, r.asker_id = $1 AS mine, n.handle AS named, r.what, r.outcome, r.note_enc, r.answer_enc, r.captured_at FROM operational.fund_requests r LEFT JOIN operational.accounts n ON n.id = r.nominee_id
       WHERE r.asker_id = $1 OR (r.nominee_id = $1 AND r.outcome = 'funded') ORDER BY r.captured_at DESC LIMIT 50`, [me]);
-  const lost = (r: { id: string; mine: boolean; outcome: string | null; note_enc: Buffer | null }) => r.mine && !r.outcome && !!r.note_enc && !wouldOpen('fund.request.note', r.id, r.note_enc); // L942: nobody can answer it, so he is told
+  // L942: nobody can answer a note that does not open, so he is told, and whether it still may. Not counted: this page asks at every view
+  const lost = (r: { id: string; mine: boolean; outcome: string | null; note_enc: Buffer | null }) => {
+    const note = r.mine && !r.outcome ? r.note_enc : null;
+    return { lost: !!note && !wouldOpen('fund.request.note', r.id, note), forGood: !!note && goneForGood('fund.request.note', r.id, note) };
+  };
   return {
-    asks: rows.filter((r) => !(r.mine && r.named)).map((r) => ({ id: r.mine ? (r.id as string) : null, what: r.what as FundFor, outcome: r.outcome as 'funded' | 'declined' | null, answer: r.answer_enc ? openOrSay('fund.request.answer', r.id, r.answer_enc) : null, open: r.mine && !r.outcome, lost: lost(r) })),
-    named: rows.filter((r) => r.mine && r.named).map((r) => ({ id: r.id as string, what: r.what as FundFor, brother: r.named as string, open: !r.outcome, lost: lost(r) }))
+    asks: rows.filter((r) => !(r.mine && r.named)).map((r) => ({ id: r.mine ? (r.id as string) : null, what: r.what as FundFor, outcome: r.outcome as 'funded' | 'declined' | null, answer: r.answer_enc ? openOrSay('fund.request.answer', r.id, r.answer_enc) : null, open: r.mine && !r.outcome, ...lost(r) })),
+    named: rows.filter((r) => r.mine && r.named).map((r) => ({ id: r.id as string, what: r.what as FundFor, brother: r.named as string, open: !r.outcome, ...lost(r) }))
   };
 }
 

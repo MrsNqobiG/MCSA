@@ -85,7 +85,7 @@ fly ssh console -C "/nodejs/bin/node tools/seed-demo.mjs"
 
 ## Rollback
 
-`fly releases` lists versions; `fly deploy --image <previous image>` or `fly releases rollback`. Migrations are additive (no destructive migration exists), so rolling the app back never needs a database rollback.
+`fly releases` lists versions; `fly deploy --image <previous image>` or `fly releases rollback`. Rolling the app back never needs a database rollback. No migration takes away stored data that anything reads, with one exception, made on purpose: `0225` removes the readable mood word from the events of check-in requests, for good. `0224` stops every version from writing it, also an older one after a rollback, so leave it in place.
 
 **One limit (L942): once `FIELD_WRITE_FORMAT=mcs2` is set, do not roll back to a version from before the sealed field format (MCS2).** An older version can't read what was written since: on-call professionals could not read new requests, get alerts or sign in. Until then (the setting is not set, or is `v1`; an empty value is refused) going back is safe, with one exception: if the server ran without a key for a while, a heavy check-in that waited on a phone meanwhile can put a second request on the queue after going back to a version from before L942. Tell the on-call professionals to expect it. So for a server that already holds real words, set it only some days after the first release with L942 (`docs/runbooks/field-key-rotation.md`, Step 0). `tools/deploy-env.mjs` sets it for a new server, which has no older version to go back to. Going back to any version that has L942 is safe, as long as the server keeps the same `FIELD_KEYS`, `FIELD_ACTIVE_KEY_ID` and `FIELD_WRITE_FORMAT`.
 

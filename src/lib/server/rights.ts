@@ -187,7 +187,7 @@ async function everythingHeld(accountId: string) {
 
   const file = {
     generatedAt: new Date().toISOString(),
-    notice: 'This is everything Men’s Conference SA holds about this handle. Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
+    notice: 'Analytics are de-identified when captured, so there is nothing of yours to list there. If another man told staff something that involves you, that part is left out to protect him. Private messages other men wrote to you are in your inbox, not in this copy. If a man blocks or mutes another, that is in his own copy and never in the other man’s.',
     account, profile, consentHistory, rooms, roomSettings, posts, postEdits, reactions, stickers, saved, wins, winsTried, answersMarkedHelpful, shoutouts, welcomeCard, welcomes, planCosigns, brothersFund, whatYouWroteToTheTeam, talkRequests, timeYouBooked: bookings, messagesYouWrote, messagesBeforeEdits, messagesYouDeleted, conversationsRemoved, readReceipts, countsShownOnNewPosts, menYouMuted, menYouBlocked, crews, manPower, challenges, daysShowedUp, milestones, staffNotices, firesideRequests, checkIns, helpRequests, careMessages, expertQuestions,
     questionsAskedOnce: await askedExport(accountId),
     reportsYouMade, lessons, ralliesYouAskedFor, notifications, signIn, staffDuty,
@@ -201,6 +201,7 @@ async function everythingHeld(accountId: string) {
 export async function exportData(accountId: string) {
   const [{ file, counts }, not] = await countNotOpened(() => everythingHeld(accountId));
   // L942: what we hold but could not open is said at the top of the file; what no key can ever open is told apart, so nobody waits for it
+  file.notice = (not.now + not.forGood ? 'Apart from that, this is what Men’s Conference SA holds about this handle. ' : 'This is everything Men’s Conference SA holds about this handle. ') + file.notice; // ⟦COPY-UNREVIEWED⟧ (the first) ⟦LAWYER⟧
   file.entriesWeCouldNotOpen = not.now; file.entriesLostForGood = not.forGood;
   if (not.now) file.notice = `THIS COPY IS NOT COMPLETE. Entries that could not be opened now: ${not.now}. Each says so where it stands. The fault is on our side. Ask for your file again later, and before you delete your account. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   if (not.forGood) file.notice = `Entries that are lost for good: ${not.forGood}. Each says that it could not be opened where it stands. The fault is on our side. Asking again will not bring them back. ${file.notice}`; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ ⟦LAWYER⟧

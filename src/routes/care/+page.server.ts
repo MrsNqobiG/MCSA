@@ -26,8 +26,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     const t = all.find((x) => x.id === url.searchParams.get('t')) ?? all[0];
     if (!t) return none;
     const own = await readCareThread({ ticketId: t.id, readerId: locals.session.accountId, reason: 'his own messages' });
-    // "Check for a reply" sends how many the team had written when he pressed it; anything else in its place says nothing, and so does a thread he stopped
-    const seen = url.searchParams.get('seen'), looked = own.ok && !t.closed && seen && /^\d+$/.test(seen) ? (own.messages.filter((m) => m.role !== 'member').length > Number(seen) ? 'new' as const : 'none' as const) : '';
+    // each button sends how many the team had written on the page he pressed it on; anything else in its place says nothing. In a thread he stopped a new one is still said, and "no reply yet" is not: nobody can write there
+    const seen = url.searchParams.get('seen'), looked = own.ok && seen && /^\d+$/.test(seen) ? (own.messages.filter((m) => m.role !== 'member').length > Number(seen) ? 'new' as const : t.closed ? '' as const : 'none' as const) : '';
     return { ...none, looked, down: !own.ok, thread: { id: t.id, at: t.at.toISOString(), closed: t.closed }, messages: own.ok ? own.messages : [],
       others: all.filter((x) => x.id !== t.id).map((x) => ({ id: x.id, at: x.at.toISOString() })) };
   } catch {
@@ -50,9 +50,11 @@ export const actions: Actions = {
       return fail(503, { text, id, ref, message: canSeal() ? "We can't tell if that was sent. The fault is on our side. Please use a number above now. Your words are still here to try again." : '' });
     }
   },
+  // the page loads anew and says what it found. What he is writing goes back into his box, with the same number: never stored, never logged
+  look: async ({ request }) => ({ looked: true, ...(await read(request)) }),
   close: async ({ locals, request }) => {
-    const { id } = await read(request);
+    const { id, ref, text } = await read(request);
     const ok = locals.session ? await closeThread(id, locals.session.accountId).catch(() => false) : false;
-    return ok ? { done: '' } : fail(400, { message: 'That did not work. Please try again.' });
+    return ok ? { done: '', text, id, ref } : fail(400, { text, id, ref, message: 'That did not work. Please try again.' });
   }
 };

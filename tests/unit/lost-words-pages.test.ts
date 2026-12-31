@@ -49,9 +49,17 @@ describe('words that do not open, on the page', () => {
     expect(show({ message: 'x' })).toContain('name="ref" value="new"');
   });
   it('what an answer to his tap says stands where the jump lands: the messages were stopped, there is a reply, or there is none', () => {
-    const said = (closed: boolean, looked: string) => { const h = page(Care, { data: { signedIn: true, down: false, canWrite: true, ref: 'r', looked, thread: { id: 't', at, closed }, messages: [msg(false), { ...msg(false), role: 'expert' }], others: [] }, form: null }); expect(h).toContain('name="seen" value="1"'); return h.split('id="messages"')[1].split('</div>')[0]; };
+    const said = (closed: boolean, looked: string) => { const h = page(Care, { data: { signedIn: true, down: false, canWrite: true, ref: 'r', looked, thread: { id: 't', at, closed }, messages: [msg(false), { ...msg(false), role: 'expert' }], others: [] }, form: null }); for (const to of ['?/send', '?/look', ...(closed ? [] : ['?/close'])]) expect(h, to).toMatch(new RegExp(`action="\\${to}&(amp;)?t=t&(amp;)?seen=1#messages"`)); return h.split('id="messages"')[1].split('</div>')[0]; };
     expect(said(true, '')).toContain('You stopped these messages.'); expect(said(false, 'none')).toContain('No new reply yet. If you need someone now, please use a number above.'); expect(said(false, 'new')).toContain('There is a reply below that was not on this page before you pressed the button.');
-    expect(said(false, '')).not.toMatch(/reply|stopped/);
+    expect(said(false, '')).not.toMatch(/reply|stopped/); expect(said(true, 'new'), 'a reply that came before he stopped them').toMatch(/You stopped these messages\.[\s\S]*There is a reply below/);
+  });
+  it('L942: what he is writing is never thrown away: Send, Check for a reply and Stop stand in one form with his words, Send first', () => {
+    const show = (looked: string, form: object | null, canWrite = true) => page(Care, { data: { signedIn: true, down: false, canWrite, ref: 'new', looked, thread: { id: 't', at, closed: false }, messages: [], others: [] }, form });
+    const box = show('', null).split('class="fields">')[1].split('</form>')[0]; expect([...box.matchAll(/<button([^>]*)>([^<]+)</g)].map((x) => [x[2], x[1].includes('formnovalidate')]), 'Send is the one a browser takes by itself').toEqual([['Send', false], ['Check for a reply', true], ['Stop messages', true]]); expect(box).toContain('<textarea');
+    const back = show('none', { looked: true, text: 'SYNTH half', ref: 'first', id: 't' }); expect(back).toMatch(/<textarea[^>]*>SYNTH half/); expect(back).toContain('name="ref" value="first"'); expect(back).toContain('No new reply yet.');
+    expect(show('none', { done: 'Sent.' }), 'after Send, "no reply yet" is not said').not.toContain('No new reply yet.');
+    const none = show('none', null, false); expect(none).not.toContain('<textarea'); expect(none).toMatch(/<form method="GET" action="\/care#messages">/); expect(none).toContain('name="look"'); expect(none).toMatch(/action="\?\/close&(amp;)?t=t/);
+    const out = page(Care, { data: { signedIn: false, down: false, canWrite: true, ref: 'new', thread: null, messages: [], others: [], looked: '' }, form: { looked: true, text: 'SYNTH half', ref: 'first', id: 't' } }); expect(out, 'signed out meanwhile: his words are shown').toContain('<p class="msg">SYNTH half</p>');
   });
   it('the queue: whatever a press was answered with has the one place a screen reader lands on; words he opened have their own', () => {
     const queue = (form: object) => page(Queue, { data: { mine: [], returned: [], onCall: null, noAlerts: false, queue: { total: 0, tier1: 0, page: 1, pages: 1 }, tickets: [], bookings: [], mark: '' }, form });
@@ -196,9 +204,16 @@ describe('words that do not open, on the pages where another man or the staff an
     expect([alertsIn(failed), failed.includes('/recover')], 'and the way in by a recovery code is on the page').toEqual([['SYNTH'], true]);
   });
   it('the fund, his page: words we lost are said, with the way out', () => {
-    const show = (lost: boolean, hasMoney = false, canWrite = true) => page(MyFund, { data: { state: 'ok', asks: [{ id: 'a', what: 'course', outcome: null, answer: null, open: true, lost }], named: [{ id: 'b', what: 'course', brother: 'synthetic', open: true, lost }], hasMoney, canWrite, brothers: [] }, form: null });
+    const show = (lost: boolean, hasMoney = false, canWrite = true) => page(MyFund, { data: { state: 'ok', asks: [{ id: 'a', what: 'course', outcome: null, answer: null, open: true, lost }], named: [{ id: 'b', what: 'course', brother: 'synthetic', open: true, lost }], hasMoney, canWrite, brothers: ['synthetic'] }, form: null });
     expect([show(true), show(false)].map((h) => h.split("can't open what you wrote").length - 1)).toEqual([2, 0]);
     expect([[true, true], [true, false], [false, true], [false, false]].map(([m, k]) => { const h = show(true, m, k); return [h.includes('take it back and ask again'), h.includes('leave it here if you can')]; }), 'sent to ask again only where he can').toEqual([[true, false], [false, true], [false, true], [false, true]]);
+  });
+  it('the fund, his page: lost for good is never "may open again"; a brother he can no longer name is not asked for again', () => {
+    const lines = (forGood: boolean, hasMoney: boolean, brothers: string[]) => [...page(MyFund, { data: { state: 'ok', asks: [{ id: 'a', what: 'course', outcome: null, answer: null, open: true, lost: true, forGood }], named: [{ id: 'b', what: 'course', brother: 'synthetic', open: true, lost: true, forGood }], hasMoney, canWrite: true, brothers }, form: null }).matchAll(/<p class="answer[^"]*">([^<]+)</g)].map((x) => x[1]);
+    const NOW = "We can't open what you wrote, so nobody can answer it now. The fault is ours. The words may open again", GONE = 'We lost what you wrote for good, so nobody can answer it. The fault is ours. ';
+    const may = NOW + ". If you don't want to wait, you can take it back and ask again.", leave = NOW + ", so leave it here if you can. If you take it back, you can't send a new one now.", back = GONE + 'You can take it back and ask again.', only = GONE + "You can take it back, but you can't send a new one now.";
+    expect(lines(false, true, ['synthetic'])).toEqual([may, may]); expect(lines(false, true, ['another'])).toEqual([may, leave]); expect(lines(false, false, ['synthetic'])).toEqual([leave, leave]);
+    expect(lines(true, true, ['synthetic'])).toEqual([back, back]); expect(lines(true, true, [])).toEqual([back, only]); expect(lines(true, false, ['synthetic'])).toEqual([only, only]);
   });
   it('copies that did not open are never called one: how many is not known', async () => {
     const { copyLost } = await import('../../src/lib/plans.js');

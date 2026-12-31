@@ -148,7 +148,7 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) VALUES ($1, $2, 'app')`, [man, randomBytes(60)]);
     const whole = await (await import('../../src/lib/server/rights')).exportData(man), file = JSON.stringify(whole);
     expect([whole.entriesWeCouldNotOpen, Object.keys(whole).slice(0, 2), whole.notice], 'it says at the top that it is not complete').toEqual([3, ['generatedAt', 'notice'], expect.stringMatching(/^THIS COPY IS NOT COMPLETE\. Entries that could not be opened now: 3\. Each says so where it stands\./)]);
-    expect(file).toContain('SYNTH care words');
+    expect(file).toContain('SYNTH care words'); expect(whole.notice, 'never "everything" beside "not complete"').not.toContain('This is everything'); expect(whole.notice).toContain('Apart from that, this is what Men’s Conference SA holds about this handle. Analytics are');
     expect(file.split(crypto.NOT_READABLE).length - 1, 'the request, the message and the check-in').toBe(3);
     const { exportData } = await import('../../src/lib/server/rights');
     const other = await exportData(expert);
@@ -172,7 +172,7 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
     try {
       const { exportData } = await import('../../src/lib/server/rights'); snapshotAndReset();
       const f = await exportData(expert);
-      expect([f.entriesWeCouldNotOpen, f.entriesLostForGood, f.notice.startsWith('Entries that are lost for good: 1. Each says that it could not be opened where it stands.'), f.notice.includes('NOT COMPLETE')]).toEqual([0, 1, true, false]);
+      expect([f.entriesWeCouldNotOpen, f.entriesLostForGood, f.notice.startsWith('Entries that are lost for good: 1. Each says that it could not be opened where it stands.'), f.notice.includes('NOT COMPLETE'), f.notice.includes('This is everything')]).toEqual([0, 1, true, false, false]);
       expect([crypto.canOpen('clinical.checkin.mood', id, b), snapshotAndReset().failOpen.field_unreadable ?? 0]).toEqual([false, 0]);
       expect([crypto.canOpen('clinical.checkin.mood', id, randomBytes(60)), snapshotAndReset().failOpen.field_unreadable], 'one nobody recorded still is').toEqual([false, 1]);
     } finally { crypto.LOST_FOR_GOOD.values.pop(); await cl.query('DELETE FROM clinical.checkins WHERE id = $1', [id]); await op.query('DELETE FROM operational.contact_notes WHERE id = $1', [note]); }

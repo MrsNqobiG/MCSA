@@ -41,6 +41,7 @@ export const actions: Actions = {
     if (typeof me !== 'string') return fail(me.status, { ...kept, ...me.data });
     const p = Ask.safeParse({ ...form, note });
     if (!p.success) return fail(400, { ...kept, message: 'brother' in form && !form.brother ? 'Pick a brother first. Nothing was sent.' : 'Pick a ticket or a course. Nothing was sent.' });
+    if (!canSeal()) return fail(503, { ...kept, message: 'Not sent. Nobody can ask the fund now. The fault is on our side.' }); // L942 ⟦COPY-UNREVIEWED⟧
     try {
       const r = await askFund(me, p.data);
       return r.ok ? { bad: false, message: 'Sent. Only staff can see it.' } : fail(409, { ...kept, message: NO[r.reason] });

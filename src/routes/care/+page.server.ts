@@ -35,6 +35,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   }
 };
 
+// L942 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧: his sign-in has ended, or nobody can look it up now. Never "try again" where that can't help
+const noOne = (unknown: boolean | undefined, not: string, then: string) => (unknown ? `${not} We can't tell who is signed in now. The fault is on our side.` : `${not} You are signed out. ${then}`);
+
 export const actions: Actions = {
   send: async ({ locals, request }) => {
     const { id, ref, text } = await read(request);
@@ -51,10 +54,14 @@ export const actions: Actions = {
     }
   },
   // the page loads anew and says what it found. What he is writing goes back into his box, with the same number: never stored, never logged
-  look: async ({ request }) => ({ looked: true, ...(await read(request)) }),
+  look: async ({ locals, request }) => {
+    const his = await read(request);
+    return locals.session ? { looked: true, ...his } : fail(401, { ...his, message: noOne(locals.sessionUnknown, 'We did not look for a reply.', 'Sign in to see your messages.') });
+  },
   close: async ({ locals, request }) => {
     const { id, ref, text } = await read(request);
-    const ok = locals.session ? await closeThread(id, locals.session.accountId).catch(() => false) : false;
+    if (!locals.session) return fail(401, { text, id, ref, message: noOne(locals.sessionUnknown, 'Your messages are not stopped.', 'Sign in, then stop them.') });
+    const ok = await closeThread(id, locals.session.accountId).catch(() => false);
     return ok ? { done: '', text, id, ref } : fail(400, { text, id, ref, message: 'That did not work. Please try again.' });
   }
 };

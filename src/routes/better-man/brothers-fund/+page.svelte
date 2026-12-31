@@ -25,7 +25,7 @@
     if (a.forGood) return 'We lost what you wrote for good, so nobody can answer it. The fault is ours. ' + (again ? 'You can take it back and ask again.' : "You can take it back, but you can't send a new one now.");
     return "We can't open what you wrote, so nobody can answer it now. The fault is ours. " + (again ? "The words may open again. If you don't want to wait, you can take it back and ask again." : "The words may open again, so leave it here if you can. If you take it back, you can't send a new one now.");
   };
-  const waiting = $derived(data.asks.some((a) => a.open));
+  const waiting = $derived(data.asks.some((a) => a.open)), stuck = $derived(data.asks.some((a) => a.open && a.lost)); // stuck: the line beside that request says what he can do, and nothing here may say otherwise
   const send: SubmitFunction = ({ cancel, action, formData }) => {
     if (busy) { cancel(); return; }
     busy = true; lost = false;
@@ -92,7 +92,12 @@
     {#if !data.hasMoney}
       <p class="notice" role="note">{copy.empty}</p>
     {:else}
-      <section aria-labelledby="ask-h">
+      {#if stuck}<HeavyOffer/>{:else if !waiting && !data.canWrite}
+        <!-- L942: no key on this server. Neither his words nor a yes could be stored, so nothing here invites him to try. ⟦COPY-UNREVIEWED⟧ -->
+        <p class="notice" role="note">Nobody can ask the fund now. The fault is on our side.</p>
+        {#if form && 'note' in form && form.note}<p>What you wrote:</p><p class="wrote">{form.note}</p>{/if}
+        <HeavyOffer text={mine || his} verb="send"/>
+      {:else}<section aria-labelledby="ask-h">
         <h2 id="ask-h">Ask for yourself</h2>
         {#if waiting}<p>Your request is with staff. You can ask again after they answer.</p>
           <HeavyOffer/>
@@ -106,8 +111,8 @@
             <button type="submit" class="lk-btn wide" aria-disabled={busy}>{busy ? 'Sending…' : 'Ask privately'}</button>
           </form>
         {/if}
-      </section>
-      {#if data.brothers.length}
+      </section>{/if}
+      {#if data.brothers.length && data.canWrite}
         <section aria-labelledby="name-h">
           <h2 id="name-h">Name a brother</h2>
           <form method="POST" action="?/ask" class="ask" use:enhance={send}>
@@ -136,7 +141,7 @@
   li p { margin: 0; overflow-wrap: anywhere; }
   li p:first-child { display: flex; flex-direction: column; gap: 4px; }
   li span, .meta { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
-  .answer { white-space: pre-wrap; }
+  .answer, .wrote { white-space: pre-wrap; }
   .notice { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-wash); }
   fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   legend { padding: 0; margin-bottom: 8px; font-weight: 700; }

@@ -55,7 +55,7 @@ A man's deletion (s24) removes his rows from the live database after the grace p
 ## Quarterly drill (once the host's answers are filled in)
 
 1. Restore the latest host backup into a **new** database: never the live one.
-2. Run the migrations it does not have yet and set the store roles (`docs/runbooks/field-key-rotation.md`, "To restore such a backup", step 2). Compare it with the live one before that step, or only after both have the same migrations.
+2. Run the migrations it does not have yet and set the store roles (`docs/runbooks/field-key-rotation.md`, "To restore such a backup", step 2: on the live server use the live `PG_URL_*` with only the database name changed; on a separate server create the store roles before you restore). Compare it with the live one before that step, or only after both have the same migrations.
 3. Point `tools/restore-drill.mjs` at it (its `PG_URL_*` pointing at the restored copy), or compare it with the live one.
 4. Record the date, the restore time and the result in the ledger.
 5. Delete the restored copy.

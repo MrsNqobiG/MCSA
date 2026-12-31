@@ -16,9 +16,9 @@ try {
   process.exit(1);
 }
 
-const run = (step) => {
+const run = (step, ...how) => {
   try {
-    execFileSync(process.execPath, [step], { stdio: 'inherit' });
+    execFileSync(process.execPath, [step, ...how], { stdio: 'inherit' });
   } catch (e) {
     console.error(`release: ${step} failed`);
     process.exit(e.status > 0 ? e.status : 1);
@@ -44,4 +44,4 @@ if (needs && said !== needs) process.exit(1);
 if (needs) console.error(`release: RELEASE_WITH_KEY_PROBLEMS=${said}, so it goes on. Look for an open \`field_keys\` incident on the monitor.`);
 if (said) console.error('release: RELEASE_WITH_KEY_PROBLEMS is still set. Take it away after this release, or it lets the next one through too.');
 
-run('tools/provision-db.mjs');
+run('tools/provision-db.mjs', '--set-passwords'); // meant: these settings are the live ones

@@ -141,10 +141,10 @@ import { createRequestWatch } from './request-watch.js';
   const OURS_LINE = 'Your check-in is saved on this phone, not sent yet. The fault is on our side. We try again each time you open Home.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const NOT_KEPT_HERE_LINE = 'This phone could not keep it either.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const OURS_NOT_KEPT_LINE = 'Not saved: the fault is on our side. Try again later.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
-  /** Kept check-ins (by ref) whose request is on the list: still to be read by him, and read. Only what has been in front of him, off the numbers, counts as read */
+  /** Kept check-ins (by ref) whose request is on the list: still to be read by him, and read. Only what has been in front of him, off the numbers and with the app open, counts as read */
   const toTell = new Set(), toldHere = new Set();
   const toldNow = () => {
-    if (!toTell.size || !queuedNotice.startsWith(ON_LIST_LINE) || v.is?.help || v.is?.crisis) return;
+    if (!toTell.size || !queuedNotice.startsWith(ON_LIST_LINE) || v.is?.help || v.is?.crisis || document.visibilityState === 'hidden') return;
     const refs = [...toTell]; toTell.clear(); for (const r of refs) toldHere.add(r);
     void markTold(refs).catch(() => {}); // at worst he reads it once more
   };
@@ -1106,7 +1106,7 @@ import { createRequestWatch } from './request-watch.js';
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
-    document.addEventListener('visibilitychange', () => { void watch.look(); if (document.visibilityState === 'visible') tryOurs(); }); // N21: he is back in the app. L942: a fault on our side never makes the browser say "online"
+    document.addEventListener('visibilitychange', () => { void watch.look(); if (document.visibilityState === 'visible') { toldNow(); tryOurs(); } }); // N21: he is back in the app. L942: a fault on our side never makes the browser say "online"
     window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check

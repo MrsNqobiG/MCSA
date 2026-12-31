@@ -48,6 +48,8 @@ Then set the public origin (SvelteKit rejects every form post if this is wrong):
 fly secrets set ORIGIN=https://mcsa.fly.dev
 ```
 
+The release refuses an address that can't be right (no `https://`, a path, a slash at the end). **It can't know whether it is this app's address.** So after the first deploy, and after every change of it, send one form on the live site, for example a sign-in: "Cross-site POST form submissions are forbidden" means that it is wrong. Without it, or with a wrong one, no form a man sends arrives; "I'm not safe" does not go through a form.
+
 ## 4. Deploy
 
 A demo on synthetic data may deploy with gates open. **Before any real man uses it**, `npm run prelaunch:production` must pass: every blocking gate in `config/prelaunch-gates.v0.json` signed by a named person with evidence (the build never signs one; L713).
@@ -82,6 +84,10 @@ fly ssh console -C "/nodejs/bin/node tools/seed-demo.mjs"
 - Everything the honesty report lists as unsigned, unreviewed or not built stays so.
 - **AI is off in this deployment (`AI_MODE = "off"`, L75).** To show the moderator assistant on demo content: `fly secrets set ANTHROPIC_API_KEY=…` (you type it; never commit it), then set `AI_MODE = "synthetic"`. `live` refuses to start until a lawyer's sign-off is recorded in `config/ai-governance.v0.json` (operator/OPERATOR_AI_v1.md).
 - **The clinical rules are unsigned, so this is a demo deployment.** `fly.toml` sets `CLINICAL_RULES_MODE = "demo"`. Without that line a production start refuses (staff-trust addendum ST3) until a clinician has signed every rule set — `node tools/sign-clinical.mjs --check` shows each file's state.
+
+## An index that takes too long
+
+A migration that builds an index on `audit.log` holds back every new line in it while it runs. So it gets two seconds (`0196` does), then the release stops, nothing is changed and the version that works stays up. Then, as the owner and in a quiet hour, build the same indexes by hand, one at a time, with `CREATE INDEX CONCURRENTLY` and the names and columns in that file, and release again: the migration sees that they are there. If one was cut off, remove it first with `DROP INDEX CONCURRENTLY` (`\d audit.log` calls it INVALID).
 
 ## Rollback
 

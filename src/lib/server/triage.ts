@@ -4,6 +4,7 @@ import { getPool } from './db';
 import { seal } from './crypto';
 import { auditEvent } from './audit';
 import { log } from './log';
+import { waitAtMost } from './shutdown';
 import { recordFailOpen } from './metrics';
 import type pg from 'pg';
 import { runOnce } from './run-once';
@@ -109,7 +110,7 @@ export async function takeNameOff(ref: string, accountId: string): Promise<boole
   const r = await getPool('clinical').query(
     `UPDATE clinical.crisis_tickets t SET raised_by = NULL WHERE t.client_ref = $1 AND t.raised_by = $2
         AND NOT EXISTS (SELECT 1 FROM clinical.care_messages m WHERE m.ticket_id = t.id) RETURNING t.id`, [ref, accountId]);
-  if (r.rowCount) await auditEvent('anonymous', 'ticket.name_removed', { ticketId: r.rows[0].id });
+  if (r.rowCount) await waitAtMost(auditEvent('anonymous', 'ticket.name_removed', { ticketId: r.rows[0].id }));
   return (r.rowCount ?? 0) > 0;
 }
 
@@ -131,9 +132,11 @@ export async function requestState(ref: string, accountId: string): Promise<Requ
   return t.alerted && process.env.ALERT_SENDER === 'push' ? 'alerted' : 'waiting';
 }
 
-export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean; wordsNotKept?: boolean }> {
+/** `stored` hears of it as soon as the request is in the database, before the log is written: that is where the alert to the team starts */
+export async function raiseTicket(opts: RaiseOpts, stored: (r: Raised) => void = () => {}): Promise<{ ticketId: string; tier: number | null; broadcast: boolean; wordsNotKept?: boolean }> {
   const r = await insertTicket(getPool('clinical'), opts);
-  await auditRaised(opts.raisedBy, r);
+  stored(r);
+  await waitAtMost(auditRaised(opts.raisedBy, r)); // his answer never waits long for the log
   return { ticketId: r.ticketId, tier: r.tier, broadcast: r.broadcast, ...(r.wordsNotKept ? { wordsNotKept: true } : {}) };
 }
 

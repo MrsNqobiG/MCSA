@@ -38,7 +38,7 @@ describe('a second try of the same message', () => {
   it('no number, or one that is none: nothing is looked up and none is stored', async () => { for (const clientRef of [undefined, '', 'abc']) { expect(await post({ clientRef })).toMatchObject({ ok: true }); expect(stores().at(-1)![1][5]).toBeNull(); } expect(looks()).toEqual([]); });
   it('stored, logged and told before: the first one is the answer, and nobody is told twice', async () => {
     prior = [{ id: PRIOR, created_at: AT }]; f.posted.mockResolvedValue({ rows: [POSTED, TOLD] }); expect(await post()).toEqual({ ok: true, messageId: PRIOR }); expect(looks()[0][1]).toEqual([expect.any(String), T]);
-    expect(f.posted.mock.calls[0]).toEqual([expect.stringContaining("event_type IN ('clinical.care_posted', 'clinical.care_told')"), ['him', AT, PRIOR]]); expect([tell.mock.calls.length, f.audit.mock.calls.length, stores().length]).toEqual([0, 0, 0]);
+    expect(f.posted.mock.calls[0]).toEqual([{ query_timeout: 1500, text: expect.stringContaining("event_type IN ('clinical.care_posted', 'clinical.care_told')"), values: ['him', AT, PRIOR] }]); expect([tell.mock.calls.length, f.audit.mock.calls.length, stores().length]).toEqual([0, 0, 0]);
   });
   it('stored before, never logged, or the log can\'t be read: the steps after it are done now, for that first one', async () => {
     prior = [{ id: PRIOR, created_at: AT }]; expect(await post()).toEqual({ ok: true, messageId: PRIOR }); f.posted.mockRejectedValue(new Error('x')); expect(await post()).toEqual({ ok: true, messageId: PRIOR });
@@ -51,9 +51,17 @@ describe('a second try of the same message', () => {
     expect([f.audit.mock.calls, tell.mock.calls.length, f.progress.mock.calls.length]).toEqual([[['pro', 'clinical.care_posted', { ticketId: T, role: 'expert', messageId: PRIOR }]], 0, 0]);
   });
   it('another try stored it at the same moment: its message is the answer, and what that one may have left undone is done here', async () => {
-    stored = false; expect(await post()).toEqual({ ok: true, messageId: 'won' }); expect(looks().map((c) => c[1])).toEqual([looks()[0][1], looks()[0][1]]); expect(f.posted.mock.calls[0][1]).toEqual(['him', AT, 'won']);
+    stored = false; expect(await post()).toEqual({ ok: true, messageId: 'won' }); expect(looks().map((c) => c[1])).toEqual([looks()[0][1], looks()[0][1]]); expect(f.posted.mock.calls[0][0].values).toEqual(['him', AT, 'won']);
     expect([tell.mock.calls.length, f.audit.mock.calls.map((c) => c[2].messageId)]).toEqual([1, ['won', 'won']]);
     f.q.mockClear(); f.audit.mockClear(); f.posted.mockResolvedValue({ rows: [POSTED, TOLD] }); expect(await post()).toEqual({ ok: true, messageId: 'won' }); expect([tell.mock.calls.length, lines()], 'the other one did it all').toEqual([1, []]);
+  });
+});
+describe('the audit store hangs', () => {
+  it('his message is stored, the professional is told at once, and his answer comes within two seconds; the line that he was told follows when it can', async () => {
+    vi.useFakeTimers(); try {
+      let free = () => {}; f.audit.mockImplementationOnce(() => new Promise<void>((r) => { free = r; })); let came = false; const r = post().then((x) => { came = true; return x; });
+      await vi.advanceTimersByTimeAsync(0); expect([tell.mock.calls.length, came]).toEqual([1, false]); await vi.advanceTimersByTimeAsync(1500); expect(came).toBe(true); expect(await r).toMatchObject({ ok: true }); free(); await vi.advanceTimersByTimeAsync(0); expect(lines()).toEqual(['clinical.care_posted', 'clinical.care_told']);
+    } finally { vi.useRealTimers(); }
   });
 });
 describe('refused, and nothing is stored, logged or told', () => {

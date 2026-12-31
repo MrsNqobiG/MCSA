@@ -208,6 +208,16 @@ describe('words that do not open, on the pages where another man or the staff an
     expect([show(true), show(false)].map((h) => h.split("can't open what you wrote").length - 1)).toEqual([2, 0]);
     expect([[true, true], [true, false], [false, true], [false, false]].map(([m, k]) => { const h = show(true, m, k); return [h.includes('take it back and ask again'), h.includes('leave it here if you can')]; }), 'sent to ask again only where he can').toEqual([[true, false], [false, true], [false, true], [false, true]]);
   });
+  it('the fund, the desk: a man is asked to ask again only while there is money to ask for', () => {
+    const desk = (balance: number) => page(Fund, { data: { balance, ref: 'r', entries: [], requests: [{ id: 'q', from: 'synthetic', named: null, what: 'ticket', at: at.toISOString(), note: null, lost: true }] }, form: null });
+    expect([desk(1), desk(0)].map((h) => [h.includes('and ask him to ask again.'), h.includes('and say that he can ask again once there is money in the fund.')])).toEqual([[true, false], [false, true]]);
+  });
+  it('the fund, his page: nothing on it says otherwise than the line beside his lost request; and with no key nobody is invited to write what can not be stored', () => {
+    const show = (o: object, form: object | null = null) => page(MyFund, { data: { state: 'ok', asks: [], named: [], hasMoney: true, canWrite: true, brothers: ['synthetic'], ...o }, form }), ask = (lost: boolean, forGood = false) => [{ id: 'a', what: 'course', outcome: null, answer: null, open: true, lost, forGood }];
+    for (const forGood of [true, false]) for (const canWrite of [true, false]) { const h = show({ asks: ask(true, forGood), canWrite }); expect(h).not.toContain('You can ask again after they answer'); expect(h).not.toContain('Ask for yourself'); }
+    expect(show({ asks: ask(false) })).toContain('You can ask again after they answer'); expect(show({})).toContain('Ask privately'); expect(show({})).toContain('Nominate privately');
+    const shut = show({ canWrite: false }, { bad: true, message: 'SYNTH-SAID', note: 'SYNTH-HIS', forBrother: false }); for (const gone of ['Ask privately', 'Nominate privately', '<textarea']) expect(shut, gone).not.toContain(gone); for (const said of ['Nobody can ask the fund now. The fault is on our side.', 'What you wrote:', 'SYNTH-HIS']) expect(shut, said).toContain(said);
+  });
   it('the fund, his page: lost for good is never "may open again"; a brother he can no longer name is not asked for again', () => {
     const lines = (forGood: boolean, hasMoney: boolean, brothers: string[]) => [...page(MyFund, { data: { state: 'ok', asks: [{ id: 'a', what: 'course', outcome: null, answer: null, open: true, lost: true, forGood }], named: [{ id: 'b', what: 'course', brother: 'synthetic', open: true, lost: true, forGood }], hasMoney, canWrite: true, brothers }, form: null }).matchAll(/<p class="answer[^"]*">([^<]+)</g)].map((x) => x[1]);
     const NOW = "We can't open what you wrote, so nobody can answer it now. The fault is ours. The words may open again", GONE = 'We lost what you wrote for good, so nobody can answer it. The fault is ours. ';

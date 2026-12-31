@@ -42,14 +42,14 @@ describe('tools/rekey-fields.mjs: how it ends', () => {
 });
 
 describe('tools/release.mjs: the settings first, then the migrations, then the keys, and last the database passwords', () => {
-  const step = (name: string, code = 0) => `import fs from 'node:fs'; fs.appendFileSync('ran', '${name} '); process.exit(${code});`;
+  const step = (name: string, code = 0) => `import fs from 'node:fs'; fs.appendFileSync('ran', '${name}' + (process.argv[2] ? '[' + process.argv[2] + ']' : '') + ' '); process.exit(${code});`;
   const RIGHT = { missing: [], wrong: [], oldFormat: false, unchecked: 0, badEntries: 0, noKey: false };
   const run = (settings: string | null, migrate: number | string = 0, keys: string | null = `return ${JSON.stringify(RIGHT)};`, env = {}, over: Record<string, string> = {}) => image('tools/release.mjs', { 'tools/key-check.mjs': fs.readFileSync('tools/key-check.mjs', 'utf8'), ...(settings === null ? {} : { 'build/tools/settings.mjs': `export function releaseEnv() { ${settings}; return { FIELD_WRITE_FORMAT: 'mcs2' }; }` }), ...(keys === null ? {} : { 'build/tools/field-reseal.mjs': `setInterval(() => {}, 1000); export async function keyProblems() { ${keys} }` }), 'tools/migrate.mjs': typeof migrate === 'string' ? migrate : `console.log('MIGRATED');` + step('migrate', migrate), 'tools/provision-db.mjs': step('provision'), ...over })([], env);
   it('new values would be written in the old form: said, and it is not a fault', () => {
-    for (const settings of ['return {}', "return { FIELD_WRITE_FORMAT: 'v1' }", 'return undefined']) { const r = run(settings); expect([r.code, r.ran, r.out], settings).toEqual([0, 'migrate provision ', expect.stringMatching(/^release: FIELD_WRITE_FORMAT is not mcs2, [^\n]+Step 0 in docs\/runbooks\/field-key-rotation\.md\.\nMIGRATED\n$/)]); }
+    for (const settings of ['return {}', "return { FIELD_WRITE_FORMAT: 'v1' }", 'return undefined']) { const r = run(settings); expect([r.code, r.ran, r.out], settings).toEqual([0, 'migrate provision[--set-passwords] ', expect.stringMatching(/^release: FIELD_WRITE_FORMAT is not mcs2, [^\n]+Step 0 in docs\/runbooks\/field-key-rotation\.md\.\nMIGRATED\n$/)]); }
     expect(fs.readFileSync('docs/DEPLOY.md', 'utf8').split('## On Render')[1]).toContain('`FIELD_WRITE_FORMAT=mcs2`'); expect(fs.readFileSync('tools/deploy-env.mjs', 'utf8')).toContain("['FIELD_WRITE_FORMAT', 'mcs2']");
   });
-  it('right settings: both steps, in order', () => expect(run('')).toEqual({ code: 0, out: 'MIGRATED\n', ran: 'migrate provision ' }));
+  it('right settings: both steps, in order', () => expect(run('')).toEqual({ code: 0, out: 'MIGRATED\n', ran: 'migrate provision[--set-passwords] ' }));
   it('wrong settings: nothing runs, and it says which setting', () => expect(run(`throw new Error('REFUSING TO START: FIELD_KEYS: x');`)).toEqual({ code: 1, out: 'REFUSING TO START: FIELD_KEYS: x\n', ran: '' }));
   it('settings that could not be checked: nothing runs, and no message that could quote one', () => {
     const says = (why: string) => ({ code: 1, out: `release: the settings could not be checked (${why})\n`, ran: '' });
@@ -69,14 +69,14 @@ describe('tools/release.mjs: the settings first, then the migrations, then the k
     // a person who has read the runbook lets it through, for the reason he names; the setting is said for as long as it is there
     const env = (v: string, over = {}) => run('', 0, `return ${JSON.stringify({ ...RIGHT, ...fault, ...over })};`, { RELEASE_WITH_KEY_PROBLEMS: v });
     for (const v of ['yes', 'true', 'not-checked']) { const no = env(v); expect([no.code, no.ran, no.out.includes('knows two words')], v).toEqual([1, 'migrate ', v !== 'not-checked']); }
-    for (const over of [{}, { unchecked: 2 }]) { const through = env('wrong-keys', over); expect([through.code, through.ran, through.out.endsWith(ON('wrong-keys') + STILL)]).toEqual([0, 'migrate provision ', true]); }
+    for (const over of [{}, { unchecked: 2 }]) { const through = env('wrong-keys', over); expect([through.code, through.ran, through.out.endsWith(ON('wrong-keys') + STILL)]).toEqual([0, 'migrate provision[--set-passwords] ', true]); }
     for (const v of ['wrong-keys', 'not-checked']) expect(run('', 0, undefined, { RELEASE_WITH_KEY_PROBLEMS: v })).toMatchObject({ code: 0, out: 'MIGRATED\n' + STILL });
   });
   it('could not be asked: it stops, in its own words, never as a wrong key; a person can let it through', () => {
     const NOT = 'release: NOT CHECKED: whether the keys open what is stored could not be asked for every column (the database was slow or did not answer). This does not say that a key is wrong. Run the release again. If it stays, look at the database first.\n';
     for (const keys of [`throw new Error('SECRET');`, `return ${JSON.stringify({ ...RIGHT, unchecked: 2 })};`, null]) {
       const r = run('', 0, keys); expect([r.code, r.ran, r.out]).toEqual([1, 'migrate ', 'MIGRATED\n' + NOT]);
-      const go = (v: string) => run('', 0, keys, { RELEASE_WITH_KEY_PROBLEMS: v }), through = go('not-checked'); expect([through.code, through.ran, through.out]).toEqual([0, 'migrate provision ', r.out + ON('not-checked') + STILL]);
+      const go = (v: string) => run('', 0, keys, { RELEASE_WITH_KEY_PROBLEMS: v }), through = go('not-checked'); expect([through.code, through.ran, through.out]).toEqual([0, 'migrate provision[--set-passwords] ', r.out + ON('not-checked') + STILL]);
       expect(go('wrong-keys').code, 'another reason than the one that is there').toBe(1);
     }
     const both = run('', 0, `return ${JSON.stringify({ ...RIGHT, missing: [77], unchecked: 2 })};`); expect([both.code, both.out.includes('that are not in FIELD_KEYS'), both.out.includes(NOT)]).toEqual([1, true, true]);
@@ -89,7 +89,7 @@ describe('tools/release.mjs: the settings first, then the migrations, then the k
   it('the key check asks as the database owner, whose password this release does not change; mistyped entries of the lost list are said', () => {
     const asks = `if (process.env.PG_URL_CLINICAL !== 'postgres://owner' || process.env.PG_URL_OPERATIONAL !== 'postgres://owner') throw new Error('x'); return ${JSON.stringify({ ...RIGHT, badEntries: 2 })};`;
     const r = run('', 0, asks, { PG_URL_OWNER: 'postgres://owner' });
-    expect([r.code, r.ran, r.out]).toEqual([0, 'migrate provision ', expect.stringMatching(/^MIGRATED\nrelease: 2 wrong entry or entries in config\/field-values-lost\.v0\.json were left out[^\n]*\n$/)]);
+    expect([r.code, r.ran, r.out]).toEqual([0, 'migrate provision[--set-passwords] ', expect.stringMatching(/^MIGRATED\nrelease: 2 wrong entry or entries in config\/field-values-lost\.v0\.json were left out[^\n]*\n$/)]);
   });
   it('the build makes the bundle after the app, so the release has it', () => {
     const build = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts.build as string;

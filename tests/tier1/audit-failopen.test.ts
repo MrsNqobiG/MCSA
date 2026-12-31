@@ -58,6 +58,13 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit store failure is loud (LF1)', () =
     expect(alerts[0].summary.auditWriteFailures).toBeGreaterThanOrEqual(1);
     expect(JSON.stringify(alerts[0].summary)).not.toContain(res!.ticketId);
   });
+  it('L942: a new index holds back every line in the log: the request is stored, the alert starts at once, his answer waits two seconds at most, and the lines are written after', async () => {
+    await owner.query('BEGIN'); await owner.query('LOCK TABLE audit.log IN SHARE MODE'); // what CREATE INDEX takes
+    const t0 = Date.now(); let alerted = -1, res: Awaited<ReturnType<typeof triage.raiseTicket>>, waited: number;
+    try { res = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' }, (r) => { if (r.broadcast) alerted = Date.now() - t0; }); waited = Date.now() - t0; } finally { await owner.query('ROLLBACK'); }
+    expect(alerted).toBeGreaterThan(-1); expect(alerted).toBeLessThan(1000); expect(waited).toBeGreaterThan(1000); expect(waited).toBeLessThan(3000);
+    await expect.poll(async () => (await owner.query(`SELECT count(*)::int AS n FROM audit.log WHERE meta->>'ticketId' = $1`, [res!.ticketId])).rows[0].n).toBe(2);
+  });
 
   it('a quiet window fires nothing', async () => {
     const snap = metrics.snapshotAndReset();

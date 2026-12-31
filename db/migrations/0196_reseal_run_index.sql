@@ -3,7 +3,11 @@
 -- The third: was this man told that his words to the team were lost? Asked at every load of the admin home.
 -- The fourth: did this professional open this question? Asked before an answer is taken.
 -- Additive. Rollback: DROP INDEX audit.audit_log_reseal_runs, monitor.alerts_key_runs, audit.audit_log_contact_lost_told, audit.audit_log_question_opened;
-CREATE INDEX audit_log_reseal_runs ON audit.log (id) WHERE event_type = 'field.reseal_started';
-CREATE INDEX alerts_key_runs ON monitor.alerts (((summary->>'keyRotationUpTo')::bigint)) WHERE detector = 'decrypt_volume' AND summary ? 'keyRotationUpTo';
-CREATE INDEX audit_log_contact_lost_told ON audit.log ((meta->>'noteId')) WHERE event_type = 'contact.lost_told';
-CREATE INDEX audit_log_question_opened ON audit.log ((meta->>'questionId'), actor) WHERE event_type = 'question.decrypt';
+-- Each build holds back every new line in the log while it runs, "I'm not safe" included. So none may take long: past these limits the
+-- whole file is undone, the release stops and the version that works stays up. Then build them by hand first (docs/DEPLOY.md, "An index that takes too long").
+SET LOCAL lock_timeout = '2s';
+SET LOCAL statement_timeout = '2s';
+CREATE INDEX IF NOT EXISTS audit_log_reseal_runs ON audit.log (id) WHERE event_type = 'field.reseal_started';
+CREATE INDEX IF NOT EXISTS alerts_key_runs ON monitor.alerts (((summary->>'keyRotationUpTo')::bigint)) WHERE detector = 'decrypt_volume' AND summary ? 'keyRotationUpTo';
+CREATE INDEX IF NOT EXISTS audit_log_contact_lost_told ON audit.log ((meta->>'noteId')) WHERE event_type = 'contact.lost_told';
+CREATE INDEX IF NOT EXISTS audit_log_question_opened ON audit.log ((meta->>'questionId'), actor) WHERE event_type = 'question.decrypt';

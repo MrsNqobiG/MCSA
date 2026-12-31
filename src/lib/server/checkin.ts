@@ -1,3 +1,4 @@
+import { waitAtMost } from './shutdown';
 import { randomUUID } from 'node:crypto';
 import { getPool } from './db';
 import { sealMood } from './mood-cipher';
@@ -44,7 +45,7 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     let r: Raised;
     try { await cl.query('BEGIN'); r = await insertTicket(cl, ask); await cl.query('COMMIT'); } // the request and its first record, or neither
     catch (err) { await cl.query('ROLLBACK').catch(() => {}); throw err; } finally { cl.release(); }
-    await auditRaised(accountId, r);
+    await waitAtMost(auditRaised(accountId, r));
     return { ok: false, reason: r.waits ? 'request_kept' : 'not_kept' }; // his phone then says "in the list, nobody has been alerted": only while that is so
   }
   const client = await getPool('clinical').connect();
@@ -76,7 +77,7 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     client.release();
   }
   if (fresh) void countOnMap(accountId, checkinId); // A13: he is saved by now; never waited for, never thrown
-  if (fresh) await auditEvent(accountId, 'checkin.recorded', {}); // the event, never the value
-  if (raised) await auditRaised(accountId, raised);
+  // the event, never the value. Bounded: his answer comes after it
+  if (fresh) await waitAtMost((async () => { await auditEvent(accountId, 'checkin.recorded', {}); if (raised) await auditRaised(accountId, raised); })());
   return { ok: true };
 }

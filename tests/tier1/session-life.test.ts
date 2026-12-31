@@ -41,10 +41,11 @@ describe.skipIf(!HAVE_DB)('a session and its trail (Tier 1)', () => {
     const cookie: { maxAge?: number }[] = [];
     (await import('../../src/lib/server/http')).setSessionCookie({ set: (_n: string, _v: string, o: { maxAge?: number }) => { cookie.push(o); } } as never, back.sessionId, 'made_up_man');
     expect(cookie[0].maxAge).toBe(12 * 60 * 60);
+    expect(cookie[0], 'never readable by a script, never sent in the clear or from another site').toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
   });
 
   it('F283: whoever a sign-in lets in is named on the phone in the same answer, and never before his second step is done', async () => {
-    const jar = () => { const set: Record<string, string> = {}; return { set: (n: string, v: string) => { set[n] = v; }, get: (n: string) => set[n], delete: (n: string) => { delete set[n]; }, names: () => Object.keys(set).sort(), all: set }; };
+    const jar = () => { const set: Record<string, string> = {}, how: Record<string, Record<string, unknown>> = {}; return { how, set: (n: string, v: string, o: Record<string, unknown> = {}) => { set[n] = v; how[n] = o; }, get: (n: string) => set[n], delete: (n: string) => { delete set[n]; }, names: () => Object.keys(set).sort(), all: set }; };
     const post = async (action: unknown, cookies: ReturnType<typeof jar>, fields: Record<string, string>, locals: unknown = {}) => {
       const body = new FormData(); for (const [k, v] of Object.entries(fields)) body.set(k, v);
       return (action as (e: unknown) => Promise<unknown>)({ request: new Request('https://x/', { method: 'POST', body }), cookies, locals }).catch((e) => e);
@@ -59,6 +60,8 @@ describe.skipIf(!HAVE_DB)('a session and its trail (Tier 1)', () => {
     const he = await join(), { secret } = mfa.beginEnrolment(he.handle); expect((await mfa.confirmEnrolment(he.accountId, secret, await generate({ secret }))).ok).toBe(true);
     await owner.query('UPDATE operational.accounts SET mfa_last_step = NULL WHERE id = $1', [he.accountId]); // so the test need not wait for the next code
     const his = jar(); await post(signin, his, { handle: he.handle, passphrase: PASS }); expect(his.names(), 'the passphrase alone names nobody').toEqual(['mcsa_mfa']);
+    // the half-way cookie outlives the ten minutes of what is in it, so that he is told he took too long; and no script, plain connection or other site gets it
+    expect(his.how.mcsa_mfa).toMatchObject({ httpOnly: true, secure: true, sameSite: 'lax' }); expect(his.how.mcsa_mfa.maxAge).toBeGreaterThan(10 * 60);
     const code = await generate({ secret }); await post(second, his, { code: code === '000000' ? '000001' : '000000' }); expect(his.names(), 'nor does a wrong code').toEqual(['mcsa_mfa']);
     await post(second, his, { code }); expect(his.names()).toEqual(['mcsa_here', 'mcsa_named', 'mcsa_session']); expect(his.all.mcsa_named).toBe(tag(he.handle));
 

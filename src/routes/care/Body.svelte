@@ -32,10 +32,10 @@
     {#if data.thread?.closed}<p class="box"><b>You stopped these messages.</b> Nobody from MCSA can write to you here. The on-call team can still see that you asked for help.{data.canWrite ? ' To start again, write a message.' : ''}</p>{/if}
     <!-- L942: what "Check for a reply" found, or what came while he was writing. It stays true when the same address is loaded again. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
     {#if data.looked === 'none' && (!form || ('looked' in form && form.looked))}<p class="box" role="status">No new reply yet. If you need someone now, please use a number above.</p>{:else if data.looked === 'new'}<p class="box" role="status">There is a reply below that was not on this page before you pressed the button.</p>{/if}
+    {#if !data.signedIn}<p>Sign in to see your messages. The numbers above need no account.</p>{/if}<!-- in here: the page jumps to this block, and it is never empty -->
   </div>
 
   {#if !data.signedIn}
-    <p>Sign in to see your messages. The numbers above need no account.</p>
     {#if form?.text}<p>What you wrote:</p><p class="msg">{form.text}</p>{/if}
     <a class="back" href="/signin">Sign in</a>
   {:else if data.thread}

@@ -16,13 +16,13 @@ async function press(body: object, locals: object = HIM) {
 const noReply = { ok: true, tier: 1, named: false, line: 'sentNoReply', helpUrl: '/help' };
 beforeEach(() => {
   for (const m of Object.values(f)) m.mockReset();
-  f.store.mockReturnValue(true); f.byRef.mockResolvedValue(null); f.flood.mockResolvedValue(null); f.who.mockResolvedValue({ ok: true, raisedBy: 'me' }); f.raise.mockResolvedValue({ ticketId: 't1', tier: 1, broadcast: true, created: true });
+  f.store.mockReturnValue(true); f.byRef.mockResolvedValue(null); f.flood.mockResolvedValue(null); f.who.mockResolvedValue({ ok: true, raisedBy: 'me' }); f.raise.mockImplementation(async (_: unknown, stored: (r: object) => void) => { const r = { ticketId: 't1', tier: 1, broadcast: true, created: true }; stored(r); return r; });
 });
 
 describe('with whose name it goes', () => {
   it('his own: with his name, its number, and an alert now', async () => {
     expect(await press({ consented: true, clientRef: REF })).toEqual([200, { ok: true, ticketId: 't1', tier: 1, helpUrl: '/help' }]);
-    expect(f.raise).toHaveBeenCalledWith({ raisedBy: 'me', source: 'help', hint: 'not_safe', text: undefined, clientRef: REF, meta: {} });
+    expect(f.raise).toHaveBeenCalledWith({ raisedBy: 'me', source: 'help', hint: 'not_safe', text: undefined, clientRef: REF, meta: {} }, expect.any(Function));
     expect([f.off.mock.calls.length, f.tick.mock.calls.length]).toEqual([0, 1]);
   });
   it('"I\'m not him": without a name, and the name is taken off a copy that went before, once before and once after', async () => {
@@ -64,7 +64,7 @@ describe('what he reads about a copy that waited on his phone', () => {
 
 describe('his words could not be kept', () => {
   it('said, with his name and without; and never said otherwise', async () => {
-    f.raise.mockResolvedValue({ ticketId: 't1', tier: 1, broadcast: false, created: true, wordsNotKept: 'no key' });
+    f.raise.mockImplementation(async (_: unknown, stored: (r: object) => void) => { const r = { ticketId: 't1', tier: 1, broadcast: false, created: true, wordsNotKept: 'no key' }; stored(r); return r; });
     expect(await press({ consented: true, text: 'synthetic words' })).toEqual([200, { ok: true, ticketId: 't1', tier: 1, wordsNotKept: true, helpUrl: '/help' }]);
     expect(await press({ notHim: true, text: 'synthetic words' })).toEqual([200, { ...noReply, wordsNotKept: true }]); expect(f.tick).not.toHaveBeenCalled();
   });

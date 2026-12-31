@@ -185,7 +185,7 @@ export function verdict(counts: AllCounts, applied: boolean, oldRead = false): {
 }
 export { readsOldFormat };
 
-/** Staff values, never a man's: these alone are opened to see whether a key is the right one. */
+/** Values of staff and of professionals who applied (also one not verified or declined), never a man's: these alone are opened to see whether a key is the right one. */
 const SAMPLES: readonly FieldPurpose[] = ['auth.totp_secret', 'staff.alert.device', 'staff.alert.phone', 'expert.registration'];
 const OLD = 0; // no key id: a value from before L942 (v1)
 export interface KeyProblems {

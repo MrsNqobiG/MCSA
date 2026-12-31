@@ -1,18 +1,17 @@
 {
   "_note": "L121 — the type ratchet baseline (scripts/audit/type-ratchet.mjs). Each count may only go down; lower it in the loop that lowers the count (run the audit with --write).",
   "svelteCheck": {
-    "src": 207,
-    "tests": 24,
+    "src": 204,
+    "tests": 22,
     "tools": 37,
     "other": 1
   },
   "explicitAny": 18,
-  "unvalidatedHandlers": 10,
+  "unvalidatedHandlers": 9,
   "unvalidatedList": [
     "src/routes/api/expert/credentials/+server.ts",
     "src/routes/api/passkeys/register/verify/+server.ts",
     "src/routes/api/passkeys/signin/verify/+server.ts",
-    "src/routes/expert/+page.server.ts",
     "src/routes/mfa/+page.server.ts",
     "src/routes/mfa/enrol/+page.server.ts",
     "src/routes/moderate/+page.server.ts",
@@ -20,5 +19,5 @@
     "src/routes/review/+page.server.ts",
     "src/routes/signin/+page.server.ts"
   ],
-  "writtenAt": "2026-12-20"
+  "writtenAt": "2026-12-31"
 }

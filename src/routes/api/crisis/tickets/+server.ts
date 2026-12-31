@@ -114,10 +114,9 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       text: parsed.data.text,
       clientRef: ref,
       meta: { ...(parsed.data.attemptedSeconds ? { attemptedSeconds: parsed.data.attemptedSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
-    });
-    // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
-    // answer to his phone never waits on an alert.
-    if (res.broadcast) requestTick(); // L103: debounced
+      // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
+      // answer to his phone never waits on an alert. L942: and the alert never waits for the audit log
+    }, (r) => { if (r.broadcast) requestTick(); }); // L103: debounced
     // two copies at once: if the one with the name was stored first, the name comes off now
     if (notHim && !shared && ref && account) await takeNameOff(ref, account);
     if (nameless) return sent(res.tier, false, res.wordsNotKept);

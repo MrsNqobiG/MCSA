@@ -361,13 +361,18 @@ describe('field key settings make env() refuse when wrong (what a running server
     vi.stubEnv('PG_URL_OWNER', undefined); // the release tool's own setting: read from the shell, not declared for the app
     // every store the app asks for a connection to, read from its own code: a new one can't be left out here
     const { readdirSync, readFileSync } = await import('node:fs'), used = [...new Set(readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|js)$/.test(f)).flatMap((f) => [...readFileSync('src/' + f, 'utf8').matchAll(/getPool\('(\w+)'\)/g)].map((m) => m[1].toUpperCase())))].sort();
-    expect(used).toContain('ANALYTICS');
-    const all = Object.fromEntries(used.map((s) => [`PG_URL_${s}`, 'postgres://u:p@localhost/x']));
+    expect(used).toContain('ANALYTICS'); used.push('CHANNEL'); // no page asks for it yet; the store and its role exist
+    const all = Object.fromEntries(used.map((s) => [`PG_URL_${s}`, `postgres://u_${s.toLowerCase()}:p@localhost/x`]));
     expect(await release(all)).toThrow(/REFUSING TO START[\s\S]*FIELD_KEYS/);
     for (const ok of [{ ...all, CLINICAL_FIELD_KEY: KEY_A }, {}]) expect(await release(ok)).not.toThrow();
     // one store left out or mistyped: named, before any migration runs; the running server is not refused for it
     for (const s of Object.keys(all)) { const { [s]: _, ...rest } = all; expect(await release({ ...rest, CLINICAL_FIELD_KEY: KEY_A }), s).toThrow(`REFUSING TO START: ${s}: not set`); expect((await start({ ...rest, CLINICAL_FIELD_KEY: KEY_A }))().AGE_POLICY).toBe('18_PLUS'); }
-    vi.stubEnv('PG_URL_OWNER', 'postgres://u:p@localhost/x'); try { expect(await release({})).toThrow('PG_URL_OPERATIONAL, PG_URL_CLINICAL, PG_URL_ANALYTICS, PG_URL_AUDIT, PG_URL_MONITOR: not set'); } finally { vi.unstubAllEnvs(); }
+    // one login under two names would hold two store roles, and the owner's holds everything: both named, before anything is changed
+    const right = { ...all, CLINICAL_FIELD_KEY: KEY_A }; expect(await release({ ...right, PG_URL_CLINICAL: all.PG_URL_OPERATIONAL })).toThrow('REFUSING TO START: PG_URL_OPERATIONAL, PG_URL_CLINICAL: the same database login'); expect((await start({ ...right, PG_URL_CLINICAL: all.PG_URL_OPERATIONAL }))().AGE_POLICY, 'a running server is not refused for it').toBe('18_PLUS');
+    // an address that can't be right: every form a man sends would be refused
+    for (const [origin, ok] of [['https://mcsa.example', true], ['http://localhost:3000', true], ['', true], ['mcsa.example', false], ['https://mcsa.example/', false], ['https://mcsa.example/help', false], ['ftp://mcsa.example', false]] as const) { vi.stubEnv('ORIGIN', origin); const r = await release(right); vi.stubEnv('ORIGIN', origin); if (ok) expect(r, origin).not.toThrow(); else expect(r, origin).toThrow('REFUSING TO START: ORIGIN'); }
+    vi.stubEnv('ORIGIN', undefined);
+    vi.stubEnv('PG_URL_OWNER', 'postgres://owner:p@localhost/x'); try { expect(await release(right)).not.toThrow(); vi.stubEnv('PG_URL_OWNER', all.PG_URL_AUDIT); expect(await release(right)).toThrow('PG_URL_AUDIT, PG_URL_OWNER: the same database login'); expect(await release({})).toThrow('PG_URL_OPERATIONAL, PG_URL_CLINICAL, PG_URL_ANALYTICS, PG_URL_AUDIT, PG_URL_CHANNEL, PG_URL_MONITOR: not set'); } finally { vi.unstubAllEnvs(); }
   });
 
   it('key rotation part B: once the re-seal has run and legacy reading is off, key 1 can be retired (CLINICAL_FIELD_KEY taken away with it)', async () => {

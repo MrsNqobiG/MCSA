@@ -37,6 +37,12 @@ describe('a clean stop', () => {
     expect(exit).toHaveBeenCalledWith(0);
   });
 
+  it('an answer waits for a slow store only so long; the work goes on to its end, and is finished before the exit', async () => {
+    let finish!: () => void; const work = new Promise<void>((r) => { finish = r; }); let answered = false; mod.stopCleanly(); void mod.waitAtMost(work).then(() => { answered = true; });
+    await vi.advanceTimersByTimeAsync(1499); expect(answered).toBe(false); await vi.advanceTimersByTimeAsync(1); expect(answered).toBe(true);
+    signals.SIGTERM(); webServerClosed(); await vi.advanceTimersByTimeAsync(3000); expect(exit).not.toHaveBeenCalled(); finish(); await vi.advanceTimersByTimeAsync(50); expect(exit).toHaveBeenCalledWith(0);
+    await mod.waitAtMost(Promise.resolve()); await mod.waitAtMost(Promise.reject(new Error('x'))); expect(vi.getTimerCount(), 'no timer is left behind').toBe(1); // the stop's own limit
+  });
   it('a job that throws never stops the exit; installing twice changes nothing; a second signal exits at once', async () => {
     mod.stopCleanly();
     const first = signals.SIGTERM;

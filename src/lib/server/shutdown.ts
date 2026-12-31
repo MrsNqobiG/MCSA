@@ -30,6 +30,12 @@ export function finishing<T>(work: Promise<T>): Promise<T> {
   running.add(p);
   return work;
 }
+/** A man's answer waits for this work at most `ms`; it still goes on to its end after that. For the lines in the audit log: that store may be slow while his own words are safely stored (L942). */
+export async function waitAtMost(work: Promise<unknown>, ms = 1500): Promise<void> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([finishing(Promise.resolve(work)).catch(() => {}), new Promise<void>((r) => { t = setTimeout(r, ms); })]);
+  clearTimeout(t);
+}
 /** The same, on a timer. L46: unref'd, so a timer alone never keeps the process alive. */
 export function every(ms: number, job: () => Promise<unknown>): void {
   const t = setInterval(() => background(job), ms);

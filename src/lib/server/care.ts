@@ -23,6 +23,8 @@
  * NOT built: the ask-first invite nudge (#44/F-008, behind inviteEnabled), read receipts, and 'Seen by a counsellor'. Retention of care_messages is OPEN (config/retention.v0.json
  * perTypeRetention.care = null); deletion cascades from the ticket (rights.ts / the ON DELETE CASCADE in 0044).
  */
+import type pg from 'pg';
+import { waitAtMost } from './shutdown';
 import { getPool } from './db';
 import { canOpen, open as openField, NOT_READABLE, openOrLost, seal, wouldOpen } from './crypto';
 import { auditEvent } from './audit';
@@ -120,8 +122,8 @@ export function repeatRef(ref: string, ticketId: string, senderId: string, text:
 }
 
 /** Which of the steps after storing the audit log holds for this message: that it was posted, and that the professional was told of it. */
-const stepsDone = async (actor: string, messageId: string, since: Date) => (await getPool('audit').query(
-  `SELECT event_type FROM audit.log WHERE event_type IN ('clinical.care_posted', 'clinical.care_told') AND actor = $1 AND at >= $2::timestamptz - interval '1 minute' AND meta->>'messageId' = $3`, [actor, since, messageId])).rows.map((r) => r.event_type as string);
+const stepsDone = async (actor: string, messageId: string, since: Date) => (await getPool('audit').query({ query_timeout: 1500, // his second try never waits longer for the log
+  text: `SELECT event_type FROM audit.log WHERE event_type IN ('clinical.care_posted', 'clinical.care_told') AND actor = $1 AND at >= $2::timestamptz - interval '1 minute' AND meta->>'messageId' = $3`, values: [actor, since, messageId] } as pg.QueryConfig)).rows.map((r) => r.event_type as string);
 
 export type PostResult = { ok: true; messageId: string } | { ok: false; reason: string };
 
@@ -140,9 +142,11 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   if (!role) return { ok: false, reason: 'not_participant' };
   const cl = getPool('clinical');
   /** once the message is stored: what is not done yet. Each step has a line of its own, written after it, so a stop between them leaves only that one to do again */
-  const after = async (messageId: string, done: string[] = []) => {
-    if (!done.includes('clinical.care_posted')) await auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId });
-    // the professional holding his request is told there is a message; with no live claim the alert ladder is already running
+  const after = (messageId: string, done: string[] = []) => waitAtMost(Promise.all([
+    done.includes('clinical.care_posted') ? null : auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId }),
+    tellHim(messageId, done)]));
+  /** the professional holding his request is told there is a message; with no live claim the alert ladder is already running. Never behind the audit log: that store may hang */
+  const tellHim = async (messageId: string, done: string[]) => {
     if (role === 'member' && !done.includes('clinical.care_told') && t.claimed_by && participantRole(t, t.claimed_by) === 'expert') {
       const told = await Promise.resolve().then(() => tell(t.claimed_by as string, alerting.replyText)).catch(() => false);
       if (told === false) log.warn('care_reply_alert_failed'); // no line: his next try tells him again

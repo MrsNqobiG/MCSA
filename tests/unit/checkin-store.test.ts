@@ -15,7 +15,7 @@ import * as checkin from '../../src/lib/server/checkin';
 const heavy = (triage.checkinEscalates as string[])[0], other = new Component({}).renderVals().moods.map((m: { id: string }) => m.id).find((m: string) => !(triage.checkinEscalates as string[]).includes(m))!, REF = '00000000-0000-4000-8000-0000000000bb';
 const steps = () => f.q.mock.calls.map((c) => String(c[0]).trim().split(/\s/)[0]);
 beforeEach(() => {
-  for (const m of Object.values(f)) m.mockReset();
+  for (const m of Object.values(f)) m.mockReset(); f.raised.mockResolvedValue(undefined); f.audit.mockResolvedValue(undefined);
   f.consent.mockResolvedValue(true); f.seal.mockReturnValue(Buffer.from('sealed')); f.map.mockResolvedValue(undefined); f.insert.mockResolvedValue({ ticketId: 't', waits: true }); f.have.mockResolvedValue({ rowCount: 0 });
   f.q.mockImplementation(async (sql: string) => ({ rows: sql.includes('INSERT') ? [{ id: 'row' }] : [] }));
 });

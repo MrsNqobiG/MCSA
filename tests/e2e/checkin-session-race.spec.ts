@@ -129,6 +129,8 @@ test('signed in, the session check never answers: after its own timeout he is to
 const MOOD = '[data-action="m.pickAndClose"]', STATUS = '[data-host="sync-status"]', TOLD = '[data-host-screen="queued"]';
 /** What a server with no field key answers: a heavy one's request is on the list, a light one can't be kept */
 const noKey = (r: import('@playwright/test').Route) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, reason: r.request().postDataJSON().moodId === 'heavy' ? 'request_kept' : 'not_kept' }) });
+/** one try by itself: the clock goes on once, and its answer is here, and dealt with, before it may go on again */
+const nextTry = async (page: Page, wait: number) => { const answer = page.waitForResponse((r) => r.url().endsWith('/api/checkin')); await page.clock.runFor(wait); await (await answer).finished(); await page.waitForTimeout(300); };
 const openCheckin = async (page: Page) => { const me = page.waitForResponse((r) => r.url().endsWith('/api/me')); await page.goto('/?screen=home&overlay=checkin'); await me; };
 
 test('L942: the heaviest mood could not be saved, but its request is with the team: he is told both, never "no connection", and it is taken back once it is saved', async ({ page }) => {
@@ -279,13 +281,20 @@ test('L942: kept by an earlier page: tried again for a few minutes here too, and
   asked = 0; await page.goto('/?screen=home');
   await expect(page.locator(STATUS)).toContainText('The fault is on our side. We try again');
   await expect.poll(() => asked).toBe(1); await expect(page.locator(TOLD), 'it waited behind the numbers, and he left from there').toContainText('Your check-in could not be saved'); await page.locator(TOLD).getByRole('button', { name: 'OK', exact: true }).click();
-  await page.clock.runFor(11_000); await expect.poll(() => asked, 'no tap, no reload').toBe(2);
-  for (const [wait, n] of [[61_000, 3], [301_000, 4]]) { await page.clock.runFor(wait); await expect.poll(() => asked).toBe(n); await page.waitForTimeout(300); }
+  await page.waitForTimeout(300); for (const [wait, n] of [[11_000, 2], [61_000, 3], [301_000, 4]]) { await nextTry(page, wait); expect(asked, 'no tap, no reload').toBe(n); }
   const after = asked; await page.clock.runFor(900_000); await page.waitForTimeout(300); expect(asked, 'the tries end').toBe(after);
   broken = false;
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/checkin') && r.status() === 200);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await saved;
   await expect(page.locator(STATUS)).not.toContainText('The fault is on our side.');
+});
+
+test('L942: the line about his request does not count as read while the phone shows something else; it does once he is back', async ({ page }) => {
+  await join(page); await page.route('**/api/checkin', noKey); await openCheckin(page); await page.locator(MOOD).first().click(); await expect(page.locator('body')).toContainText('Your request is in the list'); await page.waitForTimeout(500);
+  await page.addInitScript(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => sessionStorage.getItem('synth-away') ?? 'visible' }); }); await page.evaluate(() => sessionStorage.setItem('synth-away', 'hidden'));
+  for (const _ of [1, 2]) { await page.goto('/?screen=home'); await expect(page.locator(TOLD)).toContainText('Your request is in the list'); await page.waitForTimeout(500); }
+  await page.evaluate(() => { sessionStorage.setItem('synth-away', 'visible'); document.dispatchEvent(new Event('visibilitychange')); }); await page.waitForTimeout(500);
+  const tried = page.waitForResponse((r) => r.url().endsWith('/api/checkin')); await page.goto('/?screen=home'); await tried; await expect(page.locator(STATUS)).toContainText('The fault is on our side.'); await expect(page.locator('body')).not.toContainText('Your request is in the list');
 });
 
 test('L942: "the fault is on our side" is said of a check-in only, and only while it is so', async ({ page }) => {
@@ -339,7 +348,7 @@ test('L942: a light one that can not be kept takes nothing from what is true of 
 test('L942: the timed tries are over: opening Home from inside the app tries again, as the line says', async ({ page }) => {
   await join(page); await page.clock.install(); let broken = true, asked = 0; await page.route('**/api/checkin', (r) => { asked++; return broken ? noKey(r) : r.continue(); });
   await openCheckin(page); await page.locator(MOOD).nth(2).click(); await page.locator(TOLD).getByRole('button', { name: 'Sharp' }).click(); await page.waitForTimeout(300);
-  for (const wait of [11_000, 61_000, 301_000]) { const n = asked; await page.clock.runFor(wait); await expect.poll(() => asked).toBe(n + 1); await page.waitForTimeout(300); }
+  for (const wait of [11_000, 61_000, 301_000]) { const n = asked; await nextTry(page, wait); expect(asked).toBe(n + 1); }
   const away = page.locator('[data-action="tb.go"]', { hasText: /help/i }).first(), back = page.locator('[data-action="back"]:visible').first(), n = asked;
   await away.click(); await back.click(); await expect.poll(() => asked).toBe(n + 1); await expect(page.locator(STATUS)).toContainText('The fault is on our side. We try again each time you open Home.'); await page.waitForTimeout(300);
   broken = false; const saved = page.waitForResponse((r) => r.url().endsWith('/api/checkin') && r.status() === 200); await away.click(); await back.click(); await saved; await expect(page.locator(STATUS)).not.toContainText('The fault is on our side.');

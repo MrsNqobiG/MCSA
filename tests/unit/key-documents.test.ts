@@ -23,7 +23,7 @@ describe('what the documents say about changing the encryption key is true', () 
   it('the runbook names every option the tool has and no other, keeps retired keys for old backups, and adds a key everywhere before using it', () => {
     const book = read(RUNBOOK), tool = read('tools/rekey-fields.mjs');
     const has = [...tool.match(/parseArgs\(\{ options: \{(.*?)\} \}\)/)![1].matchAll(/(\w+): \{ type/g)].map((m) => '--' + m[1]);
-    expect([...new Set(book.match(/(?<![\w-])--[a-z]+/g))].sort()).toEqual(has.sort());
+    expect([...new Set(book.replace(/`[^`]*(?:provision-db|pg_restore)[^`]*`|`--(?:exit-on-error|no-owner|set-passwords)`/g, '').match(/(?<![\w-])--[a-z]+/g))].sort()).toEqual(has.sort());
     expect(book).toMatch(/Keep a retired key offline until the last backup/);
     expect(book.indexOf('FIELD_ACTIVE_KEY_ID=1`')).toBeGreaterThan(0);
     expect(book.indexOf('FIELD_ACTIVE_KEY_ID=1`')).toBeLessThan(book.indexOf('FIELD_ACTIVE_KEY_ID=2`'));
@@ -85,19 +85,55 @@ describe('what the documents say about changing the encryption key is true', () 
   it('L942: the lawyer reads every line in which a man is told that his words are lost', () => {
     const page = read('docs/quality/signoff/lawyer-lost-words.md');
     // every piece of text under src that says so, by what it says: one that is on neither list fails, so a new line has to be placed
-    const SAYS = /can't open (what|this one now)|not be opened|cannot be opened|lost (these words|what you wrote|for good)|could not keep them|may open again|not open your|not read your words|One or more messages/;
+    const SAYS = /can't open (what|this one now)|not be opened|cannot be opened|could not be read|lost (these words|what you wrote|for good)|could not keep them|may open again|not open your|not read your words|One or more messages/;
     const NOT_HIS: Record<string, string> = {
       'lib/offline-fallback.ts': 'the help card, no words of his', 'lib/server/field-reseal.ts': 'the key tool, read by the person who runs it', 'lib/server/care.ts': 'shown to the professional only, on the clinician\'s sheet (line 11)',
-      'routes/expert/+page.server.ts': 'the professional', 'routes/expert/alerts/Body.svelte': 'the professional, his own number', 'routes/expert/care/[id]/Body.svelte': 'the professional', 'routes/verify/+page.server.ts': 'the admin',
+      'routes/expert/+page.server.ts': 'the professional', 'routes/expert/alerts/Body.svelte': 'the professional, his own number', 'routes/expert/care/[id]/Body.svelte': 'the professional', 'routes/verify/+page.server.ts': 'the admin', 'routes/admin/security/verify/+page.svelte': 'the admin, a file he brings himself',
       'routes/goals/+page.svelte: could not be opened on this phone.': 'kept on his phone only, never with us', 'routes/journal/+page.svelte': 'kept on his phone only, never with us',
       'lib/server/crypto.ts: field could not be opened': 'an error for the program', 'lib/server/crypto.ts: These words cannot be opened. The fault is on our side, and it is recorded. Nothing was changed.': 'staff, when they try to answer'
     };
     const code = (f: string) => read('src/' + f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[\s;,{(])\/\/[^\n]*/g, '$1');
     const found = fs.readdirSync('src', { recursive: true, encoding: 'utf8' }).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.(svelte|ts|js)$/.test(f)).flatMap((f) => (code(f).match(/[^<>{}`"\n]+/g) ?? []).flatMap((r) => r.split(/(?<![A-Za-z.])'|'(?![A-Za-z])/)).filter((t) => SAYS.test(t)).map((t) => [f, t.replace(/\$$/, '').trim()] as const));
-    expect(found.length).toBeGreaterThan(30); const used = new Set<string>();
+    // and what else such a line can say: the words that stand in quotes inside { } on it
+    for (const f of new Set(found.map((x) => x[0]))) for (const line of code(f).split('\n').filter((l) => SAYS.test(l))) for (const [, part] of line.matchAll(/\{([^{}]*)\}/g)) for (const [, t] of part.matchAll(/(?<!\w)'((?:[^'\\]|\\.)+)'/g)) if (/\w+ \w+ \w+/.test(t)) found.push([f, t.replace(/\\'/g, "'").trim()]);
+    expect(found.length).toBeGreaterThan(40); const used = new Set<string>();
     for (const [f, t] of found) { const why = [f, `${f}: ${t}`].find((k) => k in NOT_HIS); if (why) used.add(why); else expect(page, f).toContain(t); }
     expect(Object.keys(NOT_HIS).filter((k) => !used.has(k)), 'left out, and not there any more').toEqual([]);
     for (const p of ['docs/legal/staff-lawful-basis.md', 'docs/quality/signoff/lawyer-lost-words.md']) expect(read(p), p).toContain('up to five values in each stored form, old and new, under each key');
+  });
+  it('L942: the planted-fault run of each file this unit changed uses every fast test that loads it, and the ones written for it', () => {
+    const lists = read('tools/mutation-run.mjs');
+    for (const [name, also] of [['triage', ['no-key-help']], ['checkin', ['no-key-help']], ['crypto', ['no-key-help', 'words-not-readable', 'decrypt-guard']], ['care', ['words-not-readable']]] as const) {
+      const at = lists.indexOf(`\n  ${name}: { file:`), list = lists.slice(at, lists.indexOf(']', at)); expect(at, name).toBeGreaterThan(-1);
+      for (const t of also) expect(list, name).toContain(`T('${t}')`);
+      const loads = fs.readdirSync('tests/unit').filter((f) => f.endsWith('.test.ts') && new RegExp(`(import\\(|from )'\\.\\./\\.\\./src/lib/server/${name}'`).test(read('tests/unit/' + f))); expect(loads.length, name).toBeGreaterThan(0); for (const f of loads) expect(list, name).toContain(`U('${f.replace('.test.ts', '')}')`);
+    }
+  });
+  it('L942: every file that the pages for the lawyer and the runbooks about keys and leaks name is there', () => {
+    for (const p of ['docs/quality/signoff/lawyer-lost-words.md', 'docs/runbooks/field-key-rotation.md', 'docs/runbooks/breach.md', 'docs/runbooks/backup-restore.md']) {
+      const named = [...read(p).matchAll(/`((?:src|docs|db|config|tools|tests|scripts|operator)\/[^`\s*<>]+)`/g)].map((m) => m[1].replace(/:\d+(-\d+)?$/, '')); expect(named.length, p).toBeGreaterThan(2); expect(named.filter((f) => !fs.existsSync(f)), p).toEqual([]);
+    }
+  });
+  it('L942: the lawyer reads the two ways a man is told by a message, who is never told, and whose values the key check opens', () => {
+    const rows = read('docs/quality/signoff/lawyer-lost-words.md').split('\n'), row = (n: number) => rows.find((l) => l.startsWith(`| ${n} |`))!;
+    for (const said of ['in two cases only', '"Not this time"', 'nothing ever tells him, not even a file', 'The app sends no words with a request today']) expect(row(3), said).toContain(said);
+    for (const t of [row(9), read('docs/legal/staff-lawful-basis.md').split('\n').find((l) => l.startsWith('| 13 |'))!]) { expect(t).toContain('professionals who applied'); expect(t).toContain('declined'); }
+  });
+  it('L942: a restore on the live server changes no login, and on a new one the walls are made first', () => {
+    const book = read('docs/runbooks/field-key-rotation.md'); for (const said of ['`node tools/provision-db.mjs --roles-only`', 'pg_restore --exit-on-error', 'the same name as the owner of the old database', 'with only the database name changed', 'never use it there']) expect(book, said).toContain(said);
+    expect(read('docs/runbooks/backup-restore.md')).toContain('with only the database name changed'); expect(read('docs/DEPLOY.md')).toContain("It can't know whether it is this app's address");
+  });
+  it('L942: a new index on the audit log is never built without a time limit: every line written there waits for it, "I\'m not safe" included', () => {
+    // the ones that ran everywhere before this rule
+    const late = fs.readdirSync('db/migrations').filter((f) => f >= '0196').filter((f) => /CREATE (UNIQUE )?INDEX (?!CONCURRENTLY)[^;]* ON audit\.log/.test(read('db/migrations/' + f))); expect(late).toContain('0196_reseal_run_index.sql');
+    for (const f of late) { const sql = read('db/migrations/' + f), at = sql.search(/^CREATE/m); for (const limit of ['lock_timeout', 'statement_timeout']) { const i = sql.search(new RegExp(`^SET LOCAL ${limit} = '2s';`, 'm')); expect(i, `${f} ${limit}`).toBeGreaterThan(-1); expect(i).toBeLessThan(at); } }
+  });
+  it('L942: what he reads beside his fund request, and on the download page, is on the clinician\'s sheet in full', () => {
+    const sheet = read('docs/quality/signoff/clinician-crisis-path.md'), fund = read('src/routes/better-man/brothers-fund/+page.svelte').match(/const whyLost[\s\S]*?\n  \};/)![0];
+    const parts = [...fund.matchAll(/'([^']{12,})'|"([^"]{12,})"/g)].map((m) => (m[1] ?? m[2]).trim()); expect(parts).toHaveLength(6); const [gone, a, b, now, c, d] = parts;
+    for (const whole of [`${gone} ${a}`, `${gone} ${b}`, `${now} ${c}`, `${now} ${d}`]) expect(sheet, whole).toContain(`"${whole}"`);
+    expect(sheet).toContain('The page he downloads it from says: "Entries that are lost for good: 1. The fault is on our side. Asking again will not bring them back."'); const care = read('src/routes/care/+page.server.ts');
+    for (const [, not, then] of care.matchAll(/noOne\(locals\.sessionUnknown, '([^']+)', '([^']+)'\)/g)) for (const w of [`${not} You are signed out. ${then}`, `${not} We can't tell who is signed in now. The fault is on our side.`]) expect(sheet, w).toContain(w);
   });
   it('L942: nobody is told that a key change seals everything again: questions to professionals stay under the old key, also after a leak', () => {
     const kept = [...read('src/lib/server/field-reseal.ts').matchAll(/purpose: '([^']+)'[^\n]*neverChanges: true/g)].map((m) => m[1]); expect(kept).toEqual(['expert.question.content', 'expert.answer.content']);

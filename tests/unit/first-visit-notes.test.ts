@@ -63,7 +63,7 @@ describe('L1090: no builders\' note in the first visit', () => {
     expect(js.length).toBeGreaterThan(100);
     const all = found(Object.fromEntries(js.map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])), configs);
     // Words a man reads, whatever their key is called (found by the type checker with every note taken out):
-    const read = /better-man-more\.v0\.json "manPowerTerms\.legalStatus"|onboarding\.v0\.json "on07\.youthStatus"/;
+    const read = /man-power-terms\.v0\.json "manPowerTerms\.legalStatus"|onboarding\.v0\.json "on07\.youthStatus"/;
     expect(all.filter((l) => /["._](_\w+|status|source|copyStatus|operatorDecisions[^"]*)"|\w+Status"/.test(l) && !read.test(l))).toEqual([]);
     expect(all.filter((l) => read.test(l)).length, 'the two lines he reads are still there').toBe(2);
   });

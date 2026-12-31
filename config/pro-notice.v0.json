@@ -1,10 +1,10 @@
 {
   "_note": "PR-01 (F232). What MCSA writes down about a professional who asks to join, read before his details or papers leave his phone. Each line was checked against the code on 25 Dec 2026. ⟦COPY-UNREVIEWED⟧ ⟦LAWYER-UNSIGNED⟧ all of it: the lawful basis for the check is a lawyer's, and how long most of it is kept is not decided ⟦OPEN-OPERATOR⟧. The checks that watch staff come from staff-watch.ts and count as part of the words. A change needs a higher `version`, its hash in `wording` and a line in `changed`; tests/tier1/pro-notice.test.ts holds that.",
   "source": "handoff/docs/claude/MCSA_Screens_List_v1.md PR-01",
-  "version": 1,
-  "wording": "26e93f4fffcb800500b8173f3f2b23b5fa30bb914c5d977f5c48b2b3ea136654",
+  "version": 2,
+  "wording": "8ecd81679c0b029b49554a21f7e28c1632b55cec58eecc072b001e9383e8ba05",
   "changed": {
-    "1": ""
+    "1": "", "2": "We now also count how often somebody tries to open staff pages that are not for them."
   },
   "why": [
     "Men trust a checked professional with hard things. So a person reads your papers and phones your council about your registration number. No computer decides.",

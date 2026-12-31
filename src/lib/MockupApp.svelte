@@ -13,6 +13,7 @@
   import { roomsNeverNamed } from '../../config/notifications.v0.json';
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
+  import { watchMan } from './next-man.js';
   import { owe, owes, settleOut, someoneNew, stillBy } from './log-out-owed.js';
   import { attemptsAtSeconds, attemptTimeoutMs, earlyTapMinutes, jitterFraction, statusAtSeconds } from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, loggedOutHere, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
@@ -121,9 +122,11 @@ import { createRequestWatch } from './request-watch.js';
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
+      // F329: whose page this is goes along, so the server never saves a press on it as another man's
       const res = await fetch(path, body === undefined ? { signal: ctrl.signal } : {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal
+        method: 'POST', headers: { 'content-type': 'application/json', ...(myHandle && { 'x-page-man': encodeURIComponent(myHandle) }) }, body: JSON.stringify(body), signal: ctrl.signal
       });
+      if (res.headers.has('x-other-man')) nextMan();
       return await res.json();
     } finally {
       clearTimeout(t);
@@ -815,10 +818,24 @@ import { createRequestWatch } from './request-watch.js';
   // F305: a request the phone could not keep ('notSaved') has only this page, so the page waits for it as well, off HELP too. The last try takes him to
   // the numbers once, with "Not sent" there; it is never called off, and goes if signal comes while he is on HELP. One whose kept copy the log-out took
   // (taken) is told on HELP at once, and the page leaves with him, as before; not where "has not gone yet" was just said (told).
+  /** F329: another man has signed in on this phone since: nothing of the first man's stays readable or can be pressed. HELP, a request on its way and new
+   *  recovery codes stay; then the page opens again, for whoever is here now. */
+  let other = $state(false);
+  const covered = $derived(other && !codes && !onHelp());
+  function nextMan() {
+    if (other || goingOut) return;
+    other = outElsewhere = true; del = rep = feelings = null; infoNotice = bookNotice = queuedNotice = announce = '';
+    logic.setState({ overlay: null, x_unasked: false, x_where: null, x_heavy: null });
+  }
+  async function openAnew() { // with no signal and no copy of the app on the phone a load would end on the browser's error page: then the cover stays
+    if (navigator.serviceWorker?.controller || await api('/api/health').then(() => true, () => false)) location.replace('/');
+    else addEventListener('online', openAnew, { once: true });
+  }
   let outElsewhere = $state(false), lastWord = $state(false), told = false, askedThen = false, tellBy = 0;
   $effect(() => {
     if (!outElsewhere || codes || goingOut) return;
     const help = onHelp(); void v;
+    if (other && !help && (asking() || (!lastWord && helpRequester.unanswered()))) { untrack(() => v.goHelp()); return; } // F329: his request and its status are never under the cover
     if (asking()) { askedThen = true; lastWord = false; tellBy ||= Date.now() + LAST_TRY_MS; const t = setTimeout(dropTicket, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); }
     if (!lastWord && helpRequester.unanswered() && (told || !helpRequester.taken())) {
       askedThen = true; tellBy ||= Date.now() + LAST_TRY_MS;
@@ -826,7 +843,7 @@ import { createRequestWatch } from './request-watch.js';
     }
     tellBy = 0; // F261: settled. One he makes later gets its own time
     if (askedThen) { askedThen = false; if (!help) { untrack(() => { infoNotice = ''; v.goHelp(); }); return; } }
-    if (!help) location.replace('/');
+    if (!help) { if (other) void openAnew(); else location.replace('/'); }
   });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
   async function loadOlder() {
@@ -1011,7 +1028,7 @@ import { createRequestWatch } from './request-watch.js';
       const useHint = (/** @type {boolean} */ yes) => {
         if (check !== failedChecks || !sessionFailed || signedIn) return;
         hinted = yes;
-        if (hinted) { sayStopped(true); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
+        if (hinted) { watchMan('', nextMan); sayStopped(true); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
         askAboutEarlyTap();
       };
       if (inTime === null) hint.then(useHint).catch(() => {});
@@ -1057,6 +1074,7 @@ import { createRequestWatch } from './request-watch.js';
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
+      watchMan(myHandle, nextMan);
       hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
       // switch to decide whether to raise a ticket, and nothing may delay that (a G1 flush placed
@@ -1122,7 +1140,7 @@ import { createRequestWatch } from './request-watch.js';
         if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         beginClearing(); // a log-out that was stopped is another man's now
-        hintWrite = rememberSignedIn(myHandle).catch(() => {});
+        hintWrite = rememberSignedIn(myHandle).catch(() => {}); watchMan(myHandle, nextMan);
         codes = res.recoveryCodes;
         owe(owes('w') ? 'w' : ''); // F42: this sign-in is new; no log-out is owed. Stores the last man left are still being deleted, by name (L795)
         void flushQueue(); // F43: what another man left on this phone goes, unsent (offline-queue.js)
@@ -1197,6 +1215,13 @@ import { createRequestWatch } from './request-watch.js';
        the browser takes the tap to /help by itself. Once the screen it opens is up in the app, the page load is stopped. It has no
        fields: the address never says which button he pressed. -->
   <form id="help-now" action="/help" data-sveltekit-reload hidden onsubmit={(e) => { if (logic.state.screen === (e.submitter?.dataset.action === 'goCrisis' ? 'crisis' : 'help')) e.preventDefault(); }}></form>
+  {#if covered}
+    <!-- F329: words ⟦COPY-UNREVIEWED⟧ -->
+    <div class="panel" data-host-screen="next-man">
+      <div class="head" role="status"><h1>This page is closed.</h1><p>Somebody else has signed in on this phone. MCSA opens again as soon as it can.</p></div>
+      <div class="foot"><button class="primary" data-action="goHelp" form="help-now" onclick={() => v.goHelp()}>Help</button><button class="ghost" onclick={openAnew}>Open MCSA</button></div>
+    </div>
+  {:else}
   {#if v.showJoinPill && !del && !rep}
     <!-- operator, 22 Sep: "add leave and join buttons for rooms". Leave is the design's own A18
          button; this is the join half, on the room itself, in the HELP badge idiom. -->
@@ -1348,6 +1373,7 @@ import { createRequestWatch } from './request-watch.js';
     <div class="status-tag" role="note" title="Still cooking. Not live yet."><b>On the fire</b><span class="sr-only"> Still cooking. Not live yet.</span></div>
   {:else if !NO_DEMO_CONTENT.has(v.screenId) && !allReal()}
     <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
+  {/if}
   {/if}
 
 </main>

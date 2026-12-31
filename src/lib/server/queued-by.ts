@@ -13,3 +13,19 @@ export function queuedByMismatch(queuedBy: unknown, sessionHandle: string | unde
 }
 
 export const NOT_YOURS = { ok: false, reason: 'queued_by_someone_else', helpUrl: '/help' } as const;
+
+/** Every address under /api that a request for a person is sent to. tests/unit/queued-by.test.ts fails when one is made that is not here. */
+export const HELP_ROUTES = ['/api/crisis/tickets', '/api/crisis/tickets/status'] as const;
+/** What the refusal says: that somebody else is signed in, never who. The same word the other routes use, so the phone keeps or drops as it does there. */
+export const OTHER_MAN = { ok: false, reason: 'other_man', helpUrl: '/help' } as const;
+
+/**
+ * F329: the app's page says whose page it is with every write. On a shared phone the first man's page can still be open when his sign-in has ended by
+ * itself and another man has signed in: what is pressed there must not be saved as the next man's. Never for signing in or out, and never for a request for a person:
+ * that one goes, without a name (/api/crisis has its own rule). It only ever refuses: who he is comes from
+ * the session alone, and a request that says nothing (an old page, a form without JavaScript) is unaffected.
+ */
+export function otherMan(path: string, pageMan: string | null, sessionHandle: string | undefined): boolean {
+  if (pageMan === null || !sessionHandle || path.startsWith('/api/auth/') || (HELP_ROUTES as readonly string[]).includes(path)) return false;
+  try { return queuedByMismatch(decodeURIComponent(pageMan), sessionHandle); } catch { return true; } // not written by our page
+}

@@ -43,6 +43,8 @@ Why: a phone can keep a whole page alive and show it again on Back. None of the 
 | C3 | iPhone and Android | The same with a new link-up (the venue tick), a new Plan (the theme) and the Brothers' Fund (what he needs, which brother). | Nothing the first man ticked or picked. |
 | C4 | iPhone and Android | Signed out. Join, tick the three boxes on the notice, change a switch, then go to another website in the same tab. Press Back until MCSA shows. | The choice between member and professional. On the notice no box is ticked; after ticking again, the switches as the app sets them. |
 | C5 | iPhone and Android | As C4, but press HELP before leaving for the other website. | The help numbers are still up. Leaving HELP shows the choice between member and professional, and the notice after it has no box ticked. |
+| C6 | iPhone and Android | As the first man, open your profile in the app and leave it open. Let that sign-in end by itself (or end it from My sessions on another phone). Sign in as the second man in another tab, then go back to the first tab. | At once: "This page is closed." with Help, then MCSA opens for the second man. Nothing of the first man's to read. |
+| C7 | iPhone and Android, also as an installed app | As C6, but turn on flight mode before going back to the first tab. | The cover, or MCSA from the phone's own copy, never the browser's error page. Help shows the numbers. |
 
 ## Results table
 

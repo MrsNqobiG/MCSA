@@ -3,6 +3,7 @@ import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { staffGate } from './lib/server/staff-gate';
+import { OTHER_MAN, otherMan } from './lib/server/queued-by';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
@@ -143,6 +144,11 @@ export const handle: Handle = async ({ event, resolve }) => {
   } catch {
     event.locals.sessionUnknown = true;
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
+  }
+
+  if (event.url.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method) && otherMan(event.url.pathname, event.request.headers.get('x-page-man'), event.locals.session?.handle)) {
+    await event.request.arrayBuffer().catch(() => {}); // L48, below
+    return secure(new Response(JSON.stringify(OTHER_MAN), { status: 409, headers: { 'content-type': 'application/json', 'x-other-man': '1', 'cache-control': 'no-store', 'content-security-policy': PLAIN_CSP } }));
   }
 
   const response = staffGate(event) ?? await resolve(event); // L822: the staff areas, refused before any page runs

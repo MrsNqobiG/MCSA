@@ -8198,6 +8198,10 @@ GUARD: `tests/e2e/private-hidden.spec.ts`, `tests/unit/private-pages.test.ts` (e
 
 **Measured:** `autocomplete="off"` alone was clean in Chromium and Firefox but not in WebKit (journal, Ask an expert, composer), so it isn't the repair.
 
+**DEFECT (in this change; found by a WebKit test that failed 2 times in 21, 31 Dec):** a page opened a second time in the same tab, on a slow phone. He typed in two boxes before the page's own script had started, and the first one was emptied: the note from the earlier visit made his words look like leftovers. With the scripts held back, red every time in Chromium and WebKit. **Now** a page opened anew is told by its own place in the tab's history, not by whether there is an old note. Not tried: a closed tab opened again in a real browser (already on the list for a person).
+
+GUARD: `tests/e2e/next-man-typing.spec.ts` ("typed before the page's own script has started, on a page this tab has had before")
+
 GUARD: `tests/e2e/next-man-typing.spec.ts`, `tests/unit/private-store-place.test.ts`
 
 ### F289 — The queue's answer to the first copy ended the request he had just said was not that man's (26 Dec 2026)
@@ -8277,6 +8281,16 @@ GUARD: `tests/e2e/just-joined-hint.spec.ts`
 **DEFECT:** the word HELP in the tab bar was cut off at the right edge from 130% text on phones up to 360 px wide, and from 150% at 412 px. The bar was wider than the phone, so it could also push the page sideways.
 **FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
 GUARD: `tests/e2e/help-tab-large-text.spec.ts`
+
+### F324 — A test left Home while Home was still opening a store (31 Dec)
+
+**Limits first:** the failure was seen once, in another session's run, and never here in 48 tries beside other browser runs. That it had this cause is not shown; the message was the same.
+
+**DEFECT (the test, also on main):** "an early press that leaves the queue still opening writes it down" left Home as soon as his name was written down. Home opens the messages store at about that moment. With that store made slow on purpose, the old test fails with that message and the new one passes. The note says `mcsa-messages` on main cd2a9c83 too. The note is true: that store was still opening. The app isn't changed.
+
+**Now:** the test waits until Home's own open is answered. What it expects is unchanged.
+
+GUARD: `tests/e2e/early-press-stuck.spec.ts` ("still opening writes it down, and the app reads it")
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.

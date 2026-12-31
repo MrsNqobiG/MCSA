@@ -3,17 +3,17 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
-import { signInAsSyntheticAdmin } from './targets';
+import { signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 import training from '../../config/moderator-training.v0.json' with { type: 'json' };
 
 /** L991: every staff page that has a form, found in the source (so a new page is walked too): no signal, he presses, nothing goes, his words stay, and he is told. One press per form that is on the page. */
 const ROOT = 'src/routes', walk = (d: string): string[] => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name.includes('[') ? [] : walk(path.join(d, e.name))) : e.name === '+page.svelte' && /method="POST"/i.test(fs.readFileSync(path.join(ROOT, d, e.name), 'utf8')) ? ['/' + d] : []));
 const PAGES = ['moderate', 'staff', 'admin', 'review', 'verify'].flatMap(walk);
 /** Opens each page, cuts the signal, fills in and presses every form on it, and says what went wrong. */
-async function press(page: Page, pages: string[]) {
+async function press(page: Page, pages: string[], first?: (path: string) => Promise<unknown>) {
   const sent: string[] = [], wrong: string[] = [], walked: string[] = []; page.on('requestfinished', (r) => { if (r.method() === 'POST') sent.push(new URL(r.url()).pathname); }); page.on('dialog', (d) => void d.accept());
   for (const p of pages) {
-    const res = await page.goto(p + (p.includes('?') ? '&' : '?') + 'why=synthetic', { waitUntil: 'networkidle' }); if (!res?.ok()) { wrong.push(`${p}: answers ${res?.status()}`); continue; }
+    const res = await page.goto(p + (p.includes('?') ? '&' : '?') + 'why=synthetic', { waitUntil: 'networkidle' }); if (!res?.ok()) { wrong.push(`${p}: answers ${res?.status()}`); continue; } await first?.(p); // what he does there while there is still signal
     await page.evaluate(() => document.querySelectorAll('main details').forEach((d) => ((d as HTMLDetailsElement).open = true))); sent.length = 0; await page.context().setOffline(true);
     const forms = page.locator('main form[method="POST" i]'), n = Math.min(await forms.count(), 12);
     for (let i = 0; i < n; i++) {
@@ -92,5 +92,48 @@ test('the staff pages that open only when something waits: each is given a synth
   } finally {
     await page.context().setOffline(false); await db.query('DELETE FROM operational.incidents WHERE id = ANY($1)', [incidents]); await db.query('DELETE FROM operational.goodbye_answers WHERE id::text = $1', [goodbye]); await db.query('DELETE FROM operational.transparency_reports WHERE id::text = $1', [quarterly]);
     await db.query('DELETE FROM operational.staff_holds WHERE account_id = ANY($1)', [people]); await db.query('DELETE FROM operational.reports WHERE reporter_account_id = ANY($1)', [people]); await db.query('DELETE FROM operational.accounts WHERE id = ANY($1)', [people]); await db.query('DELETE FROM operational.staff_shifts WHERE account_id = $1', [me]); await db.end(); await Promise.all([pc, mc].map((c) => c.close()));
+  }
+});
+
+test('the staff pages with an id in the address, where a decision, a note or an answer is typed: nothing is lost without signal', async ({ page, browser, baseURL }) => {
+  test.setTimeout(420_000); test.skip(!process.env.PG_URL_OWNER || !(await signInAsSyntheticAdmin(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); await page.setViewportSize({ width: 320, height: 640 });
+  const ctx = () => browser.newContext({ baseURL, ignoreHTTPSErrors: true, serviceWorkers: 'block', viewport: { width: 320, height: 640 } }), [pc, mc] = await Promise.all([ctx(), ctx()]), ex = await pc.newPage(), pro = await signInAsSyntheticExpert(ex);
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const headers = { origin: baseURL!, accept: 'text/html' }, t = randomBytes(4).toString('hex'), one = async (sql: string, v: unknown[]) => (await db.query(sql, v)).rows[0].id as string;
+  const people: string[] = [], lessons: string[] = [], partners: string[] = [], studies: string[] = [], T = 'synthetic ' + t; let outside = '', invite = '';
+  try {
+    if (!pro) throw new Error('no synthetic professional could sign in');
+    const him = await one('SELECT id FROM operational.accounts WHERE handle = $1', [pro]), me = await one('SELECT id FROM operational.accounts WHERE handle = $1', [(await (await page.request.get('/api/me')).json()).handle]), mod = await one(`SELECT id FROM operational.accounts WHERE handle = 'Mod_demo'`, []); people.push(him);
+    expect((await mc.request.post('/api/auth/signup', { headers, data: { handle: 'nsi_' + t, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } })).ok()).toBeTruthy(); const man = await one('SELECT id FROM operational.accounts WHERE handle = $1', ['nsi_' + t]); people.push(man);
+    const other = await one(`INSERT INTO operational.accounts (handle, role, pass_hash, expert_status) VALUES ($1, 'expert', 'x', 'verified') RETURNING id`, ['nso_' + t]); people.push(other);
+    // lessons at each step: a professional's, and a partner's typed in by the team
+    const lesson = async (author: string | null, status: string) => { const id = await one(`INSERT INTO operational.pro_lessons (author_id, partner, title, body, sources, goals, status, signed_at, live_at) VALUES ($1, $2, $3, $4, 'synthetic', '{}', $5, now(), CASE WHEN $5 = 'live' THEN now() END) RETURNING id`, [author, author ? null : T, T, 'synthetic '.repeat(60), status]); lessons.push(id); return id; };
+    const agreed = await lesson(other, 'approved'), live = await lesson(other, 'live'), typed = await lesson(null, 'draft'), mine = await lesson(him, 'draft'), sent = await lesson(him, 'waiting'), look = await lesson(other, 'waiting');
+    // partners: one typed in by the team, one that signed in and waits, one on the list, one taken off
+    const partner = async (account: string | null, status: string) => { const id = await one(`INSERT INTO operational.partners (account_id, name, kind, offer, cost, province, languages, body, status, checked_who, checked_body, note, agreed_at, trained_at, decided_at) VALUES ($1, $2, 'synthetic', 'synthetic', 'Free', 'Gauteng', '{English}', 'synthetic', $3, CASE WHEN $3 = 'draft' THEN '' ELSE 'synthetic' END, 'synthetic', 'synthetic', now(), now(), now()) RETURNING id`, [account, T, status]); partners.push(id); return id; };
+    const signs = await one(`INSERT INTO operational.accounts (handle, role, pass_hash) VALUES ($1, 'member', 'x') RETURNING id`, ['nsq_' + t]); people.push(signs); const listed = [await partner(null, 'draft'), await partner(signs, 'waiting'), await partner(null, 'live'), await partner(null, 'off')];
+    // studies: his own draft, another admin's draft to open, one that runs; and code from researchers at each step
+    const study = async (tier: string, status: string, by: string) => { const id = await one(`INSERT INTO operational.studies (tier, title, about, collects, ethics_by, ethics_ref, checked_how, status, made_by, opened_at) VALUES ($1, $2, 'x', 'x', 'x', 'x', 'x', $3, $4, CASE WHEN $3 <> 'draft' THEN now() END) RETURNING id`, [tier, T, status, by]); studies.push(id); return id; };
+    const plans = [await study('C', 'draft', me), await study('B', 'draft', mod), await study('C', 'open', mod), await study('B', 'open', mod)], runs: string[] = [];
+    await db.query(`INSERT INTO operational.study_findings (study_id, quarter, found, did, made_by) VALUES ($1, '2020-Q1', 'synthetic', 'synthetic', $2)`, [plans[2], mod]);
+    for (const state of ['submitted', 'running', 'checking']) runs.push(await one(`INSERT INTO operational.research_requests (study_id, code_hash, team, state, question, code, sent_at, method, rows, checked_by, runs_out_at) VALUES ($1, $2, 'synthetic', $3, 'synthetic', 'select 1', now(), 'synthetic', '[]', $4, now() + interval '9 days') RETURNING id`, [plans[3], randomBytes(16).toString('hex'), state, mod]));
+    // what is kept encrypted goes in through the app's own forms: a question to him, his request for old words, something to report outside, an invite
+    await db.query(`UPDATE operational.expert_profiles SET profession = 'Psychologist' WHERE account_id = $1`, [him]);
+    expect((await mc.request.post('/ask-expert', { headers, form: { to: pro, text: T, yes: 'on', ref: '' } })).url()).toContain('/ask-expert/sent'); const question = await one('SELECT id FROM clinical.expert_questions WHERE asked_by = $1', [man]);
+    const words = await one(`INSERT INTO operational.posts (account_id, room_id, body) VALUES ($1, 'father', $2) RETURNING id`, [man, T]); await db.query('INSERT INTO operational.post_edits (post_id, account_id, old_body) VALUES ($1, $2, $3)', [words, man, 'before ' + T]);
+    expect((await pc.request.post('/expert/edits', { headers, form: { post: words, reason: T } })).url()).toContain('sent'); const ask = await one('SELECT id FROM operational.edit_asks WHERE account_id = $1', [him]);
+    expect((await page.request.post('/moderate/outside', { headers, form: { kind: 'child', facts: T } })).ok()).toBeTruthy(); outside = await one('SELECT id FROM operational.outside_reports WHERE noted_by = $1 ORDER BY noted_at DESC LIMIT 1', [me]);
+    const made = await (await page.request.post('/admin/invites?/make', { headers, form: { reason: T } })).text(); invite = new RegExp('/staff/join/([^<"\\s]+)').exec(made)![1];
+
+    const ADMIN = [`/staff/join/${invite}`, `/admin/lessons/${agreed}`, `/admin/lessons/${live}`, `/admin/lessons/partner/${typed}`, ...listed.map((x) => '/admin/partners/' + x), ...plans.map((x) => '/admin/studies/' + x), ...runs.map((x) => '/admin/studies/request/' + x), `/moderate/edits/${ask}`, `/moderate/outside/${outside}`];
+    const PRO = [`/expert/lessons/${mine}`, `/expert/lessons/${sent}`, `/expert/lessons/${look}`, `/expert/questions/${question}`]; await ex.setViewportSize({ width: 320, height: 640 });
+    // a new page with an id and a form has to join the lists above. /moderate/report is walked in the first test; opening a man's name and area for a booking types nothing
+    const all = (d: string): string[] => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? all(path.join(d, e.name)) : d.includes('[') && e.name === '+page.svelte' && /method="POST"/i.test(fs.readFileSync(path.join(ROOT, d, e.name), 'utf8')) ? ['/' + d] : []));
+    const here = (route: string) => [...ADMIN, ...PRO].some((x) => new RegExp(`^${route.replace(/\[[^\]]+\]/g, '[^/]+')}$`).test(x)); expect(['moderate', 'staff', 'admin', 'review', 'verify', 'expert'].flatMap(all).filter((r) => !here(r)).sort(), 'not walked').toEqual(['/expert/bookings/[id]', '/moderate/report/[id]']);
+    const a = await press(page, ADMIN), b = await press(ex, PRO, (at) => (at.includes('/questions/') ? ex.getByRole('button', { name: 'Open the question' }).click().then(() => expect(ex.locator('[data-question]')).toBeVisible()) : Promise.resolve()));
+    const walked = [...a.walked, ...b.walked]; console.log(`walked ${walked.length} forms: ${walked.map((x) => x.replace(/[0-9a-f-]{36}/, 'id')).join(' | ')}`);
+    expect([...a.wrong, ...b.wrong]).toEqual([]); expect([...ADMIN, ...PRO].filter((x) => !walked.some((w) => w.startsWith(x + ' "'))), 'pages whose forms were not open').toEqual([]);
+  } finally {
+    await page.context().setOffline(false); await pc.setOffline(false); const gone = (table: string, ids: string[]) => db.query(`DELETE FROM operational.${table} WHERE id::text = ANY($1)`, [ids]);
+    await db.query('DELETE FROM clinical.expert_questions WHERE asked_by = ANY($1)', [people]); await gone('pro_lessons', lessons); await gone('partners', partners); await gone('studies', studies); await gone('outside_reports', [outside]); await db.query('DELETE FROM operational.staff_invites WHERE reason = $1', [T]); await gone('accounts', people); await db.end(); await Promise.all([pc.close(), mc.close()]);
   }
 });

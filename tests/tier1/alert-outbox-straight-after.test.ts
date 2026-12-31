@@ -156,6 +156,42 @@ describe.skipIf(!HAVE_DB)('a Tier-1 alert goes out in this round or straight aft
     expect(push).toHaveBeenCalledTimes(2);
   });
 
+  it('the server\'s clock is set back a minute: a new request still goes within two seconds or so', async () => {
+    await until(await asks(A)); await A.shutdown.workDone();
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() - 60_000 });
+    try { expect(await until(await asks(A))).toBeLessThan(3000); } finally { vi.useRealTimers(); }
+  });
+
+  it('the two seconds count from when a round began, not from when it was asked for: after a wait, the next is not at its heels', async () => {
+    const at: number[] = [];
+    push.mockImplementation(async () => { at.push(performance.now()); if (at.length <= 2) await wait(1800); return true; });
+    await asks(B); await expect.poll(() => at.length).toBe(2); // the other server is sending
+    await asks(A); await expect.poll(() => at.length, { timeout: 5000 }).toBe(4); // this one's round had to wait for it
+    const t0 = performance.now(), last = await asks(A);
+    expect(await until(last)).toBeLessThan(3000);
+    expect(at[4] - at[2], 'between the two rounds of this server').toBeGreaterThan(1900);
+    expect(at[4] - t0, 'and the new request waits no more than those two seconds').toBeLessThan(2300);
+  });
+
+  it('a server that is stopping gives up its turn at once; the request stays, and another server sends it', async () => {
+    const signals: Record<string, () => void> = {}, exit = vi.fn(), on = process.on.bind(process) as (s: string, f: () => void) => NodeJS.Process;
+    vi.stubEnv('DEV', false); const C = await load();
+    vi.spyOn(process, 'exit').mockImplementation(exit as never);
+    vi.spyOn(process, 'on').mockImplementation(((s: string, f: () => void) => { if (!s.startsWith('SIG')) return on(s, f); signals[s] = f; return process; }) as never);
+    const busy = new pg.Client({ connectionString: process.env.PG_URL_CLINICAL }); await busy.connect();
+    try {
+      await busy.query(`SELECT pg_advisory_lock(hashtext('mcsa.job.alert-outbox'))`); // another server's round, a long one
+      C.shutdown.stopCleanly();
+      const id = await asks(C); await wait(500);
+      signals.SIGTERM(); (process.emit as (e: string) => boolean)('sveltekit:shutdown');
+      await expect.poll(() => exit.mock.calls, { timeout: 1500, interval: 25 }).toEqual([[0]]);
+      const tried = C.outbox._ticksStarted(); await wait(500); expect(C.outbox._ticksStarted(), 'and it does not go on asking').toBe(tried);
+      expect(push).not.toHaveBeenCalled();
+      await busy.query(`SELECT pg_advisory_unlock_all()`);
+      await A.outbox.outboxTick(); expect(await told(id)).toBe(2);
+    } finally { await C.shutdown.workDone(); await busy.end(); process.removeAllListeners('sveltekit:shutdown' as never); vi.restoreAllMocks(); vi.unstubAllEnvs(); }
+  });
+
   it('while the database refuses, asking for a round never breaks the request itself', async () => {
     const url = process.env.PG_URL_CLINICAL;
     vi.resetModules(); process.env.PG_URL_CLINICAL = url!.replace(/@[^/]+/, '@127.0.0.1:1');

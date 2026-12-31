@@ -1,7 +1,7 @@
 import cfg from '../../../config/alerting.v0.json';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
-import { background } from './shutdown';
+import { background, isStopping } from './shutdown';
 import { runOnce } from './run-once';
 import { pushTo } from './staff-push';
 import { smsTo } from './staff-sms';
@@ -47,26 +47,27 @@ export const _ticksStarted = () => ticksStarted;
  * L103, L848: a new request starts a round now. Rounds asked for here begin at least 2 s apart, so a burst is a few messages,
  * not one each; a request inside those 2 s is not dropped, it gets the round that begins when they end. If a round is
  * running (here or on another server), this one takes its turn straight after it, never beside it (L96).
+ * Left for the 10 s timer (hooks.server.ts): the requests of a round that fails (the database refuses, say), or that gets no
+ * turn in 10 s. Times are on performance.now(): the server's own clock can be set back.
  */
-const GAP_MS = 2000, TURN_MS = 200, GIVE_UP_MS = 10_000; // the 10 s timer (hooks.server.ts) is there by then
-let lastRequested = 0;
+const GAP_MS = 2000, TURN_MS = 200, GIVE_UP_MS = 10_000;
+let lastBegan = -Infinity; // when the last round asked for here had its turn, or gave up
 let due: ReturnType<typeof setTimeout> | undefined; // the round that begins when the 2 s end
 let waitsItsTurn: symbol | null = null; // a round is asked for and has not read who is waiting yet, so it will see every request kept by now
 export function requestTick(): void {
   if (waitsItsTurn) return;
-  const wait = lastRequested + GAP_MS - Date.now();
+  const wait = lastBegan + GAP_MS - performance.now();
   if (wait > 0) { due ??= setTimeout(startRound, wait).unref(); return; }
   startRound();
 }
 function startRound(): void {
   clearTimeout(due); due = undefined;
   if (waitsItsTurn) return;
-  lastRequested = Date.now();
   background(async () => { // F42: not while stopping; the request waits in the store for the next server
-    const me = (waitsItsTurn = Symbol()), begun = () => { if (waitsItsTurn === me) waitsItsTurn = null; }; // only its own mark
+    const me = (waitsItsTurn = Symbol()), begun = () => { if (waitsItsTurn === me) { waitsItsTurn = null; lastBegan = performance.now(); } }; // only its own mark
     try {
-      const until = Date.now() + GIVE_UP_MS;
-      while (!(await round(new Date(), begun)) && Date.now() < until) await new Promise((r) => setTimeout(r, TURN_MS));
+      const until = performance.now() + GIVE_UP_MS;
+      while (!(await round(new Date(), begun)) && !isStopping() && performance.now() < until) await new Promise((r) => setTimeout(r, TURN_MS));
     } catch { log.error('alert_outbox_failed', {}); // the timer tries again
     } finally { begun(); }
   });

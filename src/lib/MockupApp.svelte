@@ -227,7 +227,7 @@ import { createRequestWatch } from './request-watch.js';
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
-      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+      const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: path === '/api/crisis/tickets', signal: ctrl.signal });
       const json = await res.json().catch(() => null);
       // L163: only OUR server settles a kept item; a proxy's 429/404/413 page or an HTML 403 is "try again", never a delete
       const outcome = classifyAnswer(res.status, json);

@@ -12,7 +12,8 @@ import { createRequire } from 'node:module';
 /** A bare mark such as CLINICIAN-UNSIGNED (under 20 characters) is in many files and proves nothing, so it isn't looked for. */
 const NOTE = /^_|note(s)?$|status$|^(source|meaning|decision|operatorDecisions|reviewerBanner|why|reason|pinnedResources)$/i;
 const SHOWN: Record<string, RegExp> = {
-  'help-safety.v0.json': /^(checkNotes\.(helplineUnchecked|emergencyUnchecked|audioUnchecked)|hp01\.noVoiceNote|n23\.(lineNote|smsNote))$/, // under the numbers, on every page that has them; n23 on /help/write
+  'help-safety.v0.json': /^(checkNotes\.(helplineUnchecked|emergencyUnchecked|audioUnchecked)|hp01\.noVoiceNote)$/, // under the numbers, on every page that has them
+  'help-pages.v0.json': /^n23\.(lineNote|smsNote)$/, // on /help/write
   'i18n.v0.json': /^unreviewedFootnote$/, // on the language page
   'gbv.v0.json': /^routingCard\.note$/ // on the card above the composer
 };
@@ -44,7 +45,7 @@ describe('L1090: no builders\' note in the first visit', () => {
   });
 
   it('every SHOWN word is still a text in its file, so the list can\'t go stale', () => {
-    for (const [name, re] of Object.entries(SHOWN)) expect(notes(configs[name]).filter(([at]) => re.test(at)).length, name).toBe(name === 'help-safety.v0.json' ? 6 : 1);
+    for (const [name, re] of Object.entries(SHOWN)) expect(notes(configs[name]).filter(([at]) => re.test(at)).length, name).toBe({ 'help-safety.v0.json': 4, 'help-pages.v0.json': 2 }[name] ?? 1);
   });
 
   it('the built first visit to "/" has none (needs a build; CI builds first)', () => {

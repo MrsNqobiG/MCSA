@@ -37,7 +37,8 @@ async function tapTowardHelp(page: Page): Promise<string | null> {
     const el = loc.first();
     if ((await el.count()) && (await el.isVisible())) {
       const screen = () => page.locator('.phone').getAttribute('data-screen', { timeout: 100 }).catch(() => null);
-      const before = await screen();
+      // F322: read in full, not in 0.1 s: empty, on a busy machine, made any screen count as "the next one"
+      const before = await page.locator('.phone').getAttribute('data-screen', { timeout: 10_000 });
       await el.click();
       // L813: wait for what the tap leads to (the numbers, or the app's next screen), never a fixed pause; a tap that leads nowhere fails
       await expect.poll(async () => {
@@ -88,7 +89,12 @@ for (const screen of MOCKUP_SCREENS) {
       if (!tapped) break;
       path.push(tapped);
     }
-    expect(await numbersVisible(page), `no route to the numbers within 3 taps from "${screen}" (tried: ${path.join(' → ') || 'nothing tappable'})`).toBe(true);
+    const seen = await numbersVisible(page);
+    const there = seen ? '' : await page.evaluate((sel) => { // F322: a failure says what was there, read from the page itself: isVisible() also answers false when its own read fails
+      const how = (e: Element | null) => { const r = e?.getBoundingClientRect(); return e && r ? `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} ${getComputedStyle(e).visibility}` : 'none'; };
+      return `${location.pathname} ${document.readyState} ${document.querySelector('.phone')?.getAttribute('data-screen')}; first number ${how(document.querySelector(sel))}; Back ${how(document.querySelector('[data-action="back"]'))}; "${(document.body?.innerText ?? '').slice(0, 80)}"`;
+    }, NUMBERS).catch((e) => String(e));
+    expect(seen, `no route to the numbers within 3 taps from "${screen}" (tried: ${path.join(' → ') || 'nothing tappable'}; on screen: ${there})`).toBe(true);
   });
 }
 

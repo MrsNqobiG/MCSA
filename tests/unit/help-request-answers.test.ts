@@ -216,3 +216,21 @@ describe('N20 joined with F261: "it isn\'t me" on a page where another tab has l
     } finally { r.cancel(); g.window = was; }
   });
 });
+
+describe('F318: Safari cuts off what the page waits for when he taps a line, and never says so', () => {
+  it.each([['a call', 'tel:'], ['a text', 'sms:'], ['WhatsApp', 'https://wa.me/'], ['another page: nothing extra', '/help']])('%s', async (what, start) => {
+    vi.useFakeTimers();
+    const w = globalThis as unknown as Record<string, unknown>, add = w.addEventListener, off = w.removeEventListener; let tap: ((e: unknown) => void) | undefined;
+    w.addEventListener = (kind: string, fn: (e: unknown) => void) => { if (kind === 'click') tap = fn; }; w.removeEventListener = () => {};
+    let tries = 0; const states: string[] = [];
+    const r = createHelpRequester({ enqueue: async () => {}, removeQueued: async () => {}, setState: (s) => { states.push(s); }, fetchImpl: (() => (++tries === 1 ? new Promise(() => {}) : Promise.resolve(json(200, { ok: true })))) as unknown as typeof fetch });
+    try {
+      void r.start(); await vi.advanceTimersByTimeAsync(10); expect(tries).toBe(1);
+      const link = { href: start + (start === '/help' ? '' : 'synthetic') };
+      tap!({ target: { closest: (sel: string) => (sel.split(',').some((s) => link.href.startsWith(/\^="([^"]+)"/.exec(s)![1])) ? link : null) } });
+      await vi.advanceTimersByTimeAsync(5500);
+      expect(tries, 'asked again on the usual time, beside the first').toBe(what.startsWith('another') ? 1 : 2);
+      if (tries === 2) expect(states.at(-1)).toBe('sent');
+    } finally { r.cancel(); w.addEventListener = add; w.removeEventListener = off; vi.useRealTimers(); }
+  });
+});

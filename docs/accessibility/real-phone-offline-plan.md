@@ -18,6 +18,7 @@ Phone: any iPhone on a current iOS, Safari. Write down the model and iOS version
 | A6 | Add the app to the Home Screen (Share → Add to Home Screen) **with signal**, open it once, close it, then airplane mode and open it from the icon. | As A3. |
 | A7 | Signed in, airplane mode, press "I'm not safe right now". | The numbers stay on screen and it says it is kept on this phone. |
 | A8 | Airplane mode off. Wait up to 2 minutes with the app open. | It says it was sent (the demo database shows one ticket). |
+| A9 | Signed in, with mobile data, press "I'm not safe right now" and tap a number at once. **Cancel in the dialler**, but wait there 30 seconds first. Before going back to the app, look at the demo database (somebody else can do it on the laptop). Do it five times. | One new request each time, there before you came back. Back in the app it says it was sent. If it came only after you were back, write that down: F318. |
 
 ## B. The silent switch and Do Not Disturb (E-171)
 

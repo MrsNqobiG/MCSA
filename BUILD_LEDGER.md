@@ -8282,15 +8282,17 @@ GUARD: `tests/e2e/just-joined-hint.spec.ts`
 **FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
 GUARD: `tests/e2e/help-tab-large-text.spec.ts`
 
-### F324 — A test left Home while Home was still opening a store (31 Dec)
+### F324 — Tests left Home while Home was still opening a store (31 Dec)
 
 **Limits first:** the failure was seen once, in another session's run, and never here in 48 tries beside other browser runs. That it had this cause is not shown; the message was the same.
 
 **DEFECT (the test, also on main):** "an early press that leaves the queue still opening writes it down" left Home as soon as his name was written down. Home opens the messages store at about that moment. With that store made slow on purpose, the old test fails with that message and the new one passes. The note says `mcsa-messages` on main cd2a9c83 too. The note is true: that store was still opening. The app isn't changed.
 
-**Now:** the test waits until Home's own open is answered. What it expects is unchanged.
+**Then seen here:** 1 of 455 in Firefox on a busy machine: `slow-log-out.spec.ts` "one man: he logs out slowly" found the log-out already over (`null`, not `w`). It needs a delete that another tab holds up. With `mcsa-messages` marked as left open on purpose, the same test fails with the same words, and the store holds 0 messages: the app had emptied it, as it should. L842's follow-up had named this weakness in eleven tests and left them.
 
-GUARD: `tests/e2e/early-press-stuck.spec.ts` ("still opening writes it down, and the app reads it")
+**Now:** these tests wait until Home's own open is answered (`homeIsDone` in `tests/e2e/left.ts`). What they expect is unchanged. Not changed: two in `log-out-two-men.spec.ts` that hold the journal, which Home doesn't open.
+
+GUARD: `tests/e2e/early-press-stuck.spec.ts` ("still opening writes it down, and the app reads it"), `tests/e2e/slow-log-out.spec.ts`
 
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.

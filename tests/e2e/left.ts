@@ -31,3 +31,10 @@ export const leftOf = (page: Page, which: RegExp = /./): Promise<string[]> => pa
   }
   return left.sort();
 }, which.source);
+
+/** F324: Home opens the messages store by itself. A page left before that is answered truly leaves it opening and says so; Firefox then empties that
+ *  store at the next log-out and doesn't wait for a delete. An open asked for after Home's own is answered after it. */
+export const homeIsDone = async (page: Page) => {
+  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)), { timeout: 20_000 }).toContain('mcsa-messages');
+  await page.evaluate(() => new Promise<void>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => { r.result.close(); ok(); }; r.onerror = () => no(r.error); }));
+};

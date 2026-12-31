@@ -12,7 +12,7 @@
   onDestroy(() => stopSpeaking());
 </script>
 
-<svelte:head><title>Is this normal? · Better Man</title></svelte:head>
+<svelte:head><title>Is this normal? · Better Man</title><meta name="description" content="Plain words on things many men carry quietly, such as feeling flat or numb. No tests and no scores." /></svelte:head>
 
 <HelpLink />
 <LookPage>

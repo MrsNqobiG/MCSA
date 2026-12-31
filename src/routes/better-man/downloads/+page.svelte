@@ -23,7 +23,7 @@
   }
 </script>
 
-<svelte:head><title>Downloads · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Downloads · Men's Conference SA</title><meta name="description" content="See which pictures Men's Conference SA keeps on this phone, how much room they take, and remove the ones you don't want." /></svelte:head>
 
 <HelpLink />
 <LookPage>

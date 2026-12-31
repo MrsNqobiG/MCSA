@@ -34,7 +34,7 @@
   }
 </script>
 
-<svelte:head><title>Language · Settings</title></svelte:head>
+<svelte:head><title>Language · Settings</title><meta name="description" content="Choose the language Men's Conference SA uses on this phone, and see which ones are not finished yet." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

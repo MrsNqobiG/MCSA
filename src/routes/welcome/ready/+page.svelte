@@ -23,7 +23,7 @@
   onMount(check);
 </script>
 
-<svelte:head><title>Ready without signal · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Ready without signal · Men's Conference SA</title><meta name="description" content="Check which parts of Men's Conference SA are saved on this phone and open with no signal and no data." /></svelte:head>
 
 <HelpLink />
 <LookPage>

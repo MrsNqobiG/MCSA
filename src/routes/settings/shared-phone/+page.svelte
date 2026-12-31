@@ -27,7 +27,7 @@
   ]);
 </script>
 
-<svelte:head><title>Shared phone check-up · Settings</title></svelte:head>
+<svelte:head><title>Shared phone check-up · Settings</title><meta name="description" content="Someone else uses your phone? What Men's Conference SA leaves on it, and why logging out is what protects you today." /></svelte:head>
 
 <HelpLink />
 <LookPage>

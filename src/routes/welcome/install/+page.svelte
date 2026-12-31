@@ -79,7 +79,7 @@
   }
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="Add Men's Conference SA to your home screen, so it is one tap away on your phone." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

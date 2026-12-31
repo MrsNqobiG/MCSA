@@ -15,7 +15,7 @@
   }
 </script>
 
-<svelte:head><title>Make it easier to read and hear · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Make it easier to read and hear · Men's Conference SA</title><meta name="description" content="Make Men's Conference SA easier to read or hear. Each change works straight away and stays on this phone." /></svelte:head>
 
 <HelpLink />
 <LookPage>

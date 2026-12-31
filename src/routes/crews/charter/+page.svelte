@@ -25,7 +25,7 @@
   }
 </script>
 
-<svelte:head><title>Crew charter · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Crew charter · Men's Conference SA</title><meta name="description" content="What the men in a crew agree to: what is said in the crew stays there, listen first, and no selling." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

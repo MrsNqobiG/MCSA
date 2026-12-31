@@ -36,7 +36,7 @@
   }
 </script>
 
-<svelte:head><title>My plans · Men's Conference SA</title></svelte:head>
+<svelte:head><title>My plans · Men's Conference SA</title><meta name="description" content="Small plans, one tiny step at a time. They stay on this phone, encrypted. No points to keep up and nothing to lose." /></svelte:head>
 
 <HelpLink />
 <LookPage>

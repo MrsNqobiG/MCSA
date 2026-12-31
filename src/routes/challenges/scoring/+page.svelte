@@ -5,7 +5,7 @@
   import { MAN_POWER } from '$lib/challenges-client';
 </script>
 
-<svelte:head><title>How scoring works · Men's Conference SA</title></svelte:head>
+<svelte:head><title>How scoring works · Men's Conference SA</title><meta name="description" content="How a Fireside challenge is scored: what counts, when it is a draw, and why no man ever sees a number." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

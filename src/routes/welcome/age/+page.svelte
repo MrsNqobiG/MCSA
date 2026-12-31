@@ -14,7 +14,7 @@
   const under18Target = resolveAgeChoice('under_18').nextHref;
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="Men's Conference SA is for men 18 and over. The help numbers stay open to anyone, of any age, right now." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

@@ -38,7 +38,7 @@
   }
 </script>
 
-<svelte:head><title>Start a Plan · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Start a Plan · Men's Conference SA</title><meta name="description" content="Start a plan: one goal and one tiny next step. Only you see it, unless you choose to share it." /></svelte:head>
 
 <HelpLink />
 <LookPage>

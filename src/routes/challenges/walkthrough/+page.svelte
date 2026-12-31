@@ -11,7 +11,7 @@
   function go(n: number) { i = n; head?.focus(); }
 </script>
 
-<svelte:head><title>How challenges work · Men's Conference SA</title></svelte:head>
+<svelte:head><title>How challenges work · Men's Conference SA</title><meta name="description" content="How Fireside challenges work, in four short stops: two Firesides, seven days and one story." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

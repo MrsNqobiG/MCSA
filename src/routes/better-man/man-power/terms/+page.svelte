@@ -21,7 +21,7 @@
   onDestroy(() => stopSpeaking());
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="The rules for Man Power in plain words. It is optional and free, and it starts switched off." /></svelte:head>
 
 <HelpLink />
 <LookPage>

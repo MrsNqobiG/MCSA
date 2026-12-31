@@ -73,7 +73,7 @@
   }
 </script>
 
-<svelte:head><title>Weekly look-back · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Weekly look-back · Men's Conference SA</title><meta name="description" content="Two quiet questions about your week. Your answers stay on this phone, encrypted, and only you see them." /></svelte:head>
 
 <HelpLink />
 <LookPage>

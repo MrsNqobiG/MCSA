@@ -13,7 +13,7 @@
   onDestroy(() => stopSpeaking());
 </script>
 
-<svelte:head><title>How Man Power works · Men's Conference SA</title></svelte:head>
+<svelte:head><title>How Man Power works · Men's Conference SA</title><meta name="description" content="How Man Power is earned and what it is used for. It is optional and free, and each kind of action counts once a day." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

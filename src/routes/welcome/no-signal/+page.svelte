@@ -15,7 +15,7 @@
   }
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="No signal on your first visit? Why the app may not be fully saved on this phone yet, and what to do next." /></svelte:head>
 
 <HelpLink/>
 <main class="help-plain" data-plain="" data-screen-code="ON-26" data-card-state={cardState}>

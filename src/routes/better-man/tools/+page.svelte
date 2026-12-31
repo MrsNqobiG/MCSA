@@ -12,7 +12,7 @@
   const groups = toolsByNeed();
 </script>
 
-<svelte:head><title>Tools · Better Man</title></svelte:head>
+<svelte:head><title>Tools · Better Man</title><meta name="description" content="Short skills to steady yourself, grouped by what you need, each showing how strong its evidence is. Not a replacement for help." /></svelte:head>
 
 <HelpLink />
 <LookPage>

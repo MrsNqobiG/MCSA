@@ -9,7 +9,7 @@
   const copy = ONBOARDING_CONFIG.on06;
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="Here for someone else? You don't need an account, nothing is stored, and we never ask for his name." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

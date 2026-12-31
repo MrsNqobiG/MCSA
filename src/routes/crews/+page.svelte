@@ -22,7 +22,7 @@
   }
 </script>
 
-<svelte:head><title>My crew · Men's Conference SA</title></svelte:head>
+<svelte:head><title>My crew · Men's Conference SA</title><meta name="description" content="A crew is 5 to 8 brothers on one theme, with a huddle every week. Growth and peer support, never therapy." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

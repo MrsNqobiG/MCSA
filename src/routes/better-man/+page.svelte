@@ -48,7 +48,7 @@
   }
 </script>
 
-<svelte:head><title>{BETTER_MAN_TITLE} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{BETTER_MAN_TITLE} · Men's Conference SA</title><meta name="description" content="Better Man: learn something, put it to work, look back. Small plans, short tools, a private journal and lessons for men." /></svelte:head>
 
 <HelpLink />
 <LookPage>

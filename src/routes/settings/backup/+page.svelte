@@ -5,7 +5,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
 </script>
 
-<svelte:head><title>Back up my journal and goals · Settings</title></svelte:head>
+<svelte:head><title>Back up my journal and goals · Settings</title><meta name="description" content="There is no backup of your journal and goals yet. What removes them from your phone, and how to keep a copy yourself." /></svelte:head>
 
 <HelpLink />
 <LookPage>

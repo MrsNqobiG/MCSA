@@ -9,7 +9,7 @@
   const copy = cfg.n41;
 </script>
 
-<svelte:head><title>{copy.title} · Settings</title></svelte:head>
+<svelte:head><title>{copy.title} · Settings</title><meta name="description" content="Who runs Men's Conference SA, who it is for, and what it is not: it is not an emergency or medical service." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

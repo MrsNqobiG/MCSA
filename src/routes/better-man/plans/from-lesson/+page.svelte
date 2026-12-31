@@ -49,7 +49,7 @@
   }
 </script>
 
-<svelte:head><title>Start a Plan from a lesson · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Start a Plan from a lesson · Men's Conference SA</title><meta name="description" content="Put a lesson to work this week: pick a goal, choose one tiny next step, and keep it on your phone." /></svelte:head>
 
 <HelpLink />
 <LookPage>

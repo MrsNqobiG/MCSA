@@ -8,7 +8,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
 </script>
 
-<svelte:head><title>Pros · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Pros · Men's Conference SA</title><meta name="description" content="Seeing a professional is part of growing, not only for a bad day. Where to look for one on Men's Conference SA." /></svelte:head>
 
 <HelpLink />
 <LookPage>

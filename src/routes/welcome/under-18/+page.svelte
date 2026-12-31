@@ -8,7 +8,7 @@
   const copy = ONBOARDING_CONFIG.on07;
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="Men's Conference SA is for men 18 and over, so you can't open an account here. The help numbers are for any age." /></svelte:head>
 
 <HelpLink />
 <main class="help-plain" data-plain="" data-screen-code="ON-07">

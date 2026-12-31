@@ -39,7 +39,7 @@
   onDestroy(() => stopSpeaking());
 </script>
 
-<svelte:head><title>What Better Man is · Men's Conference SA</title></svelte:head>
+<svelte:head><title>What Better Man is · Men's Conference SA</title><meta name="description" content="What Better Man is: learn something, put it to work, look back. Your plans and journal stay on your phone, encrypted." /></svelte:head>
 
 <HelpLink />
 <LookPage>

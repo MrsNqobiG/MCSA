@@ -5,7 +5,7 @@
   import { CREWS_COMMUNITY } from '$lib/crews-community.js';
 </script>
 
-<svelte:head><title>Your first crew · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Your first crew · Men's Conference SA</title><meta name="description" content="What a crew is and how to find your first one: a few men, one theme, one written huddle a week. Leave any time." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

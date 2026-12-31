@@ -16,7 +16,7 @@
   const phase = (ch: (typeof challenges)[number]) => soloPhase(solos.find((s) => s.id === ch.id), ch, Date.now());
 </script>
 
-<svelte:head><title>Solo challenges · Better Man</title></svelte:head>
+<svelte:head><title>Solo challenges · Better Man</title><meta name="description" content="Solo challenges that take a few weeks, at your own pace. No rankings, no winners, and you can leave any time." /></svelte:head>
 
 <HelpLink />
 <LookPage>

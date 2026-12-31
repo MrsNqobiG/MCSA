@@ -9,7 +9,7 @@
   import { PRIVACY_NOTE, CHECK_NOTE, BACKUP_LINE } from '$lib/journal.js';
 </script>
 
-<svelte:head><title>Your journal is private · Men's Conference SA</title></svelte:head>
+<svelte:head><title>Your journal is private · Men's Conference SA</title><meta name="description" content="Your journal stays on your phone, stored encrypted. No person reads it, no AI reads it, and it is not used for research." /></svelte:head>
 
 <HelpLink />
 <LookPage>

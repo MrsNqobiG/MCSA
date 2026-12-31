@@ -10,7 +10,7 @@
   const copy = ONBOARDING_P2.on25;
 </script>
 
-<svelte:head><title>{copy.title} · Men's Conference SA</title></svelte:head>
+<svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="Can't get back in? Men's Conference SA doesn't know who you are, so nobody can look you up. What you can still do." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

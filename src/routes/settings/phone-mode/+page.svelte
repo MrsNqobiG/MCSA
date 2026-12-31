@@ -18,7 +18,7 @@
   }
 </script>
 
-<svelte:head><title>Phone mode · Settings</title></svelte:head>
+<svelte:head><title>Phone mode · Settings</title><meta name="description" content="Choose how Men's Conference SA runs on your phone: best experience, offline-ready or battery saver. Help works in every mode." /></svelte:head>
 
 <HelpLink/>
 <LookPage>

@@ -109,7 +109,7 @@
   <p>The audit entries for a range, with their hashes. Check a file on <a href="/admin/security/verify">Check an evidence file</a> (in this browser; the file is not sent anywhere), or with <code>node tools/verify-evidence.mjs</code>. It holds pseudonymous ids and staff's typed reasons: the lawyer decides what may be handed on.</p>
   <form method="POST" action="/admin/security/evidence" class="stack" onsubmit={exportFile}>
     <label for="ev-from">From</label>
-    <input id="ev-from" name="from" type="date" required value={today} />
+    <input id="ev-from" name="from" type="date" required defaultValue={today} />
     <label for="ev-to">To (not included)</label>
     <input id="ev-to" name="to" type="date" required />
     <label for="ev-reason">Why are you exporting? (logged)</label>

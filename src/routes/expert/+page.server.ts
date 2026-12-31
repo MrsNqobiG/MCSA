@@ -1,9 +1,10 @@
+import { z } from 'zod';
 import { fail, redirect } from '@sveltejs/kit';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { FMT_DATE_TIME } from '$lib/sa-time';
 import type { Actions, PageServerLoad } from './$types';
 import { getPool, giveBack } from '$lib/server/db';
-import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE, type ProgressKind } from '$lib/server/triage';
+import { claimResult, sweepTimeouts, recordProgress, returnedFor, handBackHeld, heldOutOf, RETURNED_LINE } from '$lib/server/triage';
 import { decryptField } from '$lib/server/crypto';
 import { auditEvent } from '$lib/server/audit';
 import { expertBookingsWithMembers, decideBooking, setOnCall, onCallState } from '$lib/server/bookings';
@@ -137,42 +138,45 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   };
 };
 
+/** What each form may send. Anything else is a bad request. */
+const uuid = z.string().regex(/^[0-9a-f-]{36}$/i);
+const Progress = z.object({ ticketId: uuid, kind: z.enum(['contact', 'still_with_him']) });
+const OnCall = z.object({ active: z.string().optional() });
+const Book = z.object({ id: uuid, decision: z.enum(['confirmed', 'declined']), startsAt: z.string().refine((t) => !t || !Number.isNaN(Date.parse(t))).default('') });
+const Claim = z.object({ ticketId: uuid });
+const formOf = async (request: Request) => Object.fromEntries(await request.formData());
+
 export const actions: Actions = {
   // ST5: first contact made / still with him — renews the claim lease while the claim is still his
   progress: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
-    const form = await request.formData();
-    const ticketId = String(form.get('ticketId') ?? '');
-    const kind = String(form.get('kind') ?? '') as ProgressKind;
-    if (!/^[0-9a-f-]{36}$/i.test(ticketId)) return fail(400, { message: 'Bad request.' });
+    const p = Progress.safeParse(await formOf(request));
+    if (!p.success) return fail(400, { message: 'Bad request.' });
+    const { ticketId, kind } = p.data;
     const res = await recordProgress(ticketId, me.accountId, kind);
     if (res.ok) return { progress: kind };
     if (res.reason === 'returned') return fail(409, { message: RETURNED_LINE });
-    return fail(400, { message: res.reason === 'bad_kind' ? 'Bad request.' : 'That ticket is not claimed by you.' });
+    return fail(400, { message: 'That ticket is not claimed by you.' });
   },
   oncall: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
-    const form = await request.formData();
-    const res = await setOnCall(me.accountId, String(form.get('active')) === 'true');
+    const res = await setOnCall(me.accountId, OnCall.safeParse(await formOf(request)).data?.active === 'true');
     return res.ok ? { oncall: res.active } : fail(400, { message: 'Could not change the on-call switch.' });
   },
   book: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
-    const form = await request.formData();
-    const id = String(form.get('id') ?? '');
-    const decision = String(form.get('decision') ?? '');
-    if (!/^[0-9a-f-]{36}$/i.test(id) || !['confirmed', 'declined'].includes(decision)) return fail(400, { message: 'Bad request.' });
-    const seen = String(form.get('startsAt') ?? '');
-    if (seen && Number.isNaN(Date.parse(seen))) return fail(400, { message: 'Bad request.' });
-    const res = await decideBooking(me.accountId, id, decision as 'confirmed' | 'declined', seen || null);
+    const p = Book.safeParse(await formOf(request));
+    if (!p.success) return fail(400, { message: 'Bad request.' });
+    const { id, decision, startsAt: seen } = p.data;
+    const res = await decideBooking(me.accountId, id, decision, seen || null);
     if (!res.ok && res.reason === 'moved') return fail(409, { message: 'He has changed the time since you opened this page. Look at the new time, then decide.' });
     return res.ok ? { booked: decision } : fail(400, { message: 'That request is not yours or was already decided.' });
   },
   claim: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
-    const form = await request.formData();
-    const ticketId = String(form.get('ticketId') ?? '');
-    if (!ticketId) return fail(400, { message: 'missing ticketId' });
+    const p = Claim.safeParse(await formOf(request));
+    if (!p.success) return fail(400, { message: 'Bad request.' });
+    const { ticketId } = p.data;
     // L368 review: a ticket handed back from him because he is held is not his to claim again while the hold stands
     // (each loop would restart the alerts). Any other ticket he may still claim (L352). A failed check never blocks.
     if (await isHeld(me.accountId).catch(() => false) && await heldOutOf(ticketId, me.accountId).catch(() => false)) {

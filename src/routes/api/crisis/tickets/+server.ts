@@ -30,6 +30,8 @@ const Body = z.object({
   // L133 (N2): he said Yes to the question asked in the moment (no standing Crisis-features consent): a single-use
   // consent is recorded with the words he saw, then the ticket is his. Never changes his switch.
   askedNow: z.boolean().optional(),
+  // he turned Crisis features off after he pressed (or last said yes), and that no is still on his phone, behind this request: it counts as given
+  saidNo: z.boolean().optional().catch(undefined),
   // L93: seconds since he tapped (a retried or queued request), so the human knows how late it is. A sanity bound only:
   // nonsense from a clock that jumped is not used (-1: it said something, and it cannot be true), and never refuses him (the phone deletes what we refuse).
   attemptedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
@@ -125,7 +127,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     const [who, floodGroup] = await Promise.all([
       // there already, as his: it is not asked about a second time, and never answered "not without your yes"
       nameless || prior ? { ok: true as const, raisedBy: prior?.raisedBy ?? null } : ticketIdentity({
-        accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true,
+        accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true, saidNo: parsed.data.saidNo === true,
         ref: ref ?? null, wordingVersion: parsed.data.wordingVersion,
         askedAt: yes === undefined || yesUnknown ? null : new Date(Date.now() - yes * 1000), ageUnknown: yesUnknown
       }),

@@ -182,3 +182,12 @@ describe('a help request stuck on the phone is reported', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+it('one he said "No, delete it" to, still on the phone because deleting failed: never reported, and no clock is set for it', async () => {
+  const kv = new Map<string, string>(); vi.stubGlobal('localStorage', { getItem: (k: string) => kv.get(k) ?? null, setItem: (k: string, v: string) => { kv.set(k, v); }, removeItem: (k: string) => { kv.delete(k); } }); vi.useFakeTimers();
+  try {
+    const report = await fresh(), { noteNo } = await import('../../src/lib/said-no.js'); expect(noteNo('r1')).toBe(true);
+    kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 400 }]); await report(); expect([sent.length, vi.getTimerCount()]).toEqual([0, 0]);
+    kept.mockResolvedValue([{ ref: 'r1', ageSeconds: 400 }, { ref: 'r2', ageSeconds: 400 }]); await report(); expect(sent).toHaveLength(1);
+  } finally { vi.useRealTimers(); }
+});

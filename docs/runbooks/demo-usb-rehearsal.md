@@ -24,7 +24,7 @@ Nothing is deployed, so the phone reaches the laptop through USB with `adb rever
 
 **Use that exact address everywhere, on the laptop too.** `127.0.0.1:3000` will refuse every form.
 
-**Airplane mode does not cut the phone off from the server,** because USB is not a radio. To show "no server", stop the server (Ctrl-C). The script says when.
+**Airplane mode does not cut the phone off from the server,** because USB is not a radio. To show "no server", stop the server (Ctrl-C). The script says when. The lines are then other ones than in airplane mode, because the phone can't tell whether his request arrived: it says "We can't tell yet if it was sent", not "not sent yet" (section 1c gives the whole line). Read out what is on the screen.
 
 ## One-time setup (the day before)
 These commands work in PowerShell or Git Bash, run from the project folder.

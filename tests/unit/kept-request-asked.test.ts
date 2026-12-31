@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browserStore, hold } from '../helpers/browser-store';
 import { QUEUE, tagOf } from '../../src/lib/private-wipe.js';
 /** L948: a kept request that has no yes behind it stays on the phone until he has answered, and his answer is written into it. */
@@ -88,4 +88,25 @@ it('the store does not open, or never answers: said to the page, which sends wha
     await expect(Promise.all([q.inTime(new Promise(() => {})), vi.advanceTimersByTimeAsync(5000)])).rejects.toThrow('did not answer'); expect(await q.inTime(Promise.resolve(3))).toBe(3); expect(vi.getTimerCount()).toBe(0);
   } finally { vi.useRealTimers(); }
   vi.stubGlobal('indexedDB', { databases: async () => [{ name: 'mcsa-queue' }], open: real }); expect(dead).not.toHaveBeenCalled(); expect((await q.flush(dead, MAN)).sent).toBe(1);
+});
+
+describe('he turned Crisis features off after he pressed, and neither has reached MCSA', () => {
+  const NO = { purpose: 'crisis_features', granted: false }, T = 1_800_000_000_000, first = async () => (await run((p) => (p === HELP ? 'ask' : 'sent'))).went[0];
+  beforeEach(() => { vi.useFakeTimers({ now: T, toFake: ['Date'] }); }); afterEach(() => { vi.useRealTimers(); });
+  it('the request goes first and says so, so he is asked: MCSA still has his older yes', async () => {
+    await press('one'); vi.setSystemTime(T + 1000); await q.enqueue('/api/consent', NO, MAN); expect(await first()).toEqual([HELP, expect.objectContaining({ clientRef: 'one', saidNo: true }), false]);
+  });
+  it('asked again after his other choices: it still says so', async () => {
+    await press('one'); await q.enqueue('/api/consent', NO, MAN); const a = await run((p, _b, last) => (p !== HELP ? 'sent' : last ? 'ask' : 'after_consent')); expect(a.went.filter(([p]) => p === HELP).map(([, b, last]) => [b.saidNo, last])).toEqual([[true, false], [true, true]]);
+  });
+  it('a no from before he pressed, a yes, or a no to something else: not about this request', async () => {
+    await q.enqueue('/api/consent', NO, MAN); await press('one'); await q.enqueue('/api/consent', { ...NO, granted: true }, MAN); await q.enqueue('/api/consent', { ...NO, purpose: 'daily_checkin' }, MAN);
+    const it = (await run((p) => (p === HELP ? 'ask' : 'sent'))).went.find(([p]) => p === HELP)!; expect(it[1]).not.toHaveProperty('saidNo');
+  });
+  it('he said yes to this request after that no: it counts; one from before it does not; and where the clock was put back we take the yes', async () => {
+    for (const [yes, now, says] of [[2000, 3000, false], [1000, 3000, false], [500, 3000, true], [500, -86_400_000, false]] as const) {
+      await press('one', T); vi.setSystemTime(T + 1000); await q.enqueue('/api/consent', NO, MAN); await q.markKept('one', { askedNow: true, yesAt: T + yes }); vi.setSystemTime(T + now);
+      expect((await first())[1].saidNo ?? false, `${yes} ${now}`).toBe(says); await q.removeWhere(() => true); vi.setSystemTime(T);
+    }
+  });
 });

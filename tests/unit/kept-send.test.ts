@@ -109,3 +109,7 @@ it('one that was put back on the phone after it was read is not in what was read
   await s.rest(['two'], false, looked); expect([s.has('old'), f.gone.mock.calls.length]).toEqual([true, 0]); await s.rest(['two'], false, s.settled()); expect([s.has('old'), f.gone.mock.calls.length]).toEqual([false, 1]);
 });
 it('what too slow counts as can be chosen', async () => { const p = inTime(new Promise<boolean>(() => {}), null); await vi.advanceTimersByTimeAsync(1000); expect(await p).toBeNull(); expect(await inTime(Promise.reject(new Error('x')), null)).toBe(false); });
+it('a no from before his yes is not sent on with it; one without a yes keeps it', async () => {
+  await s.go([OLD], YES); expect(s.withHis({ clientRef: 'old', saidNo: true, consented: true })).not.toHaveProperty('saidNo');
+  await s.go([TWO]); expect(s.withHis({ clientRef: 'two', saidNo: true })).toMatchObject({ saidNo: true }); expect(s.withHis({ clientRef: 'two' })).not.toHaveProperty('saidNo');
+});

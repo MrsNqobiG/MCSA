@@ -23,6 +23,9 @@ const NO = {
   too_many: 'You have ten requests waiting. Take one back under Plans to back first. Nothing was sent.'
 } as const;
 
+/** it may have been stored before the answer was lost ⟦COPY-UNREVIEWED⟧ */
+const NOT_SURE = "We can't tell if that was sent. The fault is on our side. Your Plan carries on. Try again: he gets it once.";
+
 export const actions: Actions = {
   brother: async ({ locals, request, url }) => {
     if (notKnown(locals)) return fail(503, { message: NOT_SENT });
@@ -34,7 +37,7 @@ export const actions: Actions = {
     if (await limited(`cosign-ask:${locals.session.accountId}`, 20, 10 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was sent. Try again in a few minutes.' });
     let r;
     try { r = await askBrother(locals.session.accountId, p.data); }
-    catch { return fail(503, { message: 'MCSA could not save that. Your Plan carries on. Try again.' }); }
+    catch { return fail(503, { message: NOT_SURE }); }
     if (!r.ok) return fail(409, { message: NO[r.reason] });
     throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
   },
@@ -49,8 +52,8 @@ export const actions: Actions = {
     let r;
     try {
       r = await shareGoal(locals.session.accountId, { title: parsed.data.title, step: parsed.data.step, daysShowedUp: parsed.data.days, consented: true });
-    } catch { // it may have been stored before the answer was lost ⟦COPY-UNREVIEWED⟧
-      return fail(503, { message: "We can't tell if that was sent. The fault is on our side. Your Plan carries on. Try again: he gets it once." });
+    } catch {
+      return fail(503, { message: NOT_SURE });
     }
     if (r.ok) throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman yet. Nothing was sent." });

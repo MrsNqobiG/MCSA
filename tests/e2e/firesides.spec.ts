@@ -149,6 +149,14 @@ test('L415: members talk in the Fireside; a non-member sees nothing and cannot p
   }
 });
 
+test('a Fireside request whose answer is lost: he reads that at once on a small phone, though the button is far below it', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, serviceWorkers: 'block' }), page = await ctx.newPage(); await page.goto('/help');
+  test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN');
+  expect(await page.evaluate(async () => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: 'fr_' + Math.random().toString(36).slice(2, 10), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status)).toBe(200);
+  await page.goto('/firesides/request'); await page.waitForLoadState('networkidle'); await page.locator('[name="name"]').fill('Made up men'); await page.locator('[name="purpose"]').fill('A synthetic purpose for this test');
+  await page.route('**/firesides/request**', (r) => (r.request().method() === 'POST' ? r.abort() : r.fallback())); await page.locator('form.lk-form button[type="submit"]').click();
+  const line = page.locator('[data-request-status="failed"]'); await expect(line).toContainText("We can't tell if that was saved"); await expect(line).toBeInViewport(); await expect(line).toBeFocused(); await ctx.close();
+});
 test('L946: "no connection" only where the phone could not reach us; a busy server is our side, and a lost answer is not "not sent"', async ({ browser }) => {
   const a = await newMan(browser);
   await call(a.page, '/api/firesides'); await hold(['fs-lgbtq'], a.handle);

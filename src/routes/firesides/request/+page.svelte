@@ -29,6 +29,8 @@
   const sent = $derived((action as { sent?: boolean } | null)?.sent === true);
   const failure = $derived($submitting ? '' : noAnswer || ((action as { message?: string } | null)?.message ?? ''));
   $effect(() => { if ($submitting) noAnswer = ''; });
+  let said = $state<HTMLElement>();
+  $effect(() => { if (failure === NO_ANSWER) said?.focus(); }); // the button he pressed is far below it
   const btnState = $derived($submitting ? 'waiting' : sent ? 'done' : 'idle');
   type Req = { id: string; name: string; status: string; reason: string | null; roomId: string | null };
   const requests = $derived((data.requests ?? null) as Req[] | null);
@@ -75,7 +77,7 @@
       <HeavyOffer text={`${$form.name}\n${$form.purpose}`} verb={null}/>
     {:else if data.signedIn}
       {#if failure}
-        <p class="err" role="alert" data-request-status="failed">{failure}</p>
+        <p class="err" role="alert" tabindex="-1" bind:this={said} data-request-status="failed">{failure}</p>
         {#if noAnswer}<button type="button" class="lk-btn wide" onclick={() => void checkNow((line) => { noAnswer = line; }, async () => { await invalidateAll(); return data.requests !== null; })}>Check now</button>{/if}
       {/if}
       <form class="lk-form panel" method="POST" use:enhance novalidate>

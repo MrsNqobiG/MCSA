@@ -1,21 +1,25 @@
-import { keptByPath, signedInHint } from './offline-queue.js';
+import { keptByPath, keptHelpAges, signedInHint } from './offline-queue.js';
+import { saidNo } from './said-no.js';
 import { onPhone, rows, sendWaiting } from './message-store';
 import { sendAll } from './post-store';
 
 /** F43 (N79): everything on this phone that MCSA does not have yet, in the order it goes. What it is and when; never his words. ⟦COPY-UNREVIEWED⟧ */
-export type Item = { key: string; what: string; at: number; no: boolean; href: string; open: string; help?: true };
+export type Item = { key: string; what: string; at: number; no: boolean; href: string; open: string; help?: true; held?: true };
 export type Waits = { items: Item[]; who: string; part: boolean };
 const HOME = '/?screen=home', KIND = { dm: 'a message', post: 'a post', member: 'a man', shoutout: 'a shoutout' };
 const many = (k: number, one: string, more: string) => (k === 1 ? one : `${k} ${more}`);
 
 const soon = <T>(job: Promise<T>): Promise<T | null> => Promise.race([job.catch(() => null), new Promise<null>((ok) => setTimeout(ok, 3000, null))]);
+/** Is one of the kept requests for a person still to go? Not one he said "No, delete it" to: that one is only waiting to be deleted. Can't be read: it counts as still to go. */
+export const helpToGo = async () => (await soon(keptHelpAges()))?.some((k) => !saidNo(k.ref)) ?? true;
 /** `part`: one of the two stores gave no answer, so nobody may say that nothing (else) waits. With nobody known here it lists nothing. */
 export async function look(): Promise<Waits> {
-  const [kinds, here, hint] = await Promise.all([soon(keptByPath()), soon(Promise.all([rows(), onPhone()])), soon(signedInHint())]);
+  const [kinds, here, hint, toGo] = await Promise.all([soon(keptByPath()), soon(Promise.all([rows(), onPhone()])), soon(signedInHint()), helpToGo()]);
   const all = here?.[0] ?? [], who = here?.[1]?.who ?? '', items: Item[] = [], q = who || hint ? kinds ?? {} : {};
   const kept = (path: string, what: string, more?: object) => { if (q[path]) items.push({ key: path, what, at: 0, no: false, href: HOME, open: 'Open Home to send it', ...more }); };
   const n = (path: string) => q[path] ?? 0;
-  kept('/api/crisis/tickets', 'Your request for a person', { help: true });
+  if (toGo) kept('/api/crisis/tickets', 'Your request for a person', { help: true });
+  else kept('/api/crisis/tickets', 'A request for a person that you said no to', { held: true, href: '', open: '' });
   kept('/api/consent', many(n('/api/consent'), 'A change to what you agreed to', 'changes to what you agreed to'));
   kept('/api/checkin', many(n('/api/checkin'), 'A check-in', 'check-ins'));
   kept('?', many(n('?'), 'Something this phone can no longer read', 'things this phone can no longer read'));

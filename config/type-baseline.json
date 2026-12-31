@@ -1,8 +1,8 @@
 {
   "_note": "L121 — the type ratchet baseline (scripts/audit/type-ratchet.mjs). Each count may only go down; lower it in the loop that lowers the count (run the audit with --write).",
   "svelteCheck": {
-    "src": 205,
-    "tests": 26,
+    "src": 201,
+    "tests": 24,
     "tools": 37,
     "other": 1
   },
@@ -19,5 +19,5 @@
     "src/routes/review/+page.server.ts",
     "src/routes/signin/+page.server.ts"
   ],
-  "writtenAt": "2026-12-30"
+  "writtenAt": "2026-12-31"
 }

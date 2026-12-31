@@ -52,6 +52,13 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" asked in the moment (N2, Tier 1)', ()
     expect(await id.hasConsent(a, 'crisis_features')).toBe(false);
   });
 
+  it('his no is still on his phone, behind the request: refused as his though his switch reads on here, and nothing is recorded; nobody signed in is still "signed out"', async () => {
+    const a = await member(true), ref = crypto.randomUUID();
+    for (const askedNow of [false, true]) expect(await cc.ticketIdentity({ accountId: a, consented: true, askedNow, saidNo: true, ref })).toEqual({ ok: false, reason: 'consent_required' });
+    expect(await onceRecords(a)).toEqual([]); expect(await cc.ticketIdentity({ accountId: null, consented: true, askedNow: false, saidNo: true })).toEqual({ ok: false, reason: 'signed_out' });
+    expect(await cc.ticketIdentity({ accountId: a, consented: false, askedNow: false, saidNo: true }), 'a request that never claimed his yes is not refused').toEqual({ ok: true, raisedBy: a });
+  });
+
   it('no standing consent and no Yes: refused as his (consent_required); nothing recorded', async () => {
     const a = await member(false);
     expect(await cc.ticketIdentity({ accountId: a, consented: true, askedNow: false })).toEqual({ ok: false, reason: 'consent_required' });

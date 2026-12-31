@@ -12,7 +12,7 @@
  *
  * Once he has said yes, one made on this page goes by its live request (help-request.js), an older one by the phone's queue (kept-send.js).
  *
- * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined, kept?: boolean, unsure?: boolean }} Kept kept: false: this phone could not keep it. unsure: a try of it may have arrived
+ * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined, kept?: boolean, unsure?: boolean, held?: boolean }} Kept kept: false: this phone could not keep it. held: an older one that only this page has, so the phone's list says nothing about it. unsure: a try of it may have arrived
  * @typedef {{ askedNow?: boolean, notHim?: boolean } | undefined} Said
  * @param {{ show: (how: 'asked' | 'kept') => void, free: () => boolean, send: (k: Kept, marks: Record<string, unknown>, own: boolean) => void, drop: (ref: string | undefined, never: boolean, older: boolean, noted: boolean) => void, saidNo?: (ref: string | undefined) => boolean, noteNo?: (ref: string | undefined) => boolean }} page
  *   drop: takes it off the phone; never: it was never on it, and MCSA has not taken it, so a missing copy means nothing. older: one from before, whose button says "delete it". noted: his no is written down on the phone (noteNo; saidNo reads it).
@@ -62,10 +62,13 @@ export function createKeptAsk(page) {
       page.send(it(k), { ...(k.tappedAt === undefined ? {} : { tappedAt: k.tappedAt }), ...(said?.notHim ? { notHim: true, askedNow: false, answeredAt: Date.now() } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) }, k.own);
       return true;
     },
-    /** The phone was looked at. @param {string[]} there the references it still keeps @returns {boolean} the one he is being asked about is gone: another tab sent it, or cleared the phone */
+    /** The phone was looked at. @param {string[] | null} there the references it still keeps; null: it could not be read @returns {boolean} the one he is being asked about is gone: another tab sent it, or cleared the phone */
     stillThere(there) {
-      for (const [ref, k] of waiting) if (ref && !k.own && !there.includes(ref)) waiting.delete(ref);
-      if (!on || on.own || !on.clientRef || waiting.has(on.clientRef)) return false;
+      if (there) for (const [ref, k] of waiting) if (ref && !k.own && !k.held && !there.includes(ref)) waiting.delete(ref);
+      if (!on || on.own || !on.clientRef || waiting.has(on.clientRef)) {
+        if ([...waiting.values()].some((k) => k.held)) offer(); // no round of the queue comes by one that the phone doesn't have
+        return false;
+      }
       on = null;
       return true;
     },
@@ -73,7 +76,7 @@ export function createKeptAsk(page) {
       const k = on; on = null;
       if (!k) return;
       refused.set(k.clientRef, Date.now()); waiting.delete(k.clientRef); asked.delete(k.clientRef); // another one with no reference is another request
-      page.drop(k.clientRef, k.own && k.kept === false && !k.unsure, !k.own, page.noteNo?.(k.clientRef) === true);
+      page.drop(k.clientRef, (k.own || k.held === true) && k.kept === false && !k.unsure, !k.own, page.noteNo?.(k.clientRef) === true);
     },
     /** nobody is signed in any more */
     signedOut: putBack,

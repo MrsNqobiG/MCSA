@@ -76,7 +76,8 @@
           <li class:help={i.help}>
             <strong>{i.what}</strong>
             {#if i.help}<span>We can't tell yet if anybody has seen it. Please use a number now. It may be waiting for your answer: open Home and we will ask you.</span><a class="go" href="/help">See the help numbers</a>{/if}
-            <span class="lk-meta"><Icon name={i.no ? 'info' : 'cloud'} size={14} /> {i.no ? 'MCSA did not take it' : 'Waiting on this phone'}{i.at ? ` · saved ${FMT_DATE_TIME.format(i.at)}` : ''}</span>
+            {#if i.held}<span>We couldn't delete it from this phone yet. We won't send it. If you want a person now, please use a number.</span><a class="go" href="/help">See the help numbers</a>{/if}
+            <span class="lk-meta"><Icon name={i.no ? 'info' : 'cloud'} size={14} /> {i.no ? 'MCSA did not take it' : i.held ? 'Waiting to be deleted' : 'Waiting on this phone'}{i.at ? ` · saved ${FMT_DATE_TIME.format(i.at)}` : ''}</span>
             {#if i.href}<a class="go" href={i.href} data-sveltekit-reload={i.href.startsWith('/?') || undefined}>{i.open}<span class="vh">: {i.what}</span></a>{/if}
           </li>
         {/each}

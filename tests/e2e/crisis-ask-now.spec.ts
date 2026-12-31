@@ -88,7 +88,7 @@ test('the phone thought the switch was on, the server says off: he is asked, not
   await expect(page.locator('[data-host="ask-now"]')).not.toHaveAttribute('aria-describedby', /./); // there is no earlier press to explain
 });
 
-test('signed out: never asked; numbers only', async ({ page }) => {
+test('signed out: never asked; the numbers, and it goes without a name', async ({ page }) => {
   await openAndSettle(page, '/?screen=crisis');
   await page.locator('[data-action="crisisNotSafe"]').click();
   await expect(page.locator(NUMBERS).first()).toBeVisible();

@@ -160,7 +160,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
  *           loadSaved: () => void, setSaved: (postId: string, on: boolean) => void,
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
- *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void, tryAgain?: () => boolean,
+ *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void, tryAgain?: (nameless?: boolean) => boolean, knownOut?: () => boolean, checkAgain?: () => void,
  *           whenSessionKnown: (fn: () => void) => void,
  *           hintedOffline?: () => boolean, loadFeed: () => void,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
@@ -861,21 +861,21 @@ export function wire(logic, host) {
       v.reportDm = () => host.report({ kind: 'dm', ref: String(s.dmId ?? ''), roomId: null });
       // A7 "I'm not safe right now" (operator, 23 Sep): the numbers show at once, exactly as the design
       // routes them; a signed-in man whose Crisis-features switch (consents[1]) is on ALSO raises a
-      // Tier-1 ticket to the on-call experts, fire-and-forget. Signed out or unconsented: numbers only.
+      // Tier-1 ticket to the on-call experts, fire-and-forget.
       // L67: the numbers never wait; the TICKET decision waits for the one start-up question it needs
       // ("is he signed in, and what are his real switches?"), then reads the switches as they are then.
       // L133 (N2; operator 24 Oct): signed in WITHOUT the switch, he is asked in the moment, under the numbers; a Yes
-      // sends this one request as his (the server records a single-use consent with the words shown). Signed out: never
-      // asked (nobody could reach him). The numbers are first in every case.
+      // sends this one request as his (the server records a single-use consent with the words shown). The numbers are first in every case.
+      // Nobody signed in (operator, 23 Dec: "the request goes at once ... never refused"): it goes without a name, and nothing is asked.
       // N20: whose name the request on this page carries. A second press while one is still going is the same request
       // (help-request.js), so what he already said about the name stands.
       const raise = (/** @type {{ askedNow?: true, notHim?: true } | undefined} */ opts, /** @type {boolean} */ unasked) => {
-        if (!host.requestOpen?.()) logic.setState({ x_off: Boolean(opts?.notHim), x_unasked: unasked, x_pressed: true });
+        if (!host.requestOpen?.() || opts?.notHim) logic.setState({ x_off: Boolean(opts?.notHim), x_unasked: unasked });
         if (opts) host.raiseTicket('not_safe', opts); else host.raiseTicket('not_safe');
       };
-      // nobody is signed in, and he presses again on a page that has asked or told him something about a request: it goes at once, without a name (operator, 23 Dec), never
-      // met with a line about an earlier one. A question is left only where the press came before the answer (x_askNow 'gone', MockupApp.svelte)
-      const nameless = () => { logic.setState({ x_askNow: '' }); if (!host.tryAgain?.()) raise({ notHim: true }, false); };
+      // Nobody is signed in: every press goes at once, without a name, and is never met with a line about an earlier one. One of this page that has no answer yet is
+      // the same request. A question is left only where the press came before the answer (x_askNow 'gone', MockupApp.svelte)
+      const nameless = () => { logic.setState({ x_askNow: '' }); if (!host.tryAgain?.(Boolean(host.noAnswer?.()))) raise({ notHim: true }, false); };
       v.crisisNotSafe = () => {
         host.pressed?.(); // whatever question about an older request is open, this is a new one
         if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
@@ -883,16 +883,16 @@ export function wire(logic, host) {
           // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
           if (!host.signedIn()) {
-            if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking', x_pressed: true });
-            else if (host.requestOpen?.()) host.tryAgain?.(); // between two tries, up to three minutes apart: this one is now
-            else if (host.noAnswer?.()) logic.setState({ x_ticket: 'notTried', x_pressed: true }); // we could not check who is here, and the phone knows nobody: nothing goes, so he is told
-            else if (logic.state.x_pressed || logic.state.x_askNow || logic.state.x_ticket) nameless(); // not a visitor's first press: that one gets the numbers only
+            if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' });
+            // MCSA has never said who is here, and the phone knows nobody: "try again", never "signed out" (operator, 23 Dec). He is told that nothing went, and we look again now
+            else if (host.noAnswer?.() && !host.knownOut?.()) { if (!host.tryAgain?.()) logic.setState({ x_ticket: 'notTried' }); host.checkAgain?.(); }
+            else nameless();
             return;
           }
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) { logic.setState({ x_askNow: '' }); raise(undefined, true); } // an older one's question is not about this press
           else if (host.outElsewhere?.()) nameless(); // logged out in another tab: nobody is signed in here
-          else logic.setState({ x_askNow: 'asking', x_pressed: true });
+          else logic.setState({ x_askNow: 'asking' });
         });
       };
       // L305 (operator, 10 Nov): the same "I'm not safe right now" under the numbers on HELP, so a man who reached help from

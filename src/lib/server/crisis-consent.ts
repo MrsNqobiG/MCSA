@@ -7,7 +7,7 @@ import { wordings } from './consent-wording';
  *   - his standing Crisis-features switch, read live at every attempt (L93); or
  *   - a Yes to the question asked in the moment, recorded FIRST as a single-use consent ('crisis_request_once') with
  *     the exact words he saw. It never turns his standing switch on, and nothing but this route can record it.
- * Signed out, he is never asked: nobody could reach him, so there is nothing to consent to (the numbers are on screen).
+ * Signed out, there is nothing to consent to: the request goes without his name (operator, 23 Dec).
  * A failed lookup or a failed record is "try again" (store_unavailable), never a silent "no" (L93).
  * The question's words, and whether a Yes in the moment is valid consent for special personal information, are
  * CLINICIAN-UNSIGNED and lawyer-unconfirmed (the operator's own condition).
@@ -18,9 +18,10 @@ export function askNowWording(): string {
   return wordings().get('crisis_request_once')!.wording;
 }
 
-export async function ticketIdentity(input: { accountId: string | null; consented: boolean; askedNow: boolean; ref?: string | null; askedAt?: Date | null; ageUnknown?: boolean; wordingVersion?: string }): Promise<TicketIdentity> {
+export async function ticketIdentity(input: { accountId: string | null; consented: boolean; askedNow: boolean; saidNo?: boolean; ref?: string | null; askedAt?: Date | null; ageUnknown?: boolean; wordingVersion?: string }): Promise<TicketIdentity> {
   const { accountId, consented, askedNow } = input;
   if (!accountId) return consented || askedNow ? { ok: false, reason: 'signed_out' } : { ok: true, raisedBy: null };
+  if (input.saidNo && (consented || askedNow)) return { ok: false, reason: 'consent_required' }; // his newest word is no: he is asked again (LAWYER)
   let standing: boolean;
   try { standing = await hasConsent(accountId, 'crisis_features'); } catch { return { ok: false, reason: 'store_unavailable' }; }
   if (standing) return { ok: true, raisedBy: accountId };

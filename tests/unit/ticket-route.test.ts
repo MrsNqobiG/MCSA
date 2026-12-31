@@ -25,12 +25,15 @@ const raised = () => f.raise.mock.calls.map((c) => c[0]);
 describe('what is handed on', () => {
   it('his own, pressed now: his name is asked for with this request, and the team is told at once', async () => {
     expect(await ask(help({ consented: true, hint: 'not_safe', text: 'hey' }))).toEqual([200, { ok: true, ticketId: 't1', tier: 1, helpUrl: '/help' }]);
-    expect(f.who.mock.calls).toEqual([[{ accountId: 'me', consented: true, askedNow: false, ref: REF, askedAt: null, ageUnknown: false }]]);
+    expect(f.who.mock.calls).toEqual([[{ accountId: 'me', consented: true, askedNow: false, saidNo: false, ref: REF, askedAt: null, ageUnknown: false }]]);
     expect(raised()).toEqual([{ raisedBy: 'me', source: 'help', hint: 'not_safe', text: 'hey', clientRef: REF, meta: {} }]); expect([f.tick.mock.calls.length, f.off.mock.calls, f.store.mock.calls]).toEqual([1, [], [['clinical']]]);
+  });
+  it('his no is on its way behind the request: handed on; a word we do not know never stops it', async () => {
+    await ask(help({ consented: true, saidNo: true })); expect(f.who.mock.lastCall![0].saidNo, 'his no is on its way').toBe(true); await ask(help({ consented: true, saidNo: 'yes' })); expect(f.who.mock.lastCall![0].saidNo, 'a word we do not know never stops his request').toBe(false);
   });
   it('a yes in the moment, two minutes old: when he said it goes along, and how long it took; a burst is marked; no alert where none is due', async () => {
     f.raise.mockResolvedValue({ ticketId: 't2', tier: 3, broadcast: false }); f.flood.mockResolvedValue('g1'); await ask(help({ askedNow: true, attemptedSeconds: 120 }));
-    expect(f.who.mock.calls[0][0]).toEqual({ accountId: 'me', consented: false, askedNow: true, ref: REF, askedAt: new Date(NOW.getTime() - 120_000), ageUnknown: false });
+    expect(f.who.mock.calls[0][0]).toEqual({ accountId: 'me', consented: false, askedNow: true, saidNo: false, ref: REF, askedAt: new Date(NOW.getTime() - 120_000), ageUnknown: false });
     expect(raised()[0].meta).toEqual({ attemptedSeconds: 120, floodGroup: 'g1' }); expect([f.flood.mock.calls, f.tick.mock.calls]).toEqual([[['10.0.0.1']], []]);
   });
   it('an age that cannot be true, or that his phone does not know: said, never made up; a bad reference is only not used', async () => {

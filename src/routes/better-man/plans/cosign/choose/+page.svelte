@@ -2,7 +2,7 @@
      what the co-signer sees → his yes → Send / Skip. The Plan has already started and never waits. The form appears only once his
      Plan has loaded from this phone, so it can't be sent empty. A pro is never a choice. Moderators and "myself" are not offered. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
   import { checkNow, keepWords, NO_ANSWER_BUTTON } from '$lib/keep-words.js';
@@ -23,7 +23,7 @@
   const live = $derived(!!row && stillAsked(cosignState(row.goal, data.shares)));
   const GROOTMAN = ' grootman'; // a leading space: never a handle
   let picked = $state<string | null>(null), busy = $state(false), noAnswer = $state('');
-  const say = (line: string) => { noAnswer = line; };
+  const say = (line: string) => { noAnswer = line; if (line === NO_ANSWER_BUTTON) void tick().then(() => document.getElementById('choose-said')?.focus()); }; // the button he pressed is far below it
   const to = $derived(picked ?? (data.grootman ? GROOTMAN : ''));
 
   onMount(async () => {
@@ -47,7 +47,7 @@
 <LookPage>
 <main class="cs" data-screen-code="N116">
   <h1>Who'll back this Plan?</h1>
-  {#if noAnswer}<p class="err" role="alert">{noAnswer}</p><button type="button" class="lk-btn wide" onclick={() => void checkNow(say, async () => { await invalidateAll(); return !data.sharesFailed; })}>Check now</button>
+  {#if noAnswer}<p id="choose-said" class="err" role="alert" tabindex="-1">{noAnswer}</p><button type="button" class="lk-btn wide" onclick={() => void checkNow(say, async () => { await invalidateAll(); return !data.sharesFailed; })}>Check now</button>
   {:else if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
 
   {#if !data.signedIn}

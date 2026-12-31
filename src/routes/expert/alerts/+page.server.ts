@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { addDevice, devicesOf, pushPublicKey, removeDevice, testDevice, unreachable } from '$lib/server/staff-push';
@@ -10,8 +11,12 @@ export const csr = false;
 
 /** SG4 — where an on-call expert, a backup or an admin turns alerts on for his own phones, tests them and removes them. */
 const staff = (locals: App.Locals) => requireStaff(locals, ['expert', 'admin'], 'verified expert or admin role');
-const idOf = async (request: Request) => { const id = String((await request.formData()).get('id') ?? ''); return /^[0-9a-f-]{36}$/i.test(id) ? id : null; };
-const parse = (v: unknown) => { try { return JSON.parse(String(v)) as unknown; } catch { return null; } };
+const One = z.object({ id: z.string().regex(/^[0-9a-f-]{36}$/i) });
+const Phone = z.object({ phone: z.string().max(30) });
+/** the browser's own subscription, as text; addDevice checks what is in it */
+const Add = z.object({ subscription: z.string().transform((v, ctx) => { try { return JSON.parse(v) as unknown; } catch { ctx.addIssue('not JSON'); return z.NEVER; } }), old: z.string().nullish() });
+const formOf = async (request: Request) => Object.fromEntries(await request.formData());
+const idOf = async (request: Request) => One.safeParse(await formOf(request)).data?.id ?? null;
 
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = staff(locals);
@@ -26,8 +31,8 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 export const actions: Actions = {
   add: async ({ locals, request }) => {
     const me = staff(locals);
-    const form = await request.formData();
-    const r = await addDevice(me.accountId, { subscription: parse(form.get('subscription')), old: form.get('old'), userAgent: request.headers.get('user-agent') ?? '' });
+    const p = Add.safeParse(await formOf(request)).data;
+    const r = await addDevice(me.accountId, { subscription: p?.subscription ?? null, old: p?.old ?? null, userAgent: request.headers.get('user-agent') ?? '' });
     if (r === 'too_many') return fail(400, { message: 'You already have five phones here. Remove one first.' });
     return r === 'added' ? { done: 'Added. Now press "Send a test" and check that it shows.' } : fail(400, { message: 'This browser cannot be used for alerts. Use Chrome, Firefox or Safari.' });
   },
@@ -46,6 +51,7 @@ export const actions: Actions = {
   },
   phone: async ({ locals, request }) => {
     const me = staff(locals);
-    return (await savePhone(me.accountId, String((await request.formData()).get('phone') ?? '').slice(0, 30))) ? { done: 'Saved.' } : fail(400, { message: 'That is not a South African cell number.' });
+    const p = Phone.safeParse(await formOf(request)).data;
+    return p && (await savePhone(me.accountId, p.phone)) ? { done: 'Saved.' } : fail(400, { message: 'That is not a South African cell number.' });
   }
 };

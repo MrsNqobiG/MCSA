@@ -43,6 +43,7 @@ const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameS
  *   whoIsHere?: () => string,
  *   askNow?: (kept: { clientRef: string | undefined, tappedAt: number | undefined, kept: boolean, unsure?: boolean, crossed?: boolean }) => void,
  *   yeses?: () => number,
+ *   noAfter?: (at: number | undefined) => boolean,
  *   notDeleted?: (ref: string | undefined) => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
@@ -71,7 +72,7 @@ export function createHelpRequester(deps) {
     const asHim = !run.notHim;
     try {
       const ago = secondsSince(run.tappedAt);
-      const body = { ...marks(run), ...(asHim ? saidAt(run.yesAt) : { notHim: true, ...answeredFor(run.answeredAt) }), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
+      const body = { ...marks(run), ...(asHim ? saidAt(run.yesAt) : { notHim: true, ...answeredFor(run.answeredAt) }), ...(asHim && deps.noAfter?.(run.yesAt ?? run.tappedAt) ? { saidNo: true } : {}), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       status = res.status;
       json = await res.json().catch(() => null);
@@ -182,7 +183,12 @@ export function createHelpRequester(deps) {
     /** Called right after the numbers are on screen. */
     /** @param {{ askedNow?: boolean, notHim?: boolean }} [opts] L133: he said Yes to the question asked in the moment (no standing switch); N20: he is not the man signed in here */
     async start(opts = {}) {
-      if (cur && !cur.done) return; // one request at a time: a second tap is the same request
+      if (cur && !cur.done) { // one request at a time: a second press is the same request, tried now
+        if (opts.notHim === true && !cur.notHim) return this.notHim();
+        if (opts.askedNow === true && !cur.notHim) { cur.askedNow = true; cur.yesAt = Date.now(); } // his newest yes goes with it
+        this.tryAgain();
+        return;
+      }
       const notHim = opts.notHim === true, was = cur;
       // the last one may have arrived, and this phone could not keep it: pressed again soon, it is the same request, never two. Only soon: by
       // then the team may have closed the first, and a new press must be a new request
@@ -290,11 +296,13 @@ export function createHelpRequester(deps) {
     },
     /** He said no to this one: a copy still being written is not left on the phone. @param {string | undefined} ref */
     refused(ref) { refused.add(ref); },
-    /** Nobody is signed in, and he presses once more. The request of moments ago, if MCSA has not answered it, is this same one, and is tried now.
+    /** He presses once more. The request on this page, if MCSA has not answered it, is this same one, and is tried now: however old it is while it is still being
+     *  tried, and for some minutes after its last try. @param {boolean} [nameless] MCSA has said that nobody is signed in: it can't go as anybody's
      *  @returns {boolean} false: there is none, so his press is a new request */
-    tryAgain() {
-      if (!cur || cur.over || (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60) return false;
-      if (cur.attempt || cur.done) void this.goNow(); // else its first try is under way
+    tryAgain(nameless = false) {
+      if (!cur || cur.over || (cur.done && (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60)) return false;
+      if (nameless && !cur.notHim) void this.notHim();
+      else if (cur.attempt || cur.done) void this.goNow(); // else its first try is under way
       return true;
     },
     /** Sign-out, deletion, wipe: nothing more is sent. @returns {'sentNamed' | 'sentOnly' | 'notSure' | 'signedOut'} what is true of it then */

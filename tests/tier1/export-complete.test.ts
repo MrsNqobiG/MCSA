@@ -166,7 +166,10 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
     await owner.query(`UPDATE operational.accounts SET mfa_enrolled_at = now() WHERE id = $1`, [a.accountId]);
     const file = await rights.exportData(a.accountId);
     expect(file.signIn).toEqual({ twoStepSince: expect.any(Date), recoveryCodes: [{ usedAt: expect.any(Date) }, ...Array(4).fill({ usedAt: null })], passkeys: [{ label: 'my phone', addedAt: expect.any(Date), lastUsedAt: null }] });
-    expect(file.staffDuty).toEqual({ timeBookedWithYou: [expect.objectContaining({ mode: 'Call', day: 'Mon 5', time: '10:00', status: 'requested' })], onCall: { active: false, backup: true }, readingPaused: [{ from: expect.any(Date), until: expect.any(Date) }] });
+    expect(file.staffDuty).toEqual({ timeBookedWithYou: [expect.objectContaining({ mode: 'Call', day: 'Mon 5', time: '10:00', status: 'requested' })], onCall: { active: false, backup: true }, readingPaused: [{ from: expect.any(Date), until: expect.any(Date), why: 'many help requests were read from this account in a short time', readInThatTime: 9 }] });
+    expect(file.notice).toContain('the note a colleague wrote when it was allowed again');
+    const held = (await owner.query(`SELECT column_name FROM information_schema.columns WHERE table_schema = 'operational' AND table_name = 'staff_holds'`)).rows.map((r) => r.column_name).sort();
+    expect(held, 'a new column here: is it in his file, or named in the notice?').toEqual(['account_id', 'held_at', 'id', 'pipeline_version', 'reads_in_window', 'reason', 'release_note', 'released_at', 'released_by', 'source']);
     const all = JSON.stringify(file);
     for (const never of [key, '$argon2', 'a colleague wrote this', 'decrypt_rate', admin.accountId, him.handle, him.accountId]) expect(all, never).not.toContain(never);
     await owner.query(`DELETE FROM operational.staff_holds WHERE account_id = $1`, [a.accountId]);

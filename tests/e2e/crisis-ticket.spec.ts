@@ -4,8 +4,8 @@ import { NUMBERS } from './lines';
 /**
  * A7 "I'm not safe right now" (operator decision 23 Sep): the numbers show at once for everyone; a
  * signed-in man whose Crisis-features consent is on ALSO raises a Tier-1 ticket to the on-call
- * experts. Signed out, or consent off: numbers only, no request at all (the help path stays data-free,
- * Data-Lifecycle type 6). Needs the database for the ticket itself.
+ * experts. Consent off: he is asked first. Nobody signed in: his request goes at once, without a name (operator, 23 Dec;
+ * first-press-signed-out.spec.ts). Needs the database for the ticket itself.
  */
 const signup = (page: Page, consents: boolean[]) => page.evaluate(async ([c]) => {
   const handle = 'a7_' + Math.random().toString(36).slice(2, 8);
@@ -96,6 +96,7 @@ test('signed in with Crisis features OFF: numbers only, no request', async ({ pa
   expect(await pressNotSafe(page)).toBeNull();
 });
 
-test('signed out: numbers only, no request — the help path stays data-free', async ({ page }) => {
-  expect(await pressNotSafe(page)).toBeNull();
+test('nobody signed in: the numbers at once, and a request without a name', async ({ page }) => {
+  test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
+  expect(await pressNotSafe(page)).toBe(200);
 });

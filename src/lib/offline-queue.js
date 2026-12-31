@@ -394,6 +394,11 @@ export async function flush(send, owner) {
       if (msg.owner !== me) { await gone(it.id); continue; }
       readable.push({ id: it.id, path: msg.path, msg });
     }
+    /** He turned Crisis features off after he pressed, and neither has gone yet. The request goes first and the server still holds his older yes, so the request
+     *  says it: he is asked, as with signal. A yes he gave to it after that no counts; where the clock can't say which came first, the yes does, since he was asked for it.
+     *  @param {number} id @param {any} msg */
+    const saidNo = (id, msg) => readable.some((n) => n.path === '/api/consent' && n.id > id && n.msg.body?.purpose === 'crisis_features' && n.msg.body.granted === false
+      && !(msg.body?.yesAt !== undefined && (secondsSince(n.msg.queuedAt) === undefined || msg.body.yesAt >= n.msg.queuedAt)));
     /** @type {{ id: number, path: string, body: Record<string, unknown> }[]} L315: help requests to ask again after the rest */
     const later = [];
     let stopped = false;
@@ -416,7 +421,7 @@ export async function flush(send, owner) {
     for (const { id, msg } of orderForFlush(readable)) {
       if (later.length && msg.path !== '/api/crisis/tickets' && msg.path !== '/api/consent' && !(await reask())) { stopped = true; break; }
       const it = { id };
-      const body = bodyToSend(msg);
+      const body = { ...bodyToSend(msg), ...(msg.path === '/api/crisis/tickets' && saidNo(id, msg) ? { saidNo: true } : {}) };
       const answer = await send(msg.path, body, false);
       if (answer === 'retry') { stopped = true; break; }
       if (answer === 'ask') { asked++; continue; }
@@ -466,8 +471,8 @@ export async function keptByPath() {
 /**
  * O6: which kept items count as a help request stuck on the phone, and how long each has waited since his first
  * tap.
- * Pure. @param {{ id: number, msg: { path?: string, queuedAt?: number, body?: { tappedAt?: number } } }[]} items
- * @param {number} now @returns {{ id: number, ageSeconds: number }[]}
+ * Pure. @param {{ id: number, msg: { path?: string, queuedAt?: number, body?: { tappedAt?: number, clientRef?: string } } }[]} items
+ * @param {number} now @returns {{ ref: string, ageSeconds: number | null }[]}
  */
 export function helpAgesOf(items, now) {
   /** @type {{ ref: string, ageSeconds: number | null }[]} */
@@ -485,7 +490,7 @@ export function helpAgesOf(items, now) {
 /**
  * O6: how long each help request kept on this phone has waited (read only; unreadable items are skipped). The page
  * turns an age into a coarse bucket for a content-free beacon; neither the id nor the time ever leaves the phone.
- * @returns {Promise<{ id: number, ageSeconds: number }[]>}
+ * @returns {Promise<{ ref: string, ageSeconds: number | null }[]>}
  */
 export async function keptHelpAges() {
   const list = await listed();
@@ -494,7 +499,7 @@ export async function keptHelpAges() {
   try { db = await openExisting(); } catch (e) { if (list && e instanceof Error && e.message === NONE) return []; throw e; }
   try {
     const { k, items } = await sealed(db); // F276: whoever only looks makes no key
-    /** @type {{ id: number, ageSeconds: number }[]} */
+    /** @type {{ ref: string, ageSeconds: number | null }[]} */
     const out = [];
     for (const it of items) {
       try {

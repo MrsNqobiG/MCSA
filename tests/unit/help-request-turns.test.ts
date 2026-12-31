@@ -12,9 +12,9 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 type Body = Record<string, unknown>;
 const busy = () => Response.json({ ok: false, reason: 'store_unavailable' }, { status: 503 }), took = () => Response.json({ ok: true, line: 'sent' });
-function make(o: { answer?: () => Response | Promise<Response>; keeps?: boolean; page?: () => string; ask?: (b: object) => void; who?: () => string; words?: () => Promise<string | undefined>; slow?: () => Promise<void> } = {}) {
+function make(o: { answer?: () => Response | Promise<Response>; keeps?: boolean; page?: () => string; ask?: (b: object) => void; who?: () => string; words?: () => Promise<string | undefined>; noAfter?: (at: unknown) => boolean; slow?: () => Promise<void> } = {}) {
   const states: string[] = [], bodies: Body[] = [], kept: Body[] = [], drops: ((p: string, b: unknown) => boolean)[] = [], at = { answer: o.answer ?? busy, keeps: o.keeps ?? true };
-  const r = createHelpRequester({ enqueue: async (_p: string, b: Body) => { if (!at.keeps) throw new Error('full'); kept.push(b); await o.slow?.(); }, removeQueued: async (f: (p: string, b: unknown) => boolean) => { drops.push(f); }, ...(o.page ? { pageHandle: o.page } : {}), ...(o.ask ? { askNow: o.ask } : {}), ...(o.who ? { whoIsHere: o.who } : {}), ...(o.words ? { version: o.words } : {}), setState: (s: string) => { states.push(s); }, fetchImpl: (async (_p: string, i: RequestInit) => { bodies.push(JSON.parse(String(i.body))); return at.answer(); }) as typeof fetch });
+  const r = createHelpRequester({ enqueue: async (_p: string, b: Body) => { if (!at.keeps) throw new Error('full'); kept.push(b); await o.slow?.(); }, removeQueued: async (f: (p: string, b: unknown) => boolean) => { drops.push(f); }, ...(o.page ? { pageHandle: o.page } : {}), ...(o.ask ? { askNow: o.ask } : {}), ...(o.who ? { whoIsHere: o.who } : {}), ...(o.words ? { version: o.words } : {}), ...(o.noAfter ? { noAfter: o.noAfter } : {}), setState: (s: string) => { states.push(s); }, fetchImpl: (async (_p: string, i: RequestInit) => { bodies.push(JSON.parse(String(i.body))); return at.answer(); }) as typeof fetch });
   return { r, at, states, bodies, kept, drops, last: () => states.at(-1), spend: () => vi.advanceTimersByTimeAsync(600_000), online: () => { for (const f of [...(heard.online ?? [])]) f(); return vi.advanceTimersByTimeAsync(0); }, listens: () => heard.online?.size ?? 0 };
 }
 
@@ -107,12 +107,34 @@ describe('the copy on the phone, and what this page knows of it (twelfth gate)',
     }
   });
   it('nobody is signed in and he presses again: the one of moments ago that has no answer is tried now; an old one, an answered one or none: a new request', async () => {
-    const a = make(); expect(a.r.tryAgain()).toBe(false); await a.r.start(); await a.spend(); const n = a.bodies.length; expect(a.r.tryAgain(), 'ten minutes: too long ago').toBe(false);
-    const b = make({ keeps: false }); await b.r.start(); const m = b.bodies.length; vi.setSystemTime(Date.now() + 60_000 * cfg.samePressMinutes - 1000); expect(b.r.tryAgain()).toBe(true); await settle(); expect(b.bodies.length).toBe(m + 1); expect(new Set(b.bodies.map((x) => x.clientRef)).size).toBe(1);
+    const a = make(); expect(a.r.tryAgain()).toBe(false); await a.r.start(); await a.spend(); const n = a.bodies.length; expect(a.r.tryAgain(), 'its tries are spent, and it is ten minutes old').toBe(false);
+    const b = make(); await b.r.start(); await b.spend(); const m = b.bodies.length; vi.setSystemTime(Number(b.kept[0].tappedAt)); vi.setSystemTime(Date.now() + 60_000 * cfg.samePressMinutes - 1000); expect(b.r.tryAgain()).toBe(true); await settle(); expect(b.bodies.length).toBe(m + 1); expect(new Set(b.bodies.map((x) => x.clientRef)).size).toBe(1);
     vi.setSystemTime(Date.now() + 1000); expect(b.r.tryAgain()).toBe(false); vi.setSystemTime(Date.now() - 86_400_000); expect(b.r.tryAgain(), 'the clock was put back').toBe(false);
     const d = make({ keeps: false }), going = d.r.start(); expect([d.r.tryAgain(), d.r.tryAgain()]).toEqual([true, true]); await going; expect(d.bodies, 'pressed before its first try had gone: that one try').toHaveLength(1);
     expect(d.r.open()).toBe(true); d.r.tryAgain(); await settle(); expect(d.bodies, 'pressed between two tries').toHaveLength(2);
     const c = make({ answer: took }); await c.r.start(); expect(c.r.tryAgain()).toBe(false); expect(a.bodies).toHaveLength(n);
+  });
+  it('still being tried: a press sends that one now, however old it is and whatever was done to the clock', async () => {
+    const a = make({ keeps: false }); await a.r.start(); const n = a.bodies.length;
+    vi.setSystemTime(Date.now() + 60_000 * cfg.samePressMinutes * 6); expect([a.r.open(), a.r.tryAgain()]).toEqual([true, true]); await settle(); expect(a.bodies).toHaveLength(n + 1);
+    vi.setSystemTime(Date.now() - 86_400_000); expect(a.r.tryAgain()).toBe(true); await settle(); expect(a.bodies).toHaveLength(n + 2); expect(new Set(a.bodies.map((x) => x.clientRef)).size).toBe(1);
+  });
+  it('signed in, a second press between two tries sends the same request at once, and its newest yes with it', async () => {
+    const a = make({ keeps: false }); await a.r.start(); const n = a.bodies.length; vi.setSystemTime(Date.now() + 5000); void a.r.start({ askedNow: true }); await settle();
+    expect(a.bodies).toHaveLength(n + 1); expect(a.bodies.at(-1)).toMatchObject({ clientRef: a.bodies[0].clientRef, askedNow: true, yesSeconds: 0, attemptedSeconds: 5 });
+  });
+  it('his press says "not me", or MCSA says nobody is signed in, while one is being tried: that one goes on without the name', async () => {
+    for (const press of ['notHim', 'nameless'] as const) {
+      const a = make({ keeps: false }); await a.r.start(); const n = a.bodies.length; if (press === 'notHim') void a.r.start({ notHim: true }); else expect(a.r.tryAgain(true)).toBe(true); await settle();
+      expect(a.bodies.length, press).toBeGreaterThan(n); expect(a.bodies.at(-1), press).toMatchObject({ clientRef: a.bodies[0].clientRef, notHim: true });
+      const m = a.bodies.length; expect(a.r.tryAgain(true)).toBe(true); await settle(); expect(a.bodies.at(-1)).toMatchObject({ notHim: true }); expect(a.bodies.length).toBe(m + 1);
+    }
+  });
+  it('he turned Crisis features off after he pressed, and MCSA has not heard that: the request says so; never one that goes without his name', async () => {
+    const asked: unknown[] = [], a = make({ noAfter: (at: unknown) => { asked.push(at); return true; } }); await a.r.start(); expect(a.bodies[0]).toMatchObject({ saidNo: true, consented: true }); expect(asked[0]).toBe(a.kept[0].tappedAt);
+    const b = make({ noAfter: () => false }); await b.r.start(); expect(b.bodies[0]).not.toHaveProperty('saidNo');
+    const c = make({ noAfter: () => true }); await c.r.start({ notHim: true }); expect(c.bodies[0]).not.toHaveProperty('saidNo');
+    vi.setSystemTime(Date.now() + 1000); const d = make({ noAfter: (at: unknown) => { asked.push(at); return true; } }), yes = Date.now(); await d.r.again({ ...say, yesAt: yes, tappedAt: yes - 9000 }, async () => ({ kept: true })); expect(asked.at(-1), 'measured from his last yes to it').toBe(yes);
   });
 });
 

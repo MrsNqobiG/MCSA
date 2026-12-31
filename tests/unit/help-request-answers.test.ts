@@ -197,13 +197,18 @@ describe('nothing could be kept on his phone: the line says only what is known',
     const { readFileSync } = await import('node:fs'), { additions, overrides } = JSON.parse(readFileSync('config/copy-overrides.v0.json', 'utf8')) as Record<string, Record<string, { status?: string; value: string }>>;
     const sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'), unsigned = Object.entries({ ...overrides, ...additions }).filter(([k, v]) => /^(ticket|askNow|help[A-Z]|sentAs|look|write|heavy)/.test(k) && /CLINICIAN-UNSIGNED/.test(v.status ?? '')).map(([k]) => k);
     expect(unsigned.length).toBeGreaterThan(25); expect(unsigned.filter((k) => !sheet.includes(`\`${k}\``))).toEqual([]);
-    for (const [f, names] of [['src/lib/MockupApp.svelte', ['HELP_REFUSED_LINE', 'HELP_GONE_LINE', 'HELP_KEPT_LINE', 'HELP_STAYS_LINE', 'HELP_HELD_LINE', 'HELP_DELETED_LINE', 'WAITING_LINE', 'REMOVED_LINE', 'CLEARED_LINE', 'STOPPED_LINE']], ['src/lib/offline-fallback.ts', ['busyPage']]] as const) for (const n of names) { expect(readFileSync(f, 'utf8')).toMatch(new RegExp(`(const|function) ${n}\\b`)); expect(sheet).toContain(`\`${n}\``); }
-    expect(readFileSync('docs/submission/DEMO_SCRIPT.md', 'utf8')).toContain(additions.ticketQueuedNotSure.value); expect(readFileSync('docs/submission/DEMO_SCRIPT.md', 'utf8')).toContain(`**"${additions.ticketQueued.value}"**`); expect(readFileSync('docs/submission/TECHNICAL_SUMMARY.md', 'utf8')).toMatch(/shown as not sent yet \(or, when a try got no answer, "We can't tell yet if it was sent"\)/);
+    for (const [f, names] of [['src/lib/MockupApp.svelte', ['HELP_REFUSED_LINE', 'HELP_GONE_LINE', 'HELP_KEPT_LINE', 'HELP_NEVER_LINE', 'HELP_STAYS_LINE', 'HELP_HELD_LINE', 'HELP_DELETED_LINE', 'WAITING_LINE', 'REMOVED_LINE', 'CLEARED_LINE', 'STOPPED_LINE']], ['src/lib/offline-fallback.ts', ['busyPage']]] as const) for (const n of names) { expect(readFileSync(f, 'utf8')).toMatch(new RegExp(`(const|function) ${n}\\b`)); expect(sheet).toContain(`\`${n}\``); }
+    const demo = readFileSync('docs/submission/DEMO_SCRIPT.md', 'utf8'), noSignal = demo.slice(demo.indexOf('\n## 1c '), demo.indexOf('\n## 1d ')); expect(noSignal.length).toBeGreaterThan(500); expect(noSignal, 'the section where it is shown, with the server stopped').toContain(additions.ticketQueuedNotSure.value); expect(noSignal).toContain(`**"${additions.ticketQueued.value}"**`); expect(readFileSync('src/lib/MockupApp.svelte', 'utf8')).toMatch(/MAYBE_LINE = "[^"]*We can't tell if it was sent yet\./); expect(readFileSync('docs/submission/TECHNICAL_SUMMARY.md', 'utf8')).toMatch(/shown as not sent yet \(or, when a try got no answer, "We can't tell yet if it was sent"\)/);
   });
   it('where the sheet quotes a line before its key, it is the whole line as the phone says it; and the summary says where he is asked', async () => {
     const { readFileSync } = await import('node:fs'), { additions } = JSON.parse(readFileSync('config/copy-overrides.v0.json', 'utf8')) as Record<string, Record<string, { value: string }>>, sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'), app = readFileSync('src/lib/MockupApp.svelte', 'utf8');
     const quoted = [...sheet.matchAll(/"([^"]+)" \(`(\w+)`\)/g)].filter((m) => m[2] in additions); expect(quoted.map((m) => m[2])).toEqual(expect.arrayContaining(['ticketSentNoReply', 'ticketSignedOut'])); for (const [, says, key] of quoted) expect(says, key).toBe(additions[key].value);
     expect(sheet).toContain(app.match(/HELP_HELD_LINE = "([^"]+)"/)![1]); expect(readFileSync('docs/submission/TECHNICAL_SUMMARY.md', 'utf8')).not.toContain('still on the numbers when we can');
+  });
+  it('nobody signed in: the four documents say what the phone does, and none still says "numbers only"', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['docs/submission/HONESTY_REPORT.md', 'docs/submission/DECK_OUTLINE.md', 'docs/submission/TECHNICAL_SUMMARY.md']) { const s = readFileSync(f, 'utf8'); expect(s, f).toMatch(/Nobody signed in: the numbers first, and his request goes at once without his name/); expect(s, f).toMatch(/could not check who is signed in, nothing goes/); expect(s, f).not.toMatch(/Signed out: (the )?numbers only|sees the numbers only/); }
+    const sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'); expect(sheet).toContain('Where nobody is signed in, every press of "I\'m not safe" goes at once without his name'); expect(sheet).not.toContain('still sends nothing');
   });
   it('the sheet quotes the lines above a question about an earlier press as the phone says them', async () => {
     const { readFileSync } = await import('node:fs'), { additions } = JSON.parse(readFileSync('config/copy-overrides.v0.json', 'utf8')) as Record<string, Record<string, { value: string }>>, sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8');
@@ -238,12 +243,12 @@ describe('what goes out, and when', () => {
       expect(clientRef).toMatch(/^[0-9a-f-]{36}$/);
       expect(a.sent).toEqual([{ url: '/api/crisis/tickets', method: 'POST', headers: { 'content-type': 'application/json' }, body: { source: 'help', hint: 'not_safe', clientRef, consented: true, attemptedSeconds: 0, pageHandle: 'his_page' } }]);
       expect(a.kept).toEqual([['/api/crisis/tickets', { source: 'help', hint: 'not_safe', clientRef, consented: true, tappedAt: NOW }]]);
-      await a.r.start(); expect(a.sent, 'a second tap is the same request').toHaveLength(1);
+      await a.r.start(); await vi.advanceTimersByTimeAsync(0); expect(a.sent.map((x) => x.body.clientRef), 'a second press sends the same request, now').toEqual([clientRef, clientRef]); expect(a.kept).toHaveLength(1);
       vi.setSystemTime(NOW + 95_000); await a.r.goNow();
-      expect(a.sent[1].body).toMatchObject({ clientRef, attemptedSeconds: 95 });
-      expect(a.sent[1].body).not.toHaveProperty('ageUnknown');
+      expect(a.sent[2].body).toMatchObject({ clientRef, attemptedSeconds: 95 });
+      expect(a.sent[2].body).not.toHaveProperty('ageUnknown');
       vi.setSystemTime(NOW - 3600_000); await a.r.goNow();
-      expect(a.sent[2].body).toMatchObject({ clientRef, ageUnknown: true }); expect(a.sent[2].body).not.toHaveProperty('attemptedSeconds');
+      expect(a.sent[3].body).toMatchObject({ clientRef, ageUnknown: true }); expect(a.sent[3].body).not.toHaveProperty('attemptedSeconds');
     } finally { a.end(); }
   });
   it('the lines that mean "not answered yet", as the log-out and a second press read them', () => { expect(WAITING).toEqual(['sending', 'queued', 'queuedOurs', 'queuedOther', 'queuedNotSure', 'nameStays']); });

@@ -70,8 +70,8 @@ export function createKeptSender(page) {
     withHis(body) {
       const one = going.get(/** @type {string | undefined} */ (body.clientRef));
       if (!one) return body;
-      const { yesAt, tappedAt: _, ...rest } = one.marks;
-      return { ...body, ...rest, ...saidAt(yesAt) };
+      const { yesAt, tappedAt: _, ...rest } = one.marks, { saidNo, ...as } = body; // a no from before this yes
+      return { ...as, ...(saidNo && yesAt === undefined ? { saidNo } : {}), ...rest, ...saidAt(yesAt) };
     },
     /** is it one of these? @param {string | undefined} ref */
     has: (ref) => going.has(ref),

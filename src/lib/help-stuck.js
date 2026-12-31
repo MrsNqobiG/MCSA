@@ -1,4 +1,5 @@
 import { keptHelpAges } from './offline-queue.js';
+import { saidNo } from './said-no.js';
 import { bucketFor, untilNextBucket } from './help-queue-age.js';
 import { deviceClassOf } from './device-class.js';
 
@@ -50,7 +51,7 @@ async function step() {
 export const watchKept = () => look(true);
 /** @param {boolean} some whether something is kept, as far as this page knows */
 async function look(some) {
-  const read = await keptHelpAges().catch(() => null);
+  const read = await keptHelpAges().then((all) => all.filter((k) => !saidNo(k.ref)), () => null); // one he said no to waits for nobody
   if (!read) {
     // the phone could not say: nothing is forgotten. A clock that is set stays; without one, look again shortly, a few times
     if (some && wake === undefined && missed < READ_AGAIN) { missed += 1; wake = setTimeout(() => void step(), TRY_MS * missed); }

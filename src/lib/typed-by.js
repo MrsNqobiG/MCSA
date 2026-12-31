@@ -36,12 +36,13 @@ export function emptyForTheNext() {
   const came = man(), look = (/** @type {boolean} */ running) => {
     const had = filled();
     if (!had.length) return;
-    if (stillHis()) { if (came) void ended(had); return; }
     // Typed, or put back by the browser? A page opened anew: he was quicker than this script. The box he is in now: the same. A page brought back, or a
     // closed tab opened again, still has its old place in the tab's history (SvelteKit writes the time there), whatever the browser calls the visit
     const place = history.state, anew = /** @type {any} */ (performance.getEntriesByType('navigation')[0])?.type === 'navigate' && (!place || place['sveltekit:metadata']?.historyIndex >= performance.timeOrigin);
     const his = running ? [] : had.filter((b) => anew || (b === document.activeElement && !b.autofocus));
-    empty(had.filter((b) => !his.includes(b)), running);
+    const back = had.filter((b) => !his.includes(b));
+    if (stillHis()) { if (came && back.length) void ended(back); return; } // what he typed just now stays, also when his sign-in has ended
+    empty(back, running);
     if (his.length) note();
   };
   look(false);

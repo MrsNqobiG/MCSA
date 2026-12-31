@@ -8187,6 +8187,8 @@ GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-no
 
 **DEFECT (in this change; found by a WebKit test that failed 2 times in 21, 31 Dec):** a page opened a second time in the same tab, on a slow phone. He typed in two boxes before the page's own script had started, and the first one was emptied: the note from the earlier visit made his words look like leftovers. With the scripts held back, red every time in Chromium and WebKit. **Now** a page opened anew is told by its own place in the tab's history, not by whether there is an old note. Not tried: a closed tab opened again in a real browser (already on the list for a person).
 
+**DEFECT (in this change; found by `recovery-feed.spec.ts`, which failed once in WebKit and passed 12 times alone, 31 Dec):** his sign-in had ended but his name was still on the phone. He typed a wrong passphrase, the page came back, and he typed again before its script had started. MCSA then said nobody was signed in, and both boxes were emptied under him: the form can't be sent until he types it all again. Made to happen on purpose it was red in all three engines. **Now** only what the browser put back is emptied then, never what he has just typed.
+
 GUARD: `tests/e2e/next-man-typing.spec.ts` ("typed before the page's own script has started, on a page this tab has had before")
 
 GUARD: `tests/e2e/next-man-typing.spec.ts`, `tests/unit/private-store-place.test.ts`

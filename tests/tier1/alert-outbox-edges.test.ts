@@ -170,6 +170,7 @@ describe.skipIf(!HAVE_DB)('on-call alerts when something goes wrong (Tier 1)', (
       expect(outbox._ticksStarted()).toBe(n + 1);
       clock.mockReturnValue(now + 1999); outbox.requestTick();
       expect(outbox._ticksStarted()).toBe(n + 1);
+      await (await import('../../src/lib/server/shutdown')).workDone(); // L848: until the first round has read who waits, it covers these too
       clock.mockReturnValue(now + 2000); outbox.requestTick();
       expect(outbox._ticksStarted()).toBe(n + 2);
     } finally { clock.mockRestore(); }

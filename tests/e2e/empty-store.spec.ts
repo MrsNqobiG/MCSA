@@ -8,6 +8,9 @@ import { test, expect, type Page } from '@playwright/test';
 const leaveEmpty = (page: Page, name: string) => page.evaluate((n) => new Promise<void>((ok, no) => {
   const r = indexedDB.open(n, 1); r.onsuccess = () => { r.result.close(); ok(); }; r.onerror = () => no(r.error);
 }), name);
+const tables = (page: Page, name: string) => page.evaluate((n) => new Promise<number>((ok, no) => {
+  const r = indexedDB.open(n); r.onsuccess = () => { const many = r.result.objectStoreNames.length; r.result.close(); ok(many); }; r.onerror = () => no(r.error);
+}), name);
 const listed = (page: Page, name: string) => page.evaluate(async (n) => (await indexedDB.databases()).filter((d) => d.name === n).length, name);
 async function join(page: Page) {
   await page.goto('/help');
@@ -39,10 +42,11 @@ test('keeping something where an empty store was left makes a whole one, and his
 });
 
 /** F198: the second tab is slow: its delete reaches the browser late. Before the fix that delete took away the store the first tab had just
- *  made, with his words in it. Both keep their words now, and neither is told it could not save. */
+ *  made, with his words in it, after saying "Saved". Both keep their words now, and neither is told it could not save. */
 test('two tabs find the empty store at once, one of them slow: both lines are saved and nothing is deleted under them', async ({ page, context, request }) => {
   test.skip(!(await (await request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
   await join(page);
+  await page.evaluate(() => localStorage.setItem('mcsa.journal.mark.v1', 'synthetic')); // a phone that has kept something before: two tabs making its first marker at once is another race (L995)
   const slow = await context.newPage();
   await slow.addInitScript(() => {
     const real = indexedDB.deleteDatabase.bind(indexedDB);
@@ -52,10 +56,10 @@ test('two tabs find the empty store at once, one of them slow: both lines are sa
       return late;
     } });
   });
-  for (const [p, words] of [[page, 'A synthetic line, first tab.'], [slow, 'A synthetic line, slow tab.']] as const) {
-    await p.goto('/journal'); await expect(p.getByLabel('Write what you want')).toBeVisible(); await p.getByLabel('Write what you want').fill(words);
-  }
-  await leaveEmpty(page, 'mcsa-journal');
+  for (const p of [page, slow]) { await p.goto('/journal'); await expect(p.locator('main.journal')).toHaveAttribute('data-state', 'ready'); } // both have looked, and found nothing
+  await leaveEmpty(page, 'mcsa-journal'); // before he types: a kept draft makes a whole store, and then there is nothing left to race for
+  expect(await tables(page, 'mcsa-journal'), 'the store is really empty').toBe(0);
+  await slow.getByLabel('Write what you want').fill('A synthetic line, slow tab.'); await page.getByLabel('Write what you want').fill('A synthetic line, first tab.');
   await slow.getByRole('button', { name: 'Save to this phone' }).click(); // it has seen the empty store; its delete is on its way
   await page.getByRole('button', { name: 'Save to this phone' }).click();
   await expect(page.getByRole('status')).toHaveText('Saved on this phone.');

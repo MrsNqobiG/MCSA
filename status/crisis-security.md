@@ -1,3 +1,12 @@
+# Crisis and security: 31 Dec, 07:42 UTC: review 13 of the sign-in branch said BLOCK (22 findings); repaired, now being measured again
+
+**Limits first.** Nothing of mine is merged. Three branches are backed up as unfinished work (WIP): `claude/session-lookup-honest` (L941, L943 to L949), `wip/field-key-rotation-main` (L942), `wip/stuck-phone-alerts` (L951). None has a clean gate. The repairs of review 13 have passed unit tests only; the browser tests, all audits and planted faults on them are still to run.
+
+- **Sign-in branch:** the two blockers were one thing: with nobody signed in, a first press of "I'm not safe" sent nothing, although the operator decided on 23 Dec that it goes at once without a name. It does now. All 22 findings are worked on; ledger entry "what the thirteenth review found". Next: measure, then gate 14.
+- **Key branch:** 3,863 tests, 27 of 27 audits and coverage pass. Two files were under 91 % for planted faults (`care.ts` 80 %, the fund page 70 %); tests added, to be measured again. The Chromium run is under way. Then gate 12.
+- **Stuck-alert branch:** full tests, audits and planted faults (91.7 to 93.4 %) pass. Browsers next, then its first gate.
+- **New for the operator and clinician:** the team can now get nameless requests from people who only look around; HELP itself has no button for a man who is not signed in; a "no" to Crisis features that still waits on his phone holds back a request made before it, and he is asked first.
+
 # Crisis and security: 31 Dec 2026, 03:39 UTC: both gates said BLOCK; the 31 and 19 findings are repaired in the code and being measured again
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. The repairs have passed their own tests only. Not run in Firefox or on a real phone.
 - **Sign-in branch** (`claude/session-lookup-honest` ae164fa5), its twelfth gate: a signed-out man's second press of "I'm not safe" was met with a question (now it goes at once without his name, the operator's own decision); a copy on the phone was called saved before the phone had finished writing it; "No, delete it" was forgotten when the app was closed. Chromium is running, then the rest, then gate 13.

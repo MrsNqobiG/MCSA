@@ -129,7 +129,7 @@ test('somebody who has just joined in the app is next: he is not told of it, and
   const next = await context.newPage(); await page.close();
   await next.goto('/');
   const waits = next.locator('[data-host-screen="queued"]'); await expect(waits).toContainText('Something saved on this phone'); // it never says what
-  await next.addLocatorHandler(waits, () => waits.locator('button.primary').click()); // it is said again each time the app asks who is here
+  await next.addLocatorHandler(waits, () => waits.getByRole('button', { name: 'Close' }).click()); // it is said again each time the app asks who is here
   for (const a of ['goRole', 'goPopiaMember', 'on28.skip']) await next.locator(`[data-action="${a}"]`).click();
   await expect(next.locator('[data-action="pc.toggle"]').first()).toBeVisible();
   for (const c of await next.locator('[data-action="pc.toggle"]').all()) await c.click();
@@ -146,7 +146,7 @@ for (const late of [700, 2500]) test(`a slow phone (${late} ms): somebody who is
   const next = await context.newPage(); await page.close();
   await next.addInitScript((ms) => { const l = navigator.locks, real = l.request.bind(l) as (...a: unknown[]) => Promise<unknown>; Object.assign(l, { request: async (...a: unknown[]) => { await new Promise((ok) => setTimeout(ok, ms)); return real(...a); } }); }, late);
   await next.goto('/');
-  const waits = next.locator('[data-host-screen="queued"]'); await expect(waits).toContainText('Something saved on this phone'); await waits.locator('button.primary').click();
+  const waits = next.locator('[data-host-screen="queued"]'); await expect(waits).toContainText('Something saved on this phone'); await waits.getByRole('button', { name: 'Close' }).click();
   for (const a of ['goRole', 'goPopiaMember']) await next.locator(`[data-action="${a}"]`).click();
   await expect(next.locator('[data-action="on28.skip"]')).toBeVisible();
   await next.waitForTimeout(late + 1500); // longer than the late answer takes

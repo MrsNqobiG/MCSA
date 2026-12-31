@@ -7,6 +7,7 @@ import { chromium, type BrowserType, type Page, type Request } from '@playwright
  * itself still has open, whether the server ever got it, and how its service worker is. It changes no result and no limit.
  * Said during the wait, not after: once a test has timed out its page is being closed. Paths only, never a query.
  * Not known from here: which fetch the worker itself holds. An open request the server never got is the sign of it.
+ * L1016: "quiet" can also be lost by the tool itself: see quietButNotSaid.
  * Loaded once by playwright.config.ts, which every worker reads.
  */
 export const sayAfter = { ms: [30_000, 90_000] };
@@ -52,6 +53,29 @@ export async function whatIsOpen(page: Page): Promise<string[]> {
   return [`still open, of the last ${asked === 'no answer' ? '?' : asked.length} requests: ${open.length || 'none'}`, ...open.map((l) => `  ${l}`), ...(inside === 'no answer' ? ['the page did not answer in 6 s'] : inside)];
 }
 
+/**
+ * L1016: Playwright (1.66.1) can say "quiet" before the page has loaded, take it back when the page loads, and never say it
+ * again: a request came and went in between, and that does not start its clock a second time. Seen with no app at all
+ * (never-quiet.spec.ts). So a wait still going after `from` ms also ends here, on what the tool itself means by quiet: the page has
+ * loaded, nothing is open, and nothing was asked for 500 ms. Anything open, or a page that cannot answer, keeps it waiting.
+ */
+async function quietButNotSaid(page: Page, over: () => boolean, from = 2000): Promise<void> {
+  const rest = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+  const look = async () => {
+    const asked = await within(page.requests().catch(() => null), 5000);
+    const state = await within(page.evaluate(() => `${document.readyState} ${performance.timeOrigin}`).catch(() => ''), 5000);
+    return asked === 'no answer' || !asked || !state.startsWith('complete ') ? null : { asked, state, last: asked.at(-1) };
+  };
+  for (await rest(from); !over(); await rest(500)) {
+    const a = await look(); if (!a) continue;
+    await rest(500);
+    if ((await Promise.all(a.asked.map(openState))).some(Boolean)) continue;
+    const b = await look();
+    if (b && b.last === a.last && b.state === a.state && !over()) return console.log(`\nQUIET, BUT NEVER SAID — ${pathOf(page.url())}: loaded, nothing open, nothing asked for 500 ms (L1016)`);
+  }
+  await new Promise(() => {}); // the other wait has ended
+}
+
 const proto = Object.getPrototypeOf(chromium) as BrowserType, launch = proto.launch;
 let patched = false;
 proto.launch = async function (this: BrowserType, ...args) {
@@ -67,7 +91,10 @@ proto.launch = async function (this: BrowserType, ...args) {
         const lines = await whatIsOpen(this).catch((e: Error) => [e.message.split('\n')[0]]);
         console.log(`\nNEVER QUIET — ${pathOf(this.url())}, ${Math.round((Date.now() - from) / 1000)} s into the wait, ${new Date().toISOString()}\n${lines.map((l) => `    ${l}`).join('\n')}`);
       }, ms));
-      try { return await wait.call(this, state, options); } finally { timers.forEach(clearTimeout); }
+      let over = false;
+      const said = wait.call(this, state, options);
+      said.catch(() => {}); // it may still fail after this wait has ended: the test is done with it
+      try { return await Promise.race([said, quietButNotSaid(this, () => over)]); } finally { over = true; timers.forEach(clearTimeout); }
     };
   }));
   return browser;

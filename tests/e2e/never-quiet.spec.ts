@@ -46,3 +46,18 @@ test('a page that is quiet has nothing open, and nothing is said', async ({ page
   expect(said.join('\n')).not.toContain('NEVER QUIET');
   expect((await whatIsOpen(page))[0]).toMatch(/^still open, of the last \d+ requests: none$/);
 });
+
+// L1016: no app here. The page is busy before it has loaded, and one request comes and goes meanwhile.
+test('a page that went quiet before it had loaded is still seen to be quiet', async ({ page }) => {
+  const server = http.createServer((q, s) => {
+    if (q.url === '/late.js') return void setTimeout(() => s.writeHead(200, { 'content-type': 'text/javascript' })
+      .end("const end = performance.now() + 1500; while (performance.now() < end); const r = new XMLHttpRequest(); r.open('GET', '/one', false); r.send();"), 150);
+    s.writeHead(200, { 'content-type': 'text/html' }).end(q.url === '/' ? '<!doctype html><title>x</title><script defer src="/late.js"></script>' : 'x');
+  });
+  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+  try {
+    await page.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/`);
+    await page.waitForLoadState('networkidle', { timeout: 15_000 });
+    expect((await whatIsOpen(page))[0]).toMatch(/: none$/);
+  } finally { server.closeAllConnections(); server.close(); }
+});

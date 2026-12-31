@@ -1,3 +1,10 @@
+# Crisis and security: 31 Dec 2026, 03:39 UTC: both gates said BLOCK; the 31 and 19 findings are repaired in the code and being measured again
+- **Limits first:** nothing of mine is gated clean; no pull request, no merge. The repairs have passed their own tests only. Not run in Firefox or on a real phone.
+- **Sign-in branch** (`claude/session-lookup-honest` ae164fa5), its twelfth gate: a signed-out man's second press of "I'm not safe" was met with a question (now it goes at once without his name, the operator's own decision); a copy on the phone was called saved before the phone had finished writing it; "No, delete it" was forgotten when the app was closed. Chromium is running, then the rest, then gate 13.
+- **Key branch** (`wip/field-key-rotation-main` 88e44340), its eleventh gate: a heavy check-in's mood word stood readable in the request it raises, while our papers said every mood is encrypted (taken out, old rows too); a message a man sent twice after a lost answer never reached the professional's phone. Measured next, then gate 12.
+- **Stuck alerts** (L951): being joined with the sign-in branch, then its first gate.
+- **For the operator, later:** a first press by a visitor nobody knows still sends nothing (numbers only). Right?
+
 # Crisis and security: 30 Dec 2026, 23:15 UTC: the sign-in branch's eleventh gate was a BLOCK; its 35 findings are repaired and being measured again
 - **Limits first:** nothing of mine is gated clean; no pull request, no merge. Not run in Firefox or on a real phone. The repairs have passed their own tests only; the whole suite, audits, planted faults and three browsers are running again, then gate 12.
 - **What gate 11 found, in short:** a phone whose own store never answers could hold up "I'm not safe" (now at most one second); "No, delete it" could fail without a word (now said, and tried again); a report on database rights had been written from an empty database and still passed (the check now refuses that); the fault-injection report, honesty report and slide outline said more than was true (corrected); the data file said "everything" and left things out (it now names them; on the lawyer's list).

@@ -14,7 +14,7 @@
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut, someoneNew } from './log-out-owed.js';
-  import retryCfg from '../../config/crisis-retry.v0.json';
+  import { attemptsAtSeconds, attemptTimeoutMs, earlyTapMinutes, jitterFraction, statusAtSeconds } from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, loggedOutHere, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, whose } from './private-wipe.js';
@@ -163,7 +163,7 @@ import { createRequestWatch } from './request-watch.js';
   const sessionWaiters = [];
   // F63: he pressed "I'm not safe" before the app was running. The numbers first, then the question; nothing goes unasked.
   function askAboutEarlyTap() {
-    takeEarlyTap(signedIn ? myHandle : '', !signedIn && hinted, retryCfg.earlyTapMinutes).then((yes) => {
+    takeEarlyTap(signedIn ? myHandle : '', !signedIn && hinted, earlyTapMinutes).then((yes) => {
       if (!yes) return;
       if (logic.state.screen !== 'help') v.goHelp();
       logic.setState({ x_askNow: 'early' });
@@ -252,7 +252,7 @@ import { createRequestWatch } from './request-watch.js';
 
   // N21: where his request is, once it was sent as his. Looks only while the help screen is up and in front of him.
   const watch = createRequestWatch({
-    atSeconds: retryCfg.statusAtSeconds,
+    atSeconds: statusAtSeconds,
     up: () => (signedIn || hinted) && !outElsewhere && Boolean(v.is?.help) && document.visibilityState === 'visible', // L872: logged out, here or in another tab: nothing more is asked
     set: (where) => logic.setState({ x_where: where })
   });
@@ -670,6 +670,7 @@ import { createRequestWatch } from './request-watch.js';
    *  page that is going: the log-out stays owed, and the next page finishes it or tells him. iPhones don't say that a page will be left, only that it
    *  is: a message shown less than two seconds before that wasn't read either. */
   let leavingAt = 0, cutOff = false, saidAt = 0; // leaving counts for one second (the cut comes within 0.05)
+  // iPhones never say it: there, a tap on a link the app did not take for itself is the word (F323)
   let callAt = 0; // a tap that opens the phone or a message says "leaving" too, and stays: he is told. Never by a wait: a slow next page leaves this one up for seconds
   function pageLeft() { if (infoNotice && !signedIn && Date.now() - saidAt < 2000 && !['s', 'o', 'w'].some((w) => owes(/** @type {'s'} */ (w)))) owe('s'); }
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
@@ -810,7 +811,7 @@ import { createRequestWatch } from './request-watch.js';
   // L795: he logged out in another tab, so what is his goes from this one too: as soon as his recovery codes are put away, he is off the numbers, and
   // a request for a person has settled. What became of that request stands under the numbers, so he is taken there first. A phone that never gets
   // through stops trying after the last attempt (config/crisis-retry.v0.json); he is told then that it did not go.
-  const LAST_TRY_MS = (/** @type {number} */ (retryCfg.attemptsAtSeconds.at(-1)) * (1 + retryCfg.jitterFraction)) * 1000 + retryCfg.attemptTimeoutMs;
+  const LAST_TRY_MS = (/** @type {number} */ (attemptsAtSeconds.at(-1)) * (1 + jitterFraction)) * 1000 + attemptTimeoutMs;
   // F305: a request the phone could not keep ('notSaved') has only this page, so the page waits for it as well, off HELP too. The last try takes him to
   // the numbers once, with "Not sent" there; it is never called off, and goes if signal comes while he is on HELP. One whose kept copy the log-out took
   // (taken) is told on HELP at once, and the page leaves with him, as before; not where "has not gone yet" was just said (told).
@@ -1090,7 +1091,8 @@ import { createRequestWatch } from './request-watch.js';
     long_passphrase: 'Make the passphrase 200 characters or shorter.',
     handle_taken: 'That handle is taken. Try another.',
     rate_limited: 'Too many tries from here. Give it a while.',
-    unavailable: 'Accounts are down right now. The help button still works.'
+    unavailable: 'Accounts are down right now. The help button still works.',
+    signup_closed: 'Joining is closed on this demo. The help button still works.' // L821
   };
 
   async function submitJoin(e) {
@@ -1156,6 +1158,7 @@ import { createRequestWatch } from './request-watch.js';
 <svelte:window
   onpopstate={() => { if (codes || (join && busy)) hold(); else held = false; }}
   onclickcapture={(e) => { taps += 1; callAt = e.target instanceof Element && e.target.closest('a[href]:not([href^="/"], [href^="#"], [href^="http"])') ? Date.now() : 0; if (e.target instanceof Element && e.target.closest('a[href^="/help"]')) { toHelp = true; if (!signedIn || codes) quiet(true); } }}
+  onclick={(e) => { if (!e.defaultPrevented && e.target instanceof Element && e.target.closest('a[href^="/"]:not([target], [download])')) leavingAt = Date.now(); }}
   onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); else if (Date.now() - callAt > 1000) leavingAt = Date.now(); }}
   onpagehide={pageLeft}
   onpageshow={(e) => { if (e.persisted) { if (saidAt && infoNotice && stopped()) owe(''); } }}

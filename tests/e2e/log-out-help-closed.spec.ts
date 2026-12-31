@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { leftOf } from './left';
 import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { submitForm } from './targets';
@@ -31,8 +32,13 @@ const reopen = async (page: Page, context: BrowserContext) => { const next = awa
 
 test.use({ actionTimeout: 8000 });
 /** HELP during a log-out nothing answers, "I'm not safe" pressed there and kept */
-async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean; handle?: string; first?: () => Promise<unknown> } = {}) {
+async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean; handle?: string; writes?: boolean; first?: () => Promise<unknown> } = {}) {
   await join(page, how.handle ?? name()); await how.first?.();
+  if (how.writes) {
+    await page.goto('/journal'); await page.getByLabel('Write what you want').fill('Words of the man who leaves');
+    await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
+    expect(await leftOf(page, /^mcsa-journal/)).toEqual([expect.stringMatching(/entries 1,/)]);
+  }
   expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
   await open(page, 'settings'); await page.waitForLoadState('networkidle');
   await page.route('**/api/crisis/tickets', (r) => r.abort()); await page.route('**/api/auth/signout', (r) => r.abort());
@@ -45,7 +51,6 @@ async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean;
   return go;
 }
 const goHome = (page: Page) => page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click();
-const journals = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-journal')).length);
 const stopped = (page: Page) => expect(page.getByText('We stopped the log-out')).toBeVisible();
 for (const how of ['the app is closed on HELP', 'he leaves HELP (the check: this one is handled)']) test('"I\'m not safe" kept during a log-out: ' + how, async ({ page, context }) => {
   await askedDuring(page);
@@ -82,14 +87,14 @@ test('the request goes while he is still on HELP: the log-out is owed again, and
 });
 
 test('the sign-out answers after he has asked: he is told it did not go, nothing of it stays, and the phone is cleared', async ({ page }) => {
-  const go = await askedDuring(page, { answers: true });
+  const go = await askedDuring(page, { answers: true, writes: true });
   expect(await owed(page)).toBe('s'); go();
   await expect(page.locator('.phone')).toContainText(/signed out/i);
   await expect(page.locator('.phone')).not.toContainText(/when (there is|there's|you have) signal/i);
   await expect.poll(() => waiting(page)).toBe(0); expect(await owed(page)).toBe('w');
   await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
   await expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull();
-  expect(await journals(page)).toBe(0);
+  expect(await leftOf(page, /^mcsa-journal/)).toEqual([]);
 });
 
 test('the sign-out reached MCSA and the app was closed: at the next open he is told it was not sent, never that it will go', async ({ page, context }) => {
@@ -181,6 +186,26 @@ for (const [iphone, wait] of [[false, 0], [false, 4000], [false, 9000], [true, 0
   await expect.poll(() => kept(next, 'mcsa-journal')).toBe(0);
   await next.goto('/journal'); await next.waitForTimeout(1500); await expect(next.locator('body')).not.toContainText(WORDS);
   expect(await waiting(next), 'his request still waits for him alone').toBe(1);
+});
+
+for (const wait of [0, 4000, 9000]) test(`F323: an iPhone, and he taps a link to a page that takes ${wait} ms to come: his log-out is still finished`, async ({ page, context }) => {
+  await context.addInitScript(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true)); // an iPhone has no beforeunload
+  const { next, answer } = await beforeTheAnswer(page, context, () => write(page), '/');
+  await context.route((u) => u.searchParams.get('screen') === 'home', async (r) => { await new Promise((f) => setTimeout(f, wait)); await r.fallback(); });
+  const come = next.waitForURL(/screen=home/, { timeout: 30_000 });
+  await next.evaluate(() => { const a = document.createElement('a'); a.href = '/?screen=home'; a.setAttribute('data-sveltekit-reload', ''); document.querySelector('main')!.append(a); a.click(); });
+  await come; await next.waitForTimeout(1500); await answer();
+  await expect.poll(() => kept(next, 'mcsa-journal')).toBe(0);
+});
+
+test('F323: he taps a link that does not leave the page, and there is no signal: he is still told', async ({ page, context }) => {
+  await context.addInitScript(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true));
+  const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
+  let fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; }); await context.route('**/api/me', async (r) => { await held; await r.abort().catch(() => {}); });
+  await next.goto('/?screen=home', { waitUntil: 'commit' }); await next.locator('.phone[data-screen="home"]').waitFor(); await next.waitForTimeout(700);
+  await next.evaluate(() => { const a = document.createElement('a'); a.href = '/?screen=home'; a.addEventListener('click', (e) => e.preventDefault()); document.querySelector('main')!.append(a); a.click(); }); fail(); // the app moves by itself: the page stays
+  await expect(next.getByText('nothing was deleted from this phone')).toBeVisible({ timeout: 10_000 });
+  expect(await kept(next, 'mcsa-journal')).toBe(1);
 });
 
 test('F316: he taps a link that opens the phone or a message, and stays: no signal after that is still told', async ({ page, context }) => {

@@ -60,9 +60,9 @@ test('it answers late, after the request went: nothing is left on the phone, and
 
 test('no signal, and it answers late: first not saved, then saved, and it goes when he is back', async ({ page }) => {
   const handle = await join(page); await open(page, 'profile'); await page.route(TICKETS, (r) => r.abort()); await help(page); await silent(page);
-  await button(page).click(); await expect(line(page)).toContainText('could not keep it', { timeout: 6000 });
+  await button(page).click(); await expect(line(page)).toContainText('Not sent yet', { timeout: 6000 });
   await page.evaluate(() => (window as unknown as { answer: () => void }).answer());
-  await expect(line(page)).not.toContainText('could not keep it'); await expect.poll(() => waiting(page)).toBe(1);
+  await expect(line(page)).not.toContainText('Not sent yet'); await expect.poll(() => waiting(page)).toBe(1);
   await page.unroute(TICKETS); await open(page, 'home'); await expect.poll(() => tickets(handle), { timeout: 20_000 }).toBe(1); await expect.poll(() => waiting(page)).toBe(0);
 });
 

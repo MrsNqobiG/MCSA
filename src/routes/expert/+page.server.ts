@@ -141,9 +141,10 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 /** What each form may send. Anything else is a bad request. */
 const uuid = z.string().regex(/^[0-9a-f-]{36}$/i);
 const Progress = z.object({ ticketId: uuid, kind: z.enum(['contact', 'still_with_him']) });
-const OnCall = z.object({ active: z.string().optional() });
+const OnCall = z.object({ active: z.enum(['true', 'false']) }); // never off call by a form that says neither
 const Book = z.object({ id: uuid, decision: z.enum(['confirmed', 'declined']), startsAt: z.string().refine((t) => !t || !Number.isNaN(Date.parse(t))).default('') });
 const Claim = z.object({ ticketId: uuid });
+const View = z.object({ ticketId: uuid, why: z.string().trim().default('') });
 const formOf = async (request: Request) => Object.fromEntries(await request.formData());
 
 export const actions: Actions = {
@@ -160,7 +161,9 @@ export const actions: Actions = {
   },
   oncall: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
-    const res = await setOnCall(me.accountId, OnCall.safeParse(await formOf(request)).data?.active === 'true');
+    const p = OnCall.safeParse(await formOf(request));
+    if (!p.success) return fail(400, { message: 'Could not change the on-call switch.' });
+    const res = await setOnCall(me.accountId, p.data.active === 'true');
     return res.ok ? { oncall: res.active } : fail(400, { message: 'Could not change the on-call switch.' });
   },
   book: async ({ locals, request }) => {
@@ -187,10 +190,9 @@ export const actions: Actions = {
   },
   view: async ({ locals, request }) => {
     const me = requireStaff(locals, ['expert'], 'verified expert role');
-    const form = await request.formData();
-    const ticketId = String(form.get('ticketId') ?? '');
-    const why = String(form.get('why') ?? '').trim();
-    if (!/^[0-9a-f-]{36}$/i.test(ticketId)) return fail(400, { message: 'Bad request.' });
+    const p = View.safeParse(await formOf(request));
+    if (!p.success) return fail(400, { message: 'Bad request.' });
+    const { ticketId, why } = p.data;
     if (!why) return fail(400, { message: 'A reason is required to view clinical content (justification checkpoint).' });
     const { rows } = await getPool('clinical').query(
       `SELECT content_enc, claimed_by FROM clinical.crisis_tickets WHERE id = $1`,

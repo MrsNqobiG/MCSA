@@ -1,3 +1,18 @@
+# Crisis and security: 31 December, 10:50 UTC: review 14 sent the sign-in branch back, 24 findings repaired
+
+**Limits first**
+- **Nothing is approved and nothing is merged.** Review 14 of the sign-in and help-request branch said BLOCK with 24 findings, none marked as a blocker. All 24 are repaired on `claude/session-lookup-honest` (`8d9357f9`), but the full measurement is still running, and review 15 has not started.
+- A press of "I'm not safe" before the app is running, on a phone that knows nobody, still only opens the numbers. Nobody is told.
+- If we could not check who is signed in, and know it within 30 seconds, his press now goes by itself. The 30 seconds is the build's number, for the operator and the clinician.
+
+**What was wrong, in short**
+- The man who pressed most often got the fewest tries. Each press now gets all of them.
+- A man who pressed again on an old request was read as hours old. The professional now also reads when he pressed again.
+- Crisis features turned off with no signal counted as on again once the app was opened anew.
+- A sign-in or a log-out in another tab was not noticed before his next press.
+
+**Key branch** (`wip/field-key-rotation-main`): 27 of 27 audits pass and 99.1 % of the changed lines run. 3,898 tests passed and one failed: a form action was missing from the list of reasons for having no limit. It is on the list now and that test passes. Fault-planting found 82.8 % in one part, under the bar of 91; tests were added and it is being measured again. Browsers are still to run, then review 13.
+
 # Crisis and security: 31 Dec 2026, 10:05 UTC: review 14 of the sign-in branch is running; review 12 of the key branch said BLOCK and its 30 findings are repaired
 
 **Limits first.** Nothing of mine is merged and none of my three branches has a clean gate. The key branch's repairs have passed their unit and database tests only. Not run in Firefox or on a real phone.

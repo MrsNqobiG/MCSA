@@ -184,7 +184,7 @@ test('two old ones: he is asked about them one after the other, and each answer 
 test('MCSA refuses the kept request for good: it is gone from the phone, and he reads that, with the way to the numbers', async ({ context, page }) => {
   await bothKept(page);
   const { p } = await opened(context, -1, (x) => x.route('**' + TICKET, (r) => r.fulfill({ status: 400, json: { ok: false, helpUrl: '/help' } })));
-  const panel = p.locator('[data-host-screen="queued"]'); await expect(panel).toContainText('a request for a person made on this phone was not taken, and it is not being tried any more. Please use a number now.', { timeout: 20_000 });
+  const panel = p.locator('[data-host-screen="queued"]'); await expect(panel).toContainText('an earlier request for a person made on this phone was not taken, and it is not being tried any more. Please use a number now.', { timeout: 20_000 });
   await expect(panel, 'beside the other notice of this visit, never in its place').toContainText('A yes you gave on this phone was not taken.'); await expect(panel.locator('h1')).toHaveText('Not sent');
   expect(await keptCount(p)).toBe(0); await expect(panel.locator('button'), 'the numbers first, and plain words').toHaveText(['See the help numbers', 'Close']); await panel.locator('button.primary').click(); await expect(p.locator('a[href^="tel:"]').first()).toBeVisible();
 });
@@ -258,7 +258,7 @@ test('the phone is full, so his yes cannot be written into the kept copy: it goe
 test('another tab sends the old request he said yes to here: this page stops saying it is on its way, and says that it cannot tell', async ({ context, page }) => {
   await bothKept(page); const { p } = await asked(context); await p.route('**' + TICKET, (r) => r.fulfill({ status: 503, json: { ok: false, reason: 'store_unavailable' } })); await p.locator('[data-action="askNowYes"]').click(); await expect(p.locator(OLDER)).toContainText('We are still trying');
   await expect.poll(() => keptCount(p)).toBe(1); const other = await opened(context, 2); await expect.poll(() => other.answers.some(([s]) => s === 200), { timeout: 20_000 }).toBe(true); await expect.poll(() => keptCount(p)).toBe(0);
-  await expect(p.locator(OLDER)).toContainText("We can't tell if a request for a person made on this phone was sent, and that one is not being tried any more. Please use a number now.", { timeout: 60_000 });
+  await expect(p.locator(OLDER)).toContainText("We can't tell if an earlier request for a person made on this phone was sent, and that one is not being tried any more. Please use a number now.", { timeout: 60_000 });
   await p.locator('[data-action="back"]:visible').first().click(); const panel = p.locator('[data-host-screen="queued"]'); await expect(panel.locator('h1')).toHaveText('Not sure'); await expect(panel).not.toContainText('still trying'); await expect(panel.locator('button.primary')).toHaveText('See the help numbers');
 });
 test('he logs out while an old request is still being tried: he is told before, and nothing of it goes after', async ({ context, page }) => {
@@ -267,7 +267,7 @@ test('he logs out while an old request is still being tried: he is told before, 
   await p.locator('[data-action="back"]:visible').first().click(); const panel = p.locator('[data-host-screen="queued"]'); if (await panel.isVisible()) await panel.locator('button', { hasText: 'Close' }).click();
   await p.locator('[data-action="tb.go"]', { hasText: /you|profile|me/i }).first().click(); await p.locator('[data-action="goSettings"]:visible').first().click(); await p.locator('[data-action="logOut"]:visible').first().click(); await expect(p.getByText('Your request for a person may not have gone yet. Please use a number now.')).toBeVisible();
   await p.locator('[data-action="logOutNow"]').click(); await expect(p.getByRole('heading', { name: 'This phone is cleared' })).toBeVisible({ timeout: 20_000 }); const n = answers.length; await p.waitForTimeout(16_000); expect(answers).toHaveLength(n);
-  await expect(p.getByText("We can't tell if a request for a person made on this phone was sent, and that one is not being tried any more. Please use a number now.")).toBeVisible(); await expect(panel, 'one panel at a time').toHaveCount(0); await p.getByRole('button', { name: 'See the help numbers' }).click(); await expect(p.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(p.getByText('This phone is cleared')).toHaveCount(0);
+  await expect(p.getByText("We can't tell if an earlier request for a person made on this phone was sent, and that one is not being tried any more. Please use a number now.")).toBeVisible(); await expect(panel, 'one panel at a time').toHaveCount(0); await p.getByRole('button', { name: 'See the help numbers' }).click(); await expect(p.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(p.getByText('This phone is cleared')).toHaveCount(0);
   await p.locator('[data-action="back"]:visible').first().click(); await expect(p.getByRole('heading', { name: 'This phone is cleared' }), 'he is still signed in at MCSA, so that is said again after the numbers').toBeVisible();
 });
 test('he logs out in another tab: this page says that it stopped, and sends nothing more', async ({ context, page }) => {
@@ -366,7 +366,7 @@ test('the phone cannot keep his request and it has not gone: he is told so befor
   await heldHere(page); await page.route('**' + TICKET, (r) => r.abort('internetdisconnected')); await page.locator('[data-action="askNowYes"]').click(); await expect(page.locator('[data-host="ticket-status"]')).toContainText('not kept on this phone', { timeout: 20_000 });
   await toSettings(page); await page.locator('[data-action="logOut"]:visible').first().click(); await expect(page.getByText('Your request for a person may not have gone yet. Please use a number now.')).toBeVisible();
   await page.route('**/api/auth/signout', (r) => r.abort()); await page.locator('[data-action="logOutNow"]').click(); await expect(page.getByRole('heading', { name: 'This phone is cleared' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('[data-host-screen="delete-logout"]')).toContainText("We can't tell if a request for a person made on this phone was sent, and that one is not being tried any more. Please use a number now."); await expect(page.locator('[data-host-screen="delete-logout"]')).not.toContainText('saved on this phone');
+  await expect(page.locator('[data-host-screen="delete-logout"]')).toContainText("We can't tell if an earlier request for a person made on this phone was sent, and that one is not being tried any more. Please use a number now."); await expect(page.locator('[data-host-screen="delete-logout"]')).not.toContainText('saved on this phone');
 });
 test('MCSA answers a yes that waited, after he has turned the switch off again: it stays off', async ({ page }) => {
   await join(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=privacy')]); let cut = true, go = () => {}; const held = new Promise<void>((ok) => { go = ok; }), said: [boolean, boolean][] = [];
@@ -380,7 +380,7 @@ test('a slow phone works out which words he says yes to while he reads them, so 
   await p.waitForTimeout(1500); await p.locator('[data-action="askNowYes"]').click(); await expect.poll(() => answers.filter(([s]) => s === 200).length).toBe(1); expect(answers.at(-1)![1]).toMatchObject({ askedNow: true, wordingVersion: expect.stringMatching(/^[0-9a-f]{16}$/) });
 });
 
-const GONE = "We can't tell if a request for a person made on this phone was sent, and that one is not being tried any more. Please use a number now.";
+const GONE = "We can't tell if an earlier request for a person made on this phone was sent, and that one is not being tried any more. Please use a number now.";
 test('he is asked about an old request, and it leaves the phone meanwhile: the question goes, nothing is sent, and he reads that nobody can tell whether it went', async ({ context, page }) => {
   await bothKept(page); const { p, answers } = await asked(context), before = answers.length; await p.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const t = r.result.transaction('items', 'readwrite'); t.objectStore('items').clear(); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await expect(p.locator(OLDER)).toHaveText(GONE); await expect(p.locator(QUESTION)).toHaveCount(0); expect(answers).toHaveLength(before);
@@ -390,7 +390,7 @@ test('the same, and he presses "No, delete it" first: he reads that it may have 
   await expect(p.locator(OLDER)).toHaveText(GONE); // pressed the moment it went: on a busy machine the page's own next look came first and took the question away
 });
 test('"No, delete it" with the request still here: it goes, and he reads that it did', async ({ context, page }) => {
-  await bothKept(page); const { p } = await asked(context); await p.locator('[data-action="askNowNo"]').click(); await expect.poll(() => keptCount(p)).toBe(0); await expect(p.locator(OLDER)).toHaveText("That request is deleted from this phone. We won't send it."); await p.locator('[data-action="back"]:visible').first().click(); await expect(p.locator('[data-host="help-not-safe"]')).toHaveCount(0); await expect(p.getByText('That request is deleted from this phone.'), 'said once, on the numbers only').toHaveCount(0);
+  await bothKept(page); const { p } = await asked(context); await p.locator('[data-action="askNowNo"]').click(); await expect.poll(() => keptCount(p)).toBe(0); await expect(p.locator(OLDER)).toHaveText("That earlier request is deleted from this phone. We won't send it."); await p.locator('[data-action="back"]:visible').first().click(); await expect(p.locator('[data-host="help-not-safe"]')).toHaveCount(0); await expect(p.getByText('That request is deleted from this phone.'), 'said once, on the numbers only').toHaveCount(0);
 });
 test('he is asked about an old request and logs out in another tab: the question no longer promises his name, nor that something is kept', async ({ context, page }) => {
   await bothKept(page); const { p, answers } = await asked(context); const ask = p.locator(QUESTION); await expect(ask).toContainText('It is still on this phone'); const n = answers.length;
@@ -446,9 +446,9 @@ test('his request is kept, this page\'s own tries are spent, and then the store 
 test('"No, delete it", and the phone can\'t delete it: he reads so, this page never sends it, and it goes once the phone can', async ({ context, page }) => {
   await bothKept(page); const { p, answers, old } = await asked(context), before = answers.length;
   await p.evaluate(() => { const real = IDBObjectStore.prototype.delete, w = window as unknown as { mend: () => void }; IDBObjectStore.prototype.delete = () => { throw new Error('broken'); }; w.mend = () => { IDBObjectStore.prototype.delete = real; }; });
-  await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toHaveText("We couldn't delete that request for a person from this phone yet. We won't send it, and we'll try again to delete it. Please use a number now.");
+  await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toHaveText("We couldn't delete that earlier request for a person from this phone yet. We won't send it, and we'll try again to delete it. Please use a number now.");
   await p.evaluate(() => dispatchEvent(new Event('online'))); await p.waitForTimeout(1500); expect(answers.slice(before).filter(([, b]) => b.clientRef === old), 'he said no').toEqual([]); expect(await keptCount(p)).toBe(1);
-  await p.evaluate(() => { (window as unknown as { mend: () => void }).mend(); dispatchEvent(new Event('online')); }); await expect.poll(() => keptCount(p), { timeout: 20_000 }).toBe(0); await expect(p.locator(OLDER), 'true no longer').toHaveText("That request is deleted from this phone. We won't send it."); expect(answers.slice(before).filter(([, b]) => b.clientRef === old)).toEqual([]);
+  await p.evaluate(() => { (window as unknown as { mend: () => void }).mend(); dispatchEvent(new Event('online')); }); await expect.poll(() => keptCount(p), { timeout: 20_000 }).toBe(0); await expect(p.locator(OLDER), 'true no longer').toHaveText("That earlier request is deleted from this phone. We won't send it."); expect(answers.slice(before).filter(([, b]) => b.clientRef === old)).toEqual([]);
 });
 test('"No, delete it", the phone can\'t delete it, and he closes the app: opened again, it is not sent, and it is deleted', async ({ context, page }) => {
   await bothKept(page); const { p, old } = await asked(context); await p.evaluate(() => { IDBObjectStore.prototype.delete = () => { throw new Error('broken'); }; }); await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toContainText("We won't send it, and we'll try again to delete it."); await p.close();
@@ -479,17 +479,33 @@ test('the team has his request with a name on it that he said is not his, and he
   await toSettings(page); await page.locator('[data-action="logOut"]:visible').first().click(); await page.route('**/api/auth/signout', (r) => r.abort()); await page.locator('[data-action="logOutNow"]').click(); await expect(page.getByRole('heading', { name: 'This phone is cleared' })).toBeVisible({ timeout: 20_000 });
   const panel = page.locator('[data-host-screen="delete-logout"]'); await expect(panel).toContainText('The on-call team has your request. The name of the person who was signed in here may still be on it. Please use a number now.'); await expect(panel).not.toContainText('number above'); await expect(panel).toContainText('This is a demo: nothing here reaches a professional.'); await expect(panel).not.toContainText("We can't tell if a request");
 });
+test('"No, delete it", and the phone can\'t delete it: the page of what waits here names it, says that it will not go, and gives the numbers; a new press takes the old line away once it is deleted', async ({ context, page }) => {
+  await bothKept(page); const breaks = (q: Page) => q.addInitScript(() => { IDBObjectStore.prototype.delete = () => { throw new Error('broken'); }; }), { p } = await asked(context, breaks);
+  await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toContainText("We couldn't delete that earlier request"); const list = await context.newPage(); await breaks(list); await list.goto('/settings/waiting');
+  const row = list.locator('main li').filter({ hasText: 'A request for a person that you said no to' }); await expect(row).toHaveCount(1); await expect(row).toContainText("We won't send it."); await expect(row).toContainText('Waiting to be deleted'); await expect(row.getByRole('link', { name: 'See the help numbers' })).toHaveAttribute('href', '/help');
+  expect(await keptCount(list)).toBe(1); await list.close();
+});
+test('he said no to an old request and it is deleted, then he presses again: he does not read "We won\'t send it" above the new one', async ({ context, page }) => {
+  await bothKept(page); const { p } = await asked(context); await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toHaveText("That earlier request is deleted from this phone. We won't send it.");
+  await p.unroute('**' + TICKET); await p.locator('[data-action="back"]:visible').first().click(); await toHelp(p); await p.locator(NOT_SAFE).click(); await expect(p.locator(OLDER)).toHaveText('');
+});
+test('he turned Crisis features off with no signal and the app was closed: opened again, "I\'m not safe" asks him and sends nothing by itself', async ({ context, page }) => {
+  await crisisOn(page, 'privacy'); await page.route('**/api/consent', (r) => (r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.fallback())); await saysNoSignal(page);
+  await page.locator(SWITCH).nth(CRISIS_FEATURES).click(); await expect.poll(() => keptCount(page)).toBe(1); await page.close();
+  const p = await context.newPage(), sent: Sent[] = []; p.on('request', (r) => { if (r.url().endsWith(TICKET) && r.method() === 'POST') sent.push(r.postDataJSON()); }); await p.route('**/api/consent', (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 503, json: { ok: false } }) : r.fallback()));
+  await Promise.all([p.waitForResponse((r) => r.url().endsWith('/api/me')), p.goto('/?screen=home')]); await p.waitForTimeout(400); await toHelp(p); await p.locator(NOT_SAFE).click(); await expect(p.locator(QUESTION)).toBeVisible(); await p.waitForTimeout(700); expect(sent, 'his no stands, whatever MCSA has').toEqual([]);
+});
 test('"No, delete it", the phone can neither delete it nor write his no down: he reads that it may still go, never that we will hold it back', async ({ context, page }) => {
   await bothKept(page); const { p } = await asked(context);
   await p.evaluate(() => { IDBObjectStore.prototype.delete = () => { throw new Error('broken'); }; const real = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'mcsa.help.no.v1') throw new Error('full'); real.call(this, k, v); }; });
-  await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toHaveText("We couldn't delete that request for a person from this phone. This page won't send it, but it may still go the next time MCSA is opened here. Please use a number now.");
+  await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toHaveText("We couldn't delete that earlier request for a person from this phone. This page won't send it, but it may still go the next time MCSA is opened here. Please use a number now.");
 });
 test('only this page holds an older request, and MCSA wants his yes: the question stays, and he never reads that it is gone', async ({ context, page }) => {
   await bothKept(page); const { p, old } = await asked(context, full); let no = false; await p.route('**' + TICKET, (r) => (no ? r.fulfill({ status: 403, json: { ok: false, reason: 'consent_required', helpUrl: '/help' } }) : r.fulfill({ status: 503, json: { ok: false, reason: 'store_unavailable' } })));
   await p.locator('[data-action="askNowYes"]').click(); await expect(p.locator(OLDER)).toContainText('We are still trying'); await p.waitForTimeout(500);
   await p.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const t = r.result.transaction('items', 'readwrite'); t.objectStore('items').clear(); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
-  no = true; await p.evaluate(() => dispatchEvent(new Event('online'))); await p.waitForTimeout(1500); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(800);
-  const text = await p.locator('body').innerText(); if (await p.locator(QUESTION).count()) expect(text).not.toContain(GONE); else expect(text, 'gone from the phone, and this page did not hold it').toContain(GONE); expect(old).toBeTruthy();
+  const refused = p.waitForResponse((r) => r.url().endsWith(TICKET) && r.status() === 403, { timeout: 20_000 }); no = true; await p.evaluate(() => dispatchEvent(new Event('online'))); await refused; await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(800);
+  await expect(p.locator(QUESTION)).toBeVisible(); expect(await p.locator('body').innerText()).not.toContain(GONE); expect(old).toBeTruthy();
 });
 test('with no signal he presses and then turns Crisis features off: when signal is back the request does not go as his; he is asked, and his Yes sends that one', async ({ page }) => {
   const answers: [number, Sent][] = []; page.on('response', (r) => { if (new URL(r.url()).pathname === TICKET && r.request().method() === 'POST') answers.push([r.status(), r.request().postDataJSON() ?? {}]); });
@@ -502,5 +518,5 @@ test('with no signal he presses and then turns Crisis features off: when signal 
 test('no signal, he asked for a person and logs out: he reads that it was not sent, never that nobody can tell', async ({ page }) => {
   await crisisOn(page, 'home'); await page.route('**' + TICKET, (r) => r.abort('internetdisconnected')); await page.route('**/api/auth/signout', (r) => r.abort('internetdisconnected')); await saysNoSignal(page);
   await toHelp(page); await page.locator(NOT_SAFE).click(); await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet'); await toSettings(page); await page.locator('[data-action="logOut"]:visible').first().click(); await page.locator('[data-action="logOutNow"]').click();
-  const panel = page.locator('[data-host-screen="delete-logout"]'); await expect(panel).toContainText('Not sent: the request for a person made on this phone never left it, and logging out took it off. Please use a number now.', { timeout: 20_000 }); await expect(panel).not.toContainText("We can't tell");
+  const panel = page.locator('[data-host-screen="delete-logout"]'); await expect(panel).toContainText('Not sent: the request for a person made on this phone did not reach the on-call team, and logging out took it off. Please use a number now.', { timeout: 20_000 }); await expect(panel).not.toContainText("We can't tell");
 });

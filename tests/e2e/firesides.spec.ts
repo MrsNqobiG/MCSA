@@ -155,7 +155,9 @@ test('a Fireside request whose answer is lost: he reads that at once on a small 
   expect(await page.evaluate(async () => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: 'fr_' + Math.random().toString(36).slice(2, 10), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status)).toBe(200);
   await page.goto('/firesides/request'); await page.waitForLoadState('networkidle'); await page.locator('[name="name"]').fill('Made up men'); await page.locator('[name="purpose"]').fill('A synthetic purpose for this test');
   await page.route('**/firesides/request**', (r) => (r.request().method() === 'POST' ? r.abort() : r.fallback())); await page.locator('form.lk-form button[type="submit"]').click();
-  const line = page.locator('[data-request-status="failed"]'); await expect(line).toContainText("We can't tell if that was saved"); await expect(line).toBeInViewport(); await expect(line).toBeFocused(); await ctx.close();
+  const line = page.locator('[data-request-status="failed"]'); await expect(line).toContainText("We can't tell if that was saved"); await expect(line).toBeInViewport(); await expect(line).toBeFocused();
+  // the same failure a second time: the line does not change, and he is taken to it all the same
+  await page.locator('form.lk-form button[type="submit"]').click(); await expect(line).toBeFocused(); await expect(line).toBeInViewport(); await ctx.close();
 });
 test('L946: "no connection" only where the phone could not reach us; a busy server is our side, and a lost answer is not "not sent"', async ({ browser }) => {
   const a = await newMan(browser);

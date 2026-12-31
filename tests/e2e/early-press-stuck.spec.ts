@@ -155,3 +155,10 @@ test.describe('Firefox keeps a store open to a page that has gone (L795)', () =>
     await pressEarly(page); expect(await left(page), 'never answered: it stays').toEqual([store]);
   });
 });
+
+test('he pressed before the app was running, and his sign-in has ended: whoever is here is asked, not told what was pressed, and only a Yes sends it, without a name', async ({ page, context }) => {
+  await make(page, name()); await settle(page, '/?screen=home'); await named(page); const sent = watchTickets(page); await pressEarly(page); await context.clearCookies();
+  await settle(page, '/'); await expect(ask(page)).toContainText('without your name'); await expect(ask(page)).not.toContainText('early'); await expect(page.locator(NUMBERS).first()).toBeVisible(); expect(sent).toEqual([]);
+  await page.locator('[data-action="askNowNoName"]').click(); await expect(page.locator('[data-host="ticket-status"]')).toContainText('without your name', { timeout: 20_000 }); expect(sent).toHaveLength(1); expect(JSON.parse(sent[0])).toMatchObject({ notHim: true });
+  await settle(page, '/'); await page.waitForTimeout(1200); await expect(ask(page)).toHaveCount(0);
+});

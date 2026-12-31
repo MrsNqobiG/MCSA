@@ -162,6 +162,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
  *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void, tryAgain?: (nameless?: boolean) => boolean, knownOut?: () => boolean, checkAgain?: () => void,
  *           whenSessionKnown: (fn: () => void) => void,
+ *           stillOut?: (fn: () => void) => void, noAnswer?: () => boolean,
  *           hintedOffline?: () => boolean, loadFeed: () => void,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
@@ -886,6 +887,7 @@ export function wire(logic, host) {
             if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' });
             // MCSA has never said who is here, and the phone knows nobody: "try again", never "signed out" (operator, 23 Dec). He is told that nothing went, and we look again now
             else if (host.noAnswer?.() && !host.knownOut?.()) { if (!host.tryAgain?.()) logic.setState({ x_ticket: 'notTried' }); host.checkAgain?.(); }
+            else if (host.stillOut) host.stillOut(() => { if (host.signedIn() || host.hintedOffline?.() || (host.noAnswer?.() && !host.knownOut?.())) v.crisisNotSafe(); else nameless(); }); // somebody may have signed in on this phone since MCSA said that
             else nameless();
             return;
           }

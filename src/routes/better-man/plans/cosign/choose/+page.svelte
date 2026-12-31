@@ -24,6 +24,11 @@
   const GROOTMAN = ' grootman'; // a leading space: never a handle
   let picked = $state<string | null>(null), busy = $state(false), noAnswer = $state('');
   const say = (line: string) => { noAnswer = line; if (line === NO_ANSWER_BUTTON) void tick().then(() => document.getElementById('choose-said')?.focus()); }; // the button he pressed is far below it
+  /** every answer that isn't a new page is said at the top, far above the button he pressed: he is taken to it */
+  const send = (input: Parameters<ReturnType<typeof keepWords>>[0]) => {
+    const then = keepWords(say, NO_ANSWER_BUTTON, (on) => { busy = on; })(input);
+    return then && (async (r: Parameters<typeof then>[0]) => { await then(r); await tick(); document.getElementById('choose-said')?.focus(); });
+  };
   const to = $derived(picked ?? (data.grootman ? GROOTMAN : ''));
 
   onMount(async () => {
@@ -48,7 +53,7 @@
 <main class="cs" data-screen-code="N116">
   <h1>Who'll back this Plan?</h1>
   {#if noAnswer}<p id="choose-said" class="err" role="alert" tabindex="-1">{noAnswer}</p><button type="button" class="lk-btn wide" onclick={() => void checkNow(say, async () => { await invalidateAll(); return !data.sharesFailed; })}>Check now</button>
-  {:else if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
+  {:else if form?.message}<p id="choose-said" class="err" role="alert" tabindex="-1">{form.message}</p>{/if}
 
   {#if !data.signedIn}
     <p>Sign in to ask someone to co-sign. Your Plan works without one. <a href="/signin">Sign in</a></p>
@@ -66,7 +71,7 @@
   {:else}
     <p class="lede">Plan: <strong>{row.goal.title}</strong>. It has already started; a co-signer is a bonus, never a gate.</p>
     {#if data.grootman || data.brothers.length}
-      <form method="POST" action="?/{to === GROOTMAN ? 'share' : 'brother'}&plan={row.id}" class="send" use:enhance={keepWords(say, NO_ANSWER_BUTTON, (on) => { busy = on; })}>
+      <form method="POST" action="?/{to === GROOTMAN ? 'share' : 'brother'}&plan={row.id}" class="send" use:enhance={send}>
         <fieldset class="who">
           <legend>Co-signer</legend>
           {#if data.grootman}<label class="pick"><input type="radio" name="who" checked={to === GROOTMAN} onchange={() => (picked = GROOTMAN)} /> <span>Your grootman, <strong>{data.grootman}</strong></span></label>{/if}

@@ -640,7 +640,7 @@ describe('E1: psychiatrists can sign up as professionals', () => {
 describe('"I\'m not safe" with nobody signed in (operator, 23 Dec): the request goes at once, without a name', () => {
   const press = (o: { knows?: boolean; noAnswer?: boolean; knownOut?: boolean; open?: boolean; start?: string }) => {
     const calls: Call[] = [], rec = (name: string, back?: unknown) => (...a: unknown[]) => { calls.push([name, ...a]); return back; };
-    const host = new Proxy({}, { get: (_t, k: string) => k === 'whenSessionKnown' ? (fn: () => void) => fn() : k === 'signedIn' ? () => false : k === 'hintedOffline' ? () => o.knows ?? false : k === 'noAnswer' ? () => o.noAnswer ?? false : k === 'knownOut' ? () => o.knownOut ?? false
+    const host = new Proxy({}, { get: (_t, k: string) => k === 'whenSessionKnown' || k === 'stillOut' ? (fn: () => void) => fn() : k === 'signedIn' ? () => false : k === 'hintedOffline' ? () => o.knows ?? false : k === 'noAnswer' ? () => o.noAnswer ?? false : k === 'knownOut' ? () => o.knownOut ?? false
       : k === 'requestOpen' ? () => o.open ?? false : k === 'tryAgain' ? rec(k, o.open ?? false) : k === 'handle' ? () => '' : rec(k) });
     const logic = wire(new Component({ startScreen: 'crisis', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), host as never);
     logic.renderVals().crisisNotSafe(); return { logic, went: calls.filter(([n]) => ['raiseTicket', 'tryAgain', 'checkAgain'].includes(n)) };

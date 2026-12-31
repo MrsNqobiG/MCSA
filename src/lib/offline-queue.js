@@ -333,6 +333,8 @@ export function secondsSince(at) {
 
 /** When he said yes to a request he had pressed earlier: that yes has its own age. -1: nobody can say (the clock was changed). @param {unknown} yesAt */
 export const saidAt = (yesAt) => yesAt === undefined ? {} : { yesSeconds: secondsSince(yesAt) ?? -1 };
+/** When he pressed again, or somebody at his phone did, for a request that had no answer yet. Never a yes, so nothing about his consent is read from it. -1 as above. @param {unknown} pressedAt */
+export const pressedAgo = (pressedAt) => pressedAt === undefined ? {} : { pressedSeconds: secondsSince(pressedAt) ?? -1 };
 /** When somebody answered "I'm not him" about a request pressed earlier: never a yes of his, but there was a man at the phone then. -1 as above. @param {unknown} answeredAt */
 export const answeredFor = (answeredAt) => answeredAt === undefined ? {} : { answeredSeconds: secondsSince(answeredAt) ?? -1 };
 
@@ -343,13 +345,13 @@ export const answeredFor = (answeredAt) => answeredAt === undefined ? {} : { ans
  * @param {{ path: string, queuedAt: number, owner: string, body?: Record<string, unknown> }} msg @returns {Record<string, unknown>}
  */
 export function bodyToSend(msg) {
-  const { tappedAt, yesAt, answeredAt, ...rest } = msg.body ?? {}, mine = { ...rest, queuedBy: msg.owner };
+  const { tappedAt, yesAt, answeredAt, pressedAt, ...rest } = msg.body ?? {}, mine = { ...rest, queuedBy: msg.owner };
   if (msg.path !== '/api/crisis/tickets') {
-    const waited = secondsSince(msg.queuedAt);
+    const waited = secondsSince(tappedAt || msg.queuedAt); // a switch says when he moved it: a line that hangs can hold that back for 12 seconds
     return { ...mine, ...(waited === undefined ? { ageUnknown: true } : { queuedSeconds: waited }) };
   }
   const since = secondsSince(tappedAt || msg.queuedAt);
-  return { ...mine, ...saidAt(yesAt), ...answeredFor(answeredAt), ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
+  return { ...mine, ...saidAt(yesAt), ...answeredFor(answeredAt), ...pressedAgo(pressedAt), ...(since === undefined ? { ageUnknown: true } : { attemptedSeconds: since }) };
 }
 
 /**
@@ -394,11 +396,10 @@ export async function flush(send, owner) {
       if (msg.owner !== me) { await gone(it.id); continue; }
       readable.push({ id: it.id, path: msg.path, msg });
     }
-    /** He turned Crisis features off after he pressed, and neither has gone yet. The request goes first and the server still holds his older yes, so the request
-     *  says it: he is asked, as with signal. A yes he gave to it after that no counts; where the clock can't say which came first, the yes does, since he was asked for it.
-     *  @param {number} id @param {any} msg */
-    const saidNo = (id, msg) => readable.some((n) => n.path === '/api/consent' && n.id > id && n.msg.body?.purpose === 'crisis_features' && n.msg.body.granted === false
-      && !(msg.body?.yesAt !== undefined && (secondsSince(n.msg.queuedAt) === undefined || msg.body.yesAt >= n.msg.queuedAt)));
+    /** He has turned Crisis features off, before he pressed or after, and that has not gone yet. The request goes first and the server still holds his older yes, so
+     *  the request says it: he is asked, as with signal. A yes he gave to it after that no counts; where the clock can't say which came first, the yes does, since he
+     *  was asked for it. @param {number} id @param {any} msg */
+    const saidNo = (id, msg) => !msg.body?.notHim && readable.some((n) => isNo(n.path, n.msg.body) && !yesAfter(n.id < id, msg.body ?? {}, n.msg.body.tappedAt ?? n.msg.queuedAt));
     /** @type {{ id: number, path: string, body: Record<string, unknown> }[]} L315: help requests to ask again after the rest */
     const later = [];
     let stopped = false;
@@ -438,6 +439,32 @@ export async function flush(send, owner) {
   } finally {
     db.close();
   }
+}
+
+/** he turned Crisis features off @param {string} path @param {any} body */
+const isNo = (path, body) => path === '/api/consent' && body?.purpose === 'crisis_features' && body.granted === false;
+/** Did he say yes to this request after he turned Crisis features off? One asked in the moment and answered at once has the press itself for its time.
+ *  @param {boolean} earlier the no was kept before the request @param {{ yesAt?: number, askedNow?: boolean, tappedAt?: number }} body @param {number} noAt */
+function yesAfter(earlier, { yesAt, askedNow, tappedAt }, noAt) {
+  const yes = yesAt ?? (askedNow ? tappedAt : undefined);
+  return yes !== undefined && (earlier || secondsSince(noAt) === undefined || yes >= noAt);
+}
+/** A switch-off of Crisis features that MCSA has not heard yet, for the page that opens now: whose, its reference and when. Null: none, or the phone can't be read.
+ *  @returns {Promise<{ owner: string, ref: unknown, at: number } | null>} */
+export async function keptNo() {
+  let db;
+  try { db = await openExisting(); } catch { return null; }
+  try {
+    const { k, items } = await sealed(db);
+    let no = null;
+    for (const { iv, ct } of items) try {
+      const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
+      if (msg.path !== '/api/consent' || msg.body?.purpose !== 'crisis_features') continue;
+      no = !isNo(msg.path, msg.body) ? null : // turned on again after it
+        { owner: String(msg.owner ?? ''), ref: msg.body.clientRef, at: Math.min(Date.now(), Number(msg.body.tappedAt ?? msg.queuedAt)) }; // from ahead of the clock: now, or no yes could ever come after it
+    } catch { /* unreadable */ }
+    return no;
+  } catch { return null; } finally { db.close(); }
 }
 
 /**
@@ -540,10 +567,11 @@ export async function removeWhere(pred) {
  * now, in the last few minutes? The note is deleted on reading, so he is asked once. Too old, unreadable or another man's:
  * deleted, and false. While nobody is known it stays until its time is up, and nothing is said.
  * @param {string} owner the signed-in man's handle, or '' @param {boolean} hinted no signal, but the hint says who was here
- * @param {number} minutes @returns {Promise<boolean>}
+ * @param {number} minutes @param {boolean} [out] MCSA has said that nobody is signed in: whoever is here is asked, without a name, whoever pressed
+ * @returns {Promise<boolean>}
  */
-export async function takeEarlyTap(owner, hinted, minutes) {
-  const his = await takeSpareTap(owner, minutes), kept = takeKeptTap(owner, hinted, minutes);
+export async function takeEarlyTap(owner, hinted, minutes, out = false) {
+  const his = await takeSpareTap(owner, minutes, out), kept = takeKeptTap(owner, hinted, minutes, out);
   return his || kept; // he is asked at once: the queue can still be waiting for its old one to go
 }
 
@@ -561,9 +589,9 @@ export const freshTap = (msg, minutes, known) => {
 /**
  * L826: the note kept beside the queue, because the last man's queue was still being deleted when he pressed. It is only for the man
  * whose short hash is in it, once the server has said it is him; until then it stays, and once its time is up it goes.
- * @param {string} owner @param {number} minutes @returns {Promise<boolean>}
+ * @param {string} owner @param {number} minutes @param {boolean} out @returns {Promise<boolean>}
  */
-async function takeSpareTap(owner, minutes) {
+async function takeSpareTap(owner, minutes, out) {
   try {
     if (!(await settled(SPARE, MEND_MS))) return false;
     const list = await listed().catch(() => null);
@@ -581,20 +609,20 @@ async function takeSpareTap(owner, minutes) {
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* none, or unreadable: it goes, below */ }
       const fresh = freshTap(msg, minutes, Boolean(ownerOf(owner)));
-      if (fresh && !ownerOf(owner)) return false;
+      if (fresh && !ownerOf(owner) && !out) return false;
       const tag = ownerOf(owner) ? await manTag(ownerOf(owner)) : '';
       const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
       const still = await done(box.get(EARLY)); // two open pages: only one of them asks
       await done(box.delete(EARLY));
-      mine = Boolean(still) && fresh && msg.who === tag;
+      mine = Boolean(still) && fresh && (out || msg.who === tag);
     } finally { db.close(); }
     void wipeDb(SPARE);
     return mine;
   } catch { return false; }
 }
 
-/** The note kept in the queue itself. @param {string} owner @param {boolean} hinted @param {number} minutes @returns {Promise<boolean>} */
-async function takeKeptTap(owner, hinted, minutes) {
+/** The note kept in the queue itself. @param {string} owner @param {boolean} hinted @param {number} minutes @param {boolean} out @returns {Promise<boolean>} */
+async function takeKeptTap(owner, hinted, minutes, out) {
   let db;
   try { db = await openExisting(); } catch { return false; } // no queue on this phone: no note
   try {
@@ -603,11 +631,11 @@ async function takeKeptTap(owner, hinted, minutes) {
     let msg;
     try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: note.iv }, k, note.ct))); } catch { /* unreadable: deleted below */ }
     const fresh = freshTap(msg, minutes, Boolean(ownerOf(owner)) || hinted);
-    if (fresh && !ownerOf(owner) && (!hinted || justIn())) return false; // F310: the note names the hint's man, who may not be the one who has just come in: it waits
+    if (fresh && !ownerOf(owner) && !out && (!hinted || justIn())) return false; // F310: the note names the hint's man, who may not be the one who has just come in: it waits
     const mine = ownerOf(owner) ? await tagOf(db, owner) : (await done(db.transaction(KEYS).objectStore(KEYS).get(HINT)))?.tag;
     const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
     const still = await done(box.get(EARLY)); // two open pages: only one of them asks
     await done(box.delete(EARLY));
-    return Boolean(still) && fresh && typeof mine === 'string' && msg.tag === mine;
+    return Boolean(still) && fresh && (out || (typeof mine === 'string' && msg.tag === mine));
   } catch { return false; } finally { db.close(); }
 }

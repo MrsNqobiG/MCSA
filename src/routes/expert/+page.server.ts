@@ -29,9 +29,9 @@ const PAGE_SIZE = 50;
 const OPEN = `status IN ('open','broadcast','fallback')`;
 
 // L948: how long a request waited on his phone before it came to us, or that nobody knows (his phone's clock was changed)
-const LATE = `(SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds', 'answered', e.meta->'answeredSeconds') FROM clinical.ticket_events e
+const LATE = `(SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds', 'answered', e.meta->'answeredSeconds', 'pressed', e.meta->'pressedSeconds') FROM clinical.ticket_events e
               WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late`;
-type Late = { seconds: number | null; unknown: boolean | null; yes?: number | null; answered?: number | null } | null;
+type Late = { seconds: number | null; unknown: boolean | null; yes?: number | null; answered?: number | null; pressed?: number | null } | null;
 /** Said only when it changes what he should think: config/crisis-retry.v0.json says from how long, or not known. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
 function lateLine(late: Late, source: string | undefined, created: Date): string {
   const what = source === 'checkin' ? 'This check-in' : 'This';
@@ -41,9 +41,11 @@ function lateLine(late: Late, source: string | undefined, created: Date): string
   // or he answered that he isn't the man signed in there: no yes of that man's, but somebody asked for a person at that moment
   const yes = typeof late?.answered === 'number' ? (late.answered < 0 ? ' Somebody at that phone asked for it to be sent after that.' : ` Somebody at that phone asked for it to be sent: ${at(late.answered)}, by the same clock.`)
     : typeof late?.yes !== 'number' ? '' : late.yes < 0 ? ' He said yes to sending it after that.' : ` He said yes to sending it: ${at(late.yes)}, by the same clock.`;
-  if (late?.unknown === true) return `${what} waited on his phone before it reached us. We can't tell for how long.${yes}`;
-  const s = late?.seconds ?? 0;
-  return s < retryCfg.sayLateFromSeconds ? '' : `${what} waited on his phone before it reached us. By his phone's clock it is from ${at(s)}.${yes}`;
+  const s = late?.seconds ?? 0, p = late?.pressed;
+  // pressed again before it had gone: a danger of this minute must not read as hours old. Under a minute after the first it says nothing new
+  const more = typeof p !== 'number' ? '' : p < 0 ? ' The button was pressed again after that.' : late?.unknown === true || s - p >= retryCfg.sayLateFromSeconds ? ` The button was pressed again: ${at(p)}, by the same clock.` : '';
+  if (late?.unknown === true) return `${what} waited on his phone before it reached us. We can't tell for how long.${yes}${more}`;
+  return s < retryCfg.sayLateFromSeconds ? '' : `${what} waited on his phone before it reached us. By his phone's clock it is from ${at(s)}.${yes}${more}`;
 }
 
 /** `signal`: nobody waits for it any more, so its connection is closed at once: a request for a person needs one */

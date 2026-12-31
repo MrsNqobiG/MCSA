@@ -74,6 +74,7 @@ describe.skipIf(!HAVE_DB)('N20 and N21: whose request, and where it is (Tier 1)'
     expect(r.rows).toHaveLength(1);
     expect(r.rows[0]).toMatchObject({ id: first.rows[0].id, raised_by: null, status: 'broadcast' }); // still waiting for a person, still top
     expect(r.body).toMatchObject({ named: false, line: 'sentNoReply' });
+    const old = await press(a, { notHim: true, attemptedSeconds: 7200, queuedBy: a.handle }); expect(old.body, 'said not to be his: he is not told that somebody asked on his phone').not.toHaveProperty('notice');
     expect(await care.ownThreads(a.accountId)).toEqual([]);
     // a late copy of the first press never puts the name back
     const late = await press(a, { clientRef: first.ref });

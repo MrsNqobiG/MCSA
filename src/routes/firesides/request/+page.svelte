@@ -5,7 +5,7 @@
      only when the server says so. The status of his own requests comes from the server, never from the address bar.
      The plain-text localStorage draft was removed: the form posts without JavaScript and keeps his words on any error. -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
@@ -30,7 +30,9 @@
   const failure = $derived($submitting ? '' : noAnswer || ((action as { message?: string } | null)?.message ?? ''));
   $effect(() => { if ($submitting) noAnswer = ''; });
   let said = $state<HTMLElement>();
-  $effect(() => { if (failure === NO_ANSWER) said?.focus(); }); // the button he pressed is far below it
+  let was = false;
+  $effect(() => { const now = $submitting; if (was && !now) void tick().then(() => { if (failure) said?.focus(); }); was = now; }); // the button he pressed is far below it
+  $effect(() => { if (failure === NO_ANSWER) said?.focus(); });
   const btnState = $derived($submitting ? 'waiting' : sent ? 'done' : 'idle');
   type Req = { id: string; name: string; status: string; reason: string | null; roomId: string | null };
   const requests = $derived((data.requests ?? null) as Req[] | null);

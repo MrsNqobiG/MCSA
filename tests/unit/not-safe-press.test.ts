@@ -6,7 +6,7 @@ type Host = Record<string, unknown>;
 const press = (host: Host, state: object = {}, start = 'home') => {
   const h = { whenSessionKnown: (fn: () => void) => fn(), signedIn: () => true, raiseTicket: vi.fn(), ...host }, known = Object.keys(h);
   // the design's other calls to the app answer nothing; the ones the press may do without are really missing
-  const maybe = ['pressed', 'requestOpen', 'tryAgain', 'noAnswer', 'knownOut', 'hintedOffline', 'checkAgain', 'outElsewhere'];
+  const maybe = ['pressed', 'requestOpen', 'tryAgain', 'noAnswer', 'knownOut', 'stillOut', 'hintedOffline', 'checkAgain', 'outElsewhere'];
   const all = new Proxy(h as Host, { get: (t, k: string) => (known.includes(k) ? t[k] : maybe.includes(k) ? undefined : () => undefined) });
   const logic = wire(new Component({ startScreen: start, startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), all as never);
   logic.setState(state); logic.renderVals().crisisNotSafe();
@@ -29,5 +29,12 @@ it('a second press while one is still going: what he already said about the name
   expect(press({ requestOpen: () => true }, { consents: [true, true], x_off: true, x_unasked: false }).s).toMatchObject({ x_off: true, x_unasked: false });
   expect(press({ requestOpen: () => false }, { consents: [true, true], x_off: true, x_unasked: false }).s).toMatchObject({ x_off: false, x_unasked: true });
   expect(press({ ...out, requestOpen: () => true }, { x_off: false, x_unasked: true }).s).toMatchObject({ x_off: true, x_unasked: false });
+});
+it('MCSA said that nobody is signed in: the phone is looked at once more before that press goes. Somebody is here since: his switch decides, or he is asked; no answer now: nothing goes', () => {
+  const after = (now: Host, state: object = {}) => { const host: Host = { ...out, noAnswer: () => false, knownOut: () => true, hintedOffline: () => false }; host.stillOut = (fn: () => void) => { Object.assign(host, now); fn(); }; return press2(host, state); };
+  const press2 = (host: Host, state: object) => { const live = { ...host, signedIn: () => (host.signedIn as () => boolean)(), noAnswer: () => (host.noAnswer as () => boolean)(), knownOut: () => (host.knownOut as () => boolean)(), hintedOffline: () => (host.hintedOffline as () => boolean)() }; return press(live, state); };
+  expect(after({}).sent).toEqual(NAMELESS); expect(after({ signedIn: () => true }, { consents: [true, true] }).sent).toEqual([['not_safe']]);
+  for (const now of [{ signedIn: () => true }, { hintedOffline: () => true, noAnswer: () => true, knownOut: () => false }]) expect(after(now, { consents: [true, false] })).toMatchObject({ sent: [], s: { x_askNow: 'asking', screen: 'help' } });
+  expect(after({ noAnswer: () => true, knownOut: () => false })).toMatchObject({ sent: [], s: { x_ticket: 'notTried' } });
 });
 it('the app hears of every press first; from HELP itself no second HELP goes into the history', () => { const pressed = vi.fn(), a = press({ pressed }, { screen: 'help', hist: ['home'], consents: [true, true] }), b = press({ pressed }, { consents: [true, true] }, 'settings'); expect(pressed).toHaveBeenCalledTimes(2); expect(a.s.hist).toEqual(['home']); expect(b.s.screen).toBe('help'); });

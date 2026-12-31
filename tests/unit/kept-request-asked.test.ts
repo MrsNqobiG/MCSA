@@ -99,8 +99,24 @@ describe('he turned Crisis features off after he pressed, and neither has reache
   it('asked again after his other choices: it still says so', async () => {
     await press('one'); await q.enqueue('/api/consent', NO, MAN); const a = await run((p, _b, last) => (p !== HELP ? 'sent' : last ? 'ask' : 'after_consent')); expect(a.went.filter(([p]) => p === HELP).map(([, b, last]) => [b.saidNo, last])).toEqual([[true, false], [true, true]]);
   });
-  it('a no from before he pressed, a yes, or a no to something else: not about this request', async () => {
-    await q.enqueue('/api/consent', NO, MAN); await press('one'); await q.enqueue('/api/consent', { ...NO, granted: true }, MAN); await q.enqueue('/api/consent', { ...NO, purpose: 'daily_checkin' }, MAN);
+  it('a no from before he pressed, still on the phone: the request says so too, unless he was asked and said yes, or said it is not him', async () => {
+    for (const [marks, says] of [[{}, true], [{ askedNow: true }, false], [{ yesAt: T - 5000 }, false], [{ notHim: true }, false]] as const) {
+      await q.enqueue('/api/consent', NO, MAN); await press('one', T); if (Object.keys(marks).length) await q.markKept('one', marks);
+      expect('saidNo' in (await first())[1], JSON.stringify(marks)).toBe(says); await q.removeWhere(() => true);
+    }
+  });
+  it('a line that hangs keeps his no back for seconds: it counts from when he moved the switch, so a yes he gave meanwhile stands, and MCSA is told how long ago the no was', async () => {
+    await press('one', T + 5000); await q.markKept('one', { askedNow: true }); vi.setSystemTime(T + 12_000); await q.enqueue('/api/consent', { ...NO, tappedAt: T }, MAN); vi.setSystemTime(T + 20_000);
+    const { went } = await run(() => 'sent'); expect(went[0][1]).not.toHaveProperty('saidNo'); expect(went[1][1]).toMatchObject({ granted: false, queuedSeconds: 20 }); expect(went[1][1]).not.toHaveProperty('tappedAt');
+  });
+  it('the app is opened again: it finds that no, whose it is and when; never from ahead of the clock; none, a yes, or no queue: nothing', async () => {
+    expect(await q.keptNo()).toBeNull(); await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true, clientRef: 'y' }, MAN); await q.enqueue('/api/consent', { purpose: 'daily_checkin', granted: false, clientRef: 'd' }, MAN); expect(await q.keptNo()).toBeNull();
+    await q.enqueue('/api/consent', { ...NO, clientRef: 'n' }, MAN); vi.setSystemTime(T + 9000); expect(await q.keptNo()).toEqual({ owner: MAN.toLowerCase(), ref: 'n', at: T });
+    await q.enqueue('/api/consent', { ...NO, granted: true, clientRef: 'y2' }, MAN); expect(await q.keptNo(), 'turned on again since').toBeNull();
+    await q.removeWhere(() => true); await q.enqueue('/api/consent', { ...NO, clientRef: 'n', tappedAt: T - 700 }, MAN); expect((await q.keptNo())?.at).toBe(T - 700); vi.setSystemTime(T - 86_400_000); expect((await q.keptNo())?.at).toBe(T - 86_400_000);
+  });
+  it('a yes, or a no to something else: not about this request', async () => {
+    await press('one'); await q.enqueue('/api/consent', { ...NO, granted: true }, MAN); await q.enqueue('/api/consent', { ...NO, purpose: 'daily_checkin' }, MAN);
     const it = (await run((p) => (p === HELP ? 'ask' : 'sent'))).went.find(([p]) => p === HELP)!; expect(it[1]).not.toHaveProperty('saidNo');
   });
   it('he said yes to this request after that no: it counts; one from before it does not; and where the clock was put back we take the yes', async () => {

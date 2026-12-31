@@ -35,8 +35,24 @@ test('MCSA has said that nobody is signed in, and a later check fails: his press
   await expect.poll(async () => { await page.clock.runFor(30_000); return checks; }, { timeout: 20_000 }).toBeGreaterThan(0); await page.waitForTimeout(300); down = false; const n = all.length;
   await page.locator(NOT_SAFE).click(); await expect(page.locator(STATUS)).toContainText(DONE, { timeout: 4000 }); expect(all.length).toBeGreaterThan(n); expect(all.slice(n).every((b) => b.notHim === true)).toBe(true);
 });
-test('MCSA has not said who is here: nothing goes, he reads that, and his press asks again at once; once it answers, he is asked before anything goes', async ({ page }) => {
-  await page.clock.install(); const all = sends(page); let checks = 0, down = true; await page.route('**/api/me', (r) => { checks++; return down ? r.fulfill({ status: 503, json: { ok: false } }) : r.fallback(); });
+for (const late of [false, true]) test(`MCSA has not said who is here: nothing goes, he reads that, and his press asks again at once; it answers that nobody is, ${late ? 'much later: he is asked first' : 'at once: his request goes, once, without a name'}`, async ({ page }) => {
+  await page.clock.install(); const all = sends(page), held = Promise.withResolvers<void>(); let checks = 0, down = true; await page.route('**/api/me', async (r) => { checks++; if (down) return r.fulfill({ status: 503, json: { ok: false } }); if (late) await held.promise; return r.fallback().catch(() => {}); });
   await open(page); const was = checks; down = false; await page.locator(NOT_SAFE).click(); await expect.poll(() => checks, { message: 'by his press, with no clock run' }).toBe(was + 1);
+  if (!late) { await expect(page.locator(STATUS)).toContainText(DONE); await expect(page.locator('[data-host="ask-now"]')).toHaveCount(0); await page.waitForTimeout(700); expect(all).toHaveLength(1); expect(all[0]).toMatchObject({ notHim: true }); return; }
+  await expect(page.locator(STATUS)).toContainText('Not sent'); await page.clock.runFor(40_000); held.resolve(); await page.evaluate(() => dispatchEvent(new Event('online')));
   await expect(page.locator('[data-host="ask-now"]')).toContainText('without your name'); expect(all, 'never by itself').toEqual([]); await again(page); await expect(page.locator(STATUS)).toContainText(DONE); expect(all).toHaveLength(1);
+});
+test('this page heard that nobody is signed in, then he signs in in another tab: his press here is his, and a man with Crisis features off is asked', async ({ page, context }) => {
+  for (const on of [true, false]) {
+    await context.clearCookies(); const p = await context.newPage(), all = sends(p); await open(p); await p.waitForTimeout(400); const tab = await context.newPage(); await tab.goto('/help');
+    expect(await post(tab, '/api/auth/signup', { handle: 'fp_' + Math.random().toString(36).slice(2, 10), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, on, false, false] })).toBe(200); await open(tab); await tab.waitForTimeout(500); await tab.close();
+    await p.locator(NOT_SAFE).click(); await expect(p.locator(NUMBERS).first()).toBeVisible();
+    if (on) { await expect(p.locator(STATUS)).toContainText('Sent to the on-call team'); expect(all).toHaveLength(1); expect(all[0]).not.toHaveProperty('notHim'); } else { await expect(p.locator('[data-host="ask-now"]')).toBeVisible(); await p.waitForTimeout(700); expect(all).toEqual([]); }
+    await p.close();
+  }
+});
+test('he logs out, and the next check fails: "I\'m not safe" still goes at once, without his name', async ({ page }) => {
+  await page.goto('/help'); await signUp(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]); const all = sends(page);
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search); await open(page); await page.waitForTimeout(300);
+  await page.route('**/api/me', (r) => r.fulfill({ status: 503, json: { ok: false } })); await page.locator(NOT_SAFE).click(); await expect(page.locator(STATUS)).toContainText(DONE); expect(all).toHaveLength(1); expect(all[0]).toMatchObject({ notHim: true });
 });

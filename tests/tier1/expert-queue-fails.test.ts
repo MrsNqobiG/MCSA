@@ -84,7 +84,7 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
   it('a request that waited on his phone says so, on the list and among his own; one that came at once says nothing', async () => {
     const triage = await import('../../src/lib/server/triage');
     const raise = async (meta: object, source: 'help' | 'checkin' = 'help') => (await triage.raiseTicket({ raisedBy: null, source, hint: source === 'help' ? 'not_safe' : 'heavy', meta })).ticketId;
-    const ids = [await raise({ attemptedSeconds: 7200 }), await raise({ ageUnknown: true }), await raise({ attemptedSeconds: 59 }), await raise({ attemptedSeconds: 60 }), await raise({ queuedSeconds: 90_000 }, 'checkin'), await raise({ attemptedSeconds: 7200, yesSeconds: 0 }), await raise({ ageUnknown: true, yesSeconds: 120 }), await raise({ attemptedSeconds: 7200, yesSeconds: -1 }), await raise({ attemptedSeconds: 5, yesSeconds: 2 }), await raise({ attemptedSeconds: 7200, answeredSeconds: 60 }), await raise({ ageUnknown: true, answeredSeconds: -1 })];
+    const ids = [await raise({ attemptedSeconds: 7200 }), await raise({ ageUnknown: true }), await raise({ attemptedSeconds: 59 }), await raise({ attemptedSeconds: 60 }), await raise({ queuedSeconds: 90_000 }, 'checkin'), await raise({ attemptedSeconds: 7200, yesSeconds: 0 }), await raise({ ageUnknown: true, yesSeconds: 120 }), await raise({ attemptedSeconds: 7200, yesSeconds: -1 }), await raise({ attemptedSeconds: 5, yesSeconds: 2 }), await raise({ attemptedSeconds: 7200, answeredSeconds: 60 }), await raise({ ageUnknown: true, answeredSeconds: -1 }), await raise({ attemptedSeconds: 7200, pressedSeconds: 60 }), await raise({ attemptedSeconds: 7200, yesSeconds: 300, pressedSeconds: -1 })];
     try {
       expect(await triage.claimTicket(ids[1], EXPERT)).toBe(true);
       const d = (await open()) as unknown as { mine: { id: string; late: string }[]; tickets: { id: string; late: string; created_at: string }[]; queue: { pages: number } };
@@ -95,10 +95,13 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       expect(late(ids[0])).toBe(`This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[0], 7200)}.`);
       expect(late(ids[1])).toBe("This waited on his phone before it reached us. We can't tell for how long.");
       expect([late(ids[2]), late(held)]).toEqual(['', '']);
+      const waited = (n: number) => `This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[n], 7200)}.`;
+      expect(late(ids[11]), 'he pressed again: he is there now').toBe(`${waited(11)} The button was pressed again: ${when(ids[11], 60)}, by the same clock.`);
+      expect(late(ids[12])).toBe(`${waited(12)} He said yes to sending it: ${when(ids[12], 300)}, by the same clock. The button was pressed again after that.`);
       expect(late(ids[3])).toContain(when(ids[3], 60));
       expect(late(ids[4])).toBe(`This check-in waited on his phone before it reached us. By his phone's clock it is from ${when(ids[4], 90_000)}.`);
       // he was asked about it later: the professional reads when he said yes, so nobody takes a man who is there now for yesterday's
-      expect(ids.slice(9).map(late), 'somebody said that it is not him: never a yes of his').toEqual([`This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[9], 7200)}. Somebody at that phone asked for it to be sent: ${when(ids[9], 60)}, by the same clock.`, `This waited on his phone before it reached us. We can't tell for how long. Somebody at that phone asked for it to be sent after that.`]);
+      expect(ids.slice(9, 11).map(late), 'somebody said that it is not him: never a yes of his').toEqual([`This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[9], 7200)}. Somebody at that phone asked for it to be sent: ${when(ids[9], 60)}, by the same clock.`, `This waited on his phone before it reached us. We can't tell for how long. Somebody at that phone asked for it to be sent after that.`]);
       expect(ids.slice(5, 9).map(late)).toEqual([`This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[5], 7200)}. He said yes to sending it: ${when(ids[5], 0)}, by the same clock.`, `This waited on his phone before it reached us. We can't tell for how long. He said yes to sending it: ${when(ids[6], 120)}, by the same clock.`,
         `This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[7], 7200)}. He said yes to sending it after that.`, '']);
       const seen = await page(d);

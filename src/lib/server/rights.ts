@@ -36,6 +36,8 @@ const PRESSED: Record<string, string> = { not_safe: 'You pressed "I\'m not safe 
 /** When he said yes to a request he had pressed on an earlier visit: the staff see that too. -1: his phone could not say. */
 const saidYes = (at: Date, ago?: number | null) =>
   typeof ago !== 'number' ? {} : { youSaidYesToSendingIt: ago < 0 ? 'we do not know when' : new Date(at.getTime() - ago * 1000).toISOString() };
+const pressedAgain = (at: Date, ago?: number | null) =>
+  typeof ago !== 'number' ? {} : { youPressedAgain: ago < 0 ? 'we do not know when' : new Date(at.getTime() - ago * 1000).toISOString() };
 
 /** s23 — everything we hold about him, in plain form, for HIM. Never secrets. */
 export async function exportData(accountId: string) {
@@ -163,16 +165,16 @@ export async function exportData(accountId: string) {
     // a professional's sessions, never whose they were: that a man booked one is his health information
     timeBookedWithYou: await rowsOf(`SELECT mode, day, time, starts_at AS "startsAt", status, created_at AS "askedAt", decided_at AS "decidedAt" FROM operational.bookings WHERE expert_account_id = $1 ORDER BY created_at`),
     onCall: (await rowsOf(`SELECT active, is_backup AS "backup" FROM operational.on_call WHERE account_id = $1`))[0] ?? null,
-    readingPaused: await rowsOf(`SELECT held_at AS "from", released_at AS "until", 'many help requests were read from this account in a short time' AS "why", reads_in_window AS "readInThatTime" FROM operational.staff_holds WHERE account_id = $1 ORDER BY held_at`)
+    readingPaused: await rowsOf(`SELECT held_at AS "from", released_at AS "until", 'many protected records (help requests or registration numbers) were opened from this account in a short time' AS "why", reads_in_window AS "readInThatTime" FROM operational.staff_holds WHERE account_id = $1 ORDER BY held_at`)
   };
 
   // clinical fields are decrypted here for the data subject himself — counted and logged
   const checkRows = (await cl.query(`SELECT at, mood_enc, on_map, captured_at, derived_from FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
   const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc), countedOnMap: r.on_map, ...waitOf(r.derived_from ? { unknown: r.derived_from.includes('wait not known'), seconds: Math.round((r.at - r.captured_at) / 1000) } : null) }));
   const ticketRows = (await cl.query(
-    `SELECT id, created_at, source, status, content_enc, (SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds', 'hint', e.meta->'hint') FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late
+    `SELECT id, created_at, source, status, content_enc, (SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds', 'pressed', e.meta->'pressedSeconds', 'hint', e.meta->'hint') FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late
        FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
-  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, ...(PRESSED[r.late?.hint] ? { why: PRESSED[r.late.hint] } : {}), ...waitOf(r.late), ...saidYes(r.created_at, r.late?.yes) }));
+  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, ...(PRESSED[r.late?.hint] ? { why: PRESSED[r.late.hint] } : {}), ...waitOf(r.late), ...saidYes(r.created_at, r.late?.yes), ...pressedAgain(r.created_at, r.late?.pressed) }));
   // #44: the care thread of every ticket he raised — his lines AND the expert's replies to him, labelled by role, never the
   // expert's identity. The whole thread is deleted with his ticket (s24), so the whole thread is his to see (s23).
   // ⟦LAWYER: confirm the s23 scope of a counsellor's replies⟧

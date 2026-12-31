@@ -1,6 +1,6 @@
 import cfg from '../../config/crisis-retry.v0.json';
 import { newClientRef } from './client-ref.js';
-import { answeredFor, saidAt, secondsSince } from './offline-queue.js';
+import { answeredFor, pressedAgo, saidAt, secondsSince } from './offline-queue.js';
 import { classifyAnswer, mayHaveArrived } from './server-answer.js';
 
 /**
@@ -37,6 +37,7 @@ const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameS
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<unknown>,
+ *   mark?: (ref: string | undefined, marks: Record<string, unknown>) => Promise<unknown>,
  *   version?: () => Promise<string | undefined>,
  *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'queuedOurs' | 'queuedOther' | 'queuedNotSure' | 'nameStays' | 'sentNamed' | 'notSaved' | 'notTaken' | 'notSure' | 'signedOut' | '') => void,
  *   pageHandle?: () => string,
@@ -50,7 +51,7 @@ const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameS
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number | undefined, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean, page?: string, by?: string, yesAt?: number, answeredAt?: number, ended?: boolean, late?: boolean, saving?: Promise<void>, wordingVersion?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number | undefined, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean, page?: string, by?: string, yesAt?: number, answeredAt?: number, pressedAt?: number, ended?: boolean, late?: boolean, saving?: Promise<void>, wordingVersion?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
   /** the ones he said no to: a copy that is written after that goes again @type {Set<string | undefined>} */
   const refused = new Set();
@@ -69,10 +70,10 @@ export function createHelpRequester(deps) {
     // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
     const now = run.page ? '' : deps.whoIsHere?.();
     if (now && now !== run.by) { run.notHim = true; run.askedNow = false; }
-    const asHim = !run.notHim;
+    const asHim = !run.notHim, askedThen = run.askedNow;
     try {
       const ago = secondsSince(run.tappedAt);
-      const body = { ...marks(run), ...(asHim ? saidAt(run.yesAt) : { notHim: true, ...answeredFor(run.answeredAt) }), ...(asHim && deps.noAfter?.(run.yesAt ?? run.tappedAt) ? { saidNo: true } : {}), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), pageHandle: run.page || deps.pageHandle?.() || undefined };
+      const body = { ...marks(run), ...(asHim ? saidAt(run.yesAt) : { notHim: true, ...answeredFor(run.answeredAt) }), ...(asHim && deps.noAfter?.(run.yesAt ?? run.tappedAt) ? { saidNo: true } : {}), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), ...pressedAgo(run.pressedAt), pageHandle: run.page || deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       status = res.status;
       json = await res.json().catch(() => null);
@@ -90,6 +91,7 @@ export function createHelpRequester(deps) {
     // this one may have arrived: a later try that surely failed doesn't change that
     else if (mayHaveArrived({ aborted: ctrl.signal.aborted, online, status, json })) run.unsure = true;
     if (asHim && run.notHim) { void attempt(run); return; } // N20: he said it isn't him while this copy was on its way: again, without the name
+    if (outcome === 'ask' && run.askedNow && !askedThen) { void attempt(run); return; } // and the same for his yes: that answer was to a try without it
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
       run.ended = outcome !== 'ask'; // a copy that is written after this goes again
@@ -119,7 +121,13 @@ export function createHelpRequester(deps) {
   }
 
   /** the copy on the phone */
-  const keep = (run) => deps.enqueue(TICKET, { ...marks(run), ...(run.notHim ? { notHim: true } : {}), tappedAt: run.tappedAt, ...(run.yesAt === undefined ? {} : { yesAt: run.yesAt }), ...(run.answeredAt === undefined ? {} : { answeredAt: run.answeredAt }) });
+  const keep = (run) => deps.enqueue(TICKET, { ...marks(run), ...(run.notHim ? { notHim: true } : {}), tappedAt: run.tappedAt, ...(run.yesAt === undefined ? {} : { yesAt: run.yesAt }), ...(run.answeredAt === undefined ? {} : { answeredAt: run.answeredAt }), ...(run.pressedAt === undefined ? {} : { pressedAt: run.pressedAt }) });
+  /** What he has said since the copy was written is written into it, or closing the app now would lose it. The try on its way never waits for that @param {NonNullable<typeof cur>} run */
+  function note(run) {
+    run.saving = Promise.resolve(run.saving).then(async () => {
+      if (run.kept && !run.gone && !run.ended) await deps.mark?.(run.ref, { pressedAt: run.pressedAt, ...(run.askedNow ? { askedNow: true, yesAt: run.yesAt, ...(run.wordingVersion ? { wordingVersion: run.wordingVersion } : {}) } : {}) });
+    }).catch(() => {});
+  }
   const unkeep = (run) => deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
 
   /** Writes the copy, however long the phone takes. What has become of the request by then decides what becomes of the copy: answered, stopped or logged out, it goes
@@ -169,6 +177,7 @@ export function createHelpRequester(deps) {
       if (!run || run.notHim) return;
       run.notHim = true;
       run.askedNow = false;
+      run.attempt = 0; // his tap: all its tries again
       run.over = run.ended = run.late = false; // an answer under that name is not the last word
       if (!run.busy) deps.setState('sending');
       // once another tab has logged him out (keptIsGone), nothing is kept on this phone again. The first copy may still be being written: this comes after it
@@ -185,8 +194,9 @@ export function createHelpRequester(deps) {
     async start(opts = {}) {
       if (cur && !cur.done) { // one request at a time: a second press is the same request, tried now
         if (opts.notHim === true && !cur.notHim) return this.notHim();
-        if (opts.askedNow === true && !cur.notHim) { cur.askedNow = true; cur.yesAt = Date.now(); } // his newest yes goes with it
-        this.tryAgain();
+        const run = cur;
+        if (opts.askedNow === true && !run.notHim) { run.askedNow = true; run.yesAt = Date.now(); run.wordingVersion = await wording(); } // his newest yes goes with it, and the words he said it to
+        if (run === cur) this.tryAgain();
         return;
       }
       const notHim = opts.notHim === true, was = cur;
@@ -301,8 +311,10 @@ export function createHelpRequester(deps) {
      *  @returns {boolean} false: there is none, so his press is a new request */
     tryAgain(nameless = false) {
       if (!cur || cur.over || (cur.done && (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60)) return false;
+      if (cur.attempt || cur.done) { cur.pressedAt = Date.now(); cur.attempt = 0; } // else its first try is under way. All its tries again: who presses most must not get the fewest
+      else if (!nameless || cur.notHim) return true;
       if (nameless && !cur.notHim) void this.notHim();
-      else if (cur.attempt || cur.done) void this.goNow(); // else its first try is under way
+      else { note(cur); void this.goNow(); }
       return true;
     },
     /** Sign-out, deletion, wipe: nothing more is sent. @returns {'sentNamed' | 'sentOnly' | 'notSure' | 'signedOut'} what is true of it then */

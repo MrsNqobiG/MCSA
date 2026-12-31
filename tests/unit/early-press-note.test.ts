@@ -35,6 +35,10 @@ describe('the note in the queue', () => {
   });
   it('another man is not asked, and it goes', async () => { await kept(); expect([await q.takeEarlyTap(OTHER, false, 10), there(QUEUE)]).toEqual([false, false]); });
   it('nobody is known: it waits for him', async () => { await kept(); expect([await q.takeEarlyTap('', false, 10), there(QUEUE), await q.takeEarlyTap(MAN, false, 10)]).toEqual([false, true, true]); });
+  it('MCSA says that nobody is signed in: whoever is here is asked, once, whoever pressed; not when it is old, or nobody can say how old', async () => {
+    await kept(); await q.forgetSignedIn(); expect([await q.takeEarlyTap('', false, 10, true), there(QUEUE), await q.takeEarlyTap('', false, 10, true)]).toEqual([true, false, false]);
+    await q.rememberSignedIn(MAN); for (const ago of [11 * MIN, -60 * MIN]) { await kept(ago); expect([await q.takeEarlyTap('', false, 10, true), there(QUEUE)]).toEqual([false, false]); }
+  });
   it('nobody is known and its time is up: it goes', async () => { await kept(11 * MIN); expect([await q.takeEarlyTap('', false, 10), there(QUEUE)]).toEqual([false, false]); });
   it('no signal, and the hint says who was here: he is asked', async () => { await kept(); expect([await q.takeEarlyTap('', true, 10), there(QUEUE)]).toEqual([true, false]); });
   it('no signal, and the note is not the hint\'s man\'s: nobody is asked', async () => { await kept(0, 'somebody'); expect([await q.takeEarlyTap('', true, 10), there(QUEUE)]).toEqual([false, false]); });
@@ -57,6 +61,7 @@ describe('L826: the note beside the queue', () => {
   });
   it('another man is not asked, and it goes', async () => { await beside(OTHER); expect([await q.takeEarlyTap(MAN, false, 10), there(SPARE)]).toEqual([false, false]); });
   it('nobody is known, hint or not: it waits, and the store stays', async () => { await beside(); const open = connections.open; expect([await q.takeEarlyTap('', true, 10), there(SPARE), wiped, connections.open]).toEqual([false, true, [], open]); expect(await q.takeEarlyTap(MAN, false, 10)).toBe(true); });
+  it('MCSA says that nobody is signed in: asked, once', async () => { await beside(); expect([await q.takeEarlyTap('', false, 10, true), there(SPARE), await q.takeEarlyTap('', false, 10, true)]).toEqual([true, false, false]); });
   it('its time is up: it goes, whoever is here', async () => { await beside(MAN, 11 * MIN); expect([await q.takeEarlyTap(MAN, false, 10), there(SPARE)]).toEqual([false, false]); await beside(MAN, 11 * MIN); expect([await q.takeEarlyTap('', false, 10), there(SPARE)]).toEqual([false, false]); });
   it('one that can\'t be read goes', async () => { await beside(); store.write(SPARE, 'keys', 'k', await aKey()); expect([await q.takeEarlyTap(MAN, false, 10), there(SPARE)]).toEqual([false, false]); });
   it('two open pages: only one of them asks', async () => { await beside(); expect((await Promise.all([q.takeEarlyTap(MAN, false, 10), q.takeEarlyTap(MAN, false, 10)])).filter(Boolean)).toHaveLength(1); });

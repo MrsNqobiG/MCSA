@@ -41,6 +41,8 @@ const Body = z.object({
   yesSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
   // he pressed earlier, was asked, and answered that he isn't the man signed in here: how long ago he answered. Never a consent. -1: not known
   answeredSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
+  // he pressed again while it had no answer: how long ago that was. Never a consent. -1: not known
+  pressedSeconds: z.number().int().min(0).max(366 * 24 * 3600).optional().catch(-1),
   // SG2: the version of the question on his screen when he said yes to it in the moment. A bad one is not used, and never refuses him
   wordingVersion: z.string().regex(/^[0-9a-f]{16}$/).optional().catch(undefined),
   // L94: set on a request that waited in the phone's queue — whose it was. Another man's session never sends it.
@@ -94,7 +96,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     : parsed.data.queuedBy && parsed.data.askedNow ? randomUUID() : undefined; // kept by a phone that could make none: his yes needs one to be written down, or it would go without his name
   /** F43: a copy kept on the phone went after he signed in: he reads plainly what it was and how old. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
   const arrived = (named: boolean) => {
-    if (!parsed.data.queuedBy) return {};
+    if (!parsed.data.queuedBy || notHim) return {}; // said not to be his: whoever is signed in here is not told that somebody asked for help on his phone
     const s = waited;
     const name = named ? '' : ', without your name';
     if (s === undefined) return { notice: `Your request for help that was saved on this phone earlier has reached the on-call team${name}. We can't tell how old it is.` }; // never "1 minute ago" for an age nobody knows
@@ -145,7 +147,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       hint: parsed.data.hint,
       text: parsed.data.text,
       clientRef: ref,
-      meta: { ...(waited ? { attemptedSeconds: waited } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(parsed.data.yesSeconds !== undefined && who.raisedBy ? { yesSeconds: parsed.data.yesSeconds } : {}), ...(parsed.data.answeredSeconds !== undefined && notHim ? { answeredSeconds: parsed.data.answeredSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
+      meta: { ...(waited ? { attemptedSeconds: waited } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(parsed.data.yesSeconds !== undefined && who.raisedBy ? { yesSeconds: parsed.data.yesSeconds } : {}), ...(parsed.data.answeredSeconds !== undefined && notHim ? { answeredSeconds: parsed.data.answeredSeconds } : {}), ...(parsed.data.pressedSeconds !== undefined ? { pressedSeconds: parsed.data.pressedSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
     });
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.

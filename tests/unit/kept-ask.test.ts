@@ -91,7 +91,7 @@ describe('an older one that only this page has', () => {
   const HELD = { ...OLD, kept: false, held: true };
   it('the phone\'s list says nothing about it: it stays, he is asked again when he is free, and nobody says it is gone', () => {
     free = false; ask.need(HELD as never, false); expect(shown()).toEqual([]); expect(ask.stillThere([])).toBe(false); free = true; expect(ask.stillThere([])).toBe(false); expect([shown(), ask.holds('old')]).toEqual([['kept'], true]);
-    expect(ask.stillThere([]), 'he is being asked: it is still there').toBe(false); expect(shown().length).toBeLessThanOrEqual(2);
+    expect(ask.stillThere([]), 'he is being asked: it is still there').toBe(false); expect(shown()).toEqual(['kept']);
   });
   it('the phone could not be read: he is asked all the same, and one that the phone keeps is not forgotten', () => {
     free = false; ask.need(HELD as never, false); ask.need({ clientRef: 'kept', tappedAt: T }, false); free = true; ask.stillThere(null); expect(shown()).toHaveLength(1); expect([ask.holds('old'), ask.holds('kept')]).toEqual([true, true]);

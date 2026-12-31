@@ -37,3 +37,19 @@ test('keeping something where an empty store was left makes a whole one, and his
   await page.reload();
   await expect(page.locator('main')).toContainText('A synthetic line.');
 });
+
+/** F326: the first tab knew its draft by a number; the journal made anew gave that number to his next entry, and the first tab deleted it. */
+test('a draft open in one tab, the whole journal deleted in another: what he writes next stays', async ({ page, context, request }) => {
+  test.skip(!(await (await request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
+  await join(page);
+  const other = await context.newPage(), box = (p: Page) => p.getByLabel('Write what you want'), save = (p: Page) => p.getByRole('button', { name: 'Save to this phone' }).click();
+  await page.goto('/journal'); await box(page).fill('Something he was still writing.'); await page.waitForTimeout(800); // the draft is kept
+  await other.goto('/journal'); await expect(box(other)).toHaveValue('Something he was still writing.'); await box(other).fill('An old line.'); await save(other); await expect(other.getByRole('status')).toHaveText('Saved on this phone.');
+  await page.waitForTimeout(400);
+  await other.getByRole('button', { name: 'Delete my whole journal' }).click(); await other.getByRole('button', { name: "Yes, delete my journal" }).click();
+  await expect(other.locator('main')).not.toContainText('An old line.');
+  await box(other).fill('The words he writes next.'); await save(other); await expect(other.getByRole('status')).toHaveText('Saved on this phone.');
+  await box(page).fill('Finished in the first tab.'); await page.waitForTimeout(800); await save(page); await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
+  await other.reload(); await other.waitForTimeout(800);
+  await expect(other.locator('main')).toContainText('Finished in the first tab.'); await expect(other.locator('main')).toContainText('The words he writes next.');
+});

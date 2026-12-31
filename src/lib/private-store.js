@@ -131,7 +131,9 @@ export function privateStore(name) {
     const timer = setTimeout(() => { late = true; reject(new Error('no answer')); }, OPEN_MS);
     req.onupgradeneeded = () => {
       if (!make) { none = true; req.transaction?.abort(); return; } // the browser then keeps nothing
-      req.result.createObjectStore(RECORDS, { keyPath: 'id', autoIncrement: true });
+      const records = req.result.createObjectStore(RECORDS, { keyPath: 'id', autoIncrement: true });
+      // F326: a store made anew goes on from a number no store here has had. From 1 again, a page still open would take his new record for its own old one, and delete it
+      const from = Date.now(); records.add({ id: from }); records.delete(from);
       req.result.createObjectStore(KEYS);
     };
     req.onsuccess = () => {

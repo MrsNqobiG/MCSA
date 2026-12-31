@@ -35,8 +35,10 @@ async function tickOnce(client: import('pg').PoolClient, now: Date): Promise<num
   lastTickAt = Date.now();
   for (const a of alerts) {
     // counts only: the logger whitelist would drop anything else anyway
-    (a.class === 'net-health' ? log.error : log.warn)('monitor_alert', { name: a.detector, kind: a.class, count: 1 });
-    if (a.class === 'net-health') await openIncident(q, a, now);
+    if (a.class === 'net-health') {
+      log.error('monitor_alert', { name: a.detector, kind: a.class, count: 1 });
+      await openIncident(q, a, now);
+    } else log.warn('monitor_alert', { name: a.detector, kind: a.class, count: 1 });
     if (EVIDENCE_TRIGGERS.has(a.detector)) await openEvidencePack(q, a.detector, now);
   }
   return alerts.length;

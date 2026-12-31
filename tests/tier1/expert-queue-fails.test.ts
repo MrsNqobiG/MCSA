@@ -108,16 +108,16 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       expect(ids.slice(5, 9).map(late)).toEqual([`This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[5], 7200)}. He said yes to sending it: ${when(ids[5], 0)}, by the same clock.`, `This waited on his phone before it reached us. We can't tell for how long. He said yes to sending it: ${when(ids[6], 120)}, by the same clock.`,
         `This waited on his phone before it reached us. By his phone's clock it is from ${when(ids[7], 7200)}. He said yes to sending it after that.`, '']);
       const seen = await page(d);
-      expect(seen.match(/waited on his phone before/g)!.length).toBe([...d.mine, ...d.tickets].filter((t) => t.late).length);
+      expect(seen.match(/waited on his phone before/g)!.length).toBe([...d.mine, ...d.tickets].filter((t) => /waited on his phone before/.test(t.late)).length); // another test's request may say only that he pressed again
       expect(JSON.stringify(d), 'the raw facts stay on the server').not.toContain('"seconds"');
     } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
   });
   it('he pressed again once the team had the request: the professional reads it with its own time, also where nothing had waited, and in both lists', async () => {
-    const triage = await import('../../src/lib/server/triage'), { randomUUID } = await import('node:crypto'), { FMT_DATE_TIME } = await import('../../src/lib/sa-time'), refs = [0, 1, 2, 3].map(() => randomUUID()), ids: string[] = [];
-    for (const [i, meta] of [{}, { attemptedSeconds: 7200, pressedSeconds: 7000 }, {}, {}].entries()) ids.push((await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', clientRef: refs[i], meta })).ticketId);
+    const triage = await import('../../src/lib/server/triage'), { randomUUID } = await import('node:crypto'), { FMT_DATE_TIME } = await import('../../src/lib/sa-time'), refs = [0, 1, 2, 3, 4, 5].map(() => randomUUID()), ids: string[] = [];
+    for (const [i, meta] of [{}, { attemptedSeconds: 7200, pressedSeconds: 7000 }, {}, {}, {}, {}].entries()) ids.push((await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', clientRef: refs[i], meta })).ticketId);
     try {
       await cl.query(`UPDATE clinical.crisis_tickets SET created_at = created_at - interval '1 hour' WHERE id = ANY($1::uuid[])`, [ids]); await cl.query(`UPDATE clinical.ticket_events SET at = at - interval '1 hour' WHERE ticket_id = ANY($1::uuid[])`, [ids]);
-      await triage.notePress(refs[0], 1800); await triage.notePress(refs[0], 0); await triage.notePress(refs[1], 0); await triage.notePress(refs[2], -1); await triage.notePress(refs[3], 0); await cl.query(`DELETE FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created'`, [ids[3]]);
+      await triage.notePress(refs[0], 1800); await triage.notePress(refs[0], 0); await triage.notePress(refs[1], 0); await triage.notePress(refs[2], -1); await triage.notePress(refs[3], 0); for (const s of [600, -1, -1, 1200]) await triage.notePress(refs[4], s); for (const s of [-1, 600, 0]) await triage.notePress(refs[5], s); await cl.query(`DELETE FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created'`, [ids[3]]);
       expect(await triage.claimTicket(ids[1], EXPERT)).toBe(true); const now = FMT_DATE_TIME.format(new Date()), before = FMT_DATE_TIME.format(new Date(Date.now() - 60_000));
       const d = (await open()) as unknown as { mine: { id: string; late: string }[]; tickets: { id: string; late: string }[]; queue: { pages: number } }; for (let n = 2; n <= d.queue.pages; n++) d.tickets.push(...((await open(n)) as unknown as typeof d).tickets);
       const late = (id: string) => [...d.mine, ...d.tickets].find((t) => t.id === id)!.late, said = (s: string) => [now, before].map((t) => s.replace('NOW', t));
@@ -125,6 +125,8 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       expect(late(ids[1]), 'the newest press, once').toMatch(/^This waited on his phone before it reached us\. By his phone's clock it is from [^.]+\. The button was pressed again: [^.]+, by his phone's clock\.$/);
       expect(late(ids[2])).toBe("The button was pressed again. We can't tell when.");
       expect(said("This may have waited on his phone before it reached us. We can't tell. The button was pressed again: NOW, by his phone's clock.")).toContain(late(ids[3]));
+      expect(late(ids[4]), 'the last time we know stays, and that one came after it').toMatch(/^The button was pressed again: [^.]+, by his phone's clock\. It may have been pressed again since\. We can't tell when\.$/); const ten = [600, 660].map((s) => FMT_DATE_TIME.format(new Date(Date.now() - s * 1000))); expect(ten.some((t) => late(ids[4]).includes(t))).toBe(true);
+      expect(said("The button was pressed again: NOW, by his phone's clock.")).toContain(late(ids[5]));
       expect(await page(d)).toContain('The button was pressed again.');
     } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
   });

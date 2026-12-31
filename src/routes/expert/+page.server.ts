@@ -31,14 +31,15 @@ const OPEN = `status IN ('open','broadcast','fallback')`;
 // L948: how long a request waited on his phone before it came to us, or that nobody knows (his phone's clock was changed)
 const LATE = `(SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds', 'answered', e.meta->'answeredSeconds', 'pressed', e.meta->'pressedSeconds') FROM clinical.ticket_events e
               WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late,
-             (SELECT jsonb_build_object('at', CASE WHEN (p.meta->>'pressedSeconds')::int >= 0 THEN p.at - make_interval(secs => (p.meta->>'pressedSeconds')::int) END) FROM clinical.ticket_events p
-              WHERE p.ticket_id = crisis_tickets.id AND p.kind = 'pressed_again' ORDER BY p.id DESC LIMIT 1) AS again`;
+             (SELECT jsonb_build_object('at', max(k.at), 'since', max(k.id) FILTER (WHERE k.at IS NULL) > (array_agg(k.id ORDER BY k.at DESC) FILTER (WHERE k.at IS NOT NULL))[1])
+                FROM (SELECT p.id, CASE WHEN (p.meta->>'pressedSeconds')::int >= 0 THEN p.at - make_interval(secs => (p.meta->>'pressedSeconds')::int) END AS at
+                        FROM clinical.ticket_events p WHERE p.ticket_id = crisis_tickets.id AND p.kind = 'pressed_again') k HAVING count(*) > 0) AS again`; // the last press we know the time of; since: one with no time came after it
 type Late = { seconds: number | null; unknown: boolean | null; yes?: number | null; answered?: number | null; pressed?: number | null } | null;
 /** Said only when it changes what he should think: config/crisis-retry.v0.json says from how long, or not known. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
-function lateLine(late: Late, source: string | undefined, created: Date, again: { at: string | null } | null): string {
+function lateLine(late: Late, source: string | undefined, created: Date, again: { at: string | null; since?: boolean | null } | null): string {
   const what = source === 'checkin' ? 'This check-in' : 'This';
   // pressed again once we had it already, before his phone knew that: said whenever there is one (notePress)
-  const later = !again ? '' : again.at ? `The button was pressed again: ${FMT_DATE_TIME.format(new Date(again.at))}, by his phone's clock.` : "The button was pressed again. We can't tell when.";
+  const later = !again ? '' : again.at ? `The button was pressed again: ${FMT_DATE_TIME.format(new Date(again.at))}, by his phone's clock.${again.since ? " It may have been pressed again since. We can't tell when." : ''}` : "The button was pressed again. We can't tell when.";
   const then = later && ` ${later}`;
   if (!late && (source === 'help' || source === 'checkin')) return `${what} may have waited on his phone before it reached us. We can't tell.${then}`; // its first record is missing
   const at = (ago: number) => FMT_DATE_TIME.format(new Date(created.getTime() - ago * 1000));

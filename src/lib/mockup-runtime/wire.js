@@ -877,6 +877,8 @@ export function wire(logic, host) {
       // Nobody is signed in: every press goes at once, without a name, and is never met with a line about an earlier one. One of this page that has no answer yet is
       // the same request. A question is left only where the press came before the answer (x_askNow 'gone', MockupApp.svelte)
       const nameless = () => { logic.setState({ x_askNow: '' }); if (!host.tryAgain?.(Boolean(host.noAnswer?.()))) raise({ notHim: true }, false); };
+      // the question takes the place of "we can't check who is here": his answer to it counts, and nothing else sends that press
+      const ask = (/** @type {string} */ q) => logic.setState({ x_askNow: q, ...(logic.state.x_ticket === 'notTried' ? { x_ticket: '' } : {}) });
       v.crisisNotSafe = () => {
         host.pressed?.(); // whatever question about an older request is open, this is a new one
         if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
@@ -890,7 +892,7 @@ export function wire(logic, host) {
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
           if (!host.signedIn()) {
             if (here.outElsewhere?.()) nameless(); // logged out in another tab: what this phone remembers is over
-            else if (host.hintedOffline?.()) { logic.setState({ x_askNow: 'asking' }); here.pressedNow?.(); }
+            else if (host.hintedOffline?.()) { ask('asking'); here.pressedNow?.(); }
             // MCSA has never said who is here, and the phone knows nobody: "try again", never "signed out" (operator, 23 Dec). He is told that nothing went, and we look again now
             else if (host.noAnswer?.() && !host.knownOut?.()) { if (!host.tryAgain?.()) logic.setState({ x_ticket: 'notTried' }); host.checkAgain?.(); }
             else if (host.stillOut) { const seen = look(); host.stillOut(() => { seen(); if (host.signedIn() || host.hintedOffline?.() || (host.noAnswer?.() && !host.knownOut?.())) v.crisisNotSafe(); else nameless(); }); } // somebody may have signed in on this phone since MCSA said that
@@ -900,7 +902,7 @@ export function wire(logic, host) {
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) { logic.setState({ x_askNow: '' }); raise(undefined, true); } // an older one's question is not about this press
           else if (here.outElsewhere?.()) nameless(); // logged out in another tab: nobody is signed in here
-          else logic.setState({ x_askNow: 'asking' });
+          else { ask('asking'); here.pressedNow?.(); }
         });
       };
       // L305 (operator, 10 Nov): the same "I'm not safe right now" under the numbers on HELP, so a man who reached help from
@@ -937,7 +939,7 @@ export function wire(logic, host) {
       v.askNowWho = me && !gone ? named(askCopy.askNowWho.value) : '';
       v.askNowNotHimLabel = gone ? '' : me ? named(askCopy.askNowNotHim.value) : askCopy.askNowNotHimUnknown.value;
       v.askNowNotHim = () => { logic.setState({ x_askNow: '' }); raise({ notHim: true }, false); };
-      v.askNowNo = () => { host.askedNo?.(); logic.setState({ x_askNow: '' }); };
+      v.askNowNo = () => { host.askedNo?.(); ask(''); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
       const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', sentNoName: 'ticketSentNoName', sentNoReply: 'ticketSentNoReply', sentOnly: 'ticketSent', queued: 'ticketQueued', queuedOurs: 'ticketQueuedOurs', queuedOther: 'ticketQueuedOther', sentNamed: 'ticketSentNamed', queuedNotSure: 'ticketQueuedNotSure', nameStays: 'ticketNameStays', notTried: 'ticketNotTried', notTaken: 'ticketNotTaken', notSure: 'ticketNotSure', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut' };
@@ -947,12 +949,14 @@ export function wire(logic, host) {
       const where = s.x_ticket === 'sent' ? s.x_where : null;
       const kept = s.x_ticket === 'sentOnly' && s.x_off ? 'ticketStillNamed' : '';
       const line = kept || WHERE[/** @type {keyof typeof WHERE} */ (where?.state)] || key;
-      v.ticketLine = s.x_looking ? askCopy.askNowLooking.value : line ? askCopy[line].value : '';
+      // while we look: "nothing has been sent" only where that is certain. Else the line about his request stays, and this is about the new press
+      const nothing = ['', undefined, 'notTried', 'notSaved', 'notTaken', 'signedOut', 'queued', 'queuedOurs', 'queuedOther'].includes(s.x_ticket);
+      v.ticketLine = s.x_looking && nothing ? askCopy.askNowLooking.value : line ? `${askCopy[line].value}${s.x_looking ? ` ${askCopy.askNowLookingToo.value}` : ''}` : '';
       v.gap = ' '; // written out: the compiler drops a space at the edge of a block, and two sentences ran together
       // one that waited for his yes: on its way, or what it was and how old, in the server's words. On its own: it is not about a press made now
       v.olderLine = s.screen !== 'help' ? '' : s.x_trying ? askCopy.helpTrying.value : s.x_kept ?? '';
       v.ticketDemo = s.x_demo && (v.olderLine || (key && s.x_ticket !== 'signedOut')) ? askCopy.ticketDemo.value : ''; // X-29
-      v.ticketLink = s.x_looking || s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
+      v.ticketLink = s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
       v.helpMore = s.screen === 'help' ? {
         sentAs: s.x_unasked && me && s.x_ticket !== 'nameStays' && [...WAITING, 'sent'].includes(s.x_ticket) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,
         again: s.x_ticket === 'sent' ? askCopy.lookAgain.value : '',

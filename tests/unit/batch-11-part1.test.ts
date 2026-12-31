@@ -25,6 +25,11 @@ describe('kept settings pages (batches 10-11, reviewed)', () => {
     expect(page).toMatch(/disabled=\{!mounted/); // early-tap guard
   });
 
+  it('the two places that offer his data say that parts are left out, never "everything" (fifteenth review of L949)', () => {
+    const file = JSON.parse(fs.readFileSync('config/settings-account.v0.json', 'utf8')).n35.what as string, row = JSON.parse(fs.readFileSync('config/copy-overrides.v0.json', 'utf8')).additions.privacyDownload.value as string;
+    for (const words of [file, row]) { expect(words).toMatch(/left out/i); expect(words).not.toMatch(/everything/i); }
+    expect(fs.readFileSync('src/lib/screens/PrivacyScreen.svelte', 'utf8')).toContain('{copyOverrides.additions.privacyDownload.value}');
+  });
   it('N41 invents no company facts and links only to screens that exist', () => {
     const text = JSON.stringify(cfg.n41);
     expect(text).not.toMatch(/\(Pty\) Ltd|NPC/); // no unsourced company form

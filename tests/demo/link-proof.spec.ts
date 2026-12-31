@@ -140,7 +140,7 @@ test('OFFLINE 3b: no signal at all when the app opens: the numbers show, the scr
     await cold.locator('[data-action="crisisNotSafe"]').click();
     await expect(cold.locator('a[href^="tel:"]').first()).toBeVisible();
     await cold.waitForTimeout(2000);
-    await expect(cold.locator('[data-host="ticket-status"]')).toHaveCount(0); // no "Saved on this phone" claimed
+    await expect(cold.locator('[data-host="ticket-status"]')).toHaveText(''); // no "Saved on this phone" claimed
     // the context is closed while still offline: nothing from this test can reach the server afterwards
   } finally { await context.close(); }
 });

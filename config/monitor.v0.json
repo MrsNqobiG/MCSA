@@ -133,7 +133,7 @@
       "severity": "review",
       "method": "threshold rule",
       "threshold": 1,
-      "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap, dropped database connections (L62), a part of an expert page that could not load (L943), a session that could not be looked up, answered or ended (L941), a detector that could not run — counts only"
+      "reads": "in-process fail-open counters (src/lib/server/metrics.ts): sweep, deletion purge, audit-queue drain, room bootstrap, dropped database connections (L62), a part of an expert page that could not load (L943), a session that could not be looked up, answered or ended (L941), a detector that could not run, a second press for a person that could not be written beside his request (L949) — counts only"
     },
     "help_card_not_refreshed": {
       "class": "investigative",

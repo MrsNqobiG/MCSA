@@ -63,7 +63,7 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
       await again({ attemptedSeconds: 3600, pressedSeconds: 3590 }); expect(await of(id), 'ten seconds after the first press: says nothing new').toHaveLength(1);
       await again({ attemptedSeconds: 3600, pressedSeconds: 1200 }); await again({ pressedSeconds: -5 }); await again({ pressedSeconds: 'x' }); expect(await of(id), 'another press, and one of a time nobody knows, once').toEqual([{ pressedSeconds: 0 }, { pressedSeconds: 1200 }, { pressedSeconds: -1 }]);
       expect(await auditOf(id)).toEqual(logged); expect(JSON.stringify(await of(id))).not.toContain(a.accountId);
-      for (let i = 1; i < 30; i++) await again({ pressedSeconds: 10_000 + i * 100 }); expect(await of(id), 'the events of one request stay few').toHaveLength(20);
+      for (let i = 29; i > 0; i--) await again({ pressedSeconds: 10_000 + i * 100 }); { const all = (await of(id)).map((m) => m.pressedSeconds); expect(all, 'the events of one request stay few').toHaveLength(20); expect(Math.max(...all), 'and the newest ones stay').toBe(11_700); expect(all).toEqual(expect.arrayContaining([0, 1200, -1])); }
     }
   });
   it('two copies at once: the one that comes second still says that he pressed again; and where that cannot be written he still reads that the team has it', async () => {

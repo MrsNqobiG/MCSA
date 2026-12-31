@@ -111,7 +111,7 @@ for (const [clock, days] of [['put back', -1], ['far ahead', 400]] as const) tes
   await expect(p.locator('a[href^="tel:"]').first()).toBeVisible(); expect(await keptCount(p)).toBe(1);
   expect(answers.map(([s]) => s)).toEqual([403, 403]);
   await p.locator('[data-action="askNowYes"]').click();
-  await expect(p.locator(OLDER)).toContainText('has reached the on-call team.'); await expect(p.locator('[data-host="ticket-status"]'), 'nothing was pressed now').toHaveCount(0);
+  await expect(p.locator(OLDER)).toContainText('has reached the on-call team.'); await expect(p.locator('[data-host="ticket-status"]'), 'nothing was pressed now').toHaveText('');
   expect(answers[2][0]).toBe(200); expect(answers[2][1]).toMatchObject({ clientRef: answers[0][1].clientRef, askedNow: true, yesSeconds: 0 });
   await expect.poll(() => keptCount(p), { timeout: 10_000 }).toBe(0);
 });

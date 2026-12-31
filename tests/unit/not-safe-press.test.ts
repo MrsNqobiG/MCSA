@@ -51,7 +51,16 @@ it('who is here takes longer than a moment: he reads that nothing has gone yet, 
 /** what is on HELP for a state the page can be in */
 const shown = (host: Host, state: object) => { const h = { whenSessionKnown: () => {}, signedIn: () => true, ...host }, known = Object.keys(h); const logic = wire(new Component({ startScreen: 'help', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), new Proxy(h as Host, { get: (t, k: string) => (known.includes(k) ? t[k] : () => undefined) }) as never); logic.setState({ consents: [true, true, false, false], ...state }); return logic.renderVals() as unknown as { askNow: boolean; ticketLine: string; askNowWhy: string }; };
 it('a question he has not answered is never taken away: signed in, with the switch on, he still sees it', () => { for (const q of ['asking', 'still', 'again', 'asked']) expect(shown({}, { x_askNow: q }).askNow, q).toBe(true); expect(shown({}, { x_askNow: '' }).askNow).toBe(false); expect(shown({ signedIn: () => false, hintedOffline: () => false }, { x_askNow: 'asking' }).askNow).toBe(false); });
-it('while we look, the line says so, and nothing older stands there', () => { expect(shown({}, { x_looking: true, x_ticket: 'sent' }).ticketLine).toContain('Nothing has been sent yet.'); expect(shown({}, { x_ticket: 'sent' }).ticketLine).toBe('Sent to the on-call team.'); });
+it('while we look: "nothing has been sent" only where that is sure; else the line about his request stays, and only this press is said to wait', () => {
+  const NONE = 'Nothing has been sent', line = (x_ticket: string | undefined, x_looking = true) => shown({}, { x_looking, x_ticket }).ticketLine;
+  for (const t of ['', undefined, 'notTried', 'notSaved', 'notTaken', 'signedOut', 'queued', 'queuedOurs', 'queuedOther']) expect(line(t), String(t)).toBe(overrides.additions.askNowLooking.value); expect(overrides.additions.askNowLooking.value).toContain(NONE);
+  for (const t of ['sending', 'sent', 'sentNoReply', 'sentNoName', 'sentOnly', 'sentNamed', 'nameStays', 'notSure', 'queuedNotSure']) { expect(line(t), t).toBe(`${line(t, false)} ${overrides.additions.askNowLookingToo.value}`); expect(line(t)).not.toContain(NONE); expect(line(t, false).length).toBeGreaterThan(9); }
+  expect(line('', false)).toBe('');
+});
+it('asked, he said No: a press before it that went nowhere is not sent or asked about later; a request on its way keeps its line', () => {
+  for (const host of [{ ...out, hintedOffline: () => true }, { signedIn: () => true }]) { const r = press(host, { consents: [true, false], x_ticket: 'notTried' }); expect(r.now()).toMatchObject({ x_askNow: 'asking', x_ticket: '' }); }
+  for (const [t, after] of [['notTried', ''], ['queued', 'queued'], ['sent', 'sent']]) { const a = asked({}, { x_askNow: 'asking', x_ticket: t }); a.v().askNowNo(); expect(a.s()).toMatchObject({ x_askNow: '', x_ticket: after }); }
+});
 
 /** HELP with a question on it: what he reads, and what each answer sends */
 const asked = (host: Host, state: object) => {

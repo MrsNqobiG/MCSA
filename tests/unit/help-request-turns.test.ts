@@ -77,6 +77,43 @@ describe('asked about a request from before', () => {
   });
 });
 
+describe('the copy on the phone, and what this page knows of it (twelfth gate)', () => {
+  const say = { clientRef: 'r1', tappedAt: 0, askedNow: true, yesAt: 0 }, settle = () => vi.advanceTimersByTimeAsync(0);
+  it('its tries are spent and the copy without his yes is refused: once more from here, with his yes; also without the name', async () => {
+    const a = make(); await a.r.again(say, async () => ({ kept: true })); await a.spend(); const n = a.bodies.length; expect(a.r.open()).toBe(false); a.at.answer = took;
+    expect(a.r.noYes('r1', { clientRef: 'r1' })).toBe('going'); await settle(); expect(a.bodies).toHaveLength(n + 1); expect(a.bodies.at(-1)).toMatchObject({ clientRef: 'r1', askedNow: true }); expect(a.last()).toBe('sent');
+    expect(a.r.noYes('r1', { clientRef: 'r1' }), 'answered: nothing goes again').toBe('going'); await settle(); expect(a.bodies).toHaveLength(n + 1);
+    const b = make(); await b.r.start({ notHim: true }); await b.spend(); const m = b.bodies.length; expect(b.r.noYes(b.r.ref(), {})).toBe('going'); await settle(); expect(b.bodies).toHaveLength(m + 1); expect(b.bodies.at(-1)).toMatchObject({ notHim: true });
+  });
+  it('the phone is slow to say whether his yes is in the copy: "saved" only where it was kept before, and put right when the phone answers', async () => {
+    for (const [kept, answer, first, then] of [[false, true, 'notTaken', 'queuedOurs'], [true, true, 'queuedOurs', 'queuedOurs'], [false, 'fails', 'notTaken', 'notTaken']] as const) {
+      const a = make(); let land!: (v: boolean) => void, fail!: (e: Error) => void; const later = new Promise<boolean>((ok, no) => { land = ok; fail = no; });
+      await a.r.again(say, async () => ({ kept, later })); expect(a.last()).toBe(first); if (answer === 'fails') fail(new Error('x')); else land(answer); await settle(); expect(a.last(), String(answer)).toBe(then);
+    }
+    const none = make(); await none.r.again(say, async () => ({ kept: true, later: Promise.resolve(false) })); await settle(); expect([none.last(), none.r.keptRef()], 'there is no copy after all').toEqual(['notTaken', undefined]);
+    const over = make({ answer: took }); let land!: (v: boolean) => void; await over.r.again(say, async () => ({ kept: false, later: new Promise((ok) => { land = ok; }) })); land(true); await settle(); expect([over.last(), over.r.keptRef()]).toEqual(['sent', undefined]);
+  });
+  it('the phone was read and has no copy: it goes from here, now and when signal is back; never for another one, one that was not kept, or one that was answered', async () => {
+    const a = make(); await a.r.start(); expect(a.r.keptRef()).toBe(a.r.ref()); await a.spend(); expect(a.listens(), 'the queue has it').toBe(0); const n = a.bodies.length;
+    a.r.copyGone('another'); await settle(); expect(a.bodies).toHaveLength(n); a.r.copyGone(a.r.ref()); expect(a.last()).toBe('sending'); await settle(); expect([a.bodies.length, a.last(), a.listens(), a.r.keptRef()]).toEqual([n + 1, 'notTaken', 1, undefined]);
+    a.r.copyGone(a.r.ref()); await settle(); expect(a.bodies).toHaveLength(n + 1); a.at.answer = took; await a.online(); expect([a.bodies.length, a.last()]).toEqual([n + 2, 'sent']);
+    const b = make({ answer: took }); await b.r.start(); expect(b.r.keptRef()).toBe(undefined); b.r.copyGone(b.r.ref()); await settle(); expect(b.bodies).toHaveLength(1);
+  });
+  it('he said no while the first copy was still being written: it is taken off again, and where that fails the page is told', async () => {
+    for (const how of ['goes', 'fails', 'shut'] as const) {
+      let written!: () => void; const told: unknown[] = [], states: string[] = []; let drops = 0;
+      const r = createHelpRequester({ enqueue: () => new Promise<void>((ok) => { written = ok; }), removeQueued: async () => { drops++; if (how === 'fails') throw new Error('x'); return how === 'shut' ? -1 : 1; }, setState: (s: string) => states.push(s), notDeleted: (ref: unknown) => told.push(ref), fetchImpl: async () => Response.json({ ok: false, reason: 'consent_required' }, { status: 403 }) } as never);
+      void r.start(); await vi.advanceTimersByTimeAsync(1500); r.refused(r.ref()); expect(drops).toBe(0); written(); await settle(); expect([drops, told, r.keptRef()], how).toEqual([1, how === 'goes' ? [] : [r.ref()], undefined]);
+    }
+  });
+  it('nobody is signed in and he presses again: the one of moments ago that has no answer is tried now; an old one, an answered one or none: a new request', async () => {
+    const a = make(); expect(a.r.tryAgain()).toBe(false); await a.r.start(); await a.spend(); const n = a.bodies.length; expect(a.r.tryAgain(), 'ten minutes: too long ago').toBe(false);
+    const b = make({ keeps: false }); await b.r.start(); const m = b.bodies.length; vi.setSystemTime(Date.now() + 60_000 * cfg.samePressMinutes - 1000); expect(b.r.tryAgain()).toBe(true); await settle(); expect(b.bodies.length).toBe(m + 1); expect(new Set(b.bodies.map((x) => x.clientRef)).size).toBe(1);
+    vi.setSystemTime(Date.now() + 1000); expect(b.r.tryAgain()).toBe(false); vi.setSystemTime(Date.now() - 86_400_000); expect(b.r.tryAgain(), 'the clock was put back').toBe(false);
+    const c = make({ answer: took }); await c.r.start(); expect(c.r.tryAgain()).toBe(false); expect(a.bodies).toHaveLength(n);
+  });
+});
+
 describe('the phone\'s own queue has the answer', () => {
   it('sent, or refused for good: said once, and this page tries no more', async () => {
     for (const [sent, line, says] of [[true, 'sentNoName', 'sentNoName'], [true, undefined, 'sent'], [false, undefined, 'notTaken']] as const) {

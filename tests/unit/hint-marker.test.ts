@@ -6,8 +6,8 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
  */
 const phone = vi.hoisted(() => ({ mark: null as string | null, full: false, meanwhile: () => {}, keys: new Map<string, unknown>() }));
 vi.mock('../../src/lib/private-wipe.js', async (real) => ({ ...(await real<object>()), settled: async () => { phone.meanwhile(); return true; }, opening: (_: string, r: unknown) => r }));
-type Req = { result?: unknown; onsuccess?: () => void };
-const ask = (f: () => unknown) => { const r: Req = {}; queueMicrotask(() => { r.result = f(); r.onsuccess?.(); }); return r; };
+type Tx = { oncomplete?: () => void }; type Req = { result?: unknown; transaction?: Tx; onsuccess?: () => void };
+const ask = (f: () => unknown) => { const r: Req = { transaction: {} }; queueMicrotask(() => { r.result = f(); r.onsuccess?.(); r.transaction!.oncomplete?.(); }); return r; };
 const store = { get: (k: string) => ask(() => phone.keys.get(k)), add: (v: unknown, k: string) => ask(() => void phone.keys.set(k, v)), put: (v: unknown, k: string) => ask(() => void phone.keys.set(k, v)) };
 const db = { objectStoreNames: { contains: () => true }, transaction: () => ({ objectStore: () => store }), close() {} };
 const g = globalThis as { indexedDB?: unknown; localStorage?: unknown }, had = [g.indexedDB, g.localStorage];

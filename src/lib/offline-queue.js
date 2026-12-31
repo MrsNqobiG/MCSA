@@ -117,6 +117,9 @@ async function openExisting() {
 /** One step of the store. Given up: its transaction is undone, so nothing is written after whoever asked was told that it was not.
  *  @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
 const done = (req) => inTime(new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); }), () => req.transaction?.abort());
+/** One write. Settles only once the change is really on the phone: a full phone can accept the request and still fail to keep it. Listened for in the turn the request is
+ *  made, while its transaction is still open. @template T @param {IDBRequest<T>} req @returns {Promise<T>} */
+const written = (req) => { const tx = /** @type {IDBTransaction} */ (req.transaction); return inTime(new Promise((resolve, reject) => { tx.oncomplete = () => resolve(req.result); req.onerror = () => reject(req.error); tx.onabort = () => reject(tx.error ?? new Error('not kept')); }), () => tx.abort()); };
 /** @param {IDBDatabase} db */
 const openedNow = (db) => inTime(openedAt(db));
 /** @param {IDBTransaction} tx @param {unknown} was */
@@ -132,8 +135,8 @@ async function keyNamed(db, name, make) {
   const was = await openedNow(db), existing = await done(db.transaction(KEYS).objectStore(KEYS).get(name));
   if (existing) return existing;
   const k = await make(), tx = db.transaction(KEYS, 'readwrite');
-  try { await still(tx, was); await done(tx.objectStore(KEYS).add(k, name)); return k; } // F276: none is put in a store that was emptied meanwhile
-  catch { return await done(db.transaction(KEYS).objectStore(KEYS).get(name)); }
+  try { await still(tx, was); await written(tx.objectStore(KEYS).add(k, name)); return k; } // F276: none is put in a store that was emptied meanwhile
+  catch (e) { const theirs = await done(db.transaction(KEYS).objectStore(KEYS).get(name)); if (theirs) return theirs; throw e; } // none there: the phone would not keep ours
 }
 
 /** @param {IDBDatabase} db @returns {Promise<CryptoKey>} */
@@ -198,7 +201,7 @@ export async function rememberSignedIn(handle) {
     await key(db); // F276: made here on purpose: static/early-help.js can keep "I'm not safe", pressed before the app runs, only with a key that is there
     const tx = db.transaction(KEYS, 'readwrite'); // the tag first: a transaction opened before an await has closed by the time it is used
     await still(tx, was);
-    await done(tx.objectStore(KEYS).put({ tag }, HINT));
+    await written(tx.objectStore(KEYS).put({ tag }, HINT));
     if (justIn() && justIn() === await manTag(ownerOf(handle))) hereNoMore(); // the hint says it from now on; another man's, just come in, stays
   } finally { db.close(); }
 }
@@ -208,7 +211,7 @@ export async function forgetSignedIn() {
   hereNoMore();
   let db;
   try { db = await openExisting(); } catch { return; } // no queue on this phone: no hint to forget
-  try { await done(db.transaction(KEYS, 'readwrite').objectStore(KEYS).delete(HINT)); } finally { db.close(); }
+  try { await written(db.transaction(KEYS, 'readwrite').objectStore(KEYS).delete(HINT)); } finally { db.close(); }
 }
 
 /** Was someone signed in on this phone when the session check last answered? false if storage is unavailable. */
@@ -275,9 +278,9 @@ export async function enqueue(path, body, owner, opts = {}) {
     if (await loggedOut(life, man)) throw new Error('logged out meanwhile'); // asked last thing before the write
     const tx = db.transaction([ITEMS, KEYS], 'readwrite');
     await still(tx, was); // he logged out in another tab: this one's words are not kept after it
-    const id = await done(tx.objectStore(ITEMS).add({ iv, ct }));
+    const id = await written(tx.objectStore(ITEMS).add({ iv, ct }));
     if (await loggedOut(life, man)) { // it came as this was written: the copy is taken out again, and never called "saved"
-      await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id));
+      await written(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id));
       throw new Error('logged out meanwhile');
     }
   } finally {
@@ -310,7 +313,7 @@ export async function markKept(ref, marks) {
       const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(msg))));
       const store = db.transaction(ITEMS, 'readwrite').objectStore(ITEMS);
       if (!(await done(store.get(it.id)))) return false; // answered or cleared meanwhile: never put back
-      await done(store.put({ ...it, iv, ct }));
+      await written(store.put({ ...it, iv, ct }));
       return true;
     }
     return false;
@@ -368,7 +371,7 @@ export async function flush(send, owner) {
   let db;
   try { db = await open(); } catch { return { sent: 0, left: 0, broken: true }; }
   let sent = 0, asked = 0, dropped = 0;
-  const gone = (/** @type {number} */ id) => done(/** @type {IDBDatabase} */ (db).transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id));
+  const gone = (/** @type {number} */ id) => written(/** @type {IDBDatabase} */ (db).transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id));
   try {
     const { k, items } = await sealed(db);
     /** @type {string | null} L309: the signed-in man's tag, to match a request kept under the hint */
@@ -519,7 +522,7 @@ export async function removeWhere(pred) {
     for (const it of items) {
       let msg;
       try { msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); } catch { continue; }
-      if (pred(msg.path, msg.body)) { await done(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); went++; }
+      if (pred(msg.path, msg.body)) { await written(db.transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(it.id)); went++; }
     }
     return went;
   } finally {

@@ -157,6 +157,7 @@ export async function finishClearing() {
 
 /** F46: somebody on this phone turned on "Your week in check-ins", so a tap is worth loading week-store.js for. It says nothing about who. */
 export const KEEPS_WEEK = 'mcsa.week.v1';
+export const NO = 'mcsa.help.no.v1'; // said-no.js: kept help requests he said no to; it stays exactly as long as the queue does
 /** whose stores these are (private-store.js reads and writes it) */
 export const WHOSE = 'mcsa.whose.v1';
 /** set by the server as he signs in (/signin/next): the same short hash, so every way of signing in names him before a store is opened */
@@ -223,7 +224,7 @@ export const makeMark = () => { try { if (!localStorage.getItem(MARK)) localStor
 /** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked.
  *  @param {boolean} [everything] an account deletion: its own note (leave-check.ts) stays until the clearing is written down */
 export function makeRoom(everything = false) {
-  try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK, ...(everything ? ['mcsa.leaving.v1'] : [])].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }
+  try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK, NO, ...(everything ? ['mcsa.leaving.v1'] : [])].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }
 }
 /** the log-out this phone wrote down has not cleared anything yet: a clearing takes the leaving man off the list */
 export const notCleared = () => { try { return typeof JSON.parse(localStorage.getItem(WHOSE) ?? 'null')?.out === 'string'; } catch { return false; } };
@@ -259,7 +260,7 @@ export function beginClearing(everything = false, ended = false) {
     if (!everything && w && (typeof w.out !== 'string' || (!w.out && document.cookie.includes('mcsa_named=')))) { localStorage.setItem(BEGUN, '1'); if (ended) localStorage.setItem(OUT, owed); return false; } // whose? finishClearing crosses it off
     makeRoom(everything);
     let names = Array.from({ length: SLOTS + 1 }, (_, i) => placeOf(i)).flat(), back = null;
-    const keep = [OUT, BEGUN];
+    const keep = [OUT, BEGUN, ...(ended ? [NO] : [])];
     if (!everything && w && (w.out || w.men.some(Boolean))) {
       const men = w.men.slice(0, SLOTS).map((/** @type {unknown} */ m) => (typeof m === 'string' ? m : ''));
       let now = w.out ? men.indexOf(w.out) : w.now;

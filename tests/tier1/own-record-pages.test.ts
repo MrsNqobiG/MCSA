@@ -91,11 +91,11 @@ describe.skipIf(!HAVE_DB)('the pages about his own record (Tier 1)', () => {
       return ((await mod) as { actions: Record<string, (e: unknown) => Promise<{ status: number; data: { message: string } }>> }).actions[a]({ locals: { session: him }, url, request: new Request(url, { method: 'POST', body }) });
     };
     const share = await failed(() => press(import('../../src/routes/better-man/plans/cosign/choose/+page.server'), 'share', { title: 'SYNTH goal', step: 'SYNTH step', days: '1', consented: 'on', consent: 'on' }));
-    expect([share.status, share.data.message]).toEqual([503, expect.stringContaining('nothing was sent')]);
+    expect([share.status, share.data.message]).toEqual([503, expect.stringMatching(/^We can't tell if that was sent\./)]);
     const { readdirSync, readFileSync } = await import('node:fs'); expect(readdirSync('src/routes/better-man/plans/cosign/sent')).toContain('+page.server.ts');
     const act = readFileSync('src/routes/better-man/plans/cosign/sent/+page.server.ts', 'utf8').match(/actions: Actions = \{\s*(\w+)/)![1];
     const back = await failed(() => press(import('../../src/routes/better-man/plans/cosign/sent/+page.server'), act, { shareId: '00000000-0000-4000-8000-0000000000aa', id: '00000000-0000-4000-8000-0000000000aa' }));
-    expect([back.status, back.data.message]).toEqual([503, 'The request was not cancelled. Try again.']);
+    expect([back.status, back.data.message]).toEqual([503, expect.stringMatching(/^We can't tell if the request was cancelled\./)]);
     const plans = await failed(() => load(import('../../src/routes/better-man/plans/+layout.server'), him));
     expect(plans).toMatchObject({ signedIn: true, shares: [], sharesFailed: true });
     expect((await load(import('../../src/routes/better-man/plans/+layout.server'), him)).sharesFailed).toBe(false);

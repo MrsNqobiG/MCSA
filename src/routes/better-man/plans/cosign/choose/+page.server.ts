@@ -49,8 +49,8 @@ export const actions: Actions = {
     let r;
     try {
       r = await shareGoal(locals.session.accountId, { title: parsed.data.title, step: parsed.data.step, daysShowedUp: parsed.data.days, consented: true });
-    } catch {
-      return fail(503, { message: 'MCSA could not save that, so nothing was sent. Your Plan carries on. Try again.' });
+    } catch { // it may have been stored before the answer was lost ⟦COPY-UNREVIEWED⟧
+      return fail(503, { message: "We can't tell if that was sent. The fault is on our side. Your Plan carries on. Try again: he gets it once." });
     }
     if (r.ok) throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman yet. Nothing was sent." });

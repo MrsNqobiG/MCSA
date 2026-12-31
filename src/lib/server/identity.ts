@@ -168,8 +168,9 @@ export async function recordOnceConsent(accountId: string, purpose: 'crisis_requ
   const at = unknown || !askedAt ? new Date() : askedAt;
   // as recordConsent: the words his phone showed, if we published them; else ours of today, and the record says that his are not known
   const known = shown !== undefined && (shown === word.version || Boolean((await op.query(`SELECT 1 FROM operational.consent_wordings WHERE version = $1 AND purpose = $2`, [shown, purpose])).rowCount));
+  // One whose time nobody knows counts from when it came, as the server takes it: an old one sent again after a later no is written down once more, since it is relied on once more.
   // the no that lies between his last yes to this request and this one, if there is one: it keeps the two apart, however often either is sent
-  const no = unknown ? undefined : (await op.query(
+  const no = (await op.query(
     `SELECT n.id FROM operational.consent_records n WHERE n.account_id = $1 AND n.purpose = 'crisis_features' AND NOT n.granted AND n.captured_at <= $3
         AND n.captured_at > (SELECT max(y.captured_at) FROM operational.consent_records y WHERE y.account_id = $1 AND y.purpose = $2 AND split_part(y.derived_from, '#', 1) = $4)
       ORDER BY n.captured_at DESC, n.id DESC LIMIT 1`, [accountId, purpose, at.toISOString(), ref])).rows[0]?.id;

@@ -48,7 +48,8 @@ export function proSteps(x) {
     steps: [
       step(sent ? 'Documents received' : 'Your documents', !sent ? `${x.attached.length} of 3 attached. Not sent yet.` : x.submittedAt ? DAY.format(new Date(x.submittedAt)) : '', sent, !sent),
       step('Under review', decided ? 'Done' : 'A person reads your file', decided, sent),
-      step('Registration check', 'We phone the council, not a website', decided),
+      // nothing on the server says the council was phoned, for a yes or a no: named while it is still to come, and not claimed after
+      ...(decided ? [] : [step('Registration check', 'We phone the council, not a website', false)]),
       step('Decision', x.status === 'verified' ? 'You are verified' : x.status === 'declined' ? 'You were not approved' : 'Within five working days', decided)
     ]
   };

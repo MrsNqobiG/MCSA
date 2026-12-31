@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browserStore, connections, hold, NEVER } from '../helpers/browser-store';
 
 /** L949 (eleventh gate): the phone's own store may open late, fail, or never answer. Nothing waits for it for ever, and nothing that was given up lands later. */
-let stuck = false, store: ReturnType<typeof browserStore>;
+let owed: string | null = null, stuck = false, store: ReturnType<typeof browserStore>;
 let q: typeof import('../../src/lib/offline-queue.js');
 const HELP = '/api/crisis/tickets', MAN = 'made_up_man';
 beforeEach(async () => {
   vi.resetModules(); hold.before = () => undefined; hold.step = () => undefined;
-  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} }); store = browserStore(); vi.stubGlobal('indexedDB', store);
+  owed = null; vi.stubGlobal('localStorage', { getItem: (k: string) => (k.endsWith(QUEUE) && k.includes('left') ? owed : null), setItem: () => {}, removeItem: () => {} }); store = browserStore(); vi.stubGlobal('indexedDB', store);
   q = await import('../../src/lib/offline-queue.js'); await q.keptByPath(); await q.forgetSignedIn();
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); hold.step = () => undefined; });
@@ -102,6 +102,19 @@ describe('a store that is not whole, or fails (F163, F276)', () => {
   it('emptied by another tab (a log-out) while his request was being written: it is not put into the emptied store', async () => {
     await press('one'); let once = true; hold.before = (_n, mode) => { if (mode !== 'readwrite' || !once) return undefined; once = false; store.write(QUEUE, 'keys', 'emptied', 'another tab'); return Promise.resolve(); };
     await expect(press('two')).rejects.toThrow('emptied meanwhile'); hold.before = () => undefined; expect(await q.keptByPath()).toEqual({ [HELP]: 1 });
+  });
+  it('what a log-out left here could not be cleared: nothing is read from it or kept in it', async () => {
+    await press('one'); owed = 'a log-out'; const steps: string[] = []; hold.step = (w) => { steps.push(w); return undefined; };
+    await expect(press('two')).rejects.toThrow('could not clear'); await expect(q.keptByPath()).rejects.toThrow('could not clear'); expect(steps.filter((s) => s !== 'databases')).toEqual([]);
+  });
+  it('the browser says that there is no such store: it is not even opened', async () => {
+    store = browserStore(); vi.stubGlobal('indexedDB', store); const steps: string[] = []; hold.step = (w) => { steps.push(w); return undefined; }; expect(await q.keptByPath()).toEqual({}); expect(steps).not.toContain('open');
+  });
+  it('a store that was emptied before can be used again; one emptied while its first key is made gets no key, and nothing of his', async () => {
+    store.left(QUEUE, ['items', 'keys']); store.write(QUEUE, 'keys', 'emptied', 'an earlier log-out'); await press('one'); expect(await q.keptByPath()).toEqual({ [HELP]: 1 });
+    store.left(QUEUE, ['items', 'keys']); const real = crypto.subtle.generateKey.bind(crypto.subtle);
+    const made = vi.spyOn(crypto.subtle, 'generateKey').mockImplementationOnce((async (...a: Parameters<typeof real>) => { store.write(QUEUE, 'keys', 'emptied', 'a log-out now'); return real(...a); }) as never);
+    await expect(press('two')).rejects.toThrow(); made.mockRestore(); expect(store.rows(QUEUE)).toEqual({ items: [], keys: ['emptied'] });
   });
   it('two at once on a phone with no key yet: the first key wins, and both can be read; no key can be taken out of the browser', async () => {
     const made = vi.spyOn(crypto.subtle, 'generateKey'); await Promise.all([press('one'), press('two')]);

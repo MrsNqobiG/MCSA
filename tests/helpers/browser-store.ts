@@ -17,6 +17,7 @@ export function browserStore() {
     createObjectStore: (n: string, o?: { keyPath?: string; autoIncrement?: boolean }) => { if (boxes.has(n)) throw new Error('ConstraintError'); boxes.set(n, { rows: new Map(), next: 1, keyPath: o?.keyPath, auto: o?.autoIncrement }); },
     transaction(which: string | string[], mode = 'readonly') {
       if (shut) throw new Error('InvalidStateError'); // as a browser does once the connection is closed
+      if (mode !== 'readonly' && mode !== 'readwrite') throw new TypeError('no such mode');
       const names = [which].flat(), asks: (() => Promise<void>)[] = []; let open = true, end = () => {};
       const ahead = running.filter((t) => t.names.some((n) => names.includes(n)) && (mode !== 'readonly' || t.mode !== 'readonly')).map((t) => t.over);
       const me = { names, mode, over: new Promise<void>((ok) => { end = ok; }) }, held = hold.before(names, mode);
@@ -29,7 +30,7 @@ export function browserStore() {
       if (!held) running.push(me);
       void go();
       const tx = { abort: () => { if (!open) throw new Error('InvalidStateError'); close(); }, objectStore: (n: string) => {
-        const b = boxes.get(n)!, ask = (what: string, f: () => unknown) => { if (!open) throw new Error('TransactionInactiveError'); const { r, tell } = request(); r.transaction = tx; asks.push(async () => { const slow = hold.step(what); try { if (slow) { await slow; if (!open) return; } r.result = f(); tell('success'); } catch (e) { r.error = e; tell('error'); } }); return r; };
+        const b = boxes.get(n)!, ask = (what: string, f: () => unknown) => { if (!open) throw new Error('TransactionInactiveError'); const { r, tell } = request(); r.transaction = tx; asks.push(async () => { const slow = hold.step(what); try { if (mode === 'readonly' && ['add', 'put', 'delete'].includes(what)) throw new Error('ReadOnlyError'); if (slow) { await slow; if (!open) return; } r.result = f(); tell('success'); } catch (e) { r.error = e; tell('error'); } }); return r; };
         return {
           get: (k: unknown) => ask('get', () => b.rows.get(k)), getAll: () => ask('getAll', () => [...b.rows.values()]), count: () => ask('count', () => b.rows.size), delete: (k: unknown) => ask('delete', () => void b.rows.delete(k)), put: (v: unknown, k?: unknown) => ask('put', () => void b.rows.set(b.keyPath ? (v as Record<string, unknown>)[b.keyPath] : k, v)),
           add: (v: object, k?: unknown) => ask('add', () => { if (b.keyPath) { if (!b.auto) throw new Error('DataError'); const id = b.next++; b.rows.set(id, { ...v, [b.keyPath]: id }); return id; } if (b.rows.has(k)) throw new Error('ConstraintError'); b.rows.set(k, v); return k; })
@@ -43,6 +44,8 @@ export function browserStore() {
     left: (name: string, tables: string[]) => { const boxes = new Map<string, Box>(); dbs.set(name, { boxes, version: 1 }); for (const t of tables) boxes.set(t, { rows: new Map(), next: 1, ...(t === 'keys' ? {} : { keyPath: 'id', auto: true }) }); },
     /** what is there now, seen from outside: each store's version and the rows of its tables */
     seen: (name: string) => { const d = dbs.get(name); return d && { version: d.version, tables: [...d.boxes.keys()].sort() }; },
+    /** the keys of the rows in each of its tables */
+    rows: (name: string) => Object.fromEntries([...dbs.get(name)!.boxes].map(([t, b]) => [t, [...b.rows.keys()]])),
     /** another tab writes a value */
     write: (name: string, table: string, key: unknown, value: unknown) => void dbs.get(name)!.boxes.get(table)!.rows.set(key, value),
     databases: async () => { await hold.step('databases'); return [...dbs].map(([name, d]) => ({ name, version: d.version })); },

@@ -505,7 +505,7 @@ import { createRequestWatch } from './request-watch.js';
       try { const r = await api('/api/expert/oncall', { active }); if (r?.ok) logic.setState({ x_onCall: { active: r.active, isBackup: r.isBackup }, onCall: r.active }); }
       catch { /* unchanged on failure */ }
     },
-    saveAvatar: (recipe) => { const sent = api('/api/profile/avatar', { recipe }).catch(() => {}); if (fresh) { fresh = false; const t = Date.now(), n = taps, hush = isQuiet(); quiet(false); sent.then((r) => { if (r?.ok && !hush && taps === n && Date.now() - t < 5000 && v.screenId === 'home') location.assign('/welcome/walkout'); }); } }, // F22, N99: once, right after he joined; never after Help, late, or with no signal
+    saveAvatar: (recipe) => { const sent = api('/api/profile/avatar', { recipe }).catch(() => {}); void sent.then((r) => { if (!r?.ok) return import('./app-notice').then((m) => m.tell('pictureLost')); }).catch(() => {}); if (fresh) { fresh = false; const t = Date.now(), n = taps, hush = isQuiet(); quiet(false); sent.then((r) => { if (r?.ok && !hush && taps === n && Date.now() - t < 5000 && v.screenId === 'home') location.assign('/welcome/walkout'); }); } }, // F22, N99: once, right after he joined; never after Help, late, or with no signal
     // the post appears in the feed at once (the mock-up's own behaviour) and is saved behind it. F1: if it was not saved
     // he is told, it leaves his feed, and his words go back in the box; sending again can't post it twice (clientRef).
     savePost: async (/** @type {any} */ post, /** @type {any} */ id, /** @type {any} */ said) => {

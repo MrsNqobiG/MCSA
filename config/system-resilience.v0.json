@@ -66,6 +66,12 @@
     "line": "That didn't save, so the button is back as it was. Try again in a while.",
     "later": "Close"
   },
+  "pictureLostBar": {
+    "title": "Your picture",
+    "line": "Your picture was not saved. The rest of your account is fine.",
+    "action": "Pick it again",
+    "later": "Later"
+  },
   "leavingBar": {
     "title": "Your account",
     "line": "Your account is set to be deleted. You can still keep it.",

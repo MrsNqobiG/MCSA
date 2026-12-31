@@ -5,8 +5,8 @@
   import { onMount } from 'svelte';
   import { SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
   import { neverAgain } from '$lib/battery';
-  let { kind, close }: { kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery' | 'react' | 'reactLost'; close: (went?: boolean) => void } = $props();
-  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : kind === 'install' ? 'installBar' : kind === 'refused' ? 'refusedBar' : kind === 'leaving' ? 'leavingBar' : kind === 'battery' ? 'batteryBar' : kind === 'react' ? 'reactBar' : kind === 'reactLost' ? 'reactLostBar' : 'clearedBar']);
+  let { kind, close }: { kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery' | 'react' | 'reactLost' | 'pictureLost'; close: (went?: boolean) => void } = $props();
+  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : kind === 'install' ? 'installBar' : kind === 'refused' ? 'refusedBar' : kind === 'leaving' ? 'leavingBar' : kind === 'battery' ? 'batteryBar' : kind === 'react' ? 'reactBar' : kind === 'reactLost' ? 'reactLostBar' : kind === 'pictureLost' ? 'pictureLostBar' : 'clearedBar']);
   let warned = $state('');
   let said = $state(''); // filled after the region exists, so a screen reader reads it out
   onMount(() => { const t = setTimeout(() => { said ||= copy.line; }, 50); return () => clearTimeout(t); });
@@ -29,6 +29,7 @@
     {:else if kind === 'battery'}<a class="go" href="/settings/low-battery" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.batteryBar.action}</a>
       <button type="button" onclick={() => { neverAgain(); close(); }}>{SYSTEM_RESILIENCE.batteryBar.never}</button>
     {:else if kind === 'leaving'}<a class="go" href="/settings/keep-account" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.leavingBar.action}</a>
+    {:else if kind === 'pictureLost'}<a class="go" href="/profile/avatar" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.pictureLostBar.action}</a>
     {:else if kind === 'cleared'}<a class="go" href="/system/storage-cleared" onclick={(e) => { if (hold()) e.preventDefault(); else close(); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.clearedBar.action}</a>{/if}
     <button type="button" onclick={() => close()}>{copy.later}</button>
   </div>

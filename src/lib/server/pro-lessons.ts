@@ -49,10 +49,14 @@ async function inOne<T>(job: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   try { await c.query('BEGIN'); const r = await job(c); await c.query('COMMIT'); return r; } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }
 
-/** PR-36: his own, and the ones of others that wait for a second look (any checked professional but the author). */
-export async function lessonsFor(me: Me): Promise<{ mine: Lesson[]; toLook: Lesson[] }> {
-  must(me, 'expert'); const rows = (await op().query(`SELECT ${COLS} FROM operational.pro_lessons l LEFT JOIN operational.accounts a ON a.id = l.author_id WHERE (l.author_id = $1 AND l.partner IS NULL) OR (l.status = 'waiting' AND ${GOOD}) ORDER BY l.updated_at DESC LIMIT 200`, [me.accountId])).rows.map((r) => shape(r, me));
-  return { mine: rows.filter((l) => l.mine), toLook: rows.filter((l) => !l.mine).reverse() };
+export const STAFF_LESSONS = 50;
+/** F507: each list is read by itself, so a long one never pushes another off the page */
+const listOf = async (me: Me, where: string, order: string, most: number, ...v: unknown[]) => (await op().query(`SELECT ${COLS} FROM operational.pro_lessons l LEFT JOIN operational.accounts a ON a.id = l.author_id WHERE ${where} ORDER BY l.updated_at ${order}, l.id LIMIT $1`, [most, ...v])).rows.map((r) => shape(r, me));
+/** PR-36: his own, newest first, and the ones of others that wait for a second look (any checked professional but the author), longest waiting first. */
+export async function lessonsFor(me: Me, most = STAFF_LESSONS): Promise<{ mine: Lesson[]; toLook: Lesson[] }> {
+  must(me, 'expert');
+  const [mine, toLook] = await Promise.all([listOf(me, 'l.author_id = $2 AND l.partner IS NULL', 'DESC', most, me.accountId), listOf(me, `l.status = 'waiting' AND ${GOOD} AND (l.author_id IS DISTINCT FROM $2 OR l.partner IS NOT NULL)`, 'ASC', most, me.accountId)]);
+  return { mine, toLook };
 }
 /** His own at any time; another man's only while it waits for the second look. An admin: once it was approved, and a partner's at any time. */
 export async function lesson(me: Me, id: string): Promise<Lesson | null> {
@@ -122,10 +126,11 @@ export async function takeDown(me: Me, id: string, note: string, sensitive = fal
 }
 /** s24: the admin who typed in a partner's lesson leaves; the partner's words stay, with no link to him. */
 export const letGoOfPartners = (c: { query: (q: string, v: unknown[]) => Promise<unknown> }, accountId: string) => c.query('UPDATE operational.pro_lessons SET author_id = NULL WHERE author_id = $1 AND partner IS NOT NULL', [accountId]);
-/** AD-10: what an admin can publish, oldest first, what is live, and (CP-04) partners' lessons that are not at that point yet. */
-export async function forAdmin(me: Me): Promise<{ waiting: Lesson[]; live: Lesson[]; partners: Lesson[] }> {
-  must(me, 'admin'); const rows = (await op().query(`SELECT ${COLS} FROM operational.pro_lessons l LEFT JOIN operational.accounts a ON a.id = l.author_id WHERE (l.status IN ('approved', 'live') OR (l.partner IS NOT NULL AND l.partner_id IS NULL)) AND ${GOOD} ORDER BY l.updated_at LIMIT 200`)).rows.map((r) => shape(r, me));
-  return { waiting: rows.filter((l) => l.status === 'approved'), live: rows.filter((l) => l.status === 'live'), partners: rows.filter((l) => l.partner && l.status !== 'approved' && l.status !== 'live') };
+/** AD-10: what an admin can publish, oldest first, what is live, newest first, and (CP-04) partners' lessons that are not at that point yet. */
+export async function forAdmin(me: Me, most = STAFF_LESSONS): Promise<{ waiting: Lesson[]; live: Lesson[]; partners: Lesson[] }> {
+  must(me, 'admin');
+  const [waiting, live, partners] = await Promise.all([listOf(me, `l.status = 'approved' AND ${GOOD}`, 'ASC', most), listOf(me, `l.status = 'live' AND ${GOOD}`, 'DESC', most), listOf(me, `l.partner IS NOT NULL AND l.partner_id IS NULL AND l.status NOT IN ('approved', 'live') AND ${GOOD}`, 'ASC', most)]);
+  return { waiting, live, partners };
 }
 export const lessonsWaiting = async (): Promise<number> => (await op().query(`SELECT count(*)::int AS n FROM operational.pro_lessons l LEFT JOIN operational.accounts a ON a.id = l.author_id WHERE ((l.status = 'approved' AND NOT l.sensitive) OR (l.partner IS NOT NULL AND l.partner_id IS NULL AND l.status = 'returned')) AND ${GOOD}`)).rows[0].n;
 

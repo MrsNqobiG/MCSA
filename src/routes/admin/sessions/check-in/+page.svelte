@@ -26,8 +26,8 @@
       <label for="ask">What you ask</label><p id="ask-hint">He reads your words and your name, and answers once. Don't say what one man answered, or who he is.</p>
       <textarea id="ask" name="words" rows="5" required maxlength={data.most} aria-describedby="ask-hint">{k?.words ?? ''}</textarea><button>Send</button></form>{/if}
     <h2>Asked before</h2>
-    {#if data.list.length}<ul class="plain" data-asked>{#each data.list as q (q.id)}<li><b>{q.to}</b><p class="say">{q.ask}</p><p>{q.by ?? 'Somebody who has left'}, {WHEN.format(q.askedAt)}</p>{#if q.answer !== null}<p class="say">His answer: {q.answer}</p>{:else}<p>No answer yet.</p>{/if}</li>{/each}</ul>
-      {#if data.total > data.list.length}<p>The newest {data.list.length} of {data.total} are shown. Older ones are in each professional's own data copy.</p>{/if}
+    {#if data.list.length}<ul class="plain" data-asked>{#each data.list as q (q.id)}<li id="q-{q.id}"><b>{q.to}</b><p class="say">{q.ask}</p><p>{q.by ?? 'Somebody who has left'}, {WHEN.format(q.askedAt)}</p>{#if q.answer !== null}<p class="say">His answer: {q.answer}</p>{:else}<p>No answer yet.</p>{/if}</li>{/each}</ul>
+      {#if data.next}<a class="back" href="/admin/sessions/check-in?pages={data.next}#q-{data.list.at(-1)?.id}">Show older ones</a>{/if}
     {:else}<p>Nobody was asked yet.</p>{/if}
   {/if}
   <a class="back" href="/admin/sessions">Sessions</a>

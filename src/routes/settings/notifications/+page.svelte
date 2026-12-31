@@ -19,6 +19,13 @@
     <h1>Notifications</h1>
     <p class="lede">Notifications wait for you inside the app. Your phone's lock screen shows nothing unless you turn that on.</p>
 
+    <!-- F508: first, because the list of his rooms comes later and pushed this link away under his finger -->
+    <section aria-labelledby="n32-phone">
+      <h2 id="n32-phone">On your phone</h2>
+      <p class="small">One neutral line a day, at a time you pick, only if something is waiting.</p>
+      <a class="lk-btn ghost" href="/settings/reminders">Tell me on my phone</a>
+    </section>
+
     <section aria-labelledby="n32-kinds" hidden={view === 'signed_out'}>
       <h2 id="n32-kinds">What you hear about</h2>
       <KindSwitches />
@@ -30,12 +37,6 @@
       <p class="small">When a room is on, you see replies and Respect on your posts there.</p>
       <RoomSwitches key="notify" bind:view signedOut="Sign in to choose which rooms can reach you." empty="You haven't joined a room yet." />
       <p class="small">Private Firesides are not listed here, so nobody reads their names over your shoulder.</p>
-    </section>
-
-    <section aria-labelledby="n32-phone">
-      <h2 id="n32-phone">On your phone</h2>
-      <p class="small">One neutral line a day, at a time you pick, only if something is waiting.</p>
-      <a class="lk-btn ghost" href="/settings/reminders">Tell me on my phone</a>
     </section>
 
     <section class="panel pad" aria-labelledby="n32-later" data-not-built>

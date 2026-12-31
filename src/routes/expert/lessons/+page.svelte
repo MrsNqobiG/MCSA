@@ -17,7 +17,8 @@
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{:else if data.did && DID[data.did]}<p class="box" role="status">{DID[data.did]}</p>{/if}
   <p>Short lessons men read in Better Man. Another professional looks at each one, then an admin publishes it.</p>
   {#if data.down}<p class="box" role="alert">Your lessons could not be loaded. Open this page again in a moment.</p>
-  {:else if data.mine.length}<ul class="rows">{#each data.mine as l (l.id)}<li><a href="/expert/lessons/{l.id}">{l.title}</a><span>{STATE[l.status]}.</span></li>{/each}</ul>
+  {:else if data.mine.length}<ul class="rows">{#each data.mine as l (l.id)}<li id="l-{l.id}"><a href="/expert/lessons/{l.id}">{l.title}</a><span>{STATE[l.status]}.</span></li>{/each}</ul>
+    {#if data.moreMine}<a class="back" href="/expert/lessons?pages={data.moreMine}#l-{data.mine.at(-1)?.id}">Show older ones</a>{/if}
   {:else}<p>Nothing written yet.</p>{/if}
 
   <form method="POST" action="?/start" use:enhance={(i) => keeper?.send(i)} class="fields">
@@ -29,7 +30,8 @@
 
   <h2>Waiting for a second look</h2>
   {#if data.down}<p>This part could not be loaded.</p>
-  {:else if data.toLook.length}<ul class="rows">{#each data.toLook as l (l.id)}<li><a href="/expert/lessons/{l.id}">{l.title}</a><span>Written by {l.author}.</span></li>{/each}</ul>
+  {:else if data.toLook.length}<ul class="rows">{#each data.toLook as l (l.id)}<li id="l-{l.id}"><a href="/expert/lessons/{l.id}">{l.title}</a><span>Written by {l.author}.</span></li>{/each}</ul>
+    {#if data.moreToLook}<a class="back" href="/expert/lessons?pages={data.moreToLook}#l-{data.toLook.at(-1)?.id}">Show more that wait</a>{/if}
   {:else}<p>No lesson by somebody else is waiting.</p>{/if}
   <a class="back" href="/expert/profile">Your profile</a>
   <a class="back" href="/expert">Back to the on-call desk</a>

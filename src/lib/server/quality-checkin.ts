@@ -23,13 +23,13 @@ export async function overTheLine(me: Me): Promise<{ who: string; notGood: numbe
     `SELECT who, not_good AS "notGood", men AS of FROM (SELECT DISTINCT ON (g.expert_account_id) a.handle AS who, g.not_good, g.men FROM operational.rating_groups g JOIN operational.accounts a ON a.id = g.expert_account_id WHERE ${GOOD} ORDER BY g.expert_account_id, g.captured_at DESC, g.id) t
       WHERE not_good * 10 >= $1::int * men ORDER BY not_good DESC, lower(who)`, [cfg.notGoodInTen])).rows;
 }
-export async function checkInDesk(me: Me): Promise<{ who: string[]; look: Awaited<ReturnType<typeof overTheLine>>; list: (CheckIn & { to: string })[]; total: number }> {
+export const CHECKINS_PAGE = 20;
+export async function checkInDesk(me: Me, most = CHECKINS_PAGE): Promise<{ who: string[]; look: Awaited<ReturnType<typeof overTheLine>>; list: (CheckIn & { to: string })[] }> {
   must(me, 'admin');
-  const [w, look, l, t] = await Promise.all([op().query(`SELECT a.handle FROM operational.accounts a WHERE ${GOOD} AND a.id <> $1 ORDER BY lower(a.handle) LIMIT 1000`, [me.accountId]), overTheLine(me),
-    op().query(`SELECT q.id, q.ask_enc, q.answer_enc, q.asked_at AS "askedAt", q.answered_at AS "answeredAt", f.handle AS by, a.handle AS "to" FROM operational.quality_checkins q JOIN operational.accounts a ON a.id = q.account_id LEFT JOIN operational.accounts f ON f.id = q.asked_by ORDER BY q.asked_at DESC, q.id LIMIT 100`),
-    op().query('SELECT count(*)::int AS n FROM operational.quality_checkins')]);
+  const [w, look, l] = await Promise.all([op().query(`SELECT a.handle FROM operational.accounts a WHERE ${GOOD} AND a.id <> $1 ORDER BY lower(a.handle) LIMIT 1000`, [me.accountId]), overTheLine(me),
+    op().query(`SELECT q.id, q.ask_enc, q.answer_enc, q.asked_at AS "askedAt", q.answered_at AS "answeredAt", f.handle AS by, a.handle AS "to" FROM operational.quality_checkins q JOIN operational.accounts a ON a.id = q.account_id LEFT JOIN operational.accounts f ON f.id = q.asked_by ORDER BY q.asked_at DESC, q.id LIMIT $1`, [most])]);
   await auditEvent(me.accountId, 'quality.desk_viewed', {});
-  return { who: w.rows.map((r) => r.handle), look, total: t.rows[0].n, list: l.rows.map(({ ask_enc, answer_enc, ...r }) => ({ ...r, ...words({ ask_enc, answer_enc }) })) };
+  return { who: w.rows.map((r) => r.handle), look, list: l.rows.map(({ ask_enc, answer_enc, ...r }) => ({ ...r, ...words({ ask_enc, answer_enc }) })) };
 }
 export async function askHow(me: Me, id: string, handle: string, text: string): Promise<{ ok: true } | { ok: false; reason: 'words' | 'who' | 'open' }> {
   must(me, 'admin'); const t = text.trim(); if (t.length < 3 || t.length > MOST.ask) return { ok: false, reason: 'words' };

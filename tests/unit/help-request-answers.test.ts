@@ -514,7 +514,8 @@ describe('L946, L948: what is said of a request that is stopped, asked about, or
     expect(a.sent.slice(1).every((b) => b.clientRef === 'earlier')).toBe(true); a.r.cancel();
   });
 });
-it('no line about a request that waits promises a try it does not make: nothing goes by itself "when you next open it"', () => {
+it('no line about a request that waits promises a try it does not make: nothing goes by itself "when you next open it"', async () => {
+  const { readFileSync } = await import('node:fs');
   const lines = Object.entries(JSON.parse(readFileSync('config/copy-overrides.v0.json', 'utf8')).additions as Record<string, { value: string }>).filter(([k]) => /^(ticketQueued|askNow|ticket)/.test(k)); expect(lines.length).toBeGreaterThan(10);
   for (const [k, { value }] of lines) expect(value, k).not.toMatch(/next open/i);
 });

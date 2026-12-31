@@ -110,6 +110,8 @@ describe('the copy on the phone, and what this page knows of it (twelfth gate)',
     const a = make(); expect(a.r.tryAgain()).toBe(false); await a.r.start(); await a.spend(); const n = a.bodies.length; expect(a.r.tryAgain(), 'ten minutes: too long ago').toBe(false);
     const b = make({ keeps: false }); await b.r.start(); const m = b.bodies.length; vi.setSystemTime(Date.now() + 60_000 * cfg.samePressMinutes - 1000); expect(b.r.tryAgain()).toBe(true); await settle(); expect(b.bodies.length).toBe(m + 1); expect(new Set(b.bodies.map((x) => x.clientRef)).size).toBe(1);
     vi.setSystemTime(Date.now() + 1000); expect(b.r.tryAgain()).toBe(false); vi.setSystemTime(Date.now() - 86_400_000); expect(b.r.tryAgain(), 'the clock was put back').toBe(false);
+    const d = make({ keeps: false }), going = d.r.start(); expect([d.r.tryAgain(), d.r.tryAgain()]).toEqual([true, true]); await going; expect(d.bodies, 'pressed before its first try had gone: that one try').toHaveLength(1);
+    expect(d.r.open()).toBe(true); d.r.tryAgain(); await settle(); expect(d.bodies, 'pressed between two tries').toHaveLength(2);
     const c = make({ answer: took }); await c.r.start(); expect(c.r.tryAgain()).toBe(false); expect(a.bodies).toHaveLength(n);
   });
 });

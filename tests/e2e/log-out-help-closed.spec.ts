@@ -59,7 +59,7 @@ for (const how of ['the app is closed on HELP', 'he leaves HELP (the check: this
 });
 
 test('the app is closed the moment he presses it, before it is kept: the log-out is off, and he is told', async ({ page, context }) => {
-  await page.addInitScript(() => { const real = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function (...a) { if (this.name === 'items') return {} as IDBRequest<IDBValidKey>; return real.apply(this, a as [unknown]); }; }); // the phone never gets round to keeping it
+  await page.addInitScript(() => { const real = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function (...a) { if (this.name === 'items') return { transaction: {} } as IDBRequest<IDBValidKey>; return real.apply(this, a as [unknown]); }; }); // the phone never gets round to keeping it
   await askedDuring(page, { keep: false });
   expect(await owed(page)).toBe('s'); expect(await waiting(page)).toBe(0);
   await context.route('**/api/**', (r) => r.abort());

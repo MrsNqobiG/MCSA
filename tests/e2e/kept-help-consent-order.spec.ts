@@ -460,7 +460,7 @@ test('the phone takes his request and then loses it before it is really kept: he
   await page.evaluate(() => { const real = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function (...a) { const r = real.apply(this, a as [unknown]); if (this.name === 'items') r.addEventListener('success', () => this.transaction.abort()); return r; }; });
   const answers: number[] = []; page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith(TICKET)) answers.push(r.status()); });
   await context.setOffline(true); await page.locator(NOT_SAFE).click(); await expect(page.locator(STATUS)).toContainText('not kept on this phone', { timeout: 20_000 }); await expect(page.locator(STATUS)).not.toContainText('Saved'); expect(await keptCount(page)).toBe(0);
-  await context.setOffline(false); await page.evaluate(() => dispatchEvent(new Event('online'))); await expect(page.locator(STATUS)).toContainText('Sent to the on-call team', { timeout: 20_000 }); await page.waitForTimeout(500); expect(answers).toEqual([200]);
+  await context.setOffline(false); /* the browser's own 'online' event: a second one would send it twice at once */ await expect(page.locator(STATUS)).toContainText('Sent to the on-call team', { timeout: 20_000 }); await page.waitForTimeout(500); expect(answers).toEqual([200]);
 });
 test('an older request, he says yes, and the phone\'s store never answers from then on: it goes all the same, within 12 seconds', async ({ context, page }) => {
   await bothKept(page); const { p, answers, old } = await asked(context); await storeHangs(p); const t0 = Date.now(); await p.locator('[data-action="askNowYes"]').click();

@@ -302,3 +302,40 @@ describe('the phone’s storage does not answer', () => {
     void p.r.start(); await p.land(); expect(p.r.settledByQueue(p.refs[0], false)).toBe(true); expect(p.states.at(-1)).toBe('sent');
   }, [ok]));
 });
+
+/** "do both" (operator, 30 Nov): it went at once without his name, because the server could not tell who he is; the phone goes on, to put his name to it. */
+describe('sent without his name while the sign-in check was failing', () => {
+  const again = () => json(200, { ok: true, line: 'sentNoReply', again: true });
+  const page = (answers: (() => Response)[]) => {
+    const states: string[] = [], kept: any[] = [], refs: string[] = [];
+    vi.useFakeTimers();
+    const r = createHelpRequester({
+      enqueue: async (_p: string, b: any) => { kept.push(b); }, removeQueued: async (f: any) => { for (const b of [...kept]) if (f('/api/crisis/tickets', b)) kept.splice(kept.indexOf(b), 1); }, setState: (s: string) => { states.push(s); }, askNow: () => { states.push('ASKED'); },
+      fetchImpl: (async (_u: string, o: RequestInit) => { refs.push(JSON.parse(String(o.body)).clientRef); return (answers.shift() ?? (() => html(502)))(); }) as never
+    } as never);
+    return { r, states, kept, refs };
+  };
+  it('he reads that it went without his name; the kept copy stays; the next try puts his name to the same request', async () => {
+    const p = page([again, () => json(200, { ok: true, ticketId: 't' })]);
+    try {
+      await p.r.start(); expect(p.states.at(-1)).toBe('sentNoReply'); await vi.advanceTimersByTimeAsync(0); expect(p.kept).toEqual([expect.objectContaining({ clientRef: p.refs[0], went: true })]); expect(p.r.unanswered()).toBe(false);
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(p.states.at(-1)).toBe('sent'); expect(new Set(p.refs).size).toBe(1); expect(p.kept).toEqual([]);
+    } finally { p.r.cancel(); vi.useRealTimers(); }
+  });
+  it.each([['no signal', () => html(502)], ['a no', () => json(403, { ok: false, reason: 'consent_required' })]])('then %s: the line never goes back to "not sent", and he is not asked again', async (_n, next) => {
+    const p = page([again, next, next, next, next, next, next]);
+    try { await p.r.start(); await vi.advanceTimersByTimeAsync(400_000); expect(p.states.slice(p.states.indexOf('sentNoReply')).every((s) => s === 'sentNoReply')).toBe(true); } finally { p.r.cancel(); vi.useRealTimers(); }
+  });
+  it('"I\'m not him" after that: it goes again so marked, only a copy without the name stays, and the line never says "not sent"', async () => {
+    const p = page([again, () => html(502), () => json(200, { ok: true, line: 'sentNoReply' })]);
+    try {
+      await p.r.start(); await p.r.notHim(); expect(p.kept).toHaveLength(1); expect(p.kept[0]).toMatchObject({ notHim: true }); expect(p.kept[0].went).toBeUndefined();
+      expect(p.states.at(-1)).toBe('sentNoReply'); await vi.advanceTimersByTimeAsync(20_000); expect(p.kept).toEqual([]); expect(p.states.slice(1).every((s) => s === 'sentNoReply')).toBe(true);
+    } finally { p.r.cancel(); vi.useRealTimers(); }
+  });
+  it('he presses again: a new request, as after any that was sent', async () => {
+    const p = page([again, () => json(200, { ok: true, ticketId: 't' })]);
+    try { await p.r.start(); expect(p.r.open()).toBe(false); await p.r.start(); expect(new Set(p.refs).size).toBe(2); expect(p.states.at(-1)).toBe('sent'); await vi.advanceTimersByTimeAsync(400_000); expect(p.refs).toHaveLength(2); } finally { p.r.cancel(); vi.useRealTimers(); }
+  });
+});

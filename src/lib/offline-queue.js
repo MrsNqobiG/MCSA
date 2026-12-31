@@ -375,6 +375,7 @@ export async function keptByPath() {
       try {
         const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
         const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
+        if (msg.body?.went) continue; // F336: the team has this one: only his name is still to come
         out[msg.path] = (out[msg.path] ?? 0) + 1;
       } catch { out['?'] = (out['?'] ?? 0) + 1; /* unreadable: counted, never taken as sent */ }
     }

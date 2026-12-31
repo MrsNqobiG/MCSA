@@ -38,6 +38,8 @@ export type RaiseOpts = {
   meta?: { queuedSeconds?: number; attemptedSeconds?: number; floodGroup?: string };
   /** L91 DG1: a one-time uuid from the phone; the same ref sent twice is one ticket (absent: never de-duplicated) */
   clientRef?: string;
+  /** F336: it goes without his name only because nobody can tell just now who he is; putNameTo() may add it later */
+  nameWaits?: boolean;
 };
 export type Raised = { ticketId: string; tier: number | null; broadcast: boolean; created: boolean };
 type Q = Pick<pg.PoolClient, 'query'>;
@@ -55,10 +57,10 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const ref = opts.clientRef ?? null;
 
   const { rows } = await q.query(
-    `INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref, name_waits)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`,
-    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt, ref]
+    [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt, ref, Boolean(opts.nameWaits && ref && !opts.raisedBy)]
   );
   if (!rows.length) {
     // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists
@@ -88,9 +90,25 @@ export async function auditRaised(raisedBy: string | null, r: Raised): Promise<v
 }
 
 /** F43: the request this phone has already sent (its own one-time ref), if any. */
-export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null } | null> {
-  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
-  return r ? { raisedBy: r.raised_by, tier: r.severity_tier } : null;
+export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null; nameWaits: boolean } | null> {
+  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier, name_waits FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
+  return r ? { raisedBy: r.raised_by, tier: r.severity_tier, nameWaits: r.name_waits } : null;
+}
+/**
+ * F336 ("do both"): it went at once, without his name, while the sign-in check was failing. The same phone sends it again (its one-time
+ * reference), he is known by then and agrees: his name goes on that same request. Only while it is open and waits for a name, and never on one
+ * that this same man, as a professional, holds. Its place in the queue, its time and its alerts stay as they are.
+ */
+export async function putNameTo(ref: string, accountId: string): Promise<boolean> {
+  const r = await getPool('clinical').query(
+    `UPDATE clinical.crisis_tickets SET raised_by = $2, name_waits = false
+      WHERE client_ref = $1 AND name_waits AND raised_by IS NULL AND status <> 'closed' AND claimed_by IS DISTINCT FROM $2 RETURNING id`, [ref, accountId]);
+  if (r.rowCount) await auditEvent(accountId, 'ticket.named_late', { ticketId: r.rows[0].id });
+  return (r.rowCount ?? 0) > 0;
+}
+/** F336: "I'm not him" wins over a name that comes later, whoever is signed in and in whatever order they arrive. */
+export async function noNameLater(ref: string): Promise<void> {
+  await getPool('clinical').query(`UPDATE clinical.crisis_tickets SET name_waits = false WHERE client_ref = $1 AND name_waits`, [ref]);
 }
 /**
  * N20: "I'm not <handle>". The request on this phone went under the signed-in man's name; the man who pressed it says he is

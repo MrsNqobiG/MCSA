@@ -228,11 +228,11 @@ import { createRequestWatch } from './request-watch.js';
       // F304: he logged out on this phone: no copy with his name stays on it, as for another man's session (F41)
       if (path === '/api/crisis/tickets' && res.status === 401 && json?.reason === 'signed_out' && await loggedOutHere(myHandle)) {
         signedOutHere = true;
-        if (!helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef))) queuedNotice = REMOVED_LINE; // left from before
+        if (!helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)) && !body?.went) queuedNotice = REMOVED_LINE; // left from before
         refusedKinds.add(path); return 'sent';
       }
       // F300: his session ended while this page was open: it stays on the phone, and he is told so
-      if (path === '/api/crisis/tickets' && res.status === 401 && json?.reason === 'signed_out' && !helpRequester.sessionOver(/** @type {string | undefined} */ (body?.clientRef))) {
+      if (path === '/api/crisis/tickets' && res.status === 401 && json?.reason === 'signed_out' && !helpRequester.sessionOver(/** @type {string | undefined} */ (body?.clientRef)) && !body?.went) {
         signedOutHere = true; queuedNotice = HELP_KEPT_LINE;
         if (v.is?.help && !logic.state.x_ticket) logic.setState({ x_ticket: 'signedOut' });
       }
@@ -243,7 +243,7 @@ import { createRequestWatch } from './request-watch.js';
           const here = helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line, body), is = logic.state.x_ticket ?? '';
           if (!here && outcome === 'sent') queuedNotice = json.notice ?? ''; // F43: what it was and how old, in the server's words
           // F335 (operator: "Take him to help"): a kept one was refused. The numbers first, then why, and he can ask again. Never over a newer request
-          if (outcome === 'refused' && (here ? is === 'refused' : !helpRequester.unanswered() && !is.startsWith('sent'))) {
+          if (outcome === 'refused' && !body?.went && (here ? is === 'refused' : !helpRequester.unanswered() && !is.startsWith('sent'))) {
             const off = json?.reason === 'consent_required';
             if (!onHelp() && !del && !codes) v.goHelp();
             logic.setState({ x_ticket: off ? 'refusedOff' : 'refused', ...(off ? { consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' } : {}) });

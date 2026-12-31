@@ -208,3 +208,10 @@ The supervisor's session is archived: nobody reads or merges batches until the o
 - Batch 4 needs L1004 through the join with main (the same line).
 - Package updates: local branch `gemini/tool-packages`, lockfile only, npm audit then says 0 high, 12 moderate, 1 low. Not installed or tested. The rest needs overrides.
 - Batches 3 + 4 + PR 169 (e1d3deab): Tier 1 1,171, Chromium 1,705 passed, 1 red: early-press-stuck.spec.ts:148 ('mcsa-messages' still noted as open). Cause not proven, nothing changed; told the supervisor.
+
+## 31 Dec 2026, 00:20 UTC: RUNNING
+- **Operator, 31 Dec: "Yes to both"**: L1004 and L1005 into batch 3, and merge it when every check except `osv` is green. That exception is for batch 3 only; batch 4 needs its own yes.
+- PR 171 = ab154c899, pushed 00:16 after all local checks passed. Waiting for GitHub. Before merging: main still cd2a9c83, PR 169 not being merged, tell the supervisor before and after.
+- Batch 4 joined locally: 95c5cf2c (02b96544 + ab154c89), not pushed; full local checks running (scratch b46.sh).
+- L1005 was needed because `node-forge` got a high-rated warning: the required check fails on every PR until batch 3 is in main.
+- Next free ledger number: L1006.

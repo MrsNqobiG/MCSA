@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * The stores on this phone that may still hold something: what "gone after a log-out" means, in one place.

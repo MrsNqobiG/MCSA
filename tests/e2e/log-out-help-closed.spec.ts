@@ -373,7 +373,8 @@ test('F305: the same, and signal never comes: after the last try he is taken to 
 
 /** F307: the page was opened with no signal, so it never learnt whose it is; the phone passes to another man before the request goes. */
 const refs = (page: Page) => { const seen: { clientRef: string }[] = []; page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets') && r.method() === 'POST') seen.push(r.postDataJSON()); }); return seen; };
-const raisedBy = async (ref: string) => { const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); try { return (await db.query('SELECT raised_by FROM clinical.crisis_tickets WHERE client_ref = $1', [ref])).rows; } finally { await db.end(); } };
+const owner = async (text: string, values: unknown[]) => { const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); try { return (await db.query(text, values)).rows; } finally { await db.end(); } };
+const raisedBy = (ref: string) => owner('SELECT raised_by FROM clinical.crisis_tickets WHERE client_ref = $1', [ref]);
 /** exactly one request at MCSA, under the reference he pressed with, and nobody's name on it; nothing of it on the phone */
 async function onceWithoutName(page: Page, bodies: { clientRef: string }[]) {
   expect(new Set(bodies.map((b) => b.clientRef)).size, 'one reference').toBe(1); expect(await raisedBy(bodies[0].clientRef)).toEqual([{ raised_by: null }]); expect(await waiting(page)).toBe(0);
@@ -390,6 +391,18 @@ for (const how of ['he is logged out in another tab', 'his sign-in just ends']) 
   await page.waitForTimeout(800); if (how.startsWith('he')) expect(await waiting(page), 'nothing of his is written back').toBe(0); await page.unroute('**/api/**');
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
   await page.waitForTimeout(1000); await onceWithoutName(page, bodies);
+});
+/** F338 with F307: the tab he logs out in does have signal, so the one more try sends it as his before the log-out. The open page still has it, and asks again later */
+test('F307: his page was opened with no signal and he is logged out in another tab that has it: his request goes first, once, as his, the log-out finishes, and the next man adds nothing', async ({ page, context, browser }) => {
+  const a = name(), b = name(), elsewhere = await browser.newContext(); const p = await elsewhere.newPage(); await join(p, b); await elsewhere.close();
+  await join(page, a); await page.waitForLoadState('networkidle'); const other = await context.newPage(); await open(other, 'settings'); await other.waitForLoadState('networkidle');
+  await page.route('**/api/**', (r) => r.abort()); await page.goto('/?screen=help'); const bodies = refs(page), queued = refs(other);
+  await page.getByRole('button', { name: /not safe/i }).first().click(); await page.locator('[data-action="askNowYes"]').click(); await expect.poll(() => waiting(page)).toBe(1);
+  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await expect(other.locator('.phone')).toContainText('Your request reached the on-call team', { timeout: 20_000 }); await other.locator('[data-action="logOutNow"]').click(); await other.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect(queued.length).toBeGreaterThan(0); const [{ id }] = await owner('SELECT id FROM operational.accounts WHERE handle = $1', [a]);
+  const once = async () => { expect(new Set([...bodies, ...queued].map((x) => x.clientRef)).size, 'one reference').toBe(1); expect(await raisedBy(queued[0].clientRef)).toEqual([{ raised_by: id }]); expect(await waiting(page)).toBe(0); };
+  await once(); await other.goto('/signin'); await other.fill('input[name="handle"]', b); await other.fill('input[name="passphrase"]', PASS); await submitForm(other, other.locator('form button')); await other.waitForURL(/screen=home/);
+  await page.unroute('**/api/**'); await page.evaluate(() => window.dispatchEvent(new Event('online'))); await page.waitForTimeout(2000); await once();
 });
 /** F307, the other way round: it is his own request on his own phone, so it keeps his name; the open page and the queue's copy make one request, not two */
 for (const first of ['the open page', 'the queue']) test(`F307: the same page, his sign-in ends and he himself signs in again: his request goes once, under his own name (${first} sends it first)`, async ({ page, context }) => {

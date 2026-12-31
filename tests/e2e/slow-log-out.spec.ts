@@ -442,8 +442,25 @@ for (const how of ['goes', 'can not go']) test(`his request for a person is on i
   await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/Sending/i); await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await expect(homeOf(page)).toBeVisible();
   const other = await context.newPage(); await slowOut(other, true, () => expect.poll(() => tries, { timeout: 40_000, message: 'its next try is on its way' }).toBe(2)); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();
   if (how !== 'goes') for (let i = 0; i < 30; i++) { await page.clock.runFor(15_000); if (await page.locator('.phone[data-screen="help"]').count()) break; }
-  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible({ timeout: 45_000 }); await expect(page.locator('.phone')).toContainText(how === 'goes' ? /sent/i : 'Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText(how === 'goes' ? /sent/i : 'Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await outAt(page);
+});
+
+test('his request is on its way when he is logged out in another tab: HELP and the numbers are one press away all that time', async ({ page, context }) => {
+  await quietJoin(page, name()); await through(page, (await page.evaluate(async () => (await (await fetch('/api/me')).json()).handle)) as string);
+  expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
+  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await context.route('**/api/crisis/tickets', () => undefined); // no answer comes
+  let tries = 0; page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) tries++; });
+  const helpButton = page.locator('[data-action="tb.go"]', { hasText: /help/i }).first(), back = page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first();
+  /** one press from Home to the numbers, within 5 seconds, and he reads that it is still being sent */
+  const oneTap = async () => { await expect(homeOf(page)).toBeVisible(); await expect(helpButton).toBeInViewport(); await helpButton.click(); await expect(page.locator('.phone[data-screen="help"]')).toBeVisible({ timeout: 5000 }); await expect(page.locator('a[href^="tel:"]').first()).toBeInViewport(); };
+  await helpButton.click(); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/Sending/i); await back.click();
+  const other = await context.newPage(); await settings(other); await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
+  await expect(other.locator('a[href^="tel:"]').first()).toBeInViewport({ timeout: 5000 }); await page.bringToFront(); await oneTap(); await back.click(); // the other tab is trying once more
+  const second = other.getByRole('button', { name: 'Log out: my request will not be sent' }); await expect(second).toBeVisible({ timeout: 25_000 }); await expect(other.locator('a[href^="tel:"]').first()).toBeInViewport(); await oneTap(); await back.click();
+  await expect.poll(() => tries, { timeout: 40_000, message: 'its next try is on its way; between two tries it takes him to HELP itself (the test above)' }).toBe(2);
+  await second.click(); await other.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 5000 }); await oneTap(); // logged out: his second press is not kept waiting, and this page is still trying
+  await expect(page.locator('.phone')).toContainText(/Sending/i);
 });
 
 test('signing in for the first time does not move a man off what he is writing: it is his', async ({ page, context }) => {

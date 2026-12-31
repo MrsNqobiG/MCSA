@@ -7,6 +7,8 @@
   "earlyTapMinutes": 10,
   "earlyTapStatus": "F63 (operator, 23 Dec: kept briefly, and he is asked first). How many minutes is the build's proposal, ⟦CLINICIAN-UNSIGNED⟧.",
   "jitterFraction": 0.2,
+  "keepWaitMs": 300,
+  "keepWaitNote": "F334: how long a request for a person waits for the phone to keep a copy before it is sent anyway; the copy goes on being made beside it. The build's proposal, as short as the early press (static/early-help.js).",
   "attemptTimeoutMs": 12000,
   "lateTicketMaxAgeSeconds": null,
   "lateTicketMaxAgeStatus": "⟦CLINICIAN-UNSIGNED⟧ null = no cut-off: a late request is raised exactly like a live one and carries its delay to the human (as L61 does for late check-ins). Reachability never lowers the severity tier (CLAUDE.md §2); any cut-off is the clinician's severity ladder, not the build's."

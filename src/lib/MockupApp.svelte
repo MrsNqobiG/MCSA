@@ -239,7 +239,16 @@ import { createRequestWatch } from './request-watch.js';
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') {
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
-        else if (!helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line, body) && outcome === 'sent') queuedNotice = json.notice ?? ''; // F43: what it was and how old, in the server's words
+        else {
+          const here = helpRequester.settledByQueue(/** @type {string | undefined} */ (body?.clientRef), outcome === 'sent', json?.line, body), is = logic.state.x_ticket ?? '';
+          if (!here && outcome === 'sent') queuedNotice = json.notice ?? ''; // F43: what it was and how old, in the server's words
+          // F335 (operator: "Take him to help"): a kept one was refused. The numbers first, then why, and he can ask again. Never over a newer request
+          if (outcome === 'refused' && (here ? is === 'refused' : !helpRequester.unanswered() && !is.startsWith('sent'))) {
+            const off = json?.reason === 'consent_required';
+            if (!onHelp() && !del && !codes) v.goHelp();
+            logic.setState({ x_ticket: off ? 'refusedOff' : 'refused', ...(off ? { consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' } : {}) });
+          }
+        }
       }
       if (outcome === 'refused') refusedKinds.add(path); // O4 loop 2: the honest line says it was not taken
       return answered ? 'sent' : 'retry';

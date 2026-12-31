@@ -57,7 +57,7 @@ describe('the in-app attempts: only our own server settles a help request', () =
     const out = await run(() => json(400, { ok: false, helpUrl: '/help' }));
     expect(out.removed).toBe(1);
     expect(out.states).not.toContain('sent');
-    expect(out.states.at(-1)).toBe('');
+    expect(out.states.at(-1), 'F335: he is told').toBe('refused');
   });
   it('his switch was off on the server (403 consent_required): he is asked in the moment (L133)', async () => {
     const out = await run(() => json(403, { ok: false, reason: 'consent_required', helpUrl: '/help' }));
@@ -233,4 +233,72 @@ describe('F318: Safari cuts off what the page waits for when he taps a line, and
       if (tries === 2) expect(states.at(-1)).toBe('sent');
     } finally { r.cancel(); w.addEventListener = add; w.removeEventListener = off; vi.useRealTimers(); }
   });
+});
+
+/** F334: Safari has sometimes never answered when a page asks for its storage. His request must not wait for that. */
+describe('the phone’s storage does not answer', () => {
+  const page = (answers: (() => Response | Promise<Response>)[]) => {
+    const states: string[] = [], bodies: any[] = [], refs: string[] = [], kept: string[] = [], removed: string[] = [];
+    let land = () => {}, give = () => {};
+    vi.useFakeTimers();
+    const r = createHelpRequester({
+      enqueue: (_p: string, b: { clientRef: string }) => new Promise<void>((ok, no) => { land = () => { kept.push(b.clientRef); ok(); }; give = () => no(new Error('no')); }),
+      removeQueued: async (pred: (p: string, b: unknown) => boolean) => { for (const k of [...kept]) if (pred('/api/crisis/tickets', { clientRef: k })) { removed.push(k); kept.splice(kept.indexOf(k), 1); } },
+      setState: (s: string) => { states.push(s); },
+      fetchImpl: (async (_u: string, o: RequestInit) => { bodies.push(JSON.parse(String(o.body))); refs.push(bodies.at(-1).clientRef); return (answers.shift() ?? (() => html(502)))(); }) as never
+    } as never);
+    return { r, states, bodies, refs, kept, removed, land: async () => { land(); await vi.advanceTimersByTimeAsync(0); }, give: async () => { give(); await vi.advanceTimersByTimeAsync(0); } };
+  };
+  const ok = () => json(200, { ok: true, ticketId: 't' });
+  const after = async (f: (p: ReturnType<typeof page>) => Promise<void>, answers: Parameters<typeof page>[0]) => { const p = page(answers); try { await f(p); } finally { p.r.cancel(); vi.useRealTimers(); } };
+
+  it('it never answers: his request goes after a third of a second, once', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350);
+    expect(p.refs).toHaveLength(1); expect(p.states.at(-1)).toBe('sent');
+    await vi.advanceTimersByTimeAsync(400_000); expect(p.refs).toHaveLength(1);
+  }, [ok]));
+  it('it never answers and there is no signal: he is told it is not kept, and it goes when signal is back', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350); expect(p.states.at(-1)).toBe('notSaved');
+    await vi.advanceTimersByTimeAsync(6500); expect(p.states.at(-1)).toBe('sent'); expect(new Set(p.refs).size).toBe(1);
+  }, [() => html(502), ok]));
+  it('it answers late, after the request went: the copy is taken away again, and nothing goes twice', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350); await p.land();
+    expect(p.kept).toEqual([]); expect(p.removed).toEqual([p.refs[0]]); expect(p.states.at(-1)).toBe('sent');
+  }, [ok]));
+  it('it answers late and the request has not gone: it is kept, and he is told so', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350); expect(p.states.at(-1)).toBe('notSaved'); await p.land();
+    expect(p.states.at(-1)).toBe('queued'); expect(p.kept).toEqual([p.refs[0]]);
+  }, []));
+  it('it answers while the request is on its way: kept, and taken away when the answer comes', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(1500); await p.land(); expect(p.states.at(-1)).toBe('sending'); expect(p.kept).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(2000); expect(p.states.at(-1)).toBe('sent'); expect(p.kept).toEqual([]);
+  }, [() => new Promise<Response>((r) => setTimeout(() => r(ok()), 2000))]));
+  it('it answers late, after he logged out or asked anew: that copy is taken away, so one press is never two requests', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350); p.r.cancel(); await p.land();
+    expect(p.kept).toEqual([]);
+  }, []));
+  it('it says no late: nothing changes', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350); await p.give(); expect(p.states.at(-1)).toBe('notSaved');
+  }, []));
+  it('the check: when it answers at once, he waits for nothing', () => after(async (p) => {
+    void p.r.start(); await p.land(); expect(p.refs).toHaveLength(1); expect(p.states.at(-1)).toBe('sent');
+  }, [ok]));
+  it('"I\'m not him", and the phone does not answer: it goes at once without the name, the same one request', () => after(async (p) => {
+    void p.r.start(); await p.land(); expect(p.states.at(-1)).toBe('sent'); expect(p.refs).toHaveLength(1);
+    void p.r.notHim(); await vi.advanceTimersByTimeAsync(350);
+    expect(p.bodies).toHaveLength(2); expect(p.bodies[1]).toMatchObject({ notHim: true, clientRef: p.refs[0] }); expect(p.states.at(-1)).toBe('sentNoReply');
+    await p.land(); expect(p.kept).toEqual([]);
+  }, [ok, () => json(200, { ok: true, line: 'sentNoReply' })]));
+  it('"I\'m not him" while the first copy is still on its way to the phone: only a copy without the name stays', async () => {
+    vi.useFakeTimers(); const kept: any[] = [], lands: (() => void)[] = [], sent: any[] = [];
+    const r = createHelpRequester({ enqueue: (_p: string, b: any) => new Promise<void>((done) => lands.push(() => { kept.push(b); done(); })), removeQueued: async (f: any) => { for (const b of [...kept]) if (f('/api/crisis/tickets', b)) kept.splice(kept.indexOf(b), 1); },
+      setState: () => {}, fetchImpl: (async (_u: string, o: RequestInit) => { sent.push(JSON.parse(String(o.body))); throw new Error('no signal'); }) as never });
+    try {
+      void r.start(); await vi.advanceTimersByTimeAsync(350); expect(sent).toHaveLength(1); void r.notHim(); await vi.advanceTimersByTimeAsync(350); expect(sent.at(-1).notHim).toBe(true);
+      lands[0](); await vi.advanceTimersByTimeAsync(0); expect(kept).toEqual([]); lands[1](); await vi.advanceTimersByTimeAsync(0); expect(kept).toHaveLength(1); expect(kept[0]).toMatchObject({ notHim: true, clientRef: sent[0].clientRef });
+    } finally { r.cancel(); vi.useRealTimers(); }
+  });
+  it('F335: the team has it, and then its copy is refused: he still reads that it was sent', () => after(async (p) => {
+    void p.r.start(); await p.land(); expect(p.r.settledByQueue(p.refs[0], false)).toBe(true); expect(p.states.at(-1)).toBe('sent');
+  }, [ok]));
 });

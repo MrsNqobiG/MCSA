@@ -13,7 +13,7 @@
   import { roomsNeverNamed } from '../../config/notifications.v0.json';
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
-  import { owe, owes, settleOut, someoneNew } from './log-out-owed.js';
+  import { owe, owes, settleOut, someoneNew, stillBy } from './log-out-owed.js';
   import { attemptsAtSeconds, attemptTimeoutMs, earlyTapMinutes, jitterFraction, statusAtSeconds } from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, loggedOutHere, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
@@ -669,10 +669,10 @@ import { createRequestWatch } from './request-watch.js';
   /** F316: Safari and Firefox cut the question to MCSA off when he goes to another page. That is not "no signal", and nobody can read the message on a
    *  page that is going: the log-out stays owed, and the next page finishes it or tells him. iPhones don't say that a page will be left, only that it
    *  is: a message shown less than two seconds before that wasn't read either. */
-  let leavingAt = 0, cutOff = false, saidAt = 0; // leaving counts for one second (the cut comes within 0.05)
+  let leavingAt = 0, cutOff = false, saidAt = 0, wrote = ''; // leaving counts for one second (the cut comes within 0.05)
   // iPhones never say it: there, a tap on a link the app did not take for itself is the word (F323)
   let callAt = 0; // a tap that opens the phone or a message says "leaving" too, and stays: he is told. Never by a wait: a slow next page leaves this one up for seconds
-  function pageLeft() { if (infoNotice && !signedIn && Date.now() - saidAt < 2000 && !['s', 'o', 'w'].some((w) => owes(/** @type {'s'} */ (w)))) owe('s'); }
+  function pageLeft() { if (infoNotice && !signedIn && Date.now() - saidAt < 2000 && !['s', 'o', 'w'].some((w) => owes(/** @type {'s'} */ (w)))) owe('s', wrote = String(Math.random())); }
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
   function sayStopped(noAnswer = false) {
     if (!stopped() || leavingNow || onHelp() || (noAnswer && cutOff)) return;
@@ -1161,7 +1161,7 @@ import { createRequestWatch } from './request-watch.js';
   onclick={(e) => { if (!e.defaultPrevented && e.target instanceof Element && e.target.closest('a[href^="/"]:not([target], [download])')) leavingAt = Date.now(); }}
   onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); else if (Date.now() - callAt > 1000) leavingAt = Date.now(); }}
   onpagehide={pageLeft}
-  onpageshow={(e) => { if (e.persisted) { if (saidAt && infoNotice && stopped()) owe(''); } }}
+  onpageshow={(e) => { if (e.persisted && stillBy(wrote) && stopped()) owe(''); wrote = ''; }}
 />
 
 <noscript>

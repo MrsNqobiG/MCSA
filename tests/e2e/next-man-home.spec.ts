@@ -143,6 +143,6 @@ test.describe('with the copy of the app this phone keeps', () => {
     await page.waitForURL((u) => u.pathname === '/' && !u.search); await page.waitForTimeout(1500); const said = await page.locator('body').innerText(); console.log(`COPY ${browserName} ${said.replace(/\n+/g, ' / ').slice(0, 300)}`); expect(said).not.toContain(NOTICE);
     // his post is public, so it may stand in the next man's own kept Home; never as "You", as it stood for the first man
     expect(said).not.toMatch(/You\s+·\s+Fatherhood/);
-    await page.locator('[data-action="goHelp"]:visible').first().click(); await expect(page.locator(NUMBERS).first()).toBeVisible();
+    await page.locator('[form="help-now"]:visible').first().click(); await expect(page.locator(NUMBERS).first()).toBeVisible();
   });
 });

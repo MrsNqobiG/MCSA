@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { asVerifiedPro } from './made-up-pro';
 
 /**
  * L184 — 7 Nov "Details that leave no doubt": controls are never cut off. A post's Report button was pushed past the
@@ -27,7 +28,7 @@ for (const width of [320, 390]) {
 }
 
 test('the VERIFIED badge on the expert dashboard takes the label font, like its twins', async ({ page }) => {
-  await page.goto('/?screen=expert');
+  await asVerifiedPro(page); await page.goto('/?screen=expert');
   const badge = page.locator('.phone span', { hasText: /^VERIFIED$/ }).first();
   await expect(badge).toBeVisible();
   expect(await badge.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/^"?Montserrat"?,/);

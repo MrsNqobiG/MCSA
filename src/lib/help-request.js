@@ -183,6 +183,7 @@ export function createHelpRequester(deps) {
       cur.sent = sent;
       finish(cur);
       if (sent || !cur.went) deps.setState(sent ? (line ?? 'sent') : 'refused');
+      if (cur.went) void unkeep(cur).catch(() => {}); // F336: the marked copy may have been written after the queue was read
       return true;
     },
     /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without

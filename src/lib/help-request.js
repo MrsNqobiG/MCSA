@@ -206,10 +206,10 @@ export function createHelpRequester(deps) {
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
      *  One already on its way is left alone, so this never makes a second request. */
     goNow() {
-      if (!cur || cur.busy || cur.went) return;
+      if (!cur || cur.busy || cur.went) return Promise.resolve();
       deps.setState('sending');
       cur.done = false;
-      void attempt(cur);
+      return attempt(cur);
     },
     /** F261: another tab logged him out, and what this phone kept is gone with it. He is told so, never "saved"; this open page still
      *  tries, and again when signal is back. */
@@ -223,7 +223,7 @@ export function createHelpRequester(deps) {
       if (!was) return; // not kept yet: start() sees it
       run.taken = true;
       if (run.done) window.addEventListener('online', run.onOnline);
-      if (!run.busy && !run.went) deps.setState('notSaved');
+      if (!run.went) deps.setState(run.busy ? 'sending' : 'notSaved'); // on its way just now: never "saved"
     },
     /** Sign-out, deletion, wipe: nothing more is sent. */
     cancel() {

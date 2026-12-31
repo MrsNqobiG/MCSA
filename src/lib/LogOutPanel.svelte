@@ -2,7 +2,11 @@
 <!-- F42 (N38): before a log-out he reads what goes from this phone. A log-out used to take his journal with one tap. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { goes, type Goes } from './log-out';
-  let { who, half, out, stay }: { who: string; half: boolean; out: () => Promise<void>; stay: () => void } = $props();
+  import HelpFirst from './HelpFirst.svelte';
+  import { helpFirst, type Tried } from './one-more-try.svelte';
+  let { who, half, out, stay, tryHelp }: { who: string; half: boolean; out: () => Promise<void>; stay: () => void; tryHelp: () => Promise<Tried> } = $props();
+  const first = helpFirst(() => tryHelp()); // F338: his request for a person goes before he is logged out
+  $effect(() => () => first.end());
   let g = $state<Goes | undefined>(), busy = $state(false), head = $state<HTMLElement>();
   $effect(() => { if (!half) void goes(who).then((r) => { g = r; }); });
   $effect(() => { void half; head?.focus(); });
@@ -11,9 +15,11 @@
   async function go() {
     if (busy) return;
     busy = true;
+    if (!half && !first.how && !(await first.clear())) { busy = false; return; }
     await out(); // out: the page is on its way. No answer: `half`
     busy = false;
   }
+  async function again() { if (busy) return; busy = true; const ok = await first.clear(); busy = false; if (ok) void go(); }
 </script>
 
 <div class="lk leave">
@@ -24,6 +30,7 @@
     </div>
     <button class="lk-btn wide" aria-disabled={busy} onclick={go}>{busy ? 'One moment…' : 'Try again'}</button>
     <a class="lk-btn wide ghost" href="/" data-sveltekit-reload>Close</a>
+  {:else if first.how}<HelpFirst {first} {busy} {again} {go} {stay} />
   {:else}
     <div>
       <h1 tabindex="-1" bind:this={head}>Log out of this phone?</h1>

@@ -622,7 +622,7 @@ import { createRequestWatch } from './request-watch.js';
     // F42 (N38): he reads what goes from this phone first. The page that says so may not come (no signal): then the browser asks
     logOut: async () => {
       const m = await import('./log-out').catch(() => null);
-      if (m) { Out = m.Panel; del = 'logout'; } else if (confirm('Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
+      if (m) { Out = m.Panel; del = 'logout'; } else if (confirm((helpRequester.unanswered() ? 'Your request for a person has not gone, and logging out deletes it. Please use a number now. ' : '') + 'Log out? Your journal and goals are only on this phone, and this deletes them for good.')) await logOut();
     }
   });
   // svelte-ignore state_referenced_locally
@@ -631,19 +631,16 @@ import { createRequestWatch } from './request-watch.js';
   if (startMan) logic.state.memberId = 'u:' + startMan;
 
   // Device storage policy (Gate 0.5, approved): log-out wipes everything user-linked but KEEPS
-  // the crisis card + app shell (they hold no personal data); account deletion wipes the lot.
-  async function wipeDevice({ keepCrisisCard, listed: able = true }) {
+  // the crisis card + app shell (they hold no personal data). F337 (operator: "Yes, deletion keeps it"): so does a deletion. `everyone`: other men's things here too
+  async function wipeDevice({ everyone = false, listed: able = true } = {}) {
     helpRequester.cancel(); // L93: sign-out and deletion stop any help request still being retried
     sync.cancelAll(); // O4: and every kept write's timers and lines
     refusedKinds.clear();
     // G1, K4, L795: his settings and lists go at once, and his encrypted stores (journal, goals, messages, the queue) are written down by name
     // and deleted, each one once. Waited for 3 s at most, so log-out can never hang; what is late is finished by any page (+layout.svelte).
     // L309 review: a hint still being written must land before the queue goes, not after it
-    const listed = able ? beginClearing(!keepCrisisCard) : null, gone = hintWrite.then(() => clearRest(listed));
+    const listed = able ? beginClearing(everyone) : null, gone = hintWrite.then(() => clearRest(listed));
     await Promise.race([gone, new Promise((r) => setTimeout(r, 3000))]);
-    if (keepCrisisCard || !('caches' in window)) return;
-    for (const k of await caches.keys()) await caches.delete(k);
-    for (const r of await navigator.serviceWorker?.getRegistrations?.() ?? []) await r.unregister();
   }
 
   /** @type {any} F42: loaded when he asks to log out */
@@ -726,7 +723,7 @@ import { createRequestWatch } from './request-watch.js';
     }
     let able = listed;
     if (!able && makeRoom() && (able = await leavingMan(myHandle, named))) owe((out ? '' : 'o') + 'w'); // the phone was full: written down now, so another man's things stay
-    await wipeDevice({ keepCrisisCard: true, listed: able });
+    await wipeDevice({ listed: able });
     if (!able && !out) owe('o'); // there is room to write it now
     if (out) { await offHelpNow(); window.location.href = '/'; return; }
     signedIn = hinted = outElsewhere = goingOut = false; half = true; myHandle = '';
@@ -744,6 +741,13 @@ import { createRequestWatch } from './request-watch.js';
       if (!again) throw new Error('logged out meanwhile');
     }
   }
+  /** F337, F338: one more try for a request for a person that has not gone. A phone with no signal may not get this file: then nothing says that nothing waits */
+  async function tryHelp() {
+    const m = await import('./one-more-try.svelte');
+    refusedKinds.delete('/api/crisis/tickets');
+    return m.oneMoreTry({ open: () => helpRequester.unanswered(), line: () => logic.state.x_ticket ?? '', no: () => refusedKinds.has('/api/crisis/tickets'),
+      again: () => Promise.all([helpRequester.unanswered() && helpRequester.goNow(), flushQueue()]) });
+  }
   function stay() { del = null; setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-action="logOut"]'))?.focus()); }
 
   /** @type {any} F36 (ST-23): loaded when he asks to delete, so it is there if the reply is lost */
@@ -756,7 +760,7 @@ import { createRequestWatch } from './request-watch.js';
       const m = await import('./leave-check');
       Leave = m.LeavePanel;
       [del, notice] = await m.run(api, press ? myHandle : null, me, () => [del, logic.state.screen], () => (del = 'checking'),
-        () => { signedIn = sessionFailed = false; return wipeDevice({ keepCrisisCard: false }); }, pass);
+        async () => { signedIn = sessionFailed = false; if (helpRequester.unanswered()) await tryHelp().catch(() => {}); return wipeDevice({ everyone: true }); }, pass);
     } catch { if (press) notice = 'Could not reach us. Try again — the help page still works.'; }
     finally { busy = false; }
   }
@@ -1298,8 +1302,8 @@ import { createRequestWatch } from './request-watch.js';
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
-      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} />
-      {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
+      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} {tryHelp} />
+      {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} {tryHelp} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">
           <h1>Sign in first</h1>

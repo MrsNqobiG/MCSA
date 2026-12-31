@@ -87,7 +87,7 @@ Here the visitors leave after 12 seconds, as the phone does for "I'm not safe". 
 | 4,400 (one run) | main | 60 of 60 | 4.9 / 4.9 s | 120 of 120 | 1.7% |
 | 4,400 (one run) | 4,096 | 59 of 60 | 12 / 12 s | 116 of 120 | 0.1% |
 
-**A quarter of a processor** (about 170 answers a second). The hosting file asks for a shared processor, so a slow one is not far-fetched; how slow is not known:
+**A quarter of a processor** (about 170 answers a second). The hosting will be Render; how fast its processor is, is not known:
 
 | Visitors | Version | "I'm not safe" within 12 s | `/help` within 12 s | Home in vain |
 |---|---|---|---|---|
@@ -108,6 +108,29 @@ Here the visitors leave after 12 seconds, as the phone does for "I'm not safe". 
 - Some servers ended with code 1 when stopped with many alerts still waiting: the existing cut-off, on main and on the branch alike.
 
 **So: 4,096 is not safe to choose before we know how fast the real host is.** The number should be about what that host answers in 3 to 4 seconds: 170 a second gives about today's 511, 700 a second gives about 2,500. That rule is mine and not tested.
+
+## No page for a phone that has already gone, tried on `helper/gone-phones`
+
+**The server can know in time.** His leaving is read just after his request, so it shows one or two turns of the event loop later: seen for all 200 who left, for none of the 100 who stayed. A phone that
+loses its signal says nothing, and whether the hosting's front door passes the leaving on is not known.
+
+Quarter of a processor, answered within 12 seconds, three runs each added up, main and branch taking turns to go first:
+
+| At the door | Visitors | "I'm not safe", main | branch | `/help`, main | branch | Home time in vain, main | branch |
+|---|---|---|---|---|---|---|---|
+| 511 | 900 | 115 of 180 | 108 of 180 | 228 of 360 | 257 of 360 | 1.7% | 0.5% |
+| 511 | 1,500 | 111 of 180 | 115 of 180 | 209 of 360 | 241 of 360 | 4.2% | 1.2% |
+| 511 | 4,400 | 108 of 180 | 120 of 180 | 249 of 360 | 242 of 360 | 9.2% | 1.4% |
+| 4,096 | 900 | 180 of 180 | 180 of 180 | 360 of 360 | 360 of 360 | 0% | 0% |
+| 4,096 | 1,500 | 49 of 180 | **159 of 180** | 99 of 360 | **345 of 360** | 51.6% | 3.8% |
+| 4,096 | 4,400 | 3 of 180 | 42 of 180 | 3 of 360 | 95 of 360 | 70.6% | 12.5% |
+
+- **With today's 511 it doesn't clearly help.** Little is done in vain there, because whoever gets in is answered before he leaves. The differences are smaller than between two runs of the same version.
+- **With 4,096 it helps a lot, but not enough.** At 4,400 visitors 42 of 180 is still far below the 108 of 180 that main manages with 511. It doesn't make the longer line safe.
+- So it is not worth merging for today's server. It belongs with a longer line, if the real host turns out fast enough for one.
+
+**Found on the way, and worth more:** on main, what a signed-in man sent is thrown away if his phone gives up before his turn, "I'm not safe" too. Repaired on `helper/sent-is-finished` (L1602).
+The "I'm not safe" in all the runs here came from men who were not signed in, whom this did not hit. So "all 60 requests were stored" above holds for them only.
 
 ## The choice: should the meter also look at how busy the processor is?
 

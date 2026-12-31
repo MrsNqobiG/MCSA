@@ -13,6 +13,6 @@ for (const [kind, all] of Object.entries(by)) {
   for (const r of all) what[r.what] = (what[r.what] ?? 0) + 1;
   const vain = left.filter((r) => r.app?.[1] > r.end).length, work = (rs) => rs.reduce((t, r) => t + (r.app?.[2] - r.app?.[1] || 0), 0);
   console.log(`${kind}: answered ${ok.length} of ${all.length} (${((100 * ok.length) / all.length).toFixed(1)}%) ${JSON.stringify(what)}; seconds middle/95/99/slowest ${[0.5, 0.95, 0.99, 1].map((p) => part(long, p)).join(' / ')}`
-    + `; first knock lost ${((100 * all.filter((r) => !r.conn || r.conn - r.due > 900).length) / all.length).toFixed(1)}%; left before the app began, and it was done all the same: ${vain}${kind === 'home' ? `, ${((100 * work(left)) / work(all)).toFixed(1)}% of the time spent on Home` : ''}`);
+    + `; first knock lost ${((100 * all.filter((r) => !r.conn || r.conn - r.due > 900).length) / all.length).toFixed(1)}%; had left before the app came to it: ${vain}${kind === 'home' ? `, ${((100 * work(left)) / work(all)).toFixed(1)}% of the time spent on Home` : ''}`);
 }
 for (const n of notes) console.log('  ' + n);

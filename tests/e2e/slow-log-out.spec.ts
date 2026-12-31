@@ -337,8 +337,10 @@ const slowToOpen = async (p: Page, store: string) => { const wrote: string[] = [
     if (toWrite) Object.defineProperty(r, 'onsuccess', { set(f: (e: Event) => void) { set.call(r, (e: Event) => { g.at = true; void wait.then(() => f.call(r, e)); }); } });
     return r;
   };
+  const seal = crypto.subtle.encrypt.bind(crypto.subtle), drafts = new WeakSet<object>(); // told apart before it is encrypted, by the number it is sealed with
+  SubtleCrypto.prototype.encrypt = ((how: AesGcmParams, k: CryptoKey, what: Uint8Array<ArrayBuffer>) => { if (new TextDecoder().decode(what).startsWith('{"draft":true')) drafts.add(how.iv); return seal(how, k, what); }) as typeof seal;
   const add = IDBObjectStore.prototype.add;
-  IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...x: Parameters<typeof add>) { if (g.at && this.transaction.db.name === store && this.name === 'entries') this.transaction.addEventListener('complete', () => { console.log('F279 kept in ' + store); }); return add.apply(this, x); };
+  IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...x: Parameters<typeof add>) { if (g.at && this.transaction.db.name === store && this.name === 'entries') this.transaction.addEventListener('complete', () => { console.log((drafts.has((x[0] as { iv: object }).iv) ? 'F279 a draft kept in ' : 'F279 kept in ') + store); }); return add.apply(this, x); };
 }, store); return wrote; };
 /** the page may leave for the first page as it hears the answer: that is right */
 const answer = (p: Page) => p.evaluate(() => { (globalThis as unknown as Slow).go!(); }).catch((e: Error) => { if (!/context was destroyed/i.test(e.message)) throw e; });
@@ -382,7 +384,8 @@ test('F279: nobody logs out. Two tabs of one man, both keeping their first thing
 test('F279: nobody logs out, but a full phone gets room while he saves: he is told it is not saved, his words stay in the box, and the next try keeps them', async ({ page, context }) => {
   const other = await firstLook(page, context), wrote = await slowToOpen(other, 'mcsa-journal'); await fillUp(other); await press(other, 'My first words'); await held(other);
   await other.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('fill.')) localStorage.removeItem(k); }); await answer(other);
-  await expect(other.getByRole('status')).toHaveText("Couldn't save on this phone. Your words are still in the box."); await expect(other.getByLabel('Write what you want')).toHaveValue('My first words'); expect(wrote).toEqual([]);
+  await expect(other.getByRole('status')).toHaveText("Couldn't save on this phone. Your words are still in the box."); await expect(other.getByLabel('Write what you want')).toHaveValue('My first words');
+  await other.waitForTimeout(1500); expect(wrote.filter((w) => !w.includes('a draft')), 'the page keeps his unsaved words as a draft (F13), never as an entry').toEqual([]);
   await other.getByRole('button', { name: 'Save to this phone' }).click(); await expect(other.getByRole('status')).toHaveText('Saved on this phone.'); await other.reload(); await expect(main(other)).toContainText('My first words');
 });
 for (const why of ['stays full', 'blocks this kind of storage']) test(`F279: a phone that ${why} makes no marker, and still keeps his journal`, async ({ page, context }) => {

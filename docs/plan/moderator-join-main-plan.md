@@ -49,6 +49,33 @@ Joining before `build/admin-screens` means settling its clashes here and again t
 6. **New writing while a deletion is planned.** Main refuses community writing then. Ways to write that only this branch has were never asked that
    question. List them after the join and give each a yes or a no.
 
+## Size: what his phone saves (a proposal, nothing built)
+
+Measured 31 December 2026 on built code, compressed. The limit is 520 kB and stays. This branch is at **515.89**, so 4.1 kB is left before batch 4 and
+the look are joined. Main is about 32 kB lighter (484.9, by adding up the same files). The savings below were each worked out by leaving that part
+out of the saved list and adding up again; none was built or tried in a browser.
+
+**What weighs most:** Home itself, 71 kB in one file, and the framework's three shared files, 64 kB. Home with everything it can open later is about 253 kB, half of all that is
+saved. After that no single page is above 7.5 kB (a conversation 7.5, sharing with a professional 7.4, a post 6.9, a plan 6.2, goals 5.6). The staff pages with their own address (`/staff`, `/moderate`,
+`/admin`, `/review`, `/verify`) are not saved at all, and a test holds that. What is saved for staff sits inside Home, as screens it can open later.
+
+| Could stay out | Saves | Who loses what with no signal |
+|---|---|---|
+| **1. The two staff screens in Home:** the professional's desk and the moderators' queue | **5.2 kB** | No member. Staff need the server there anyway |
+| **2. The four screens for joining as a professional**, with their notice | **6.8 kB** | A man who applies. Nothing can be sent without signal |
+| 1 and 2 together | **12.0 kB** (to about 503.9) | |
+| 3. The moderators' escalation screen, with 1 and 2 | 13.5 kB in all | Not before the Crisis builder says so: it belongs to the distress path |
+| 4. Search, booking, a session, a professional's profile, the spare keys panel | 9.9 kB | Members. The keys panel must stay until somebody checks that it always comes with new codes. The others: look at each first |
+
+**My recommendation:** 1 and 2, nothing else for now. Those screens already have an answer for this: `LaterScreen.svelte` shows Back, Help, "We could not get this page. Check your
+signal and try again." and Try again. Today it is only seen if the saved copy is missing.
+
+**How, when there is a yes:** a short list of names in `config/saved-pages.v0.json` that `savedFiles` in `scripts/audit/first-load.cjs` skips. The worker and the size limit both read that one
+function, so they cannot disagree. Tests: a name that is not in the build fails; no name on the list may be a help, crisis or member screen; and in the browser, with no signal,
+each of the six shows Back and Help, and `/help` opens from there. Home is saved whole today and a test says so in its name, so this needs a yes first.
+
+**Not a cure:** 12 kB is under 40% of what this branch adds to main. Count again after batch 4 and the look are in. If it is still too much, the next question is Home's own 71 kB.
+
 ## The day itself
 
 1. One join commit, no other change in it. Private stores and the hook first, then the server files, then pages, then tests, then records.

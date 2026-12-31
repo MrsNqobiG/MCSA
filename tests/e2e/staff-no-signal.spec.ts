@@ -31,7 +31,7 @@ async function press(page: Page, pages: string[], first?: (path: string) => Prom
   }
   return { wrong, walked };
 }
-test('no signal on the staff pages: nothing is sent, what he typed stays, and the page says so', async ({ page }) => {
+test('no signal on the staff pages: nothing is sent, what he typed stays, and the page says so', async ({ page, browserName }) => {
   test.setTimeout(420_000); test.skip(!process.env.PG_URL_OWNER || !(await signInAsSyntheticAdmin(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); await page.setViewportSize({ width: 320, height: 640 });
   // something of each kind to decide about, so the pages of the moderators have their forms open
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const h = 'ns_' + randomBytes(4).toString('hex'), w = [...randomBytes(8)].map((x) => String.fromCharCode(97 + (x % 26))).join(''), one = async (sql: string, v: unknown[]) => (await db.query(sql, v)).rows[0].id as string;
@@ -44,8 +44,10 @@ test('no signal on the staff pages: nothing is sent, what he typed stays, and th
   try {
   const { wrong, walked } = await press(page, ALL);
   console.log(`walked ${walked.length} forms on ${new Set(walked.map((x) => x.split(' ')[0])).size} of ${PAGES.length} pages with a form; nothing to press without the entries of the next test on: ${PAGES.filter((p) => !walked.some((x) => x.startsWith(p + ' '))).join(' ')}`);
-  // the distress review queue is the crisis builder's page and still has no guard (tests/unit/form-sends.test.ts, THEIRS). When it gets one this fails: then take these two lines out
-  expect(wrong.filter((x) => x.startsWith('/review "') && x.endsWith('the page is gone')), 'the known gap').toHaveLength(1);
+  // the distress review queue is the crisis builder's page and still has no guard (tests/unit/form-sends.test.ts, THEIRS). When it gets one this fails: then take this list out, and the filter below it
+  // Each browser has its own fault, seen in each on 31 Dec 2026: Chromium and Firefox lose the page; WebKit keeps the page and his words, and says nothing. One turning into the other fails here too
+  const review = [...new Set(wrong.filter((x) => x.startsWith('/review "')).map((x) => x.slice(x.indexOf('": ') + 3)))];
+  expect(review, 'the known gap').toEqual(browserName === 'webkit' ? ['says nothing'] : ['says nothing', 'the page is gone']);
   expect(wrong.filter((x) => !x.startsWith('/review "'))).toEqual([]); expect(MUST.filter((p) => !walked.some((x) => x.startsWith(p + ' '))), 'pages whose forms were not open').toEqual([]);
   } finally { await page.context().setOffline(false); await db.query(`DELETE FROM clinical.review_items WHERE lexicon_version = 'ns-synthetic' AND account_ref = $1`, [man]); await db.query('DELETE FROM operational.bans WHERE account_id = $1', [man]); await db.query('DELETE FROM operational.reports WHERE id = $1', [rep]); await db.query('DELETE FROM operational.accounts WHERE id = $1', [man]); await db.end(); }
 });

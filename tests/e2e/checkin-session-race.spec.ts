@@ -248,7 +248,7 @@ for (const later of ['has no answer', 'is stored'] as const) test(`L942: one che
   const close = page.locator(TOLD).getByRole('button', { name: 'Sharp' }), first = () => asked.filter((x) => x === asked[0]).length;
   await openCheckin(page); await page.locator(MOOD).nth(2).click(); await close.click(); await page.clock.runFor(700_000); await page.waitForTimeout(300); // past the ten minutes in which a second tap is the same check-in
   await openCheckin(page); // the page is new here, with timed tries of its own: they run out one by one BEFORE the second tap, so that only opening Home can send the first
-  for (const wait of [11_000, 61_000, 301_000]) { await page.waitForTimeout(300); const n = first(); await page.clock.runFor(wait); await expect.poll(first).toBe(n + 1); }
+  for (const wait of [11_000, 61_000, 301_000]) { await page.waitForTimeout(300); const n = first(); await expect.poll(async () => { await page.clock.runFor(wait); return first(); }).toBe(n + 1); } // the next wait begins only once the last answer is in, which can be after this clock was moved
   await page.waitForTimeout(300); const over = first(); await page.clock.runFor(900_000); await page.waitForTimeout(300); expect(first(), 'no try of its own is left').toBe(over);
   mode = 'later'; await page.locator(MOOD).nth(3).click(); await expect.poll(() => new Set(asked).size, 'the second tap is a check-in of its own').toBe(2); await page.waitForTimeout(500); if (await close.isVisible()) await close.click();
   await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); const before = first(); mode = 'ok'; await page.waitForTimeout(1500);

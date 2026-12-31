@@ -29,6 +29,7 @@ export const marks: Rule[] = [
   { what: 'Wrong sign-in codes', limit: `More than ${most.login_failed} in ${near}`, then: '' },
   { what: "Opening men's words", limit: `More than ${most.decrypt} times in ${near}`, then: '' },
   { what: 'Opening professionals’ documents, or taking a copy of evidence', limit: `More than ${most.export} times in ${near}`, then: '' },
+  { what: 'Trying to open staff pages that are not for you', limit: `More than ${most.staff_refused} times in ${near}`, then: '' },
   { what: 'Doing one of these far more than you usually do', limit: 'Compared with your own last 24 hours, so there is no one number', then: '' },
   { what: 'An hour that looks unusual', limit: 'A program that learned from made-up days compares it with a usual hour. It can be wrong.', then: '' },
   { what: 'The same reason typed again and again', limit: `Counted for the whole team, from ${d.justification_clustering.minEvents} reasons in ${span(d.justification_clustering.windowSeconds)}. It sees that reasons repeat, never what they say.`, then: '' },

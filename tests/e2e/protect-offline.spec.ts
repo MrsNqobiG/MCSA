@@ -3,6 +3,7 @@ import AxeBuilder from './axe';
 import { openGate } from './gate';
 import pg from 'pg';
 import { homeStillNaming, homeThatKnowsHim, naming, phoneHas, slowNaming } from './phone-has';
+import { keptOnPhone } from './kept-on-phone';
 
 /**
  * F30 (N9, N10, N37, MS-12, MS-14): with no signal a man can still block, mute and report. It is kept on his phone, says it
@@ -265,6 +266,7 @@ test('the block can not go yet but messages can: what he wrote to that man never
   await expect(page.locator('main')).toContainText("MCSA couldn't do it yet.");
   await page.goto('/messages');
   await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible();
+  await expect.poll(() => calls, { timeout: 15_000 }).toBeGreaterThan(1); // L850: the block was tried again; then time enough for his message to slip out
   await page.waitForTimeout(1500);
   const landed = async () => (await sql.query(`SELECT count(*)::int AS n FROM operational.dm_messages m JOIN operational.accounts a ON a.id = m.sender_id WHERE a.handle = $1`, [me])).rows[0].n;
   expect(calls).toBeGreaterThan(1);
@@ -323,9 +325,9 @@ test('what the server refuses later is said once, on whatever page he is; a man 
   await expect(home).not.toContainText(more);
   expect(await reports(me)).toHaveLength(0);
   await bar.getByRole('button', { name: 'Close' }).click();
-  await page.waitForTimeout(500);
+  await expect.poll(async () => (await keptOnPhone(page, 'mcsa-messages')).filter((v) => v.no).length, { timeout: 15_000 }).toBe(0); // L850: the phone has crossed it off: only then is it said once
   await page.goto('/goals');
   await page.waitForTimeout(1500);
   await expect(page.locator('[data-notice]')).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem('mcsa.later.v1'))).toBeNull();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.later.v1')), { timeout: 15_000 }).toBeNull(); // L850: worked out behind the page
 });

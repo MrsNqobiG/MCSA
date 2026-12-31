@@ -3,6 +3,7 @@ import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook
 import { env } from './lib/server/env';
 import { readSession } from './lib/server/auth';
 import { seen, STAFF_PAGE, withWarning } from './lib/server/staff-idle';
+import { staffGate } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
@@ -108,7 +109,7 @@ function secure(response: Response): Response {
 }
 // L365 (ASVS 5.0 V14.3.2): staff pages and the privacy centre can show a registration number, a man's words or his own
 // access list; the browser must not keep them. Their page data (__data.json) sits under the same paths.
-const NO_STORE = /^\/(verify|admin|expert|moderate|review|privacy|care)(\/|$)/;
+const NO_STORE = /^\/(verify|admin|expert|moderate|review|staff-record|staff-watch|privacy|care)(\/|$)/;
 // the busy page and the cross-origin refusal hold no script, style or image, so they get the strictest policy
 const PLAIN_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -153,7 +154,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
   if (event.locals.session && idle) await seen(event.locals.session.id, idle, event.request.method, event.url.pathname).catch(() => { log.error('staff_seen_failed', {}); });
 
-  const response = await resolve(event, event.locals.session && idle?.limit && staffPage ? { transformPageChunk: ({ html }) => withWarning(html, idle) } : undefined);
+  const response = staffGate(event) ?? await resolve(event, event.locals.session && idle?.limit && staffPage ? { transformPageChunk: ({ html }) => withWarning(html, idle) } : undefined); // L822: the staff areas, refused before any page runs
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

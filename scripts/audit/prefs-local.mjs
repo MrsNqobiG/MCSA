@@ -16,14 +16,16 @@ const SCOPES = ['src/lib/server', 'src/routes/api', 'src/hooks.server.ts', 'src/
 function* walk(p) { const st = fs.statSync(p); if (st.isDirectory()) { for (const e of fs.readdirSync(p)) yield* walk(path.join(p, e)); } else yield p; }
 const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\n]*/g, '').replace(/(^|[^:\\'"`])\/\/[^\n]*/g, '$1');
 const fails = [];
-for (const s of SCOPES) {
-  const p = path.join(ROOT, s);
-  if (!fs.existsSync(p)) continue;
-  for (const f of walk(p)) {
-    if (!/\.(ts|js|mjs|sql)$/.test(f)) continue;
-    const m = strip(fs.readFileSync(f, 'utf8')).match(KEYS);
-    if (m) fails.push(`${path.relative(ROOT, f)}: names an accessibility-preference key "${m[0]}" — preferences are device-local only (D4)`);
-  }
-}
+const seen = new Set();
+const look = (f) => {
+  if (seen.has(f) || !/\.(ts|js|mjs|sql)$/.test(f)) return;
+  seen.add(f);
+  const t = strip(fs.readFileSync(f, 'utf8'));
+  const m = t.match(KEYS) ?? t.replace(/(?<=[a-z0-9])[_-](?=[a-z0-9])/gi, '').match(KEYS); // reduced_motion and high-contrast are the same names (L1015)
+  if (m) fails.push(`${path.relative(ROOT, f)}: names an accessibility-preference key "${m[0]}" — preferences are device-local only (D4)`);
+};
+for (const s of SCOPES) if (fs.existsSync(path.join(ROOT, s))) for (const f of walk(path.join(ROOT, s))) look(f);
+// L1015: every route file that runs on the server, not only those under api/
+if (fs.existsSync(path.join(ROOT, 'src/routes'))) for (const f of walk(path.join(ROOT, 'src/routes'))) if (/(\.server|\+server)\.(ts|js)$/.test(f)) look(f);
 if (fails.length) { console.error('FAIL prefs-local\n  ' + fails.join('\n  ')); process.exit(1); }
 console.log('PASS prefs-local — no accessibility-preference key in server code, API routes, migrations, telemetry or seeds');

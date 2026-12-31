@@ -14,8 +14,10 @@ const devDeps = new Set(Object.keys(pkg.devDependencies ?? {}).map((d) => d.spli
 const blocks = [...doc.matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1].trim());
 const fails = [];
 let checked = 0;
-for (const cmd of blocks) {
-  if (/#\s*operator/.test(cmd)) continue;
+// L1015: every line of a block, and every command of a line; only the first word of a block used to be read
+const commands = blocks.filter((b) => !/#\s*operator/.test(b)).flatMap((b) => b.replace(/\\\n\s*/g, ' ').split('\n')).map((l) => l.replace(/(^|\s)#.*$/, ''))
+  .flatMap((l) => l.split(/\s*(?:&&|\|\||;)\s*/)).map((c) => c.trim()).filter(Boolean);
+for (const cmd of commands) {
   checked++;
   const words = cmd.split(/\s+/);
   const [bin, sub, arg] = words;
@@ -33,4 +35,4 @@ for (const cmd of blocks) {
   fails.push(`unrecognised command (add it to the audit or mark it # operator): ${cmd}`);
 }
 if (fails.length) { console.error('FAIL handover-drift\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log(`PASS handover-drift — ${checked} documented commands resolve (${blocks.length - checked} operator-side lines skipped)`);
+console.log(`PASS handover-drift — ${checked} documented commands resolve (${blocks.filter((b) => /#\s*operator/.test(b)).length} operator-side blocks skipped)`);

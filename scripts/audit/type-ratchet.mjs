@@ -5,6 +5,7 @@
  * each allowed only to go DOWN:
  *   1. svelte-check errors, per area (src / tests / tools / other) — the type checker's own verdict;
  *   2. explicit `any` in src (": any", "as any", "<any>", "any[]") — rule 1;
+ *      and, counted apart since L1015, `any` inside another type (Record<string, any>), which that count never saw;
  *   3. request handlers that read a body without a zod schema (src/routes: a POST/PUT/PATCH/DELETE in +server.ts, or a
  *      form action in +page.server.ts, that reads request.json/formData/text and never calls .safeParse/.parse) — rule 3.
  * And one count that must be nought, whatever the totals say (L885): a name, file or export that isn't there.
@@ -16,11 +17,12 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { unknownName } from './unknown-names.mjs';
+import { anyCount, hiddenAny, readsUnchecked } from './lib/type-counts.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const BASE = path.join(ROOT, 'config', 'type-baseline.json');
 const baseline = JSON.parse(fs.readFileSync(BASE, 'utf8'));
-const counts = { svelteCheck: { src: 0, tests: 0, tools: 0, other: 0 }, explicitAny: 0, unvalidatedHandlers: 0 };
+const counts = { svelteCheck: { src: 0, tests: 0, tools: 0, other: 0 }, explicitAny: 0, hiddenAny: 0, unvalidatedHandlers: 0 };
 
 // 1. svelte-check
 const sc = spawnSync(process.execPath, [path.join(ROOT, 'node_modules', 'svelte-check', 'bin', 'svelte-check'), '--output', 'machine', '--tsconfig', './tsconfig.json'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -40,11 +42,10 @@ const walk = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileType
 const unvalidated = [];
 for (const f of walk(path.join(ROOT, 'src'))) {
   const t = fs.readFileSync(f, 'utf8');
-  counts.explicitAny += (t.match(/:\s*any\b|\bas any\b|<any>|\bany\[\]/g) || []).length;
+  counts.explicitAny += anyCount(t);
+  counts.hiddenAny += hiddenAny(t);
   const rel = path.relative(ROOT, f).replace(/\\/g, '/');
-  const isEndpoint = /\+server\.ts$/.test(f) && /export const (POST|PUT|PATCH|DELETE)\b/.test(t);
-  const isAction = /\+page\.server\.ts$/.test(f) && /export const actions\b/.test(t);
-  if ((isEndpoint || isAction) && /request\.(json|formData|text)\(/.test(t) && !/\.(safeParse|parse)\(/.test(t)) unvalidated.push(rel);
+  if (readsUnchecked(rel, t)) unvalidated.push(rel);
 }
 counts.unvalidatedHandlers = unvalidated.length;
 
@@ -52,6 +53,7 @@ const rises = [], drops = [];
 const cmp = (name, now, was) => { if (now > was) rises.push(`${name}: ${was} → ${now}`); else if (now < was) drops.push(`${name}: ${was} → ${now}`); };
 for (const k of Object.keys(counts.svelteCheck)) cmp(`svelte-check errors in ${k}`, counts.svelteCheck[k], baseline.svelteCheck[k]);
 cmp('explicit any in src', counts.explicitAny, baseline.explicitAny);
+cmp('any inside another type in src', counts.hiddenAny, baseline.hiddenAny ?? 0);
 cmp('handlers reading a body with no zod schema', counts.unvalidatedHandlers, baseline.unvalidatedHandlers);
 if (process.argv.includes('--write')) { fs.writeFileSync(BASE, JSON.stringify({ ...baseline, ...counts, unvalidatedList: unvalidated, writtenAt: new Date().toISOString().slice(0, 10) }, null, 2) + '\n'); console.log('type-ratchet: baseline written'); process.exit(0); }
 if (rises.length) { console.log('FAIL type-ratchet — a count went UP:\n  ' + rises.join('\n  ') + (unvalidated.length ? '\n  unvalidated: ' + unvalidated.join(', ') : '')); process.exit(1); }

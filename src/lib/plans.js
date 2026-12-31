@@ -71,8 +71,9 @@ export const planFromOffer = (offer, now = Date.now()) => newGoal({ theme: offer
 /** what the server takes for a step: "When <300>, I will <300>." */
 export const STEP_MAX = 2 * MAX_WORDS + 20;
 
-/** a plan id from the URL: a positive whole number (goals-store ids), else null @param {string | null | undefined} raw */
+/** a plan id from the URL: a positive whole number the browser holds exactly (a store made anew counts from the time: 13 digits, F326), else null @param {string | null | undefined} raw */
 export function planIdOf(raw) {
-  if (!raw || !/^[1-9][0-9]{0,9}$/.test(raw)) return null;
-  return Number(raw);
+  if (!raw || !/^[1-9][0-9]*$/.test(raw)) return null;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) ? id : null;
 }

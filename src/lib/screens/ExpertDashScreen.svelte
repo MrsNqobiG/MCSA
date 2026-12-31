@@ -7,13 +7,17 @@
      counts belong to /api/staff/summary (a later commit), never faked here. Expert surface: plain copy, no kasi. -->
 <script>
   import '$lib/look/look.css';
+  import ProStop from '$lib/ProStop.svelte';
+  import { proStop } from '$lib/pro-joining.js';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  const stop = $derived(proStop(v.join, 'expert')); // F330
   const num = (/** @type {unknown} */ n) => (Number.isFinite(n) ? n : null); // a count shows only when it is a real number — null, never 0
   const hhmm = (/** @type {number | undefined} */ t) => (t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
 </script>
 
 <div class="lk" data-screen-label="E4 Expert dashboard">
+  {#if stop}<ProStop {v} {stop} title="Your expert view" />{:else}
   <div class="top">
     <span class="ic" aria-hidden="true"><Icon name="shield" size={22} /></span>
     <div class="who"><div class="name" role="heading" aria-level="1">Your expert view <span class="badge">VERIFIED</span></div><p class="lk-meta">The real claim queue and your sessions open here.</p></div>
@@ -54,6 +58,7 @@
     </button>
     <p class="lk-meta foot">Order and size on the real view reflect how long a man has waited and how the post was flagged. No triage colours. Targets are set against this roster, not hospital bands.</p>
   </div>
+  {/if}
 </div>
 
 <style>

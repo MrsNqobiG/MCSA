@@ -363,10 +363,17 @@ import { createRequestWatch } from './request-watch.js';
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
-    saveExpertProfile: (profile) => { api('/api/expert/profile', profile).then(() => loadExpertStatus()).catch(() => {}); },
+    saveExpertProfile: async (profile, resume) => { // F330: he goes on to the papers only once this is saved
+      if (logic.state.x_proSave === 'busy') return;
+      logic.setState({ x_proSave: 'busy' });
+      const r = await api('/api/expert/profile', profile).catch(() => null);
+      if (r?.ok) await loadExpertStatus();
+      logic.setState({ x_proSave: r?.ok ? '' : !r ? 'down' : r.reason === 'not_expert' ? 'other' : 'no' });
+      if (r?.ok) resume();
+    },
     pickCredential: (kind) => { if (!signedIn) { del = 'signin'; return; } credKind = kind; credInput?.click(); },
     submitExpert: async (resume) => {
-      try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else notice = r?.reason === 'documents_missing' ? 'Attach all three documents first.' : 'Could not submit. Try again.'; }
+      try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else if (r?.reason === 'no_profile') logic.go('pro1', { x_proSave: 'first' }); else notice = r?.reason === 'documents_missing' ? 'Attach all three documents first.' : 'Could not submit. Try again.'; }
       catch { notice = 'Could not reach us. Try again — the help button still works.'; }
     },
     openExpertView: () => { window.location.href = '/expert'; },
@@ -738,7 +745,7 @@ import { createRequestWatch } from './request-watch.js';
   async function confirmGrantFeelings() { if (!feelingsTicked) return; const move = pushConsent('special_info_feelings', true); cancelFeelings(); await move; await loadFeelingsConsent(); }
 
   // Ground rule 3: demo data is always labelled. These screens show no seeded people/posts.
-  const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help']);
+  const NO_DEMO_CONTENT = new Set(['landing', 'role', 'popia', 'consent', 'avatar', 'crisis', 'help', 'pro1', 'pro2', 'pro3']);
   // F23: signed in, these hold only what the server sent (his notifications once they have come; a man's page once it is a real man's)
   const allReal = () => (signedIn || (hinted && v.screenId === 'home')) && (['home', 'rooms', 'room', 'settings'].includes(v.screenId) || (v.screenId === 'profile' && logic.state.x_me?.handle) || (v.screenId === 'notifs' && Array.isArray(logic.state.x_notifs)) || (v.screenId === 'member' && String(logic.state.memberId).startsWith('u:')));
   // L425: DEMO ONLY in the screen inventory: built as a design, nothing saved yet. J4 (29 Nov): the list had gone stale; five
@@ -874,7 +881,7 @@ import { createRequestWatch } from './request-watch.js';
   let credInput = $state(null);
   async function loadExpertStatus() {
     const r = await api('/api/expert/status').catch(() => null);
-    if (r?.ok) logic.setState({ x_expert: { status: r.status, hasProfile: r.hasProfile, submittedAt: r.submittedAt, attached: r.attached ?? [] }, verif: ['certificate', 'id_document', 'proof_of_practice'].map((k) => (r.attached ?? []).includes(k)) });
+    logic.setState({ x_expertDown: !r?.ok }); if (r?.ok) logic.setState({ x_expert: { status: r.status, hasProfile: r.hasProfile, submittedAt: r.submittedAt, attached: r.attached ?? [] }, verif: ['certificate', 'id_document', 'proof_of_practice'].map((k) => (r.attached ?? []).includes(k)) });
   }
   // L165 consent queue: his NEWEST move of a purpose wins — an older queued move of the same purpose is removed first and
   // the flush waits for that local removal (never for the network). Shared by the A2b/S2 switches and the L709 feelings control.
@@ -989,7 +996,7 @@ import { createRequestWatch } from './request-watch.js';
         if (check !== failedChecks || !sessionFailed || signedIn) return;
         hinted = yes;
         if (hinted) { sayStopped(); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
-        askAboutEarlyTap();
+        logic.setState({ x_who: 'down' }); askAboutEarlyTap();
       };
       if (inTime === null) hint.then(useHint).catch(() => {});
       else useHint(inTime === true);
@@ -1011,7 +1018,6 @@ import { createRequestWatch } from './request-watch.js';
       try { if (localStorage.getItem('mcsa.leaving.v1')) void leaving(false, me); } catch { /* storage is blocked */ }
       if (typeof me?.signedIn !== 'boolean') { afterFailedCheck(); return; } // an error body, not a real "signed out"
       // L309: a real answer replaces the hint either way: signed out forgets it; signed in (re)writes it below
-      const wasHinted = hinted;
       hinted = false;
       if (!signedIn) {
         forgetSignedIn().catch(() => {});
@@ -1023,7 +1029,7 @@ import { createRequestWatch } from './request-watch.js';
         markSessionKnown();
         import('./post-store').then((m) => m.signedOut(logic)).catch(() => {}); // F31, F32: what his phone kept is not for whoever is here now
         askAboutEarlyTap(); // signed out: only clears one whose time is up
-        if (wasHinted) logic.setState({});
+        logic.setState({ x_who: 'out' });
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
         if (['sending', 'queued'].includes(logic.state.x_ticket)) helpRequester.goNow();
@@ -1097,8 +1103,8 @@ import { createRequestWatch } from './request-watch.js';
         if (join.payload?.role === 'expert') loadExpertStatus();
       } else if (res?.reason === 'attestation_required' || res?.reason === 'special_consent_required') {
         // he reached A2b without the A2 tick-boxes (e.g. a deep link) — send him back to them
-        join = null;
-        logic.go('popia', { consentFor: 'member' });
+        const pro = join.payload?.role === 'expert'; join = null;
+        logic.go('popia', { consentFor: pro ? 'pro' : 'member' });
       } else {
         error = REASONS[res?.reason] ?? 'That did not work. Try again.';
       }
@@ -1305,7 +1311,7 @@ import { createRequestWatch } from './request-watch.js';
     <!-- L425 (WEBSITE_LOOK step 5): the website's StatusTag on every screen the inventory marks DEMO ONLY, so a demo
          screen is never mistaken for a live one (docs/plan/screen-inventory-2026-11-09.md) -->
     <div class="status-tag" role="note" title="Still cooking. Not live yet."><b>On the fire</b><span class="sr-only"> Still cooking. Not live yet.</span></div>
-  {:else if !NO_DEMO_CONTENT.has(v.screenId) && !allReal()}
+  {:else if !NO_DEMO_CONTENT.has(v.screenId) && !allReal() && (v.screenId !== 'expert' || logic.state.x_expert?.status === 'verified')}
     <div class="demo-chip" aria-label="This screen shows demo data">DEMO DATA</div>
   {/if}
 

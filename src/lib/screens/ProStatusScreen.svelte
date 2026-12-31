@@ -1,18 +1,23 @@
 <svelte:options css="injected" />
 <!-- R11: E3 Verification status wall (pro3) in the approved look. ALREADY REAL: v.e3Status is the real status line (derived
-     from /api/expert/status — unsubmitted / under review / verified / declined), v.verifSteps is the real progress, and
+     from /api/expert/status — unsubmitted / under review / verified / declined), the steps are worked out in pro-joining.js (F330), and
      v.goExpert only opens the real claim view when verified (else back to this wall). Look only — words/handlers/order kept.
      Expert surface: plain copy. Guarded by the SCREEN SEAM drift check (goExpert, goHome) and look-modes axe. -->
 <script>
   import '$lib/look/look.css';
+  import ProStop from '$lib/ProStop.svelte';
+  import { proStop, proSteps } from '$lib/pro-joining.js';
   let { v } = $props();
+  const stop = $derived(proStop(v.join, 'pro3')); // F330
+  const at = $derived(v.join?.x ? proSteps(v.join.x) : { head: '', steps: [] });
 </script>
 
 <div class="lk" data-screen-label="E3 Verification status">
+  {#if stop}<ProStop {v} {stop} title="Verification status" />{:else}
   <div class="lk-scroll body" tabindex="0">
-    <div class="head"><div class="lk-title" role="heading" aria-level="1">Under review</div><p class="lk-sub">{v.e3Status}</p></div>
+    <div class="head"><div class="lk-title" role="heading" aria-level="1">{at.head}</div><p class="lk-sub">{v.e3Status}</p></div>
     <div class="lk-card lk-pad steps">
-      {#each v.verifSteps as vs}
+      {#each at.steps as vs}
         <div class="step">
           <div class="rail"><span class="dot" style:background={vs.dot} style:border-color={vs.ring}></span><span class="line" style:height={vs.lineH} style:background={vs.lineC}></span></div>
           <div class="tx"><div class="t" style:color={vs.fg}>{vs.title}</div><div class="s">{vs.sub}</div></div>
@@ -25,6 +30,7 @@
     <button class="lk-btn wide" data-action="goExpert" onclick={v.goExpert}>Preview the expert view</button>
     <button class="ghost" data-action="goHome" onclick={v.goHome}>Read the rooms for now</button>
   </div>
+  {/if}
 </div>
 
 <style>

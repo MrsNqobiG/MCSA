@@ -19,6 +19,7 @@ import {
 const LINES = crisisLines as readonly CrisisLineItem[];
 const FILES = [
   'config/help-safety.v0.json',
+  'config/help-pages.v0.json',
   'src/lib/help-lines.js',
   'src/lib/components/PlainNumbersBlock.svelte',
   'src/routes/help/numbers/+page.svelte',
@@ -72,8 +73,10 @@ describe('GC1 help numbers grouping', () => {
   });
 
   it('the help copy is marked unsigned and unreviewed', () => {
-    const raw = fs.readFileSync('config/help-safety.v0.json', 'utf8');
-    expect(raw).toContain('⟦CLINICIAN-UNSIGNED⟧');
-    expect(raw).toContain('⟦COPY-UNREVIEWED⟧');
+    for (const f of ['config/help-safety.v0.json', 'config/help-pages.v0.json']) {
+      const raw = fs.readFileSync(f, 'utf8');
+      expect(raw).toContain('⟦CLINICIAN-UNSIGNED⟧');
+      expect(raw).toContain('⟦COPY-UNREVIEWED⟧');
+    }
   });
 });

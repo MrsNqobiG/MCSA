@@ -12,7 +12,8 @@ import path from 'node:path';
 /** @type {Record<string, string[]>} */
 export const NOTES = {
   'avatar-presets.v0.json': ['_note', 'status', 'tones'],
-  'help-safety.v0.json': ['status', 'checkNotes.status', 'n22.status'],
+  'help-safety.v0.json': ['status', 'checkNotes.status'],
+  'help-pages.v0.json': ['status', 'n23.status', 'n22.status'],
   'notifications.v0.json': ['_note', 'status', 'roomsNeverNamedNote', 'lockScreenLineNote'],
   // G53: `_refs` keeps the decision numbers and open marks that used to show in a page's own words
   'better-man-tools.v0.json': ['_refs'],

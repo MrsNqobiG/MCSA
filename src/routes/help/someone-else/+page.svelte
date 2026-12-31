@@ -6,10 +6,11 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
   import { crisisLines } from '$lib/generated/crisis-lines';
-  import { groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+  import { groupCrisisLines, type CrisisLineItem } from '$lib/help-lines.js';
+  import words from '../../../../config/help-pages.v0.json';
 
   const grouped = groupCrisisLines(crisisLines as readonly CrisisLineItem[]);
-  const copy = HELP_SAFETY.n22;
+  const copy = words.n22;
 </script>
 
 <svelte:head><title>{copy.title} · Men's Conference SA</title><meta name="description" content="If someone else is in danger: tap to call the police or an ambulance, and what to tell them." /></svelte:head>
@@ -42,6 +43,11 @@
   {#if grouped.gbv.length > 0}
     <PlainNumbersBlock heading={copy.gbvHeading} lines={grouped.gbv} showCopy={true}/>
   {/if}
+
+  <section class="panel" aria-labelledby="n22-worried-h">
+    <h2 id="n22-worried-h">{copy.worriedHeading}</h2>
+    <p>{copy.worried}</p>
+  </section>
 
   <nav class="foot" aria-label="Help navigation">
     <a class="link" href="/help/numbers">See all numbers</a>

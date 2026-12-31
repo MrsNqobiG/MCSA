@@ -1221,13 +1221,13 @@
     },
     "HP-01": {
       "status": "partly",
-      "evidence": "/help/numbers — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts (read against its entry 31 Dec 2026)",
-      "note": "missing: the language chips, and the way to N23"
+      "evidence": "/help/numbers — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts, tests/e2e/help-ways-on.spec.ts (read against its entry 31 Dec 2026)",
+      "note": "missing: the language chips, which wait for the translations (no line of this page has been supplied in another language)"
     },
     "N22": {
-      "status": "partly",
-      "evidence": "/help/someone-else — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts (read against its entry 31 Dec 2026)",
-      "note": "missing: the pointer to \"I'm worried about him\" on a post or profile"
+      "status": "works",
+      "evidence": "/help/someone-else — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts, tests/e2e/help-ways-on.spec.ts (read against its entry 31 Dec 2026)",
+      "note": "built and tested; waits for the clinician's signature (what to say, can't stay on the line, the pointer to \"I'm worried about him\")"
     },
     "/help": {
       "status": "partly",

@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 159 |
-| partly works | 101 |
+| works (checked) | 160 |
+| partly works | 100 |
 | demo only | 13 |
 | built per the list on 1 Nov (unchecked since) | 8 |
 | named in code and tests (unchecked) | 7 |
@@ -30,7 +30,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §1 A man's first visit: install, welcome and onboarding | 13 | 13 | 0 | 0 | 4 | 2 | 8 | 3 | 1 | 0 | 0 | 0 | 5 |
 | §2 Majita: the brotherhood | 48 | 6 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | §3 Better Man: growth, learning and Man Power | 16 | 18 | 4 | 0 | 0 | 6 | 0 | 5 | 3 | 0 | 0 | 0 | 6 |
-| §4 Help: the human safety net | 14 | 22 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 3 | 0 | 2 |
+| §4 Help: the human safety net | 15 | 21 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 3 | 0 | 2 |
 | §5 Messages and safety tools | 25 | 5 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | §6 Profile and Settings | 25 | 14 | 1 | 0 | 0 | 2 | 0 | 13 | 0 | 2 | 0 | 0 | 2 |
 | §7 Grootman (mentor) journey | 0 | 5 | 0 | 0 | 0 | 1 | 0 | 47 | 0 | 0 | 0 | 1 | 0 |
@@ -228,7 +228,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 |---|---|---|---|---|---|
 | A8 | Help tab (home of Help) | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | /help | Offline crisis card | [B] changed | partly works | set by hand | static/help-card.html — tests/e2e/crisis-path.spec.ts, tests/tier1/gc1-help-adversarial.test.ts (read against its entry 31 Dec 2026) — 6 kB, no scripts, works with no signal. It says "Numbers checked 4 September 2026" and nothing on file shows that check (the operator chooses the words, MP-13). Missing: the check note on each line and the Listen link |
-| HP-01 | All numbers (the verified numbers list) | [P] changed | partly works | set by hand | /help/numbers — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts (read against its entry 31 Dec 2026) — missing: the language chips, and the way to N23 |
+| HP-01 | All numbers (the verified numbers list) | [P] changed | partly works | set by hand | /help/numbers — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts, tests/e2e/help-ways-on.spec.ts (read against its entry 31 Dec 2026) — missing: the language chips, which wait for the translations (no line of this page has been supplied in another language) |
 | HP-02 | Tap-to-call confirmation | [-] REMOVED | removed or merged | list disposition | REMOVED |
 | A7 | Crisis routing: "What do you need right now?" | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | N20 | "Is this you?" (merged with the counsellor ask) | [D] changed | works (checked) | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — switch off: one screen, three answers, one with his handle; switch on: it goes at once and "I'm not <handle>" takes the name off the same request. The append-only audit log keeps the account id on a request that went first. Clinician and lawyer to confirm |
@@ -243,7 +243,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-10 | Next-morning follow-up | [D] keep | works (checked) | set by hand | tests/tier1/follow-up.test.ts, tests/e2e/follow-up.spec.ts — 31 Dec 2026, read against its entry: built, saved and tested; waits for the clinician's signature. the message is on /care under the numbers, sent by a person; the line in his app is built and off (clinician) |
 | HP-11 | Gentle follow-up, then "door open" | [D] keep | partly works | set by hand | tests/tier1/follow-up.test.ts, tests/e2e/follow-up.spec.ts — one gentle message, then the door-open line; sending is off until the clinical lead sets the time; no call-back (no number is held) |
 | HP-12 | Close this conversation | [P] keep | partly works | set by hand | tests/tier1/crisis-desk.test.ts, tests/e2e/care-thread.spec.ts (all 5 browser projects, 25 Dec 2026, production build) — asked first, says what stays, keep or close; no safety plan or Net to point to yet, and not with no signal |
-| N22 | Someone else is in danger [B as option; flow P] | [-] changed | partly works | set by hand | /help/someone-else — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts (read against its entry 31 Dec 2026) — missing: the pointer to "I'm worried about him" on a post or profile |
+| N22 | Someone else is in danger [B as option; flow P] | [-] changed | works (checked) | set by hand | /help/someone-else — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts, tests/e2e/help-ways-on.spec.ts (read against its entry 31 Dec 2026) — built and tested; waits for the clinician's signature (what to say, can't stay on the line, the pointer to "I'm worried about him") |
 | N23 | Text instead of calling [B as option] | [-] keep | works (checked) | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — 31 Dec 2026, read against its entry: built, saved and tested; waits for the clinician's signature. /help/write: WhatsApp line with words filled in, an SMS to someone he picks, no scripts, opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧ |
 | HP-13 | Heavy check-in help card [D card; B escalation] | [-] changed | partly works | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — same card as MJ-03; same parts missing |
 | HP-14 | GBV help-first card | [D] keep | works (checked) | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — 31 Dec 2026, read against its entry: built and tested; waits for the clinician, the GBV reviewer and the lawyer. three variants with the numbers, a person, the Better Man Journey Fireside, Not now; no language beyond English word lists; the post is not held (HP-15 waits for the operator); words unsigned by clinician, GBV sector, lawyer |

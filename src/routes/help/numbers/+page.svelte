@@ -8,10 +8,11 @@
   import PlainNumbersBlock from '$lib/components/PlainNumbersBlock.svelte';
   import { crisisLines } from '$lib/generated/crisis-lines';
   import { groupCrisisLines, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
+  import words from '../../../../config/help-pages.v0.json';
 
   const allLines = crisisLines as readonly CrisisLineItem[];
   const grouped = groupCrisisLines(allLines);
-  const copy = HELP_SAFETY.hp01;
+  const copy = words.hp01;
 
   let reading = $state(false);
   let voiceNote = $state('');
@@ -65,6 +66,7 @@
   </section>
 
   <nav class="foot" aria-label="Help navigation">
+    <a class="link" href="/help/write" data-sveltekit-reload>{copy.writeLink}</a>
     <a class="link" href="/help" data-sveltekit-reload>{copy.offlineCardLink}</a>
     <a class="link" href="/help/someone-else">Someone else is in danger</a>
     <a class="link" href="/">Back to MCSA</a>

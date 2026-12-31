@@ -12,7 +12,8 @@ async function breakable(page: Page) {
     for (const m of ['add', 'put'] as const) {
       const real = IDBObjectStore.prototype[m];
       IDBObjectStore.prototype[m] = function (this: IDBObjectStore, ...a: any[]) {
-        if (this.name === 'entries' && w.failSave && --w.failSave === 0) throw new Error('full');
+        if (this.name === 'entries' && this.transaction.mode !== 'versionchange' && w.failSave && --w.failSave === 0) // F326: making a store writes a marker too; that is not a save of his
+          throw new Error('full');
         return (real as any).apply(this, a);
       } as any;
     }

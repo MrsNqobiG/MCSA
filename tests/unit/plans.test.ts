@@ -74,7 +74,10 @@ describe('BM-31 accept', () => {
 describe('plan ids from the URL', () => {
   it('accepts positive whole numbers only', () => {
     expect(planIdOf('12')).toBe(12);
-    for (const bad of [null, '', '0', '-1', '1.5', '01', 'abc', '1e3', '12345678901']) expect(planIdOf(bad)).toBeNull();
+    expect(planIdOf('1798675200000')).toBe(1798675200000); // F326: a store made anew numbers from the time
+    expect(planIdOf('9007199254740991')).toBe(Number.MAX_SAFE_INTEGER);
+    // past that a number is rounded, and could open another record
+    for (const bad of [null, '', '0', '-1', '1.5', '01', 'abc', '1e3', ' 12', '12 ', '9007199254740992', '9'.repeat(400)]) expect(planIdOf(bad)).toBeNull();
   });
 });
 

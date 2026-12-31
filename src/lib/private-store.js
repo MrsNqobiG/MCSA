@@ -125,14 +125,16 @@ export function privateStore(name) {
     try { return await openOnce(make); }
     catch (e) { if (!(e instanceof Error) || e.message !== 'no answer') throw e; return openOnce(make); }
   };
-  /** @param {boolean} make @param {boolean} [again] an empty store was just cleared: once only @returns {Promise<IDBDatabase | null>} */
-  const openOnce = (make, again = false) => new Promise((resolve, reject) => {
+  /** @param {boolean} make @param {number} [tries] how often an empty store was cleared for this open @returns {Promise<IDBDatabase | null>} */
+  const openOnce = (make, tries = 0) => new Promise((resolve, reject) => {
     const req = opening(here(name), indexedDB.open(here(name), 1));
     let late = false, none = false;
     const timer = setTimeout(() => { late = true; reject(new Error('no answer')); }, OPEN_MS);
     req.onupgradeneeded = () => {
       if (!make) { none = true; req.transaction?.abort(); return; } // the browser then keeps nothing
-      req.result.createObjectStore(RECORDS, { keyPath: 'id', autoIncrement: true });
+      const records = req.result.createObjectStore(RECORDS, { keyPath: 'id', autoIncrement: true });
+      // F326: a store made anew goes on from a number no store here has had. From 1 again, a page still open would take his new record for its own old one, and delete it
+      const from = Date.now(); records.add({ id: from }); records.delete(from);
       req.result.createObjectStore(KEYS);
     };
     req.onsuccess = () => {
@@ -142,7 +144,8 @@ export function privateStore(name) {
       // one after log-out; kept, it could never be read or written again. It goes: a look then finds nothing, a keep makes a whole one.
       if (!req.result.objectStoreNames.contains(RECORDS)) {
         req.result.close();
-        void dropWhole(here(name), OPEN_MS).then((gone) => { if (!make) resolve(null); else if (gone && !again) resolve(openOnce(true, true)); else reject(new Error('could not clear an empty store')); });
+        // F198: then it is opened once more, by a look too: another tab may have put a whole one there meanwhile, with his words in it
+        void clearEmpty().then((clear) => { if (clear && tries < 4) resolve(openOnce(make, tries + 1)); else if (make) reject(new Error('could not clear an empty store')); else resolve(null); }, reject);
         return;
       }
       req.result.onversionchange = () => req.result.close(); // never block a wipe
@@ -159,26 +162,31 @@ export function privateStore(name) {
       // F133: where the browser can list its stores, one that is not listed is not opened (the open would make it, and a page
       // that is leaving, as at log-out, might never get to delete it again)
       if (typeof indexedDB.databases === 'function') {
-        void indexedDB.databases().then((all) => { if (!all.some((d) => d.name === here(name))) resolve(); else void wipeIfEmpty().then(resolve); }, () => wipeIfEmpty().then(resolve));
+        void indexedDB.databases().then((all) => { if (!all.some((d) => d.name === here(name))) resolve(); else void clearEmpty().then(() => resolve()); }, () => clearEmpty().then(() => resolve()));
         return;
       }
-      void wipeIfEmpty().then(resolve);
+      void clearEmpty().then(() => resolve());
     } catch { resolve(); }
   });
-  /** @returns {Promise<void>} */
+  /** F198: one tab at a time, and each looks again when its turn comes: two tabs that both found the empty one must not both delete, or the second
+   *  takes away the whole one the first has just made, with words in it that he was told are saved. L1405: a tab the phone has put to sleep may
+   *  hold the turn, so nobody waits for it without end. False: not cleared in time. Never throws. @returns {Promise<boolean>} */
+  const clearEmpty = () => Promise.race([inTurn('mcsa-repair|' + here(name), wipeIfEmpty).catch(() => false),
+    new Promise((/** @type {(ok: boolean) => void} */ ok) => setTimeout(ok, 2 * OPEN_MS, false))]);
+  /** Only in turn (above). True: no empty one is left here. @returns {Promise<boolean>} */
   const wipeIfEmpty = () => new Promise((resolve) => {
     try {
       const r = opening(here(name), indexedDB.open(here(name)));
-      const t = setTimeout(() => resolve(), OPEN_MS);
-      r.onerror = () => { clearTimeout(t); resolve(); };
+      let over = false; // its turn is: an answer that comes later than this deletes nothing
+      const t = setTimeout(() => { over = true; resolve(false); }, OPEN_MS);
+      r.onerror = () => { clearTimeout(t); resolve(false); };
       r.onsuccess = () => {
         const db = r.result, empty = !db.objectStoreNames.length;
-        db.close();
-        if (!empty) { clearTimeout(t); resolve(); return; }
-        const d = indexedDB.deleteDatabase(here(name));
-        d.onsuccess = d.onerror = () => { clearTimeout(t); resolve(); };
+        clearTimeout(t); db.close();
+        if (over) return;
+        if (empty) void dropWhole(here(name), OPEN_MS).then(resolve); else resolve(true);
       };
-    } catch { resolve(); }
+    } catch { resolve(false); }
   });
 
   /** Open; first delete it if it was left from before a log-out (its marker changed). @param {boolean} make @returns {Promise<IDBDatabase | null>} */

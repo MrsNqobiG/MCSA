@@ -581,9 +581,11 @@ describe.skipIf(!HAVE_DB)('the re-seal tool moves every stored field to MCS2 und
       expect(await run(named, noMonitor), 'no monitor, so no alert: it does not start').toEqual({ code: 1, out: 'rekey-fields: PG_URL_MONITOR is not set for this process; nothing was done\n' });
       // the release, with the real bundles: these stored values, and settings that hold another key
       for (const step of ['migrate', 'provision-db']) fs.writeFileSync(path.join(image, `tools/${step}.mjs`), '');
-      const release = (env: NodeJS.ProcessEnv) => sh(image, ['tools/release.mjs'], { ...process.env, RELEASE_WITH_KEY_PROBLEMS: undefined, ...env }), other = { CLINICAL_FIELD_KEY: SECOND_KEY, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined };
+      // a key of the kind a server really has: the release refuses one like the example's, all the same byte
+      const OTHER = randomBytes(32).toString('hex');
+      const release = (env: NodeJS.ProcessEnv) => sh(image, ['tools/release.mjs'], { ...process.env, RELEASE_WITH_KEY_PROBLEMS: undefined, ...env }), other = { CLINICAL_FIELD_KEY: OTHER, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined };
       const stopped = await release(other), through = await release({ ...other, RELEASE_WITH_KEY_PROBLEMS: 'wrong-keys' }), bad = await release({ CLINICAL_FIELD_KEY: undefined, FIELD_KEYS: undefined, FIELD_ACTIVE_KEY_ID: undefined });
-      expect([stopped.code, stopped.out.includes('1 key(s) do not open the staff values under them'), stopped.out.includes(SECOND_KEY)], stopped.out).toEqual([1, true, false]);
+      expect([stopped.code, stopped.out.includes('1 key(s) do not open the staff values under them'), stopped.out.includes(OTHER)], stopped.out).toEqual([1, true, false]);
       expect([through.code, through.out.includes('Take it away after this release')], through.out).toEqual([0, true]);
       expect([bad.code, bad.out.includes('REFUSING TO START')], bad.out).toEqual([1, true]);
       const { PG_URL_AUDIT: _a, ...noAudit } = process.env;

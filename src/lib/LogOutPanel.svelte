@@ -4,16 +4,20 @@
   import { goes, type Goes } from './log-out';
   import HelpFirst from './HelpFirst.svelte';
   import { helpFirst, type Tried } from './one-more-try.svelte';
-  let { who, half, out, stay, off, tryHelp }: { who: string; half: boolean; out: () => Promise<void>; stay: () => void; off: () => void; tryHelp: () => Promise<Tried> } = $props();
-  const first = helpFirst(() => tryHelp()); // F338: his request for a person goes before he is logged out
+  let { who, half, out, stay, off, tryHelp, line }: { who: string; half: boolean; out: () => Promise<void>; stay: () => void; off: () => void; tryHelp: (told: boolean) => Promise<Tried>; line: string } = $props();
+  const first = helpFirst(() => tryHelp(told)); // F338: his request for a person goes before he is logged out
   // he opened HELP: a log-out with nothing waiting goes on, as before. One that stopped at his request does not, and he is told when he is back
-  let gone = false, over = false;
+  let gone = false, over = false, told = false; // told: he has read here that his request has not gone
   const leftIt = () => { if (!over) { over = true; off(); } };
   $effect(() => () => { gone = true; if (first.how) leftIt(); });
   const staying = () => { over = true; first.end(); stay(); };
   let g = $state<Goes | undefined>(), busy = $state(false), head = $state<HTMLElement>();
-  $effect(() => { if (!half) void goes(who).then((r) => { g = r; }); });
   $effect(() => { void half; head?.focus(); });
+  const answered = $derived(/^(sent|refused)/.test(line)); // it went, or was refused, while he reads this: 'nobody has seen it' is no longer known to be true
+  $effect(() => { // looked at again once it is answered: the copy on the phone goes a moment after the answer
+    if (half) return;
+    const t = setTimeout(() => void goes(who).then((r) => { g = r; told ||= !!r?.asked; }), answered ? 500 : 0); return () => clearTimeout(t);
+  });
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   const mine = $derived(g ? [g.journal && n(g.journal, 'journal entry', 'journal entries'), g.goals && n(g.goals, 'goal', 'goals')].filter(Boolean).join(' and ') : '');
   async function go() {
@@ -47,7 +51,7 @@
         {#if g === undefined}<p>Looking at what is kept here…</p>
         {:else if g === null}<p class="only">Your journal and goals are only on this phone. If you have any, logging out deletes them for good.</p>
         {:else if mine}<p class="only">You have {mine} on this phone and nowhere else. Logging out deletes {g.journal + g.goals === 1 ? 'it' : 'them'} for good.</p>{/if}
-        {#if g?.asked}<p class="only">Your request for a person has not gone yet. Nobody has seen it. Please use a number now.</p>{/if}
+        {#if g?.asked && !answered}<p class="only">Your request for a person has not gone yet. Nobody has seen it. Please use a number now.</p>{/if}
         {#if g?.unsent}<p class="only">{n(g.unsent, "thing hasn't", "things haven't")} been sent yet. Logging out deletes {g.unsent === 1 ? 'it' : 'them'}. Wait for signal if you can.</p>{/if}
       </div>
       <p>Everything else MCSA kept on this phone for you goes too, like finished lessons, your week in check-ins and words you haven't shared yet. Settings on this phone, like dark mode, start again for anyone who uses it. The help numbers stay. Your account and what you already sent are safe: sign in again any time.</p>

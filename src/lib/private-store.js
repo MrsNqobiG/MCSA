@@ -12,6 +12,7 @@
  * What it is NOT: protection from someone holding the unlocked phone (any script on this origin can use the key). It
  * keeps his words unreadable in the browser's files, backups and the dev tools' storage view. That is the whole claim.
  */
+import { leavePage } from './leave-page.js';
 import { makeMark, markNow, NAMED, PRIVATE_DBS, SLOTS, WHOSE, cookieMan, dropWhole, finishClearing, inTurn, mustGo, openedAt, opening, placeOf, seenHere, settled, slotName, tagOf, thisPage, whose, wipeDb, unchanged } from './private-wipe.js';
 export { inTurn };
 
@@ -49,7 +50,7 @@ function moved() {
   if (still()) return false;
   const w = whose(), out = (() => { try { return !localStorage.getItem(MARK) || !(cookieMan() ?? w.men[w.now]); } catch { return false; } })();
   if (location.pathname === '/') { thisPage.man = under = bound = null; thisPage.left = out; if (out) dispatchEvent(new Event('mcsa:logged-out')); }
-  else if (out) location.replace('/'); else location.reload();
+  else leavePage(() => { if (out) location.replace('/'); else location.reload(); });
   return true;
 }
 if (typeof window !== 'undefined') {

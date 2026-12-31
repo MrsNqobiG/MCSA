@@ -6,6 +6,7 @@
   import { readParts } from '$lib/phone-mode.js';
   import { owes, settleOut } from '$lib/log-out-owed.js';
   import { beginClearing, finishClearing, seenHere } from '$lib/private-wipe.js';
+  import { leavePage } from '$lib/leave-page.js';
   import { ACCESS_STORE, load, applyToDocument } from '$lib/access-prefs.js';
   let { children } = $props();
 
@@ -18,14 +19,14 @@
     const help = /^\/help(\/|$)/.test(location.pathname); // F131: nothing takes a man off a help page; the log-out is still finished, quietly
     const newMan = document.cookie.includes('mcsa_named='), began = !help && beginClearing() === true;
     void finishClearing();
-    if (began && !app && !signing && !newMan) location.replace('/');
+    if (began && !app && !signing && !newMan) leavePage(() => location.replace('/'));
     else if (!signing && owes('o')) {
       let typed = false;
       addEventListener('input', () => { typed = true; }, { once: true });
-      void settleOut().then(() => { if (!app && !help && !typed && !owes('o')) location.reload(); }); // this page may have asked before he was out
+      void settleOut().then(() => { if (!app && !help && !typed && !owes('o')) leavePage(() => location.reload()); }); // this page may have asked before he was out
     } else if (!app && !signing && !help && owes('s')) {
       // a log-out that was stopped, and MCSA may have ended his sign-in all the same: then the first page finishes it
-      void fetch('/api/me', { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((me) => { if (me?.signedIn === false) location.replace('/'); }).catch(() => {});
+      void fetch('/api/me', { signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((me) => { if (me?.signedIn === false) leavePage(() => location.replace('/')); }).catch(() => {});
     }
   }
 

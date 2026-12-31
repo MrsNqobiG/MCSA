@@ -32,7 +32,7 @@ A stopped run is not a pass: all of it runs again.
    - all six private stores behave alike; the page says to sign in, with the help route first, and never whose pages they are;
    - test by name: words he is typing when the answer comes are kept; a man who has never signed in keeps using what he writes signed out;
    - update the F37 row in `docs/gate0/05-device-storage-policy.md` and the operator's decisions file; say whether F310 is needed.
-4. F308's checks. Then the help area: merge F314, F310, F306 and the above once read; the 55 rows, each screen opened and compared before it is marked. No row changed yet.
+4. F308's checks. Then the help area: merge F314, F310, F306 and the above once read; the 55 rows, each screen opened and compared before it is marked. Rows done 31 Dec (`ledger/L1402.md`); the partly built ones come next.
 
 ## One small commit after the help rows
 Operator, 27 Dec, asked "Shall we keep worries out of his download, with the plain sentence, until a lawyer decides?": "Yes, keep them out". Not a yes to merge.

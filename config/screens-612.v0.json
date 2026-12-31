@@ -975,9 +975,9 @@
       "note": "switch off: one screen, three answers, one with his handle; switch on: it goes at once and \"I'm not <handle>\" takes the name off the same request. The append-only audit log keeps the account id on a request that went first. Clinician and lawyer to confirm"
     },
     "N21": {
-      "status": "partly",
+      "status": "works",
       "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
-      "note": "sent, alerted, taken, nobody yet, closed, kept, failed: each only when the server says it, with the time; no call-back (HP-07 needs the operator)"
+      "note": "31 Dec 2026, read against its entry: built, saved and tested; waits for the clinician's signature. sent, alerted, taken, nobody yet, closed, kept, failed: each only when the server says it, with the time; no call-back (HP-07 needs the operator)"
     },
     "HP-04": {
       "status": "works",
@@ -985,9 +985,9 @@
       "note": "kept encrypted, never shown as sent, sent first when signal returns; the way to write a message himself opens with no signal; words unsigned"
     },
     "HP-14": {
-      "status": "partly",
+      "status": "works",
       "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
-      "note": "three variants with the numbers, a person, the Better Man Journey Fireside, Not now; no language beyond English word lists; the post is not held (HP-15 waits for the operator); words unsigned by clinician, GBV sector, lawyer"
+      "note": "31 Dec 2026, read against its entry: built and tested; waits for the clinician, the GBV reviewer and the lawyer. three variants with the numbers, a person, the Better Man Journey Fireside, Not now; no language beyond English word lists; the post is not held (HP-15 waits for the operator); words unsigned by clinician, GBV sector, lawyer"
     },
     "HP-05": {
       "status": "partly",
@@ -1000,9 +1000,9 @@
       "note": "asked first, says what stays, keep or close; no safety plan or Net to point to yet, and not with no signal"
     },
     "N23": {
-      "status": "partly",
+      "status": "works",
       "evidence": "tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026)",
-      "note": "/help/write: WhatsApp line with words filled in, an SMS to someone he picks, no scripts, opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧"
+      "note": "31 Dec 2026, read against its entry: built, saved and tested; waits for the clinician's signature. /help/write: WhatsApp line with words filled in, an SMS to someone he picks, no scripts, opens with no signal. ⟦NEEDS-SOURCE: a listed line that takes SMS⟧"
     },
     "PR-13": {
       "status": "partly",
@@ -1068,9 +1068,9 @@
       "note": "not built: a post goes up at once today. Holding posts needs the operator: CLAUDE.md §2 says the word list never blocks a post"
     },
     "HP-10": {
-      "status": "partly",
+      "status": "works",
       "evidence": "tests/tier1/follow-up.test.ts, tests/e2e/follow-up.spec.ts",
-      "note": "the message is on /care under the numbers, sent by a person; the line in his app is built and off (clinician)"
+      "note": "31 Dec 2026, read against its entry: built, saved and tested; waits for the clinician's signature. the message is on /care under the numbers, sent by a person; the line in his app is built and off (clinician)"
     },
     "HP-11": {
       "status": "partly",
@@ -1213,6 +1213,86 @@
     "PR-15": {
       "status": "blocked",
       "note": "not built: shares a man's location, so the operator decides first"
+    },
+    "HP-03": {
+      "status": "partly",
+      "evidence": "A8, line ticketNobodyYet — tests/e2e/help-card.spec.ts (read against its entry 31 Dec 2026)",
+      "note": "the line and the numbers are there; missing: \"Call my net\", \"My safety plan\", and closing the request from here"
+    },
+    "HP-01": {
+      "status": "partly",
+      "evidence": "/help/numbers — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts (read against its entry 31 Dec 2026)",
+      "note": "missing: the language chips, and the way to N23"
+    },
+    "N22": {
+      "status": "partly",
+      "evidence": "/help/someone-else — tests/e2e/help-numbers.spec.ts, tests/e2e/gc1-help-adversarial.spec.ts (read against its entry 31 Dec 2026)",
+      "note": "missing: the pointer to \"I'm worried about him\" on a post or profile"
+    },
+    "/help": {
+      "status": "partly",
+      "evidence": "static/help-card.html — tests/e2e/crisis-path.spec.ts, tests/tier1/gc1-help-adversarial.test.ts (read against its entry 31 Dec 2026)",
+      "note": "6 kB, no scripts, works with no signal. It says \"Numbers checked 4 September 2026\" and nothing on file shows that check (the operator chooses the words, MP-13). Missing: the check note on each line and the Listen link"
+    },
+    "HP-20": {
+      "status": "demo",
+      "evidence": "/ask-expert (read against its entry 31 Dec 2026)",
+      "note": "sample data only here; the real one, saved and tested, is F95 on build/men-ask-expert and is not in this branch"
+    },
+    "HP-21": {
+      "status": "demo",
+      "evidence": "/ask-expert/sent (read against its entry 31 Dec 2026)",
+      "note": "sample data only here; the real one, saved and tested, is F95 on build/men-ask-expert and is not in this branch"
+    },
+    "HP-22": {
+      "status": "demo",
+      "evidence": "/ask-expert/[id] (read against its entry 31 Dec 2026)",
+      "note": "sample data only here; the real one, saved and tested, is F95 on build/men-ask-expert and is not in this branch"
+    },
+    "HP-23": {
+      "status": "demo",
+      "evidence": "/ask-expert/mine (read against its entry 31 Dec 2026)",
+      "note": "sample data only here; the real one, saved and tested, is F95 on build/men-ask-expert and is not in this branch"
+    },
+    "/directory": {
+      "status": "partly",
+      "evidence": "/directory — tests/e2e/directory.spec.ts (read against its entry 31 Dec 2026)",
+      "note": "missing: numbers nobody has dialled are hidden here, the list shows them marked \"not yet checked\"; no drinking and drugs services"
+    },
+    "HP-32": {
+      "status": "partly",
+      "evidence": "/directory/[id] (read against its entry 31 Dec 2026)",
+      "note": "missing: what happens when he walks in, what to bring, directions, reporting a wrong entry, a test of its own"
+    },
+    "N121": {
+      "status": "demo",
+      "evidence": "/partners — tests/unit/batch-02-part3.test.ts (read against its entry 31 Dec 2026)",
+      "note": "sample partners only"
+    },
+    "N122": {
+      "status": "demo",
+      "evidence": "/partners/[id] — tests/unit/batch-02-part3.test.ts (read against its entry 31 Dec 2026)",
+      "note": "sample partners only; Report is not connected; no talks or lessons"
+    },
+    "HP-24": {
+      "status": "not-started",
+      "note": "no code; what a course is waits for the clinical lead (read against its entry 31 Dec 2026)"
+    },
+    "HP-25": {
+      "status": "not-started",
+      "note": "no code (read against its entry 31 Dec 2026)"
+    },
+    "N28": {
+      "status": "not-started",
+      "note": "no code; keeps his real name and an emergency contact, so the operator and a lawyer decide first (read against its entry 31 Dec 2026)"
+    },
+    "N30": {
+      "status": "not-started",
+      "note": "no code; a call needs a call provider (CLAUDE.md §12.3) (read against its entry 31 Dec 2026)"
+    },
+    "N110": {
+      "status": "not-started",
+      "note": "no code; whether it counts as touting is a question for the lawyer (read against its entry 31 Dec 2026)"
     }
   }
 }

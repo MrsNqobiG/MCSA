@@ -2,22 +2,28 @@
      no guilt. The list calls it "Plan a check-in"; on screen that word means his mood check-in, which a grootman never sees. They talk in their messages; there is no voice call in MCSA. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { tick } from 'svelte';
+  import { page } from '$app/state';
   import { enhance } from '$lib/enhance';
   import type { SubmitFunction } from '$app/forms';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import Waiting from '$lib/look/Waiting.svelte';
+  import { noAnswer } from '$lib/jobs';
   import { WHEN } from '$lib/sa-time';
   let { data, form } = $props();
-  let busy = $state(false), another = $state(false), lost = $state(false);
+  let busy = $state(false), another = $state(false), lost = $state(false), old = $state(false), waiting = $state<Waiting>();
   let head = $state<HTMLElement>();
   const plan = $derived(data.plan), stage = $derived(!data.active ? 'ended' : !plan ? 'none' : plan.past ? 'past' : plan.accepted ? 'agreed' : plan.mine ? 'waiting' : 'asked');
   const when = $derived(plan ? WHEN.format(new Date(plan.at)) : '');
   const picking = $derived(data.open === 'yes' && (stage === 'none' || stage === 'past' || another));
-  const send: SubmitFunction = () => {
-    busy = true; lost = false;
+  const job = $derived(`meet:${page.params.id}`);
+  const send = (what: string): SubmitFunction => async ({ formData, action }) => {
+    busy = true; lost = false; old = true; await waiting?.fresh(job);
     return async ({ result, update }) => {
-      if (result.type === 'error') lost = true; // no answer: what he picked stays in the form
-      else { await update({ reset: false }); if (result.type === 'redirect') { another = false; await tick(); head?.focus(); } }
+      // F500: no answer: it waits on his phone. One pair, one time: a later choice takes its place
+      if (noAnswer(result) && await waiting?.keep(what, job, action, formData)) another = false;
+      else if (result.type === 'error') lost = true; // what he picked stays in the form
+      else { old = false; await update({ reset: false }); if (result.type === 'redirect') { another = false; await tick(); head?.focus(); } }
       busy = false;
     };
   };
@@ -29,7 +35,7 @@
   <label class="pick" for={id}><input {id} type="checkbox" name="remind" /> <span>Remind me here in the app, about {data.minutes} minutes before</span></label>
 {/snippet}
 {#snippet off(word: string)}
-  <form method="POST" action="?/off" use:enhance={send}><input type="hidden" name="plan" value={plan?.id} /><button class="lk-btn wide ghost" disabled={busy}>{word}</button></form>
+  <form method="POST" action="?/off" use:enhance={send(`that ${when} is off`)}><input type="hidden" name="plan" value={plan?.id} /><button class="lk-btn wide ghost" disabled={busy}>{word}</button></form>
 {/snippet}
 
 <HelpLink />
@@ -38,7 +44,9 @@
   <h1 tabindex="-1" bind:this={head}>{stage === 'agreed' ? 'You have a time' : 'Plan a time to talk'}</h1>
   <p class="who">With {data.handle}</p>
   {#if lost}<p class="err" role="alert">MCSA didn't answer, so this may not have been saved. When you have signal, try again.</p>
-  {:else if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
+  {:else if form?.message && !old}<p class="err" role="alert">{form.message}</p>{/if}
+
+  <Waiting bind:this={waiting} href={page.url.pathname} />
 
   {#if stage === 'ended'}<p>You two no longer walk together, so there is nothing to plan.</p>
   {:else}
@@ -50,7 +58,7 @@
     {#if data.open === 'no_messages'}<p>You talk in your messages, and you two can't message each other here right now. When you can, you can plan a time.</p>
     {:else if data.open === 'break'}<p>{data.iWalk ? "You're on a break. Plan a time when you're back." : "He can't walk with you right now. You can plan a time when he can."}</p>
     {:else if stage === 'asked' && !another}
-      <form method="POST" action="?/yes" use:enhance={send}>
+      <form method="POST" action="?/yes" use:enhance={send(`your yes to ${when}`)}>
         <input type="hidden" name="plan" value={plan?.id} />
         {@render remind('ci-yes')}
         <button class="lk-btn wide" disabled={busy}>{busy ? 'One moment…' : 'Yes, that works'}</button>
@@ -58,7 +66,8 @@
     {/if}
 
     {#if picking}
-      <form method="POST" action="?/suggest" use:enhance={send} class="lk-card lk-pad">
+      <form method="POST" action="?/suggest" use:enhance={(e) => send(`the time you picked, ${e.formData.get('day')} at ${e.formData.get('time')}`)(e)} class="lk-card lk-pad">
+        <input type="hidden" name="seen" value={plan?.id ?? ''} />
         <label for="ci-day">Day</label>
         <input id="ci-day" type="date" name="day" min={data.first} max={data.last} required defaultValue={form?.day ?? ''} />
         <label for="ci-time">Time</label>

@@ -52,10 +52,12 @@ export async function loadPlanJournals(goalId) {
     .sort((a, b) => b.at - a.at);
 }
 
-/** Delete a Plan AND its guided-journal entries (BM-09 Delete). @param {number} goalId */
+/** Delete a Plan AND its guided-journal entries (BM-09 Delete), and an ask to back it that still waits on this phone (F500). @param {number} goalId */
 export async function deletePlan(goalId) {
   const { records } = await store.list();
   for (const r of records) if (r.value?.kind === 'plan-journal' && r.value.goalId === goalId) await store.remove(r.id);
+  const ref = /** @type {Goal | undefined} */ (records.find((r) => r.id === goalId)?.value?.goal)?.ref;
+  if (ref) await (await import('./jobs')).dropJobsAbout(`cosign:${ref}`);
   await store.remove(goalId);
 }
 

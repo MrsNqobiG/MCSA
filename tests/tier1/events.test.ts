@@ -61,7 +61,8 @@ describe.skipIf(!HAVE_DB)('events', () => {
     expect(await ev.checkInAt(a.accountId, id, ` ${code.slice(0, 3).toLowerCase()}-${code.slice(3)}`)).toMatchObject({ ok: true, earned: { points: 5, did: 'showing up' } });
     expect(await ev.checkInAt(a.accountId, id, code)).toEqual({ ok: false, reason: 'already' }); expect(await ev.checkInAt(b.accountId, id, code)).toEqual({ ok: true, earned: null });
     expect((await ev.staffEvents('admin')).find((e) => e.id === id)).toMatchObject({ count: 2, here: 2 }); expect(await ev.eventsExport(b.accountId)).toMatchObject([{ wasThere: true }]);
-    await at(-90, -5); expect(await ev.checkInAt((await one('member')).accountId, id, code)).toEqual({ ok: false, reason: 'not_open' });
+    await at(-90, -5); expect(await ev.checkInAt((await one('member')).accountId, id, code)).toMatchObject({ ok: true }); // F500: typed in the hall, sent a little later
+    await at(-1600, -1445); expect(await ev.checkInAt((await one('member')).accountId, id, code)).toEqual({ ok: false, reason: 'not_open' });
   });
 
   it('the calendar file: safe text, short lines, nothing about him', async () => {

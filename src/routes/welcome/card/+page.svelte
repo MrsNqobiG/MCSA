@@ -6,6 +6,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
+  import Waiting from '$lib/look/Waiting.svelte';
   import Icon from '$lib/look/Icon.svelte';
   import { Toggle } from '$lib/look/kit/index.js';
   import CARD from '../../../../config/welcome-card.v0.json';
@@ -16,16 +17,20 @@
 
   const copy = CARD;
   let got = $state<Welcome | null>(null), rooms = $state(false), busy = $state(false), error = $state(''), outsideStatus = $state('');
+  let waiting = $state<Waiting>();
   let unsure = $state(false); // the server never answered and can't be asked: say neither yes nor no
   const card = $derived(got?.state === 'ok' ? got.card : null);
   const changed = $derived(!!card?.shared && rooms !== card.showRooms);
   const ask = () => loadWelcome(fetch, '?only=card');
   async function load() { got = null; got = await ask(); unsure = false; if (got.state === 'ok') rooms = got.card.showRooms; }
+  /** what waited has gone: read again how it stands, and leave a switch he has moved meanwhile as he put it */
+  async function gone() { const now = await ask(); if (now.state !== 'ok') return; const moved = changed; got = now; unsure = false; if (!moved) rooms = now.card.showRooms; }
   onMount(() => { void load(); });
 
   async function save(share: boolean) {
     if (busy || !card) return;
     busy = true; error = ''; unsure = false;
+    await waiting?.fresh('welcome-card');
     const r = await send(fetch, 'POST', '/api/welcome', { share, rooms });
     // his own state is read back, so what the page says is what the others see, also when the answer was lost
     const now = await ask();
@@ -33,7 +38,10 @@
     else if (r.ok) got = { ...(got as Extract<Welcome, { state: 'ok' }>), card: { ...card, shared: share, showRooms: share ? rooms : card.showRooms } };
     else if (r.reason === 'offline') unsure = true;
     const done = !unsure && got?.state === 'ok' && got.card.shared === share && (!share || got.card.showRooms === rooms);
-    if (done || unsure) { await tick(); document.getElementById('n100-said')?.focus(); }
+    // F500: no answer, and it does not stand: his choice waits on his phone. A later one takes its place
+    const kept = !r.ok && r.reason === 'offline' && !done && await waiting?.keepCall(share ? 'that you share your card' : 'that you take your card back', 'welcome-card', '/api/welcome', { share, rooms });
+    if (kept) { /* the page says it waits */ }
+    else if (done || unsure) { await tick(); document.getElementById('n100-said')?.focus(); }
     else if (r.ok || r.reason !== 'not_new') error = whyNot(share ? 'Your card was not shared.' : 'Your card was not taken back. It still shows.', r.ok || r.reason === 'offline' ? '' : r.reason);
     busy = false;
   }
@@ -65,6 +73,7 @@
       </article>
       <p id="n100-said" class="note" role="status" tabindex="-1">{unsure ? copy.unsureNote : changed ? copy.notSavedNote : card.shared ? copy.sharedNote : card.standing === 'open' ? copy.notSharedNote : copy.cannotShare[card.standing]}</p>
       {#if card.rooms.length && card.standing === 'open'}<Toggle bind:checked={rooms} label="Show my Firesides on it" detail="Only the ones that show on your profile." disabled={busy} />{/if}
+      <Waiting bind:this={waiting} href="/welcome/card" sent={() => void gone()} />
       {#if error}<p class="err" role="alert">{error}</p>{/if}
       <div class="acts">
         {#if unsure}<button type="button" class="lk-btn wide" data-action="n100.check" onclick={load}>Check again</button>

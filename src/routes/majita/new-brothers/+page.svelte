@@ -5,6 +5,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
+  import Waiting from '$lib/look/Waiting.svelte';
   import { Toaster, toast } from '$lib/look/kit/index.js';
   import CARD from '../../../../config/welcome-card.v0.json';
   import { stockAvatar } from '$lib/avatar-describe.js';
@@ -12,8 +13,10 @@
   import { whyNot } from '$lib/post-client';
   import { loadWelcome, type Welcome } from '$lib/welcome-client';
 
-  let got = $state<Welcome | null>(null), busy = $state('');
+  let got = $state<Welcome | null>(null), busy = $state(''), waiting = $state<Waiting>();
   async function load() { got = null; got = await loadWelcome(fetch); }
+  /** a welcome that waited has gone: the cards he has open stay where they are */
+  async function gone() { const now = await loadWelcome(fetch); if (now.state !== 'ok') return; const said = new Set(now.strip.filter((m) => m.welcomed).map((m) => m.handle)); got = got?.state === 'ok' ? { ...got, strip: got.strip.map((m) => (said.has(m.handle) ? { ...m, welcomed: true } : m)) } : now; }
   onMount(() => { void load(); });
   async function more() {
     if (busy || got?.state !== 'ok') return;
@@ -29,9 +32,12 @@
   async function welcome(handle: string) {
     if (busy || got?.state !== 'ok' || got.strip.find((m) => m.handle === handle)?.welcomed) return;
     busy = handle;
+    await waiting?.fresh(`welcome:${handle}`);
     const r = await send(fetch, 'POST', '/api/welcome', { welcome: handle });
     if (r.ok) got = { ...got, strip: got.strip.map((m) => (m.handle === handle ? { ...m, welcomed: true } : m)) };
     else if (r.reason === 'not_found') { got = { ...got, strip: got.strip.filter((m) => m.handle !== handle) }; await tick(); document.getElementById('nb-title')?.focus(); toast('That card is not here any more.', { kind: 'info' }); }
+    // F500: no answer: his welcome waits on his phone and is said once
+    else if (r.reason === 'offline' && await waiting?.keepCall(`your welcome to ${handle}`, `welcome:${handle}`, '/api/welcome', { welcome: handle })) { /* the page says it waits */ }
     else toast(whyNot('Your welcome was not sent.', r.reason), { kind: 'error' });
     busy = '';
   }
@@ -43,6 +49,7 @@
 <LookPage>
   <main class="new-bros lk-open" data-screen-code="N100" data-state={got?.state ?? 'loading'}>
     <h1 id="nb-title" tabindex="-1">New majita</h1>
+    <Waiting bind:this={waiting} href="/majita/new-brothers" sent={() => void gone()} />
     {#if got?.state === 'ok'}
       <p class="lede">New men who chose to share their card. No counts, only a welcome.</p>
       {#if got.strip.length}

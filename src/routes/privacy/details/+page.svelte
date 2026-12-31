@@ -4,6 +4,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import PageState from '$lib/look/PageState.svelte';
+  import Waiting from '$lib/look/Waiting.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import { FMT_DATE_TIME } from '$lib/sa-time';
 
@@ -11,7 +12,7 @@
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
   type Ask = { id: string; bookingId: string; by: string; why: string; at: string; ranOut: boolean };
   let asks = $state<Ask[]>([]), off = $state<string | null>(null), words = $state('');
-  let list = $state<Copy[]>([]), said = $state(''), asking = $state<string | null>(null), busy = $state(false);
+  let list = $state<Copy[]>([]), said = $state(''), asking = $state<string | null>(null), busy = $state(false), waiting = $state<Waiting>();
 
   async function load() {
     if (view !== 'ok') view = 'loading';
@@ -33,6 +34,7 @@
     if (busy) return;
     busy = true;
     try {
+      await waiting?.fresh(`details:${a.id}`);
       const r = await fetch('/api/share-details/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.id, say: how, ...(how === 'off' && words.trim() ? { words } : {}) }), signal: AbortSignal.timeout(12_000) });
       if (r.status === 401) { view = 'signed_out'; return; }
       const d = await r.json();
@@ -40,20 +42,21 @@
       asks = asks.filter((x) => x.id !== a.id); off = null; words = '';
       await say(d.ok !== true ? 'You answered this one already.' : how === 'no' ? `Nothing is shared. ${a.by} isn't told that you said no. Your booking stays the same.` : `Nothing is shared. A moderator will read it. ${a.by} isn't told that you said something feels off.`);
       document.getElementById('details-h')?.focus();
-    } catch { await say("MCSA didn't answer, so we can't say if your answer went. Nothing is shared. Try again when you have signal."); }
+    } catch { if (await waiting?.keepCall('your answer about your name and area', `details:${a.id}`, '/api/share-details/ask', { id: a.id, say: how, ...(how === 'off' && words.trim() ? { words } : {}) }, { fine: 'none' })) { off = null; words = ''; } else await say("MCSA didn't answer, so we can't say if your answer went. Nothing is shared. Try again when you have signal."); }
     finally { busy = false; }
   }
   async function stop(c: Copy) {
     if (busy) return;
     busy = true;
     try {
+      await waiting?.fresh(`details-stop:${c.id}`);
       const r = await fetch('/api/share-details', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: c.id }), signal: AbortSignal.timeout(12_000) });
       if (r.status === 401) { view = 'signed_out'; return; }
       if ((await r.json()).ok !== true) throw new Error();
       list = list.filter((x) => x.id !== c.id); asking = null;
       await say(`Stopped. Our copy is deleted, and ${c.expertHandle} can't open it any more.`);
       document.getElementById('details-h')?.focus();
-    } catch { await say(`MCSA didn't answer, so ${c.expertHandle} may still be able to open it. Try again when you have signal.`); }
+    } catch { if (await waiting?.keepCall('that you stop sharing your name and area', `details-stop:${c.id}`, '/api/share-details', { id: c.id }, { via: 'DELETE' })) { asking = null; await say(`Until it gets to MCSA, ${c.expertHandle} may still be able to open it.`); } else await say(`MCSA didn't answer, so ${c.expertHandle} may still be able to open it. Try again when you have signal.`); }
     finally { busy = false; }
   }
 </script>
@@ -66,6 +69,8 @@
     <h1 id="details-h" tabindex="-1">Who can see your details</h1>
     <p class="lede">Your real name, your area or both, if you shared them with a professional you booked. Nobody else can open them.</p>
     <p role="status" class="said">{said}</p>
+    <!-- F500: his no and his stop wait on this phone when nothing answers. They never name the professional there -->
+    <Waiting bind:this={waiting} href="/privacy/details" sent={() => void load()} />
     {#if view !== 'ok'}<PageState state={view} what="who can see your details" retry={load} />
     {:else}
     {#each asks as a (a.id)}

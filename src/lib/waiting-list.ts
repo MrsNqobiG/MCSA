@@ -1,3 +1,4 @@
+import { jobs } from './jobs';
 import { keptByPath, signedInHint } from './offline-queue.js';
 import { onPhone, rows, sendWaiting } from './message-store';
 import { sendAll } from './post-store';
@@ -11,7 +12,7 @@ const many = (k: number, one: string, more: string) => (k === 1 ? one : `${k} ${
 const soon = <T>(job: Promise<T>): Promise<T | null> => Promise.race([job.catch(() => null), new Promise<null>((ok) => setTimeout(ok, 3000, null))]);
 /** `part`: one of the two stores gave no answer, so nobody may say that nothing (else) waits. With nobody known here it lists nothing. */
 export async function look(): Promise<Waits> {
-  const [kinds, here, hint] = await Promise.all([soon(keptByPath()), soon(Promise.all([rows(), onPhone()])), soon(signedInHint())]);
+  const [kinds, here, hint, pages] = await Promise.all([soon(keptByPath()), soon(Promise.all([rows(), onPhone()])), soon(signedInHint()), soon(jobs())]);
   const all = here?.[0] ?? [], who = here?.[1]?.who ?? '', items: Item[] = [], q = who || hint ? kinds ?? {} : {};
   const kept = (path: string, what: string, more?: object) => { if (q[path]) items.push({ key: path, what, at: 0, no: false, href: HOME, open: 'Open Home to send it', ...more }); };
   const n = (path: string) => q[path] ?? 0;
@@ -31,7 +32,8 @@ export async function look(): Promise<Waits> {
     else if (v.kind === 'delete') put(words, `Deleting a message to ${v.handle}`, `/messages/${v.thread}`, 'Open the conversation');
     else if (v.kind === 'send') put(words, `Your message to ${v.handle}`, `/messages/${v.thread}`, 'Read it or take it back');
   }
-  return { items: [...items, ...late, ...posts, ...words], who, part: !kinds || !here };
+  const more = who || hint ? (pages ?? []).map((j) => ({ key: 'mj' + j.id, what: j.what, at: j.at, no: j.no !== undefined, href: j.href, open: 'Read it or take it back' })) : []; // F498
+  return { items: [...items, ...late, ...posts, ...words, ...more], who, part: !kinds || !here || !pages };
 }
 
 /** He asks for it now. Home sends the first three kinds itself. `signed_out`: only signing in again can move them. */

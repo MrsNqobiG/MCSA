@@ -23,6 +23,7 @@ export const PARTS = [
   { path: '/posts/report', label: 'Reporting a post' },
   { path: '/settings/contact', label: 'Writing to the team' },
   { path: '/settings/waiting', label: 'What is not sent yet' },
+  { path: '/settings/kept', label: 'Lists on this phone' },
   { path: '/settings/phone-mode', label: 'Phone mode' },
   { path: '/settings/phone-mode/mix', label: 'Fine-tuning your mode' },
   { path: '/settings/low-battery', label: 'Battery saver' },

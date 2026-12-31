@@ -57,11 +57,22 @@ describe.skipIf(!HAVE_DB)('planning a time to talk', () => {
     expect(now).toMatchObject({ mine: false, accepted: false });
     // both at once: a yes and a call-off, one plan; only one of them counts
     const r = await Promise.all([c.sayYes(man.id, m, now.id, false), c.sayYes(man.id, m, now.id, false)]);
-    expect(r.filter((x) => x.ok)).toHaveLength(1);
+    expect(r).toEqual([{ ok: true }, { ok: true }]); expect(await c.sayYes(man.id, m, now.id, false)).toEqual({ ok: true }); // F500: the same yes again is a yes
+    await expect.poll(() => heard(g, 'checkInYes')).toBe(1); await new Promise((d) => setTimeout(d, 200)); expect(await heard(g, 'checkInYes')).toBe(1); // told once
     expect(await c.callOff(man.id, m, now.id)).toEqual({ ok: true });
     expect(await plan(g, m)).toBeNull();
     expect(await c.callOff(g.id, m, now.id)).toEqual({ ok: false, reason: 'changed' });
     await expect.poll(() => heard(g, 'checkInOff')).toBe(1);
+  });
+
+  it('F500: the same time sent twice asks once and a yes to it stands; one that waited never takes the place of a time he has not seen', async () => {
+    const { man, g, m } = await pair();
+    expect(await c.suggest(man.id, m, day(2), '18:30', false, '')).toEqual({ ok: true });
+    const his = (await plan(g, m))!; await c.sayYes(g.id, m, his.id, false);
+    expect(await c.suggest(man.id, m, day(2), '18:30', true, '')).toEqual({ ok: true }); expect(await plan(man, m)).toMatchObject({ id: his.id, accepted: true, remindMe: true });
+    await new Promise((d) => setTimeout(d, 200)); expect(await heard(g, 'checkInAsked')).toBe(1);
+    expect(await c.suggest(man.id, m, day(4), '10:00', false, '')).toEqual({ ok: false, reason: 'changed' }); expect((await plan(man, m))!.id).toBe(his.id);
+    expect(await c.suggest(man.id, m, day(4), '10:00', false, his.id)).toEqual({ ok: true }); expect(await plan(man, m)).toMatchObject({ accepted: false });
   });
 
   it('nobody outside the pair can see, suggest, agree or call off', async () => {

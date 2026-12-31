@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ locals, params, setHeaders }) => {
   return { ...view, times: TIMES, first: dayFromNow(0), last: dayFromNow(RULES.mostDaysAhead), minutes: RULES.remindMinutes };
 };
 
-const Pick = z.object({ day: z.iso.date(), time: z.string().max(5), remind: z.string().optional() }), One = z.object({ plan: z.uuid(), remind: z.string().optional() });
+const Pick = z.object({ day: z.iso.date(), time: z.string().max(5), remind: z.string().optional(), seen: z.union([z.literal(''), z.uuid()]).optional() }), One = z.object({ plan: z.uuid(), remind: z.string().optional() });
 const SAID: Record<Extract<Result, { ok: false }>['reason'], string> = {
   not_yours: 'This is not there any more.',
   closed: "You can't plan a time with him right now. Nothing changed.",
@@ -36,7 +36,7 @@ const act = (job: (me: string, id: string, raw: Record<string, FormDataEntryValu
   throw redirect(303, here(id));
 };
 export const actions: Actions = {
-  suggest: act(async (me, id, raw) => { const p = Pick.safeParse(raw); return p.success ? suggest(me, id, p.data.day, p.data.time, p.data.remind === 'on') : null; }),
+  suggest: act(async (me, id, raw) => { const p = Pick.safeParse(raw); return p.success ? suggest(me, id, p.data.day, p.data.time, p.data.remind === 'on', p.data.seen) : null; }),
   yes: act(async (me, id, raw) => { const p = One.safeParse(raw); return p.success ? sayYes(me, id, p.data.plan, p.data.remind === 'on') : null; }),
   off: act(async (me, id, raw) => { const p = One.safeParse(raw); return p.success ? callOff(me, id, p.data.plan) : null; })
 };

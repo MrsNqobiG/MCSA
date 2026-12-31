@@ -5,8 +5,6 @@ import { requireStaff, isPendingExpert } from '$lib/server/authz';
 import { MOST, lessonsFor, newLesson } from '$lib/server/pro-lessons';
 import { NO } from '$lib/lesson-says';
 
-// plain page: the app's own code is not loaded here
-export const csr = false;
 const expert = (locals: App.Locals) => requireStaff(locals, ['expert'], 'verified expert role');
 /** PR-36 (F245). */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {

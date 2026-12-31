@@ -33,6 +33,7 @@ import { recordTicketEndpoint, recordFailOpen, recordShed, setLagGauge } from '.
 import { every, stopCleanly } from './lib/server/shutdown';
 import { drainAuditQueue } from './lib/server/audit-queue';
 import { BUSY_HTML } from './lib/server/busy-page';
+import { anotherMans } from './lib/server/as-guard';
 import { decide, loadShedConfig, startLagSampler } from './lib/server/load-shed.js';
 import shedCfgRaw from '../config/load-shed.v0.json';
 
@@ -175,6 +176,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   if (event.locals.idleEnded && staffPage && event.request.headers.get('accept')?.includes('text/html')) {
     return secure(new Response(null, { status: 303, headers: { location: '/session-expired?next=' + encodeURIComponent(event.url.pathname), 'cache-control': 'no-store' } }));
   }
+  // F498: what another man pressed on this phone is never done in this man's name
+  if (anotherMans(event.request.headers.get('x-mcsa-as'), event.locals.session?.handle)) return secure(new Response(JSON.stringify({ ok: false, reason: 'other_man', helpUrl: '/help' }), { status: 409, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store', 'content-security-policy': PLAIN_CSP } }));
   if (event.locals.session && idle) await seen(event.locals.session.id, idle, event.request.method, event.url.pathname).catch(() => { log.error('staff_seen_failed', {}); });
 
   // F200: a banned man. What stays open (help first) is decided before anything is looked up, so no fault here can close it.

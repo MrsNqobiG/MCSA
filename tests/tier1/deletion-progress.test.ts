@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 
@@ -24,6 +24,14 @@ describe.skipIf(!HAVE_DB)('the deletion job, one man at a time (Tier 1, F380, F3
     expect(r.failed).toContain(bad); expect(r.purged).toEqual(expect.arrayContaining([a, b])); expect(r.purged).not.toContain(bad); expect([await there(a), await there(bad), await there(b)]).toEqual([false, true, false]);
     const now = await P.deletionProgress(me); expect(now.late).toBe(before.late - 2); expect(now.gone).toBeGreaterThanOrEqual(before.gone + 2);
     await go(); expect((await rights.purgeDueDeletions()).purged).toContain(bad); expect((await P.deletionProgress(me)).late).toBe(before.late - 3);
+  });
+  it('F504: when nobody can say whether one man has a help request open, nothing of his is deleted, and the others still are', async () => {
+    const a = await man(400), bad = await man(401), b = await man(399), cl = (await import('../../src/lib/server/db')).getPool('clinical'), real = cl.query.bind(cl) as (q: string, v: unknown[]) => Promise<pg.QueryResult>;
+    await owner.query(`INSERT INTO clinical.crisis_tickets (raised_by, source, status) VALUES ($1, 'help', 'closed')`, [bad]);
+    const down = vi.spyOn(cl, 'query').mockImplementation(((q: string, v: unknown[]) => (q.startsWith('SELECT 1 FROM clinical.crisis_tickets') && v[0] === bad ? Promise.reject(new Error('synthetic')) : real(q, v))) as never);
+    try { const r = await rights.purgeDueDeletions(); expect(r.failed).toContain(bad); expect(r.purged).toEqual(expect.arrayContaining([a, b])); expect(r.held).not.toContain(bad); } finally { down.mockRestore(); }
+    expect([await there(a), await there(bad), await there(b)]).toEqual([false, true, false]); expect((await owner.query('SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1', [bad])).rowCount).toBe(1);
+    expect((await rights.purgeDueDeletions()).purged).toContain(bad);
   });
   it('one that is waiting, one that came due just now and one that is held are not called late', async () => {
     const before = await P.deletionProgress(me); await man(1); await man(30); const held = await man(200);

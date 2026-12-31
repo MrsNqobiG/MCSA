@@ -9,6 +9,8 @@
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import Waiting from '$lib/look/Waiting.svelte';
+  import { noAnswer } from '$lib/jobs';
   import { ifThen, daysShowedUp } from '$lib/goals.js';
   import { planIdOf, cosignState, stillAsked, PLANS_COPY } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
@@ -25,7 +27,7 @@
   const already = $derived(row ? cosignState(row.goal, data.shares).state : 'none');
   const live = $derived(!!row && stillAsked(cosignState(row.goal, data.shares)));
   const GROOTMAN = ' grootman'; // a leading space: never a handle
-  let picked = $state<string | null>(null), busy = $state(false);
+  let picked = $state<string | null>(null), busy = $state(false), waiting = $state<Waiting>(), kept = $state(false);
   // a grootman who passed on this one is not asked again (the server refuses it too)
   const groot = $derived(row && data.shares.some((s) => !s.brother && s.declined && s.title === row!.goal.title) ? null : data.grootman);
   const to = $derived(picked ?? (groot ? GROOTMAN : ''));
@@ -70,8 +72,10 @@
     <a class="lk-btn wide" href="/better-man/plans/cosign/{already === 'waiting' ? 'sent' : 'answer'}?plan={row.id}">See where it stands</a>
   {:else}
     <p class="lede">Plan: <strong>{row.goal.title}</strong>. It has already started; a co-signer is a bonus, never a gate.</p>
-    {#if groot || data.brothers.length}
-      <form method="POST" action="?/{to === GROOTMAN ? 'share' : 'brother'}&plan={row.id}" class="send" use:enhance={() => { busy = true; return async ({ update }) => { await update({ reset: false }); busy = false; }; }}>
+    <Waiting bind:this={waiting} href="/better-man/plans/cosign/choose?plan={row.id}" back={() => (kept = false)} />
+    {#if kept}<!-- F500: his ask waits on his phone -->
+    {:else if groot || data.brothers.length}
+      <form method="POST" action="?/{to === GROOTMAN ? 'share' : 'brother'}&plan={row.id}" class="send" use:enhance={async ({ formData, action }) => { busy = true; await waiting?.fresh(`cosign:${row?.goal.ref}`); return async ({ result, update }) => { if (noAnswer(result) && await waiting?.keep('your ask to back a Plan', `cosign:${row?.goal.ref}`, action, formData)) kept = true; else await update({ reset: false }); busy = false; }; }}>
         <fieldset class="who">
           <legend>Co-signer</legend>
           {#if groot}<label class="pick"><input type="radio" name="who" checked={to === GROOTMAN} onchange={() => (picked = GROOTMAN)} /> <span>Your grootman, <strong>{groot}</strong>{#if data.grootmanAway}<small>He is on a break, so his answer can wait a while.</small>{/if}</span></label>{/if}
@@ -80,6 +84,7 @@
         <p class="meta">{PLANS_COPY.cosign.whatTheySee} {PLANS_COPY.cosign.brother.note}</p>
         <input type="hidden" name="to" value={to} />
         <input type="hidden" name="ref" value={row.goal.ref} />
+        <input type="hidden" name="words" value={to === GROOTMAN ? grootman.consent.wording : PLANS_COPY.cosign.brother.version} />
         <input type="hidden" name="title" value={row.goal.title} />
         <input type="hidden" name="step" value={ifThen(row.goal.step)} />
         <input type="hidden" name="days" value={daysShowedUp([row.goal])} />

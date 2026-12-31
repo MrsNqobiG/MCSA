@@ -7,6 +7,7 @@
  * It stops nothing: the heavy-words card is shown as he writes, and the server reads the post when it lands, as always.
  */
 import { change, drop, later, mayKeep, mend, onlyFor, onPhone, put, rows, sendLater, sending, setLater, settle, type Draft, type Post } from './message-store';
+import { sendJobs } from './jobs';
 import { send } from './recovered-client';
 import { notYet } from './safety-tools.js';
 export { keepPosts, showPosts } from './message-store';
@@ -94,6 +95,7 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
 export async function sendAll(f: typeof fetch, posts = true): Promise<boolean> {
   const refused = await sendLater(f);
   if (!posts) return refused;
+  await sendJobs(f).catch(() => {}); // F498
   const who = (await onPhone())?.who;
   if (who && await run(f, who)) dispatchEvent(new Event('mcsa:posted')); // Home shows what is true now
   return refused;

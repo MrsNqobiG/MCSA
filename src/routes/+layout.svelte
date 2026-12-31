@@ -108,7 +108,7 @@
   // opens, when signal or the app comes back, and three more times, further and further apart
   onMount(() => {
     let tries = 0, timer: ReturnType<typeof setTimeout> | undefined, last = -Infinity;
-    const waits = () => { try { return localStorage.getItem('mcsa.later.v1') !== null; } catch { return false; } };
+    const waits = () => { try { return !!(localStorage.getItem('mcsa.later.v1') ?? localStorage.getItem('mcsa.jobs.v1')); } catch { return false; } };
     const later = (_e?: unknown, opened = false) => {
       if (document.visibilityState !== 'visible' || !waits() || performance.now() - last < 5000) return;
       last = performance.now(); clearTimeout(timer);

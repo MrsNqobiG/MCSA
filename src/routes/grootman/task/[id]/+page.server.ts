@@ -36,10 +36,10 @@ const act = (job: (me: string, id: string, raw: Record<string, FormDataEntryValu
   if (!r.ok) return fail(r.reason === 'changed' ? 409 : 400, { ...kept, message: SAID[r.reason] });
   throw redirect(303, here(id));
 };
-const Task = z.object({ kind: z.string().max(30), line: z.string().max(1000), day: z.union([z.literal(''), z.iso.date()]).optional() });
+const Task = z.object({ kind: z.string().max(30), line: z.string().max(1000), day: z.union([z.literal(''), z.iso.date()]).optional(), ref: z.union([z.literal(''), z.uuid()]).optional() });
 const inTime = (d: string) => d >= dayFromNow(0) && d <= dayFromNow(60);
 export const actions: Actions = {
-  set: act(async (me, id, raw) => { const p = Task.safeParse(raw); return p.success && (!p.data.day || inTime(p.data.day)) ? setTask(me, id, { kind: p.data.kind, line: p.data.line, day: p.data.day || null }) : { ok: false, reason: 'bad' }; }),
+  set: act(async (me, id, raw) => { const p = Task.safeParse(raw); return p.success && (!p.data.day || inTime(p.data.day)) ? setTask(me, id, { kind: p.data.kind, line: p.data.line, day: p.data.day || null }, p.data.ref || undefined) : { ok: false, reason: 'bad' }; }),
   remove: act((me, id, raw) => (z.uuid().safeParse(raw.task).success ? removeTask(me, id, String(raw.task)) : Promise.resolve({ ok: false, reason: 'changed' }))),
   confirm: act((me, id, raw) => (z.uuid().safeParse(raw.task).success ? confirmTask(me, id, String(raw.task)) : Promise.resolve({ ok: false, reason: 'changed' })))
 };

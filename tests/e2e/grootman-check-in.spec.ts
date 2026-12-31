@@ -44,15 +44,14 @@ test('he suggests a time, his grootman picks another, he says yes, and it is on 
     await expect(man.getByRole('heading', { name: 'Plan a time to talk' })).toBeVisible();
     await man.getByLabel('Day').fill(day(3)); await man.getByLabel('Time').selectOption('18:30');
     await man.getByLabel(/Remind me here/).check();
-    // no answer from the server: what he picked stays, and nothing is claimed
+    // no answer from the server: what he picked waits on his phone (F500), and nothing is claimed
     await man.route('**/grootman/check-in/**', (r) => (r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.continue()));
     await man.getByRole('button', { name: 'Send' }).click();
-    await expect(man.getByRole('alert')).toContainText('may not have been saved');
-    await expect(man.getByLabel('Day')).toHaveValue(day(3));
+    await expect(man.locator('main [data-waiting="1"]')).toContainText(`${day(3)} at 18:30`); await expect(man.locator('main')).toHaveAttribute('data-stage', 'none');
     expect(await row()).toBeUndefined();
     await man.unroute('**/grootman/check-in/**');
     await clean(man);
-    await man.getByRole('button', { name: 'Send' }).click();
+    await man.getByRole('button', { name: 'Send what waits' }).click();
     await expect(man.locator('main')).toHaveAttribute('data-stage', 'waiting');
     await expect(man.locator('.when')).toContainText('18:30');
     expect(await row()).toMatchObject({ by: hm, accepted_at: null, remind_proposer: true, starts_at: new Date(`${day(3)}T16:30:00Z`) });

@@ -7,7 +7,9 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
+  import Waiting from '$lib/look/Waiting.svelte';
   import { refForContent } from '$lib/client-ref.js';
+  import { noAnswer } from '$lib/jobs';
   import { WHEN } from '$lib/sa-time';
 
   interface Word { id: string; who: string; as: string; body: string | null; at: string; mine: boolean; round: string | null; down: 'self' | 'other' | null }
@@ -15,16 +17,19 @@
   let { data, form }: { data: Data; form: { message?: string; done?: string; body?: string; round?: boolean } | null } = $props();
   // svelte-ignore state_referenced_locally
   let words = $state(form?.round ? '' : form?.body ?? ''), answer = $state(form?.round ? form?.body ?? '' : '');
-  let busy = $state(''), cut = $state('');
+  let busy = $state(''), cut = $state(''), old = $state(false), waiting = $state<Waiting>();
   const ref = refForContent();
-  const send = (which: string): SubmitFunction => ({ formData, cancel }) => {
+  const send = (which: string): SubmitFunction => ({ formData, action, cancel }) => {
     if (busy) return cancel();
-    busy = which; cut = '';
+    busy = which; cut = ''; old = true; // what the last press said is not about this one
     const body = formData.get('body'), r = body === null ? undefined : ref(which, body);
     if (r) formData.set('ref', r);
     return async ({ result, update }) => {
-      if (result.type === 'error') cut = which === 'say' || which === 'round' ? "MCSA didn't answer, so it may not be sent. Your words are still here." : "MCSA didn't answer. Look again before you try once more.";
-      else { await update({ reset: false }); if (result.type === 'success') { if (which === 'say') words = ''; if (which === 'round') answer = ''; } }
+      // F498: no answer, or a fault there: kept on his phone, and it goes once. A clear no (he serves here no more) is never kept
+      const kept = noAnswer(result) && which !== 'skip' && (r || which !== 'say' && which !== 'round') && await waiting?.keep(which === 'say' ? 'your words to the huddle' : which === 'round' ? 'your answer to the month’s question' : 'taking words down', r ? 'huddle:' + r : 'down:' + which, action, formData);
+      if (kept) { if (which === 'say') words = ''; if (which === 'round') answer = ''; }
+      else if (result.type === 'error') cut = which === 'say' || which === 'round' ? "MCSA didn't answer, so it may not be sent. Your words are still here." : "MCSA didn't answer. Look again before you try once more.";
+      else { await update({ reset: false }); old = false; if (result.type === 'success') { if (which === 'say') words = ''; if (which === 'round') answer = ''; } }
       busy = '';
     };
   };
@@ -38,7 +43,9 @@
   <h1>{data.title}</h1>
   <p class="lede">{data.purpose}</p>
   <p><strong>No names or details that could point to a man.</strong> {data.who} It is not watched live.</p>
-  {#if cut || form?.message}<p role="alert"><strong>{cut || form?.message}</strong></p>{:else if form?.done}<p role="status"><strong>{form.done}</strong></p>{/if}
+  {#if cut || (form?.message && !old)}<p role="alert"><strong>{cut || form?.message}</strong></p>{:else if form?.done && !old}<p role="status"><strong>{form.done}</strong></p>{/if}
+
+  <Waiting bind:this={waiting} href={page.url.pathname} back={(j) => { const f = new Map(j.fields), b = f.get('body'); if (!b) return; if (f.has('round')) answer = answer ? `${b}\n${answer}` : b; else words = words ? `${b}\n${words}` : b; }} />
 
   {#if data.round && !data.paged}
     <section aria-labelledby="sh-r" data-round={data.round.answered ? 'answered' : data.round.skipped ? 'skipped' : 'open'}>

@@ -3,12 +3,15 @@
   import { onMount } from 'svelte';
   import { AREA_STORAGE_KEY, areaFromStorage } from '$lib/profile-settings.js';
   import { WHEN } from '$lib/sa-time';
+  import { keepList } from '$lib/kept-lists';
   import type { EventCard } from '$lib/server/events';
   type Data = { events: EventCard[]; kinds: [string, string][]; provinces: string[]; province: string | null; kind: string | null };
   let { data }: { data: Data } = $props();
   let area = $state(''); // ST-25: only this phone knows it
   const near = (e: EventCard) => e.province === area || !e.province;
   const events = $derived(area && !data.province ? [...data.events.filter(near), ...data.events.filter((e) => !near(e))] : data.events);
+  // F502: the whole list, for when there is no signal; never one he narrowed
+  onMount(() => { if (!data.province && !data.kind) void keepList('events', events.map((e) => ({ t: e.title, d: [WHEN.format(new Date(e.from)), `${e.kind} · ${e.province ?? 'Online'}`, ...(e.off ? ['Called off'] : e.coming ? ["You said you're coming"] : [])] }))); });
   onMount(() => { try { area = areaFromStorage(localStorage.getItem(AREA_STORAGE_KEY)); } catch { /* storage blocked: every province as it comes */ } });
 </script>
 

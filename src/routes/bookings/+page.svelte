@@ -1,11 +1,12 @@
 <!-- G119 (docs/design/fire-2026-12-25): each booking keeps its card (operator, 26 Dec); the rest is open. -->
 <!-- N29 My bookings (first drafted by Gemini, batch 02; wired 19 Dec 2026; F21 upcoming and past, 22 Dec). GET /api/bookings.
-     A failure is never shown as "no bookings". Not here: Join (no call provider), a reserved course of sessions, a copy for no signal. -->
+     A failure is never shown as "no bookings". Not here: Join (no call provider). -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import copy from '../../../config/my-bookings.v0.json';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
+  import { keepList } from '$lib/kept-lists';
   import EmptyState from '$lib/look/EmptyState.svelte';
   import PageState from '$lib/look/PageState.svelte';
   import { bookingLine, canCancel, canRate, groupBookings, isPast, loadMyBookings, when, type Booking } from '$lib/bookings-flow.js';
@@ -19,6 +20,7 @@
     result = null;
     const r = await loadMyBookings(fetch);
     now = Date.now(); result = r;
+    if (r.state === 'ok') void keepList('bookings', groupBookings(r.bookings, now).coming.map((b) => ({ t: b.expertHandle, d: [`${b.mode} · ${when(b)}`, bookingLine(b, now)] }))); // F502: what is still to come, for when there is no signal
   }
   onMount(load);
 </script>

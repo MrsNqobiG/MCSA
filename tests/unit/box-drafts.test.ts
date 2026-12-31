@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { PRIVATE_DBS } from '../../src/lib/private-wipe.js';
 import { loadBox, keepBox } from '../../src/lib/box-drafts.js';
 
-const KEPT_BY = ['lib/components/ProfileDetails.svelte', 'lib/look/KeptWords.svelte', 'routes/posts/[id]/+page.svelte', 'routes/posts/report/+page.svelte', 'routes/shoutouts/new/+page.svelte', 'routes/wins/new/+page.svelte'];
+// F503, the operator's yes of 30 Dec 2026: the four long forms of a professional and a partner
+const KEPT_BY = ['lib/components/ProfileDetails.svelte', 'lib/look/KeptWords.svelte', 'routes/expert/lessons/+page.svelte', 'routes/expert/lessons/[id]/+page.svelte', 'routes/partner/lessons/[id]/+page.svelte', 'routes/partner/listing/+page.svelte', 'routes/posts/[id]/+page.svelte', 'routes/posts/report/+page.svelte', 'routes/shoutouts/new/+page.svelte', 'routes/wins/new/+page.svelte'];
 describe('box-drafts', () => {
   it('its store is on the list Log out and Delete my data wipe', () => {
     expect(PRIVATE_DBS).toContain('mcsa-drafts');
@@ -34,7 +35,7 @@ describe('box-drafts', () => {
   });
   it('only the boxes the operator said yes to are kept (25 Dec 2026); another one needs its own yes', () => {
     const users = (fs.readdirSync('src', { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'))
-      .filter((f) => /\.(svelte|ts|js)$/.test(f) && /<KeptWords|from '[^']*box-drafts/.test(fs.readFileSync(`src/${f}`, 'utf8'))).sort();
+      .filter((f) => /\.(svelte|ts|js)$/.test(f) && /<KeptWords|<KeptForm [bf]|from '[^']*box-drafts/.test(fs.readFileSync(`src/${f}`, 'utf8'))).sort();
     expect(users).toEqual(KEPT_BY);
   });
   it('the shared phone page says it, with the risk, and the storage policy lists it', () => {

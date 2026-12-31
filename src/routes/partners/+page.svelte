@@ -2,6 +2,8 @@
      an admin checked come first; the made-up ones below them say so. Never on the crisis path; A to Z, never by
      payment; every entry says "Not a health professional". Filters are on-page pickers (no form send). -->
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { keepList } from '$lib/kept-lists';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import EmptyState from '$lib/look/EmptyState.svelte';
@@ -17,6 +19,9 @@
   const own = $derived(new Set(data.partners.map((p) => p.id))), real = $derived(result.partners.filter((p) => own.has(p.id))), demo = $derived(result.partners.filter((p) => !own.has(p.id)));
   const provinceItems = $derived(result.provinces.map((p) => ({ value: p, label: p })));
   const languageItems = $derived(result.languages.map((l) => ({ value: l, label: l })));
+
+  // F502: the partners an admin checked, for when there is no signal; never the made-up ones
+  onMount(() => { if (!data.down) void keepList('partners', data.partners.map((p) => ({ t: p.name, d: [PARTNERS_CONFIG.notHealthProfessionalLabel, p.offer, `${categoryLabel(p.category)} · ${p.cost} · ${p.province} · ${p.languages.join(', ')}`] }))); });
 
   function clearFilters() {
     category = '';

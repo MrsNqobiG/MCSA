@@ -49,7 +49,7 @@ test('from the notice to the rally: his own words and the brothers\', never a sa
   try {
     expect((await c.request.post('/api/auth/signup', { headers, data: { handle: 'ro_' + tag, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] } })).ok()).toBeTruthy();
     const post = (await (await c.request.post('/api/posts', { headers, data: { roomId: 'father', body: `Stand with me ${tag}` } })).json()).postId as string, rally = page.locator('[data-screen-label="A12 Rally moment"]');
-    await page.goto(`/?screen=rally&post=${post}`); await expect(rally.getByRole('status')).toHaveText('This rally is not open, or its post is gone.'); await expect(rally.getByPlaceholder('Say something to him, bra')).toHaveCount(0); await clean(page);
+    await page.goto(`/?screen=rally&post=${post}`); await expect(rally.getByRole('status').first()).toHaveText('This rally is not open, or its post is gone.'); await expect(rally.getByPlaceholder('Say something to him, bra')).toHaveCount(0); await clean(page);
     await sql.query(`UPDATE operational.posts SET rally_opened_at = now(), rally_answer = 'yes' WHERE id = $1`, [post]);
     await page.goto(`/posts/${post}`); await page.getByRole('link', { name: 'A rally is open. Read it, or write a word' }).click(); await expect(rally).toContainText(`Stand with me ${tag}`); await expect(rally.locator('.cmt')).toHaveCount(0);
 

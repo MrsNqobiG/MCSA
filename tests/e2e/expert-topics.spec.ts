@@ -44,6 +44,6 @@ test('what he picks is in no request, no address, and nowhere on the phone', asy
 test('nobody fits: it says so and offers everyone, and help stays on the page', async ({ page }) => {
   await page.route('**/api/experts', (r) => r.fulfill({ json: { ok: true, experts: made } })); await page.goto('/?screen=experts');
   const cards = page.locator(EXPERTS + ' [data-action="ex.open"]'), nobody = page.locator('[data-host="nobody"]'); await page.locator('[data-host="topic"]').selectOption('Trauma');
-  await expect(nobody).toContainText('Nobody here ticked that yet.'); await expect(cards).toHaveCount(0); await clean(page); await expect(page.locator('[data-host="topic-note"] a[href="/help"]')).toBeVisible();
+  await expect(nobody).toContainText('Nobody here ticked that yet.'); await expect(cards).toHaveCount(0); await clean(page); await expect(page.locator('[data-host="topic-note"] + p a[href="/help"]')).toBeVisible();
   await nobody.getByRole('button', { name: 'Show everyone' }).click(); await expect(cards).toHaveCount(3); await expect(page.locator('[data-host="topic"]')).toHaveValue('');
 });

@@ -196,7 +196,7 @@
         <ul>
           {#each rows as r (r.id)}
             {@const answered = r.goal.log.find((l) => l.day === today)}
-            <li>
+            <li class="goal">
               <p class="meta">{theme(r.goal.theme)?.name}{#if r.goal.status === 'paused'} · {r.goal.reached ? 'reached' : 'paused'}{/if}</p>
               <h3 id="goal-{r.id}" tabindex="-1">{r.goal.title}</h3>
               <p class="step">{ifThen(r.goal.step)}</p>

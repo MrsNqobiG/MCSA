@@ -72,6 +72,7 @@ test('N85: a new man never meets a blank list, and each has a way on that works'
   test.setTimeout(180_000);
   test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this leg DID NOT RUN');
   expect(await signup(page, 'es_' + Math.random().toString(36).slice(2, 10))).toBe(200);
+  await page.route('**/api/crews/open*', async (r) => { const a = await r.fetch(); await r.fulfill({ json: { ...(await a.json()), crews: [] } }); }); // every open crew, not his own list: other tests make some
   for (const u of ['**/api/saved', '**/api/firesides']) await page.route(u, async (r) => { await new Promise((d) => setTimeout(d, 600)); await r.continue(); }); // F401: slow lists, every time
   const wrong: string[] = [], hrefs = new Set<string>();
   for (const u of LISTS) {

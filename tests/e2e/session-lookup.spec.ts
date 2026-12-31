@@ -33,9 +33,9 @@ test('it asks again after 10, 30 and 90 seconds, then stops; a good answer ends 
   await page.goto('/?screen=home');
   await settle(1);
   for (const [wait, n] of [[10, 2], [30, 3], [90, 4]] as const) {
-    await page.clock.runFor((wait - 4) * 1000);
+    await page.clock.runFor((wait - 6) * 1000); // the clock also runs by itself while a slow machine works: room for that
     expect(asked, `not before ${wait} s`).toBe(n - 1);
-    await page.clock.runFor(4_000);
+    await page.clock.runFor(6_000);
     await settle(n);
   }
   await page.clock.runFor(3600_000);

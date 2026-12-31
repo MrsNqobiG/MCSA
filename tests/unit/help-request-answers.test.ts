@@ -338,4 +338,8 @@ describe('sent without his name while the sign-in check was failing', () => {
     const p = page([again, () => json(200, { ok: true, ticketId: 't' })]);
     try { await p.r.start(); expect(p.r.open()).toBe(false); await p.r.start(); expect(new Set(p.refs).size).toBe(2); expect(p.states.at(-1)).toBe('sent'); await vi.advanceTimersByTimeAsync(400_000); expect(p.refs).toHaveLength(2); } finally { p.r.cancel(); vi.useRealTimers(); }
   });
+  it('the kept copy is answered while its marked one is being written: neither stays on the phone', async () => {
+    const p = page([again]);
+    try { await p.r.start(); await vi.advanceTimersByTimeAsync(0); expect(p.kept).toHaveLength(1); p.r.settledByQueue(p.refs[0], true); await vi.advanceTimersByTimeAsync(0); expect(p.kept).toEqual([]); expect(p.states.at(-1)).toBe('sent'); } finally { p.r.cancel(); vi.useRealTimers(); }
+  });
 });

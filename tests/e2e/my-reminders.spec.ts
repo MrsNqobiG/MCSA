@@ -43,3 +43,10 @@ test('the settings page leads there, and the lock-screen page says what is true'
   await join(page, baseURL!); await page.goto('/settings/notifications'); await page.getByRole('link', { name: 'Tell me on my phone' }).click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tell me on my phone'); await clean(page);
   await page.goto('/messages/lock-preview'); await expect(page.locator('main')).toContainText('unless you turn it on'); await expect(page.locator('[data-lock-line]')).toHaveText('You have something waiting in MCSA.'); await clean(page);
 });
+test('F508: the way to it does not move when his rooms arrive, so a press then never misses or turns a room off', async ({ page, baseURL }) => {
+  await join(page, baseURL!); let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); let asked = 0;
+  await page.route(/\/api\/rooms/, async (r) => { asked++; await held; await r.continue(); });
+  await page.goto('/settings/notifications'); const link = page.getByRole('link', { name: 'Tell me on my phone' }), top = () => link.evaluate((e) => Math.round(e.getBoundingClientRect().top + scrollY));
+  await expect.poll(() => asked).toBeGreaterThan(0); await page.evaluate(() => document.fonts.ready.then(() => null)); const before = await top();
+  go(); await expect(page.locator('main[data-state="loading"]')).toHaveCount(0); await expect(page.locator('main')).toHaveAttribute('data-state', /./); expect(await top()).toBe(before); await clean(page);
+});

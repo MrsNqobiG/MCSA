@@ -18,7 +18,7 @@ test('a page that knows more says it, and staff walls keep their own words', asy
   await page.goto('/better-man/tools/no-such-tool');
   await expect(page.locator('main')).toContainText('Tool not found');
   expect((await page.goto('/admin'))?.status()).toBe(403);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('403');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page is for admins only'); // L822
 });
 test('with scripts off it still leads home and to help', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false }), page = await ctx.newPage();

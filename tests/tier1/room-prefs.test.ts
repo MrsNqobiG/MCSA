@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { workDone } from '../../src/lib/server/shutdown';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 
@@ -27,7 +28,6 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
   };
   const roomsNotified = async (accountId: string) =>
     (await op.query(`SELECT ref FROM operational.notifications WHERE account_id = $1`, [accountId])).rows.map((r) => r.ref as string);
-  const settle = () => new Promise((r) => setTimeout(r, 150)); // notify() is fire-and-forget
 
   beforeAll(async () => {
     id = await import('../../src/lib/server/identity');
@@ -79,7 +79,7 @@ describe.skipIf(!HAVE_DB)('room settings (A18)', () => {
     await prefs.setPref(a.accountId, 'father', 'notify', false);
     await reactions.setReaction(b.accountId, quiet.postId, 'respect', true);
     await reactions.setReaction(b.accountId, loud.postId, 'respect', true);
-    await settle();
+    await workDone();
     const refs = await roomsNotified(a.accountId);
     expect(refs).toContain(loud.postId);
     expect(refs).not.toContain(quiet.postId);

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { workDone } from '../../src/lib/server/shutdown';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
 import cfg from '../../config/crews-community.v0.json';
@@ -12,7 +13,6 @@ const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_OWN
 if (!HAVE_DB) console.error('TIER-1 crews SKIPPED: database not configured.');
 const ALL = [true, true, true] as [boolean, boolean, boolean];
 const T = cfg.crews;
-const pause = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
 describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
   let id: typeof import('../../src/lib/server/identity'), auth: typeof import('../../src/lib/server/auth'), crews: typeof import('../../src/lib/server/crews');
@@ -63,7 +63,7 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     expect(await crews.decideCrew(mod, crewId, { yes: false, reason: 'We have one like it.' })).toEqual({ ok: true });
     expect(await crews.decideCrew(mod, crewId, { yes: true, reason: '' })).toEqual({ ok: false, reason: 'not_found' });
     expect((await crews.myCrews(a.accountId)).requests[0]).toEqual({ name: 'Sunday men', status: 'declined', reason: 'We have one like it.' });
-    await pause();
+    await workDone();
     expect((await notifs.listNotifications(a.accountId))[0]).toMatchObject({ why: 'crew_asked', href: '/crews' });
   });
 
@@ -73,12 +73,12 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     expect(await crews.matchCrew(b.accountId, p)).toEqual({ ok: true, crew: null });
     expect((await crews.myCrews(b.accountId)).waiting).toEqual({ theme: 'Skills & purpose', language: 'isiXhosa', time: T.times[2] });
     const far = await open(a, { theme: 'skills', language: 'isiXhosa', province: 'Limpopo' });
-    await pause();
+    await workDone();
     const told = (await notifs.listNotifications(b.accountId)).filter((n) => n.why === 'crew_wait');
     expect(told).toHaveLength(1);
     expect(told[0].href).toBe('/crews/charter?crew=' + far);
     const near = await open(c, { theme: 'skills', language: 'isiXhosa', province: 'Gauteng' });
-    await pause();
+    await workDone();
     expect((await notifs.listNotifications(b.accountId)).filter((n) => n.why === 'crew_wait')).toHaveLength(2); // still waiting: the first may have filled up
     expect((await crews.matchCrew(b.accountId, { ...p, province: 'Gauteng' }) as { crew: { id: string } }).crew.id).toBe(near);
     expect(await crews.matchCrew(b.accountId, { ...p, time: T.times[0] })).toEqual({ ok: true, crew: null }); // a different time is not a match
@@ -122,7 +122,7 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     // nor is a waiting man told of a crew he would not be let into
     await crews.matchCrew(b.accountId, picks({ theme: 'body', language: 'English' }));
     await open(a, { theme: 'body', language: 'English' });
-    await pause();
+    await workDone();
     expect((await notifs.listNotifications(b.accountId)).filter((n) => n.why === 'crew_wait')).toEqual([]);
     expect(await seen(b)).not.toContain(crewId);
     // the man who made the block is shown nothing new: hiding the crew would tell him which one the other man is in
@@ -220,7 +220,7 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
   it('"Missed you": once a week, never named, and muting it is told to nobody', async () => {
     const a = await man(), b = await man(), x = await man(), crewId = await open(a);
     await crews.joinCrew(b.accountId, crewId);
-    const got = async () => { await pause(); return (await notifs.listNotifications(b.accountId)).filter((n) => n.why === 'crew_nudge'); };
+    const got = async () => { await workDone(); return (await notifs.listNotifications(b.accountId)).filter((n) => n.why === 'crew_nudge'); };
     expect(await crews.missedYou(x.accountId, crewId, b.handle)).toEqual({ ok: false, reason: 'not_found' });
     expect(await crews.missedYou(a.accountId, crewId, x.handle)).toEqual({ ok: false, reason: 'not_found' });
     expect(await crews.missedYou(a.accountId, crewId, b.handle)).toEqual({ ok: true });
@@ -243,10 +243,11 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     expect((await crews.moveRequests(mod)).some((m) => m.handle === b.handle)).toBe(true);
     expect((await crews.moveRequests({ accountId: a.accountId, role: 'moderator' })).some((m) => m.handle === b.handle)).toBe(false);
     expect(JSON.stringify(await crews.crewPage(a.accountId, crewId))).not.toMatch(/"wantsMove":true/);
+    await workDone(); // his own "your crew is open" has landed (L788)
     const before = (await notifs.listNotifications(a.accountId)).length;
     expect(await crews.leaveCrew(b.accountId, crewId)).toBe(true);
     expect(await crews.leaveCrew(b.accountId, crewId)).toBe(false);
-    await pause();
+    await workDone();
     expect((await notifs.listNotifications(a.accountId)).length).toBe(before);
     expect(await crews.crewPage(b.accountId, crewId)).toBeNull();
     expect(await crews.sayInCrew(b.accountId, crewId, 'still here?')).toEqual({ ok: false, reason: 'bad_room' });
@@ -311,7 +312,7 @@ describe.skipIf(!HAVE_DB)('crews (Tier 1)', () => {
     await crews.askToMove(a.accountId, crewId, true);
     expect(await crews.offerMove(mod, crewId, a.handle, to)).toBe(false); // not his crew any more
     expect(await crews.offerMove(other, crewId, a.handle, to)).toBe(true);
-    await pause();
+    await workDone();
     expect((await notifs.listNotifications(a.accountId)).find((n) => n.why === 'crew_move')).toMatchObject({ href: '/crews/charter?crew=' + to });
     expect((await crews.myCrews(a.accountId)).crews.map((w) => w.id)).toEqual([crewId]);
     await owner.query(`UPDATE operational.accounts SET role = 'member' WHERE id = $1`, [staff.accountId]);

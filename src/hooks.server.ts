@@ -4,6 +4,7 @@ import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook
 import { env } from './lib/server/env';
 import { readSession } from './lib/server/auth';
 import { seen, STAFF_PAGE, withWarning } from './lib/server/staff-idle';
+import { staffGate } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
@@ -195,7 +196,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   // F396 (ST-24): the one page that adds the app under a plain name has a manifest of its own; the phone must never read the usual name there
   const plain = event.url.pathname === '/settings/icon/plain', warn = !!event.locals.session && !!idle?.limit && staffPage;
-  const response = await resolve(event, plain || warn ? { transformPageChunk: ({ html }) => (plain ? html.replace('href="/manifest.webmanifest"', 'href="/my-week.webmanifest"') : withWarning(html, idle!)) } : {});
+  const response = staffGate(event) ?? await resolve(event, plain || warn ? { transformPageChunk: ({ html }) => (plain ? html.replace('href="/manifest.webmanifest"', 'href="/my-week.webmanifest"') : withWarning(html, idle!)) } : {}); // L822: the staff areas, refused before any page runs
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

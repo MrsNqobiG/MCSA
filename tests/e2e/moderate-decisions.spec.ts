@@ -13,7 +13,7 @@ const post = (page: Page, path: string, body: unknown) => page.evaluate(async ([
   return { status: r.status };
 }, [path, body] as const);
 
-test('signed out or a member: refused by the server', async ({ page }) => {
+test('signed out or a member: refused by the server', async ({ page, request }) => {
   expect((await page.goto('/moderate/decisions'))?.status()).toBe(403);
   const health = await (await page.request.get('/api/health')).json();
   test.skip(!health.accounts, 'NO DATABASE — the member half DID NOT RUN');
@@ -21,10 +21,14 @@ test('signed out or a member: refused by the server', async ({ page }) => {
   const handle = 'md_man_' + Math.random().toString(36).slice(2, 8);
   expect((await post(page, '/api/auth/signup', { handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
   expect((await page.goto('/moderate/decisions?why=curious'))?.status()).toBe(403);
-  // SvelteKit's data endpoint answers 200 with an error node: the refusal is in the payload, and no decision is
-  const raw = await (await page.request.get('/moderate/decisions/__data.json?why=curious')).text();
-  expect(raw).toContain('"status":403');
-  expect(raw).not.toContain('decidedAt');
+  // L822: the staff gate refuses the page's data request itself. One message and nothing else, so no decision, handle or note
+  for (const who of [page.request, request]) {
+    const data = await who.get('/moderate/decisions/__data.json?why=curious');
+    expect(data.status()).toBe(403);
+    const raw = await data.text();
+    expect(Object.keys(JSON.parse(raw)), raw).toEqual(['message']);
+    for (const word of ['decidedAt', 'decision', 'note', handle]) expect(raw).not.toContain(word);
+  }
 });
 
 test('a moderator: asks why; his decision shows in the log with his note; no reporter; bad cursor is honest', async ({ browser }) => {
@@ -63,6 +67,10 @@ test('a moderator: asks why; his decision shows in the log with his note; no rep
     await expect(top).toContainText(reason);
     const data = await (await m.request.get('/moderate/decisions/__data.json?why=e2e')).text();
     for (const [where, text] of [['the page', await m.content()], ['the page data', data]] as const) expect(text, where).not.toContain(reporter);
+    const his = await r.request.get('/moderate/decisions/__data.json?why=e2e'); // the man who reported it asks for the same data
+    expect(his.status()).toBe(403);
+    const refused = await his.text();
+    for (const word of [note, reason, 'Mod_demo']) expect(refused).not.toContain(word);
 
     // F179: a post removed in one room is in that room's log, with the room's name
     await r.goto('/'); const words = 'f179 words ' + Math.random().toString(36).slice(2, 8), made = await r.evaluate(async (body) => (await (await fetch('/api/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ roomId: 'father', body }) })).json()).postId as string, words);

@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from './axe';
 import { BASE } from './base';
 import { settled } from './targets';
+import { hintKept } from './kept-on-phone';
 
 /** F25 (A4, A11, A16): signed in, Home, the room list and Search hold only what men really wrote. Needs the database. */
 const call = (page: Page, path: string, body: unknown) => page.evaluate(async ([p, b]) =>
@@ -94,7 +95,7 @@ test('Home: he was here last and the server cannot be reached: no sample, and Tr
   const a = await man(browser, 'ho');
   await a.page.goto('/?screen=home');
   await expect(a.page.locator('.demo-chip')).toHaveCount(0); // the page knows him…
-  await a.page.waitForTimeout(500); // …and has written that down on the phone (as offline-session-hint.spec.ts waits)
+  await hintKept(a.page); // …and has written that down on the phone
   await a.page.route('**/api/me', (r) => r.abort());
   await a.page.reload();
   // F31: it says so either way. With posts this phone last saw (other tests' posts reach his feed when they run beside this one, as on

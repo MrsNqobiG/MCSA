@@ -241,7 +241,7 @@ for (const left of ['long after its message', 'within two seconds of it']) test(
   const old = await context.newPage(); await page.close(); await context.route('**/api/**', (r) => r.abort());
   await old.goto('/?screen=home'); await expect(old.getByText('nothing was deleted from this phone')).toBeVisible(); expect(await owed(old)).toBeNull();
   await context.unroute('**/api/**'); const out = await context.newPage();
-  await open(out, 'settings', h); await out.waitForLoadState('networkidle'); await expect.poll(() => waiting(out), 'F338: the first request has gone, or the log-out would wait for it').toBe(0);
+  await open(out, 'settings', h); await out.waitForLoadState('networkidle'); await expect.poll(() => waiting(out), 'F338: the first request has gone, or the log-out would wait for it').toBe(0); await out.getByRole('button', { name: 'Sharp' }).click(); // he has read that it reached the team
   await context.route('**/api/crisis/tickets', (r) => r.abort());
   if (left.startsWith('within')) { await context.route('**/api/me', (r) => r.abort()); await old.evaluate(() => { localStorage.setItem('mcsa.out.v1', 's'); }); await old.reload(); await expect(old.getByText('nothing was deleted from this phone')).toBeVisible(); await old.evaluate(() => { dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); }); expect(await owed(old), 'it wrote its own').toBe('s'); await context.unroute('**/api/me'); }
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
@@ -315,10 +315,11 @@ async function askedThenOut(page: Page, context: BrowserContext, onItsWay = fals
   await open(page, 'help'); await page.waitForLoadState('networkidle'); await page.clock.install();
   await context.route('**/api/crisis/tickets', (r) => (onItsWay ? undefined : r.abort())); // on its way: no answer comes
   await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1);
+  if (onItsWay) await page.clock.pauseAt(Date.now() + 1000); // the other tab's one more try takes 13 seconds; this page's own try is still on its way after them
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
   await allTheSame(other);
   await other.waitForURL((u) => u.pathname === '/' && !u.search);
-  if (onItsWay) { await page.waitForTimeout(700); await expect(page.locator('.phone')).toContainText(/Sending/); await page.clock.runFor(20_000); }
+  if (onItsWay) { await page.waitForTimeout(700); await expect(page.locator('.phone')).toContainText(/Sending/); await page.clock.resume(); await page.clock.runFor(20_000); }
   await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });
 }
 const pastTheLastTry = async (page: Page) => { for (let i = 0; i < 40; i++) await page.clock.runFor(15_000); };
@@ -381,7 +382,9 @@ for (const how of ['he is logged out in another tab', 'his sign-in just ends']) 
   await join(page, name()); await page.waitForLoadState('networkidle'); const other = await context.newPage(); await open(other, 'settings'); await other.waitForLoadState('networkidle');
   await page.route('**/api/**', (r) => r.abort()); await page.goto('/?screen=help'); const bodies = refs(page);
   await page.getByRole('button', { name: /not safe/i }).first().click(); await page.locator('[data-action="askNowYes"]').click(); await expect.poll(() => waiting(page)).toBe(1);
-  if (how.startsWith('he')) { await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await other.waitForURL((u) => u.pathname === '/' && !u.search); } else await context.clearCookies();
+  if (how.startsWith('he')) { // F338: with signal in this tab the one more try would send it as his; here it doesn't get through
+    await other.route('**/api/crisis/tickets', (r) => r.abort()); await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await allTheSame(other); await other.waitForURL((u) => u.pathname === '/' && !u.search); await other.unroute('**/api/crisis/tickets');
+  } else await context.clearCookies();
   await other.goto('/signin'); await other.fill('input[name="handle"]', b); await other.fill('input[name="passphrase"]', PASS); await submitForm(other, other.locator('form button')); await other.waitForURL(/screen=home/);
   await page.waitForTimeout(800); if (how.startsWith('he')) expect(await waiting(page), 'nothing of his is written back').toBe(0); await page.unroute('**/api/**');
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);

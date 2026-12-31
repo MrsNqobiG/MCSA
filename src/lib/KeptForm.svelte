@@ -12,7 +12,7 @@
 
   let { form, version }: { form: string; version: number } = $props();
   let here = $state<HTMLElement>(), said = $state(''), old = $state<Fields | null>(null), agree = $state<'opening' | 'kept' | 'waiting'>('opening');
-  let his = false, early = false, sending = false, timer: ReturnType<typeof setTimeout> | undefined;
+  let his = false, early = false, sending = false, turn = 0, timer: ReturnType<typeof setTimeout> | undefined;
   const el = () => here?.closest('form') ?? null;
   const read = (f: HTMLFormElement): Fields => [...new FormData(f)].flatMap(([k, v]) => (typeof v === 'string' && !SKIP.includes(k) ? [[k, v] as [string, string]] : []));
   const same = (a: Fields, b: Fields) => JSON.stringify(a.map(([k, v]) => [k, v.replaceAll('\r\n', '\n')])) === JSON.stringify(b.map(([k, v]) => [k, v.replaceAll('\r\n', '\n')]));
@@ -31,9 +31,9 @@
   })();
   async function keepNow() {
     clearTimeout(timer); const f = el(); if (!f || !his || sending || agree !== 'waiting' || old) return;
-    await keepForm(form, version, read(f)).then(() => { agree = 'kept'; }, () => {}); // storage refused: the form still has his words
+    const now = turn; await keepForm(form, version, read(f)).then(() => { if (now === turn) agree = 'kept'; }, () => {}); // F520: he may have written on meanwhile. Storage refused: the form still has his words
   }
-  const typed = () => { early = true; if (!his || old) return; agree = 'waiting'; clearTimeout(timer); timer = setTimeout(() => void keepNow(), 300); };
+  const typed = () => { early = true; turn++; if (!his || old) return; agree = 'waiting'; clearTimeout(timer); timer = setTimeout(() => void keepNow(), 300); };
   async function use(yes: boolean) {
     const f = el(), words = old; old = null; agree = 'waiting'; if (yes && f && words) fill(f, words);
     said = yes ? 'Your words are back in the form. They are not saved at MCSA yet.' : 'Deleted from this phone.';

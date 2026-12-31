@@ -8184,6 +8184,10 @@ GUARD: `tests/e2e/help-card.spec.ts` (fails on the old rule), `tests/unit/not-no
 
 **Measured:** `autocomplete="off"` alone was clean in Chromium and Firefox but not in WebKit (journal, Ask an expert, composer), so it isn't the repair.
 
+**DEFECT (in this change; found by a WebKit test that failed 2 times in 21, 31 Dec):** a page opened a second time in the same tab, on a slow phone. He typed in two boxes before the page's own script had started, and the first one was emptied: the note from the earlier visit made his words look like leftovers. With the scripts held back, red every time in Chromium and WebKit. **Now** a page opened anew is told by its own place in the tab's history, not by whether there is an old note. Not tried: a closed tab opened again in a real browser (already on the list for a person).
+
+GUARD: `tests/e2e/next-man-typing.spec.ts` ("typed before the page's own script has started, on a page this tab has had before")
+
 GUARD: `tests/e2e/next-man-typing.spec.ts`, `tests/unit/private-store-place.test.ts`
 
 ### F289 — The queue's answer to the first copy ended the request he had just said was not that man's (26 Dec 2026)

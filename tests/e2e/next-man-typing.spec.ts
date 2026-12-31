@@ -112,6 +112,16 @@ test('typed before the page\'s own script has started: still his when he goes Ba
   await page.goto('/help'); await page.goBack(); await page.waitForTimeout(1200); expect(await shown(page)).toBe(true);
 });
 
+test('typed before the page\'s own script has started, on a page this tab has had before: his words stay in every box', async ({ page, context }) => {
+  await page.goto('/signin'); await page.locator('input[name="handle"]').fill('somebody'); await page.waitForTimeout(400); // the first visit leaves its note
+  const a = await signUp(page); await context.clearCookies();
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
+  await page.route(/_app\/immutable\/.*\.js/, async (r) => { await held; await r.continue().catch(() => {}); });
+  await page.goto('/signin', { waitUntil: 'commit' }); await page.locator('input[name="handle"]').fill(a); await page.locator('input[name="passphrase"]').fill(PASS); go();
+  await page.waitForLoadState('load'); await page.waitForTimeout(1500);
+  await expect(page.locator('input[name="handle"]')).toHaveValue(a); await expect(page.locator('input[name="passphrase"]')).toHaveValue(PASS);
+});
+
 test('Back never uses an old answer about who is signed in', async ({ page, context }) => {
   await signUp(page); await page.goto('/ask-expert'); await page.waitForLoadState('networkidle');
   const ask = () => page.evaluate(() => fetch('/api/me').then(async (r) => ({ in: (await r.json()).signedIn, keep: r.headers.get('cache-control') })));

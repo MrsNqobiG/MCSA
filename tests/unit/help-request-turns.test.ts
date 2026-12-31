@@ -12,9 +12,9 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 type Body = Record<string, unknown>;
 const busy = () => Response.json({ ok: false, reason: 'store_unavailable' }, { status: 503 }), took = () => Response.json({ ok: true, line: 'sent' });
-function make(o: { answer?: () => Response | Promise<Response>; keeps?: boolean; page?: () => string; ask?: (b: object) => void; who?: () => string; words?: () => Promise<string | undefined> } = {}) {
+function make(o: { answer?: () => Response | Promise<Response>; keeps?: boolean; page?: () => string; ask?: (b: object) => void; who?: () => string; words?: () => Promise<string | undefined>; slow?: () => Promise<void> } = {}) {
   const states: string[] = [], bodies: Body[] = [], kept: Body[] = [], drops: ((p: string, b: unknown) => boolean)[] = [], at = { answer: o.answer ?? busy, keeps: o.keeps ?? true };
-  const r = createHelpRequester({ enqueue: async (_p: string, b: Body) => { if (!at.keeps) throw new Error('full'); kept.push(b); }, removeQueued: async (f: (p: string, b: unknown) => boolean) => { drops.push(f); }, ...(o.page ? { pageHandle: o.page } : {}), ...(o.ask ? { askNow: o.ask } : {}), ...(o.who ? { whoIsHere: o.who } : {}), ...(o.words ? { version: o.words } : {}), setState: (s: string) => { states.push(s); }, fetchImpl: (async (_p: string, i: RequestInit) => { bodies.push(JSON.parse(String(i.body))); return at.answer(); }) as typeof fetch });
+  const r = createHelpRequester({ enqueue: async (_p: string, b: Body) => { if (!at.keeps) throw new Error('full'); kept.push(b); await o.slow?.(); }, removeQueued: async (f: (p: string, b: unknown) => boolean) => { drops.push(f); }, ...(o.page ? { pageHandle: o.page } : {}), ...(o.ask ? { askNow: o.ask } : {}), ...(o.who ? { whoIsHere: o.who } : {}), ...(o.words ? { version: o.words } : {}), setState: (s: string) => { states.push(s); }, fetchImpl: (async (_p: string, i: RequestInit) => { bodies.push(JSON.parse(String(i.body))); return at.answer(); }) as typeof fetch });
   return { r, at, states, bodies, kept, drops, last: () => states.at(-1), spend: () => vi.advanceTimersByTimeAsync(600_000), online: () => { for (const f of [...(heard.online ?? [])]) f(); return vi.advanceTimersByTimeAsync(0); }, listens: () => heard.online?.size ?? 0 };
 }
 
@@ -45,6 +45,13 @@ describe('asked about a request from before', () => {
     ready({ kept: true, wordingVersion: 'v1' }); await vi.advanceTimersByTimeAsync(0); expect(a.bodies).toMatchObject([{ clientRef: 'r1', askedNow: true, wordingVersion: 'v1' }]); expect(a.last()).toBe('sent');
     const off = make(); void off.r.again({ clientRef: 'r2', tappedAt: at }, () => new Promise((ok) => { ready = ok; })); off.r.cancel(); ready({ kept: true }); await off.spend(); expect(off.bodies).toHaveLength(0);
     const out = make(); void out.r.again({ clientRef: 'r3', tappedAt: at }, () => new Promise((ok) => { ready = ok; })); out.r.keptIsGone(); ready({ kept: true }); await vi.advanceTimersByTimeAsync(0); expect(String(out.last()), 'another tab cleared the phone meanwhile: never "saved"').not.toMatch(/^queued/);
+  });
+  it('"it is not me" while the first copy is still being written, and it ends meanwhile (logged out in another tab, or stopped): no second copy is written on this phone', async () => {
+    for (const ends of ['keptIsGone', 'cancel', ''] as const) {
+      let written!: () => void; const a = make({ slow: () => new Promise((ok) => { written = ok; }) });
+      void a.r.start(); await vi.advanceTimersByTimeAsync(1500); void a.r.notHim(); await vi.advanceTimersByTimeAsync(0); if (ends) a.r[ends](); written(); await vi.advanceTimersByTimeAsync(0);
+      expect(a.kept.map((b) => b.notHim), ends || 'nothing ended it: the marked copy is kept').toEqual(ends ? [undefined] : [undefined, true]);
+    }
   });
   it('"it is not me", said while a try is on its way: nothing goes beside it, and when it lands the same request goes again without the name; said twice it is once', async () => {
     let land!: (r: Response) => void; const a = make({ answer: () => new Promise((ok) => { land = ok; }) }); void a.r.start(); await vi.advanceTimersByTimeAsync(0); expect(a.bodies).toHaveLength(1);

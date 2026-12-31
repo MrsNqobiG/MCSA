@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 /** The professional's forms: claiming a request, saying he has made contact, his on-call switch, a session, reading; and his phones for alerts. What is handed on, and what is refused with nothing done. */
-const f = vi.hoisted(() => Object.fromEntries(['claim', 'progress', 'back', 'outOf', 'book', 'onCall', 'held', 'guard', 'q', 'open', 'add', 'remove', 'test', 'phone', 'many'].map((k) => [k, vi.fn()])) as Record<string, ReturnType<typeof vi.fn>>);
+const f = vi.hoisted(() => Object.fromEntries(['claim', 'progress', 'back', 'outOf', 'book', 'onCall', 'held', 'guard', 'q', 'open', 'add', 'remove', 'test', 'phone', 'many', 'key', 'devices', 'dead', 'sms', 'has'].map((k) => [k, vi.fn()])) as Record<string, ReturnType<typeof vi.fn>>);
 vi.mock('$lib/server/authz', () => ({ requireStaff: (l: { session: { role: string } }, roles: string[]) => { if (!roles.includes(l.session.role)) throw new Error('refused'); return l.session; }, isPendingExpert: vi.fn() }));
 vi.mock('$lib/server/db', () => ({ getPool: () => ({ query: f.q }), giveBack: vi.fn() }));
 vi.mock('$lib/server/triage', () => ({ claimResult: f.claim, recordProgress: f.progress, handBackHeld: f.back, heldOutOf: f.outOf, sweepTimeouts: vi.fn(), returnedFor: vi.fn(), RETURNED_LINE: 'returned line' }));
 vi.mock('$lib/server/crypto', () => ({ decryptField: f.open }));
 vi.mock('$lib/server/audit', () => ({ auditEvent: vi.fn() }));
 vi.mock('$lib/server/bookings', () => ({ decideBooking: f.book, setOnCall: f.onCall, expertBookingsWithMembers: vi.fn(), onCallState: vi.fn() }));
-vi.mock('$lib/server/staff-push', () => ({ addDevice: f.add, removeDevice: f.remove, testDevice: f.test, devicesOf: vi.fn(), pushPublicKey: vi.fn(), unreachable: vi.fn() }));
-vi.mock('$lib/server/staff-sms', () => ({ hasPhone: vi.fn(), savePhone: f.phone, smsOn: vi.fn() }));
+vi.mock('$lib/server/staff-push', () => ({ addDevice: f.add, removeDevice: f.remove, testDevice: f.test, devicesOf: f.devices, pushPublicKey: f.key, unreachable: f.dead }));
+vi.mock('$lib/server/staff-sms', () => ({ hasPhone: f.has, savePhone: f.phone, smsOn: f.sms }));
 vi.mock('$lib/server/ratelimit', () => ({ limited: f.many }));
 vi.mock('$lib/server/decrypt-guard', () => ({ beforeDecrypt: f.guard, isHeld: f.held }));
 for (const m of ['staff-read', 'queue-watch', 'log', 'metrics']) vi.doMock(`$lib/server/${m}`, () => ({ recordStaffRead: vi.fn(), queueMark: vi.fn(), log: {}, recordFailOpen: vi.fn() }));
-const expert = (await import('../../src/routes/expert/+page.server')).actions, alerts = (await import('../../src/routes/expert/alerts/+page.server')).actions;
+const expert = (await import('../../src/routes/expert/+page.server')).actions, page = await import('../../src/routes/expert/alerts/+page.server'), alerts = page.actions;
 type Said = { status?: number; data?: object } & Record<string, unknown>;
 const send = async (on: typeof expert | typeof alerts, name: string, body: Record<string, string>, role = 'expert') => { const form = new FormData(); for (const [k, v] of Object.entries(body)) form.set(k, v); return (on as unknown as Record<string, (e: object) => Promise<Said>>)[name]({ locals: { session: { accountId: 'me', role } }, request: new Request('https://x/', { method: 'POST', body: form, headers: { 'user-agent': 'a phone' } }) }); };
 const ID = crypto.randomUUID(), BAD = { status: 400, data: { message: 'Bad request.' } }, not = (s: number, message: string, more = {}) => ({ status: s, data: { message, ...more } });
@@ -58,6 +58,11 @@ describe('reading what he wrote', () => {
   });
 });
 describe('his phones for alerts', () => {
+  it('the page: his own phones; an admin also reads who cannot be reached; the number only when messages are on; never kept by the browser', async () => {
+    f.key.mockReturnValue('k'); f.devices.mockResolvedValue(['d']); f.dead.mockResolvedValue(['one']); f.sms.mockReturnValue(false); f.has.mockResolvedValue(true); const setHeaders = vi.fn(), load = (role: string) => (page.load as unknown as (e: object) => Promise<object>)({ locals: { session: { accountId: 'me', role } }, setHeaders });
+    expect(await load('expert')).toEqual({ key: 'k', devices: ['d'], back: '/expert', unreachable: null, sms: null }); expect(f.dead).not.toHaveBeenCalled(); f.sms.mockReturnValue(true); expect(await load('admin')).toEqual({ key: 'k', devices: ['d'], back: '/admin', unreachable: ['one'], sms: { saved: true } });
+    expect(setHeaders.mock.calls).toEqual([[{ 'cache-control': 'no-store' }], [{ 'cache-control': 'no-store' }]]); expect(f.devices).toHaveBeenLastCalledWith('me'); await expect(load('moderator')).rejects.toThrow('refused'); expect(page.csr).toBe(false);
+  });
   const sub = { endpoint: 'https://push.example/x' };
   it('adding one: what the browser gave is handed on as it is, with the old one it replaces', async () => {
     f.add.mockResolvedValue('added'); expect(await send(alerts, 'add', { subscription: JSON.stringify(sub), old: 'o' })).toEqual({ done: 'Added. Now press "Send a test" and check that it shows.' }); await send(alerts, 'add', { subscription: JSON.stringify(sub) });

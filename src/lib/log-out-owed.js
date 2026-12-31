@@ -1,6 +1,7 @@
 /** F42 (N38): what a log-out still has to do, written down before it starts, so closing the app or losing signal never undoes it.
  *  'o': the server has not said his sign-in ended. 'w': this phone is not cleared yet. No name, nothing of his. */
 const OUT = 'mcsa.out.v1';
+const BY = 'mcsa.out.by';
 const NAMED = 'mcsa_named='; // the server sets it at each new sign-in (/signin/next): then this log-out is not that man's
 
 /** @param {'o' | 'w' | 's'} what 's': stopped, because he asked for a person meanwhile (MockupApp.svelte) */
@@ -12,14 +13,18 @@ export function owes(what) {
     return !!v?.includes(what);
   } catch { return false; } // storage is blocked: nothing could be written down
 }
-/** @param {string} what */
-export function owe(what) {
+/** Whose note it is: each page that writes one takes the last page's name off it (F316). @param {string} what @param {string} [by] */
+export function owe(what, by = '') {
+  // first, and by itself: a phone too full to write anything down must still forget who was here (F321). One from the sign-in he is ending now
+  if (what.includes('o')) try { for (const c of [NAMED, 'mcsa_here=']) document.cookie = `${c}; path=/; max-age=0; secure; samesite=strict`; } catch { /* no cookies here */ }
   try {
+    localStorage.removeItem(BY);
     if (!what) { localStorage.removeItem(OUT); return; }
-    localStorage.setItem(OUT, what);
-    if (what.includes('o')) for (const c of [NAMED, 'mcsa_here=']) document.cookie = `${c}; path=/; max-age=0; secure; samesite=strict`; // one from the sign-in he is ending now
+    localStorage.setItem(OUT, what); if (by) localStorage.setItem(BY, by);
   } catch { /* storage is blocked */ }
 }
+/** Nobody has written another since. @param {string} by */
+export const stillBy = (by) => { try { return !!by && localStorage.getItem(BY) === by; } catch { return false; } };
 
 /** somebody has signed in on this phone since the log-out was written down */
 export const someoneNew = () => document.cookie.includes(NAMED);

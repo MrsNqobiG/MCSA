@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
 import fs from 'node:fs';
-import { signInAsDemoModerator } from './targets';
+import { settled, signInAsDemoModerator } from './targets';
 
 /**
  * F8 through the real screens (N90, MJ-34, MJ-35, MJ-20). The crews are set up as rows; everything a man does is done on the page
@@ -16,6 +16,7 @@ const signup = async (page: Page, handle: string) => {
   expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, handle)).toBe(200);
 };
 const clean = async (page: Page) => {
+  await settled(page); // a button's colour fades when the theme changes (L997)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), page.url()).toBe(true);
   expect((await new AxeBuilder({ page }).options({ rules: { 'target-size': { enabled: true } } }).analyze()).violations.map((v) => `${page.url()} ${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
 };

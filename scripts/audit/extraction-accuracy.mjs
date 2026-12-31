@@ -7,7 +7,7 @@
  * With nothing verified it says n = 0 — it never fills the gap with an estimate.
  *
  * FAILS (exit 1) on the rules that must hold whatever the sample size:
- *   · a published number that was not dialled by a named human
+ *   · a published number that was not dialled by a named human: that number itself, not another of the same record (L1012)
  *   · an auto-accepted field that is not a non-contact field, or auto-acceptance with no recorded budget
  *   · a published record that is not in the extracted set (a hand-made record)
  */
@@ -28,7 +28,12 @@ const sources = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'directory-
 const fails = [];
 for (const p of published) {
   if (!records.some((r) => r.id === p.id)) fails.push(`${p.id}: published but never extracted`);
-  for (const n of p.numbers) if (!n.dialledBy || !n.dialledOn || !verified.some((v) => v.recordId === p.id && v.field.startsWith('number:') && v.dialled && (v.verdict === 'correct' || v.verdict === 'corrected'))) fails.push(`${p.id}: number published without a recorded human dial`);
+  // L1012: that very number, the way it was tried, by that person, on that day. One dialled number used to cover every number of the record.
+  for (const n of p.numbers) {
+    const dial = verified.some((v) => v.recordId === p.id && v.dialled === true && v.field === `number:${n.kind}` && v.initials === n.dialledBy && v.verifiedAt === n.dialledOn
+      && ((v.verdict === 'correct' && v.extractedValue === n.value) || (v.verdict === 'corrected' && v.correctedValue === n.value)));
+    if (!n.dialledBy || !n.dialledOn || !dial) fails.push(`${p.id}: number published without a recorded human dial of that number (${String(n.value).replace(/\d/g, '•')})`);
+  }
   if (p.numberState !== 'dialled' && p.numbers.length) fails.push(`${p.id}: numbers present while numberState = ${p.numberState}`);
   for (const [f, x] of Object.entries(p.fields)) if (x.state === 'auto-accepted' && (!NON_CONTACT_FIELDS.includes(f) || routing.autoAcceptThreshold === null || routing.errorBudget === null)) fails.push(`${p.id}.${f}: auto-accepted outside the routing rules`);
 }

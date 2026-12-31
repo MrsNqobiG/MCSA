@@ -66,7 +66,7 @@ for (const o of overrides) {
   }
   // L304 (review, 10 Nov): the words go into the card as they are, so they may carry no markup and no number. A number
   // reaches the card only through the extracted file's own number field, never through words.
-  if (typeof o.value !== 'string' || /[<>&]/.test(o.value) || /\d[\d\s-]{4,}/.test(o.value)) {
+  if (typeof o.value !== 'string' || /[<>&]/.test(o.value) || /\p{Nd}(?:[^\p{L}\p{Nd}]{0,3}\p{Nd}){4,}/u.test(o.value) /* L1012: five digits, whatever signs stand between them, in any script */) {
     console.error(`FAIL: crisis-line override for ${o.match?.href} ${o.field}: words only — no markup (<, >, &) and no number in the text`);
     process.exit(1);
   }

@@ -5,6 +5,7 @@
  *   - FAILS on any translation with no recorded source;
  *   - FAILS on a crisis-surface string that is translated-but-unreviewed and shown WITHOUT
  *     its marker — in the generated language data the app displays, and on the help card;
+ *   - FAILS if a string shows other words than the ones supplied, or counts as reviewed without a person and a day;
  *   - FAILS if an incomplete language is not flagged as incomplete (no silent fallback).
  * It checks words it is given; it cannot tell whether a translation is any good. That is
  * a native speaker's job and is listed, not claimed.
@@ -18,6 +19,7 @@ if (!fs.existsSync(dataPath)) { console.error('i18n-coverage FAIL: run `npm run 
 const d = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
 const card = fs.readFileSync(path.join(ROOT, 'src', 'lib', 'generated', 'crisis-card.html'), 'utf8');
 const failures = [];
+const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') && !Number.isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 
 for (const { id } of d.locales) {
   if (id === 'EN') continue;
@@ -30,9 +32,11 @@ for (const { id } of d.locales) {
   for (const k of have) {
     const s = table[k];
     if (!s.source) failures.push(`${id}.${k} claims a translation with no recorded source`);
-    const crisisUnreviewed = d.crisisKeys.includes(k) && s.review !== 'REVIEWED';
-    if (crisisUnreviewed && !s.display.endsWith(d.unreviewedMark)) failures.push(`${id}.${k} is an unreviewed CRISIS string displayed without its marker`);
-    if (!crisisUnreviewed && d.crisisKeys.includes(k) && s.display !== s.value) failures.push(`${id}.${k} is reviewed but still carries the marker`);
+    // L1012: a person reviews, on a day, and the words shown are the words supplied, with the marker until then
+    const reviewed = s.review === 'REVIEWED' && Boolean(s.reviewedBy?.trim()) && isDay(s.reviewedOn);
+    if (s.review === 'REVIEWED' && !reviewed) failures.push(`${id}.${k} is marked REVIEWED without the name of a person and a real day`);
+    const shown = d.crisisKeys.includes(k) && !reviewed ? s.value + d.unreviewedMark : s.value;
+    if (s.display !== shown) failures.push(`${id}.${k} shows other words than the ones supplied${shown === s.value ? '' : ', or shows them without the marker'}`);
   }
   // the help card
   const help = table.help;

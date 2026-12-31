@@ -390,7 +390,7 @@ test('the same, and he presses "No, delete it" first: he reads that it may have 
   await expect(p.locator(OLDER)).toHaveText(GONE); // pressed the moment it went: on a busy machine the page's own next look came first and took the question away
 });
 test('"No, delete it" with the request still here: it goes, and he reads that it did', async ({ context, page }) => {
-  await bothKept(page); const { p } = await asked(context); await p.locator('[data-action="askNowNo"]').click(); await expect.poll(() => keptCount(p)).toBe(0); await expect(p.locator(OLDER)).toHaveText("That request is deleted from this phone. We won't send it."); await p.locator('[data-action="back"]:visible').first().click(); await expect(p.locator('[data-host-screen="queued"]'), 'said once, on the numbers only').toHaveCount(0);
+  await bothKept(page); const { p } = await asked(context); await p.locator('[data-action="askNowNo"]').click(); await expect.poll(() => keptCount(p)).toBe(0); await expect(p.locator(OLDER)).toHaveText("That request is deleted from this phone. We won't send it."); await p.locator('[data-action="back"]:visible').first().click(); await expect(p.locator('[data-host="help-not-safe"]')).toHaveCount(0); await expect(p.getByText('That request is deleted from this phone.'), 'said once, on the numbers only').toHaveCount(0);
 });
 test('he is asked about an old request and logs out in another tab: the question no longer promises his name, nor that something is kept', async ({ context, page }) => {
   await bothKept(page); const { p, answers } = await asked(context); const ask = p.locator(QUESTION); await expect(ask).toContainText('It is still on this phone'); const n = answers.length;

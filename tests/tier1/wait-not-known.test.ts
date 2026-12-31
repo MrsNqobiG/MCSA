@@ -75,14 +75,16 @@ describe.skipIf(!HAVE_DB)('a wait nobody can date (Tier 1)', () => {
   it('his own file: no time where none is known, how long his request and check-in waited, and nothing else kept beside them', async () => {
     const a = await man(); await say(a, false, { ageUnknown: true }); await id.recordOnceConsent(a, 'crisis_request_once', randomUUID(), null, true);
     const { raiseTicket } = await import('../../src/lib/server/triage'), { storeCheckin } = await import('../../src/lib/server/checkin');
-    for (const meta of [{ attemptedSeconds: 7200, floodGroup: 'not-for-him' }, { ageUnknown: true, yesSeconds: 60 }, { yesSeconds: -1 }]) await raiseTicket({ source: 'help', raisedBy: a, hint: 'not_safe', clientRef: randomUUID(), meta } as never);
+    for (const meta of [{ attemptedSeconds: 7200, floodGroup: 'not-for-him', pressedSeconds: 0 }, { ageUnknown: true, yesSeconds: 60, pressedSeconds: 30 }, { yesSeconds: -1, pressedSeconds: -1 }, { attemptedSeconds: 9, yesSeconds: 0 }]) await raiseTicket({ source: 'help', raisedBy: a, hint: 'not_safe', clientRef: randomUUID(), meta } as never);
     for (const [ref, wait] of [[randomUUID(), 600], [randomUUID(), 'unknown'], [randomUUID(), undefined]] as const) await storeCheckin(a, 'okay', wait as never, ref);
     const file = (await rights.exportData(a))!, text = JSON.stringify(file);
     expect(text).not.toContain('not-for-him'); expect(file.notice, 'nor that nothing of his is counted').toContain('a request for a person had waited on a phone'); expect(file.notice).toContain('we cannot list them here');
     const waits = (rows: unknown) => (rows as { waitedOnYourPhone?: string }[]).map((r) => r.waitedOnYourPhone);
-    expect(waits(file.helpRequests)).toEqual(['7200 seconds', 'yes, we do not know for how long', undefined]);
+    expect(waits(file.helpRequests)).toEqual(['7200 seconds', 'yes, we do not know for how long', undefined, '9 seconds']);
     const yes = (file.helpRequests as { at: Date; youSaidYesToSendingIt?: string }[]).map((r) => r.youSaidYesToSendingIt && Date.parse(r.youSaidYesToSendingIt) ? (r.at.getTime() - Date.parse(r.youSaidYesToSendingIt)) / 1000 : r.youSaidYesToSendingIt);
-    expect(yes, 'the staff see when he said yes, so he does').toEqual([undefined, 60, 'we do not know when']); expect(file.notice).toContain('the kind of phone, about how long it had waited, and the quarter of an hour');
+    expect(yes, 'the staff see when he said yes, so he does').toEqual([undefined, 60, 'we do not know when', 0]);
+    const again = (file.helpRequests as { at: Date; youPressedAgain?: string }[]).map((r) => { const t = Date.parse(r.youPressedAgain ?? ''); return t ? (r.at.getTime() - t) / 1000 : r.youPressedAgain; }); expect(again, 'they see when he pressed again, so he does').toEqual([0, 30, 'we do not know when', undefined]);
+    expect(file.notice).toContain('the kind of phone, about how long it had waited, and the quarter of an hour');
     expect(waits(file.checkIns)).toEqual(expect.arrayContaining(['600 seconds', 'yes, we do not know for how long', undefined]));
     const said = (file.consentHistory as { purpose: string; granted: boolean; said_at: unknown; note: string }[]);
     const late = said.find((r) => r.purpose === 'crisis_features' && r.said_at === null)!, once = said.find((r) => r.purpose === 'crisis_request_once')!;

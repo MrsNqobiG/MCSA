@@ -1,3 +1,12 @@
+# Crisis and security: 31 December, 22:55 UTC: review 14 blocked the key-change branch; repaired, being measured again
+
+**Limits first:** nothing here is gated clean, and nothing is merged. Both branches still need a clean review and the operator's yes.
+
+- **Key change (L942), `wip/field-key-rotation-main` at `dac72fcb`:** review 14 said BLOCK, 46 findings, many the same one. The worst: a man who says Yes in the moment had his "I'm not safe" stored and the team alerted only after a line in the audit log was written, up to 12 seconds late if that log hung. That wait is in the live code too. All are repaired with tests. Next: full tests, planted faults, browsers, review 15.
+- **Sign-in and help request (L941 to L949), `claude/session-lookup-honest` at `45ecd6bb`:** the 25 findings of review 16 are repaired. Chromium: 1,834 passed, 6 failed; five were tests that expected the old wording or timing (corrected, pass), one is the speed check on a busy machine, to be repeated. Next: phone-size Chrome, WebKit, review 17.
+- **Stuck phone alerts (L951):** waits for the sign-in branch, then its first review.
+- For whoever else changes migrations: an index on `audit.log` gets under two seconds for the whole file, and any lock on a clinical or audit table needs a `lock_timeout` (tests/unit/key-documents.test.ts checks from 0196 on).
+
 # Crisis and security: 31 December, 21:14 UTC: review 16 blocked the sign-in branch; its 25 findings are repaired and being measured
 
 **Limits first:** nothing here is gated clean. The sign-in branch (`claude/session-lookup-honest`, 4edbe651) was BLOCKED by review 16: 25 findings, two of them blockers. All are repaired; the tests, audits, planted faults and browsers have not been rerun in full on the repairs yet, and review 17 has not started. One repair has only a source check, because no path in a browser reaches that code.

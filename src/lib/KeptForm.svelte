@@ -26,7 +26,7 @@
   /** What he filled in before the page's own code was here: read now, because the code puts every field after this one back as the server sent it. */
   const first = (() => {
     const f = typeof document === 'undefined' ? null : document.querySelector(`[data-form="${form}"]`)?.closest('form');
-    const his = (c: Element) => c instanceof HTMLSelectElement ? [...c.options].some((o) => o.selected !== o.defaultSelected && (o.defaultSelected || o.index > 0)) : c instanceof HTMLInputElement && c.type === 'checkbox' ? c.checked !== c.defaultChecked : (c instanceof HTMLInputElement || c instanceof HTMLTextAreaElement) && c.value !== c.defaultValue;
+    const his = (c: Element) => c instanceof HTMLSelectElement ? [...c.options].some((opt, i) => opt.selected !== opt.defaultSelected && (opt.defaultSelected || i > 0)) : c instanceof HTMLInputElement && c.type === 'checkbox' ? c.checked !== c.defaultChecked : (c instanceof HTMLInputElement || c instanceof HTMLTextAreaElement) && c.value !== c.defaultValue;
     return f && [...f.elements].some(his) ? read(f) : null;
   })();
   async function keepNow() {

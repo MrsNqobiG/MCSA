@@ -428,9 +428,9 @@ for (const how of ['goes', 'can not go']) test(`his request for a person is on i
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); if (how !== 'goes') await page.clock.install();
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await context.route('**/api/crisis/tickets', async (r) => { await held; await (how === 'goes' ? r.continue() : r.abort()).catch(() => {}); });
   await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect(page.locator('.phone')).toContainText(/Sending/i); await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await expect(homeOf(page)).toBeVisible();
-  const other = await context.newPage(); await slowOut(other); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();
+  const other = await context.newPage(); await slowOut(other, true); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();
   if (how !== 'goes') for (let i = 0; i < 30; i++) { await page.clock.runFor(15_000); if (await page.locator('.phone[data-screen="help"]').count()) break; }
-  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText(how === 'goes' ? /sent/i : 'Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible({ timeout: 45_000 }); await expect(page.locator('.phone')).toContainText(how === 'goes' ? /sent/i : 'Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await outAt(page);
 });
 

@@ -191,6 +191,15 @@ test('his log-out was stopped because he asked for a person, and he closed the a
   expect(await signedIn(next)).toBe(false); await expect.poll(() => owed(next)).toBeNull();
 });
 
+test('he opens HELP during the one more try: he is not logged out, his request stays, and he is told when he leaves HELP', async ({ page }) => {
+  await asked(page); await page.unroute(TICKETS); await page.route(TICKETS, () => {});
+  await press(page); await expect(panel(page)).toContainText('Trying once more'); await page.locator('.help-badge').click();
+  await expect(page.locator('.phone[data-screen="help"] a[href^="tel:"]').first()).toBeVisible(); await page.waitForTimeout(14_500);
+  await expect(page.getByText('We stopped the log-out')).toHaveCount(0); expect([await signedIn(page), await waiting(page)]).toEqual([true, 1]);
+  await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click();
+  await expect(page.getByText('We stopped the log-out')).toBeVisible(); expect(await signedIn(page)).toBe(true);
+});
+
 test('the check: nothing is waiting, and one press logs him out as before', async ({ page }) => {
   await page.goto('/help');
   expect(await post(page, '/api/auth/signup', { handle: name(), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toBeLessThan(300);

@@ -37,7 +37,7 @@ export function helpFirst(tryHelp: () => Promise<Tried>) {
   return {
     get how() { return how; },
     yes() { how = 'waits'; },
-    /** he closed the panel, or opened Help: nothing goes on without him */
+    /** he said stay, or left a deletion: nothing goes on without him */
     end() { here = false; },
     /** true: nothing of his waits, go on */
     async clear() {

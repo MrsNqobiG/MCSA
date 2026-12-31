@@ -28,6 +28,8 @@ const waiting = (page: Page) => page.evaluate(async () => !(await indexedDB.data
   const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('items')) { db.close(); ok(0); return; } const c = db.transaction('items').objectStore('items').count(); c.onsuccess = () => { db.close(); ok(c.result); }; };
 }));
 const begin = async (page: Page) => { await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await expect(page.locator('[data-action="logOutNow"]')).toHaveText('One moment…'); };
+/** F338 (operator: "One more try first"): his request is tried once more, he reads that it has not gone, and presses the second button */
+const allTheSame = (page: Page) => page.getByRole('button', { name: 'Log out: my request will not be sent' }).click({ timeout: 25_000 });
 const reopen = async (page: Page, context: BrowserContext) => { const next = await context.newPage(); await page.close(); await next.goto('/?screen=home'); await next.waitForTimeout(2500); return next; };
 
 test.use({ actionTimeout: 8000 });
@@ -238,8 +240,9 @@ for (const left of ['long after its message', 'within two seconds of it']) test(
   const h = name(); await askedDuring(page, { handle: h, writes: true }); await page.unrouteAll({ behavior: 'ignoreErrors' });
   const old = await context.newPage(); await page.close(); await context.route('**/api/**', (r) => r.abort());
   await old.goto('/?screen=home'); await expect(old.getByText('nothing was deleted from this phone')).toBeVisible(); expect(await owed(old)).toBeNull();
-  await context.unroute('**/api/**'); const out = await context.newPage(); await context.route('**/api/crisis/tickets', (r) => r.abort());
-  await open(out, 'settings', h); await out.waitForLoadState('networkidle');
+  await context.unroute('**/api/**'); const out = await context.newPage();
+  await open(out, 'settings', h); await out.waitForLoadState('networkidle'); await expect.poll(() => waiting(out), 'F338: the first request has gone, or the log-out would wait for it').toBe(0);
+  await context.route('**/api/crisis/tickets', (r) => r.abort());
   if (left.startsWith('within')) { await context.route('**/api/me', (r) => r.abort()); await old.evaluate(() => { localStorage.setItem('mcsa.out.v1', 's'); }); await old.reload(); await expect(old.getByText('nothing was deleted from this phone')).toBeVisible(); await old.evaluate(() => { dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); }); expect(await owed(old), 'it wrote its own').toBe('s'); await context.unroute('**/api/me'); }
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
   await context.route('**/api/auth/signout', async (r) => { await held; await r.continue().catch(() => {}); });
@@ -293,6 +296,7 @@ for (const when of ['before', 'while']) test(`another tab logs him out ${when} h
   await page.getByRole('button', { name: /not safe/i }).first().click();
   if (when === 'while') await page.waitForFunction(() => (window as unknown as { waits?: boolean }).waits); else await expect.poll(() => waiting(page)).toBe(1);
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
+  if (when === 'before') await allTheSame(other);
   await other.waitForURL((u) => u.pathname === '/' && !u.search); // the phone is cleared, or he has waited long enough for it
   if (when === 'while') await page.evaluate(() => (window as unknown as { go: () => void }).go());
   await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });
@@ -312,6 +316,7 @@ async function askedThenOut(page: Page, context: BrowserContext, onItsWay = fals
   await context.route('**/api/crisis/tickets', (r) => (onItsWay ? undefined : r.abort())); // on its way: no answer comes
   await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1);
   await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click();
+  await allTheSame(other);
   await other.waitForURL((u) => u.pathname === '/' && !u.search);
   if (onItsWay) { await page.waitForTimeout(700); await expect(page.locator('.phone')).toContainText(/Sending/); await page.clock.runFor(20_000); }
   await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.', { timeout: 15_000 });

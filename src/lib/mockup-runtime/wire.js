@@ -59,10 +59,10 @@ import { stockAvatar } from '../avatar-describe.js';
 import { ROOMS, PEOPLE, LANG } from '../mockup/logic.js';
 import { LOCALES, STRINGS, INCOMPLETE, INCOMPLETE_SUFFIX, A11Y_KEYS } from '../generated/i18n';
 import copyDefaults from '../mockup/copy-defaults.json';
-import gbv from '../../../config/gbv.v0.json';
+import { room as gbvRoom, routingCard as gbvCard, demoThreads, helpFirstCard } from '../../../config/gbv.v0.json'; // L1090: by name, never the whole file
 import copyOverrides from '../../../config/copy-overrides.v0.json';
-import lexicon from '../../../config/lexicon.v2.json';
-import triage from '../../../config/triage.v0.json';
+import { categories } from '../../../config/lexicon.v2.json';
+import { checkinEscalates } from '../../../config/triage.v0.json';
 import { presortWith, termsIn } from '../lexicon.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
@@ -73,7 +73,7 @@ import { roomsNeverNamed } from '../../../config/notifications.v0.json';
 /** Screens with no Help tab, no help control and no Back in the design itself. */
 const NEEDS_HELP_BADGE = new Set(['role', 'consent', 'avatar', 'pro3', 'expert', 'health', 'mod']);
 
-const GBV_ROOM = gbv.room.id;
+const GBV_ROOM = gbvRoom.id;
 /** L618 (safety review of L616): read an own property only; a handle may be "constructor" or "__proto__" */
 const own = (/** @type {any} */ o, /** @type {string} */ k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 /** L606: the design's PEOPLE table, indexed by any key (real men are added as 'u:<handle>') */
@@ -81,10 +81,10 @@ const PEOPLE_BY = /** @type {Record<string, { name: string, av: string, mood: st
 
 // Add the room through the design's own data — once per process (SSR shares the module).
 if (!ROOMS.some((r) => r.id === GBV_ROOM)) {
-  ROOMS.push({ id: GBV_ROOM, name: gbv.room.name, desc: gbv.room.desc, avs: [PEOPLE.sipho.av, PEOPLE.zakes.av, PEOPLE.thabo.av] });
+  ROOMS.push({ id: GBV_ROOM, name: gbvRoom.name, desc: gbvRoom.desc, avs: [PEOPLE.sipho.av, PEOPLE.zakes.av, PEOPLE.thabo.av] });
 }
 
-const DEMO_MSGS = gbv.demoThreads.threads.flatMap((t) => t.messages);
+const DEMO_MSGS = demoThreads.threads.flatMap((t) => t.messages);
 
 // Register every locale in the design's own LANG table (once per process). A missing string
 // takes the ENGLISH value — and the language is then listed in INCOMPLETE, which the pill shows.
@@ -221,7 +221,7 @@ export function wire(logic, host) {
     if (typeof document !== 'undefined') { const tag = LOCALES.find((l) => l.id === s.lang)?.bcp47; if (tag && document.documentElement.lang !== tag) document.documentElement.lang = tag; }
 
     // routing card: the mock-up's words by default; GBV wording gets the GBV card
-    const hit = presortWith(lexicon, s.text ?? '');
+    const hit = presortWith({ categories }, s.text ?? '');
     const gbvHit = hit.categories.some((c) => c.startsWith('gbv_'));
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
     v.proLine = s.x_proLine ?? ''; // F232
@@ -433,15 +433,15 @@ export function wire(logic, host) {
         v.searchResults = kept.length ? kept : searchResults({ q, tab: 'All', go: () => {}, rooms: [], posts: [], experts: [], tracks: [], people: {} });
       }
     }
-    v.routeBody = gbvHit ? gbv.routingCard.body : copyDefaults.routeBody;
+    v.routeBody = gbvHit ? gbvCard.body : copyDefaults.routeBody;
     // HP-14: which of the three lines. Harm to him first, then to someone close, then his own worry.
     const kind = gbvHit ? /** @type {const} */ (['gbv_experiencing', 'gbv_witness', 'gbv_own_behaviour']).find((k) => hit.categories.includes(k)) : undefined;
-    v.routeNote = gbvHit ? gbv.routingCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
+    v.routeNote = gbvHit ? gbvCard.note : (copyOverrides.overrides.routeNote?.value ?? copyDefaults.routeNote);
     // F164: both help cards go by the app's one word list. The design's own copy of nine phrases showed no card for "kill myself"
     v.distress = hit.categories.length > 0;
-    v.dmDistress = presortWith(lexicon, s.dmText ?? '').categories.length > 0;
+    v.dmDistress = presortWith({ categories }, s.dmText ?? '').categories.length > 0;
     // F166: Not now covers only the words on the list when he tapped it, so worse words bring the card back. On this phone, in memory only.
-    const heavy = v.distress ? termsIn(lexicon, s.text ?? '') : [];
+    const heavy = v.distress ? termsIn({ categories }, s.text ?? '') : [];
     if (Array.isArray(s.x_cardOff) && heavy.every((t) => s.x_cardOff.includes(t))) v.distress = false;
     v.cardNotNow = () => logic.setState({ x_cardOff: heavy });
 
@@ -451,7 +451,7 @@ export function wire(logic, host) {
       // never say something the card no longer says
       // L132: and a row withdrawn after a recorded failed check is gone here too
       v.lines = mergeCrisisLines(v.lines, { labelOverrides, extraCrisisLines, withdrawnLines });
-      v.homeCard = kind && v.distress ? { lead: gbv.helpFirstCard[kind], lines: v.lines, room: copyOverrides.additions.cardRoom.value, openRoom: () => logic.go('room', { roomId: GBV_ROOM }) } : null;
+      v.homeCard = kind && v.distress ? { lead: helpFirstCard[kind], lines: v.lines, room: copyOverrides.additions.cardRoom.value, openRoom: () => logic.go('room', { roomId: GBV_ROOM }) } : null;
     }
     // U9 (A17): signed in, his saved list is the server's, never the design's; with honest loading, error and empty
     // states. Signed out, the design's rows stay (behind the demo banner) and saving asks him to sign in.
@@ -555,7 +555,7 @@ export function wire(logic, host) {
     // stickers: a banter sticker must not be able to land on a disclosure
     const forPost = (s.posts ?? []).find((p) => p.id === s.stickerFor);
     if (s.overlay === 'sticker' && forPost?.roomId === GBV_ROOM && Array.isArray(v.stickerTabs)) {
-      const allowed = new Set(gbv.room.allowedStickerCategories);
+      const allowed = new Set(gbvRoom.allowedStickerCategories);
       const tabs = v.stickerTabs.filter((t) => allowed.has(t.label));
       const current = v.stickerTabs[s.stickerTab];
       v.stickerTabs = tabs;
@@ -679,15 +679,15 @@ export function wire(logic, host) {
       if (Array.isArray(v.moods)) {
         v.moods = v.moods.map((m) => ({
           ...m,
-          opensHelp: triage.checkinEscalates.includes(m.id),
+          opensHelp: checkinEscalates.includes(m.id),
           pickAndClose: () => {
             // L159: wait for the session check, or a tap before it answers is silently never sent (and no ticket on a heavy mood)
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
             try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
             m.pickAndClose();
-            logic.setState({ x_mood: triage.checkinEscalates.includes(m.id) ? 'heavy' : 'light', x_heavyTold: false });
+            logic.setState({ x_mood: checkinEscalates.includes(m.id) ? 'heavy' : 'light', x_heavyTold: false });
             // #30: on the faces the (unsigned) config lists, the help card comes straight away; it waits for nothing above
-            if (triage.checkinEscalates.includes(m.id)) { v.goHelp(); logic.setState({ x_heavy: true }); }
+            if (checkinEscalates.includes(m.id)) { v.goHelp(); logic.setState({ x_heavy: true }); }
           }
         }));
       }

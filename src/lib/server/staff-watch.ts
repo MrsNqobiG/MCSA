@@ -24,6 +24,8 @@ export const ABOUT_YOU: (Watch & { on: string[] })[] = [
     when: `Tickets wait longer than ${d.claim_latency_drift.hardCeilingSeconds} seconds, or much longer than is usual.`, then: LATER },
   { on: ['login', 'login_failed', 'export', 'decrypt', 'tripwire'], name: 'A sudden change in one account', reads: 'For staff accounts only: sign-ins, sign-ins that failed, private things opened, and files taken out. How many, and when.',
     when: `In ${mins(w.bucketSeconds)}: more than ${w.ceilingPerBucket.login} sign-ins, ${w.ceilingPerBucket.login_failed} that failed, ${w.ceilingPerBucket.decrypt} private things opened, or ${w.ceilingPerBucket.export} files taken out. Or a slow rise over about ${mins(w.flagWithinMinutes.slow_decrypt_ramp * 60)}. A member's own sign-ins are never watched.`, then: LOOK },
+  { on: ['staff_refused'], name: 'Trying a staff page that is not yours', reads: 'For everybody who is signed in: each time somebody is turned away from a staff page, which page, and when. Never the address typed.',
+    when: `More than ${w.ceilingPerBucket.staff_refused} in ${mins(w.bucketSeconds)}, or far more than is usual. A wrong link can do it once or twice.`, then: LOOK },
   { on: ['iforest'], name: 'An hour that looks unusual', reads: 'The same counts, an hour at a time. This one is a computer model. It learned from made-up days, not from real people.',
     when: `An hour looks very different from the made-up normal days. It can be wrong: it is set to about ${w.iforest.falseAlarmBudgetPerDay} false alarm a day at most.`, then: 'It marks it for an admin to look at. The model never acts and never decides.' }
 ];

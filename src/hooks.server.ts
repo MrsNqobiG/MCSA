@@ -3,6 +3,7 @@ import { sweepGoodbyes } from '$lib/server/goodbye';
 import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook types here
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
+import { staffGate } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
@@ -176,7 +177,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   // When it can't be looked up, a page still opens (it holds nobody's words by itself) and the data behind it does not.
   // F236: a professional nobody has checked yet meets the same closed door; his session says so, nothing is looked up.
   const applicant = isPendingExpert(event.locals.session);
-  if (applicant ? !openToApplicant(event.url) : event.locals.session?.role === 'member' && !openToBanned(event.url)) {
+  const refused = staffGate(event); // L822: the staff areas, refused before any page runs and before the ban check, so every try is written down
+  if (refused) { /* answered below */ } else if (applicant ? !openToApplicant(event.url) : event.locals.session?.role === 'member' && !openToBanned(event.url)) {
     const api = event.url.pathname.startsWith('/api/') || event.isDataRequest || event.request.method !== 'GET', to = applicant ? '/expert/check' : '/banned';
     let shut: boolean | null = applicant;
     if (!applicant) try { shut = await bannedNow(event.locals.session!.accountId); } catch { shut = null; log.error('ban_check_failed', {}); }
@@ -186,7 +188,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
 
   // F396 (ST-24): the one page that adds the app under a plain name has a manifest of its own; the phone must never read the usual name there
-  const response = await resolve(event, event.url.pathname === '/settings/icon/plain' ? { transformPageChunk: ({ html }) => html.replace('href="/manifest.webmanifest"', 'href="/my-week.webmanifest"') } : {});
+  const response = refused ?? await resolve(event, event.url.pathname === '/settings/icon/plain' ? { transformPageChunk: ({ html }) => html.replace('href="/manifest.webmanifest"', 'href="/my-week.webmanifest"') } : {});
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

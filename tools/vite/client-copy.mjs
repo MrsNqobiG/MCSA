@@ -20,7 +20,7 @@ export const NOTES = {
   'crisis-retry.v0.json': ['_note', 'status', 'lateTicketMaxAgeStatus', 'earlyTapStatus'],
   // the words and the languages still missing stay; where each list came from is for people (F345)
   'lexicon.v2.json': ['note', 'categories.distress.source', ...['gbv_experiencing', 'gbv_witness', 'gbv_own_behaviour'].flatMap((c) => [`categories.${c}.source`, `categories.${c}.meaning`])],
-  'gbv.v0.json': ['status', 'operatorDecisions.date', 'operatorDecisions.Q3_ownBehaviourInterim', 'operatorDecisions.Q4_roomName', 'operatorDecisions.stickers', 'room.pinnedResources', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'demoThreads.status']
+  'gbv.v0.json': ['status', 'operatorDecisions.date', 'operatorDecisions.Q3_ownBehaviourInterim', 'operatorDecisions.Q4_roomName', 'operatorDecisions.stickers', 'room.pinnedResources', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'helpFirstCard.status', 'demoThreads.status']
 };
 /** @param {string} name @param {Record<string, any>} json */
 export function withoutNotes(name, json) {

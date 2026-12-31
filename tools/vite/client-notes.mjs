@@ -31,8 +31,8 @@ export const NOTES = {
   'better-man-more.v0.json': ['status'],
   'wall-words.v0.json': ['_refs', 'status'],
   'crews-community.v0.json': ['status', 'crews.themes.4.closedWhy'],
-  'firesides-challenges.v0.json': ['_refs'],
-  'majita-part2.v0.json': ['_refs'],
+  'firesides-challenges.v0.json': ['status', '_refs'],
+  'majita-part2.v0.json': ['status', '_refs'],
   'majita.v0.json': ['_refs', 'status'],
   'onboarding-part2.v0.json': ['_refs', 'status'],
   'welcome-card.v0.json': ['status', 'limits.status'],
@@ -58,7 +58,15 @@ export const NOTES = {
   'journal.v0.json': ['source', 'status'],
   // F487: found by comparing every saved word with what a page asks for
   'ask-expert.v0.json': ['status', 'note', 'typesNote'],
-  'i18n.v0.json': ['unreviewedMarkNote', 'copyStatus']
+  'i18n.v0.json': ['note', 'unreviewedMarkNote', 'copyStatus'],
+  // L1090: who drafted a file and what is unsigned, in files other pages use
+  'avatar-flow.v0.json': ['status'],
+  'linkups.v0.json': ['status'],
+  'spam-burst.v0.json': ['source'],
+  'man-power.v0.json': ['status'],
+  'messages-safety.v0.json': ['status'],
+  'moderation.v0.json': ['status'],
+  'partners.v0.json': ['source', 'status']
 };
 
 /** Throws when a named note is gone, so this list can never go stale unnoticed.

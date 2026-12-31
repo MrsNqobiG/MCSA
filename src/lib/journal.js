@@ -7,7 +7,7 @@
  * result carries no category, so nothing about what matched can be stored or logged. No AI, no model (CLAUDE.md §2).
  */
 import cfg from '../../config/journal.v0.json';
-import lexicon from '../../config/lexicon.v2.json';
+import { categories } from '../../config/lexicon.v2.json';
 import { presortWith } from './lexicon.js';
 
 export const PROMPTS = Object.freeze([...cfg.prompts]);
@@ -20,7 +20,7 @@ export const BACKUP_LINE = cfg.backupNote;
  * @returns {{ card: null | { title: string, note: string, helpLabel: string, href: '/help' } }}
  */
 export function journalCheck(text) {
-  const hit = presortWith(/** @type {any} */ (lexicon), text);
+  const hit = presortWith(/** @type {any} */ ({ categories }), text);
   if (!hit.categories.length) return { card: null };
   const c = hit.categories.some((x) => x.startsWith('gbv_')) ? cfg.homeCard : cfg.heavyCard; // as the composer: the GBV card
   return { card: { title: c.title, note: c.note, helpLabel: c.helpLabel, href: '/help' } };

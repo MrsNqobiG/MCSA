@@ -197,4 +197,19 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     expect(ev.length).toBeGreaterThanOrEqual(1);
     expect((await ex.pendingExperts()).some((p) => p.accountId === e.accountId)).toBe(false);
   });
+
+  it('a new expert is on the list however many were declined before him, and the count is of all of them (L794)', async () => {
+    const tag = 'l794_' + randomBytes(4).toString('hex');
+    const add = (n: number, status: string, when: string) => owner.query(
+      `WITH a AS (INSERT INTO operational.accounts (handle, pass_hash, role, expert_status) SELECT $1 || '_' || $3 || g, 'x', 'expert', $3 FROM generate_series(1, $2::int) g RETURNING id)
+       INSERT INTO operational.expert_profiles (account_id, profession, years_band, submitted_at) SELECT id, 'Counsellor', '3-5', $4::timestamptz FROM a`, [tag, n, status, when]);
+    const before = await ex.pendingExpertCount();
+    try {
+      await add(55, 'declined', '2020-01-01'); await add(1, 'pending', '2026-12-25');
+      const list = await ex.pendingExperts(null, before + 1);
+      expect(list.map((p) => p.handle)).toContain(`${tag}_pending1`);
+      expect(list.filter((p) => p.status !== 'pending')).toEqual([]); // F195: a declined man who sent nothing new does not wait
+      expect(await ex.pendingExpertCount()).toBe(before + 1);
+    } finally { await owner.query(`DELETE FROM operational.accounts WHERE handle LIKE $1`, [tag + '%']); }
+  });
 });

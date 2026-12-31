@@ -8417,6 +8417,8 @@ GUARD: `tests/e2e/logged-out-kept.spec.ts` ("a full phone": red 2 of 2 without t
 
 **Tried since, none failed:** the whole test file 5 times (255 tests); 40 and 90 taps recorded at every change of the page; 90 taps with slow scripts, some before the app had started. This screen is the only one that fetches a panel of its own as it opens, so that file was held back and let go from 60 ms before the tap to 60 ms after it (93 taps; in 45 the panel came before the tap, in 48 the app had already moved to Help), never sent (8), and sent once Help was up (8). Help and the numbers came in the same step every time, at most 38 ms after the tap, and nothing covered them.
 
+**A lead, not proven:** the test stopped after one tap, so for a moment it saw neither the numbers nor Back, though Help has both. Playwright's `isVisible()` answers "no" when its own read fails, for example while the page changes underneath. So the test may have been blind while the page was right. A next failure also records where the first number and Back were, read from the page itself; the test is as strict as before.
+
 GUARD: `tests/e2e/crisis-path.spec.ts` (every screen, three engines; it stays as strict as it was)
 
 ### F323 — An iPhone with a slow next page called the log-out off

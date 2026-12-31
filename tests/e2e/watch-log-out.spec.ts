@@ -89,9 +89,9 @@ test('he logs out in another tab while the numbers are open here: this page asks
 test('MCSA was asked who is here before he logged out, and answers after it: he is not taken for signed in again', async ({ page }) => {
   await page.clock.install(); await joined(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); await page.waitForTimeout(500);
   await page.route('**/api/me', (r) => r.fulfill({ status: 503, json: { ok: false } })); await page.goto('/?screen=settings'); await expect(page.locator('[data-action="logOut"]')).toBeVisible();
-  let asked = 0, go!: () => void; const held = new Promise<void>((ok) => { go = ok; });
-  await page.unroute('**/api/me'); await page.route('**/api/me', async (r) => { const res = await r.fetch(); asked++; await held; await r.fulfill({ response: res }); });
-  await page.clock.runFor(11_000); await expect.poll(() => asked).toBe(1); // it says he is signed in, and is on its way
+  let started = 0, asked = 0, go!: () => void; const held = new Promise<void>((ok) => { go = ok; });
+  await page.unroute('**/api/me'); await page.route('**/api/me', async (r) => { started++; const res = await r.fetch(); asked++; await held; await r.fulfill({ response: res }); });
+  await expect.poll(async () => { if (!started) await page.clock.runFor(4_000); return started; }, { timeout: 20_000 }).toBe(1); await expect.poll(() => asked).toBe(1); // it says he is signed in, and is on its way. In steps: a slow machine sets the page's timer late
   let out!: () => void; const slow = new Promise<void>((ok) => { out = ok; }); await page.route('**/api/auth/signout', async (r) => { await slow; await r.continue(); });
   await logOut(page); await help(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/auth/signout') && r.ok()), out()]); await page.waitForTimeout(300);
   const more: string[] = []; page.on('request', (r) => { if (r.url().includes('/api/')) more.push(new URL(r.url()).pathname); });

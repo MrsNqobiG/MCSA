@@ -31,8 +31,10 @@
   $effect(() => { if ($submitting) noAnswer = ''; });
   let said = $state<HTMLElement>();
   let was = false;
-  $effect(() => { const now = $submitting; if (was && !now) void tick().then(() => { if (failure) said?.focus(); }); was = now; }); // the button he pressed is far below it
-  $effect(() => { if (failure === NO_ANSWER) said?.focus(); });
+  /** the button he pressed is far below the line. Safari's engine puts the focus there and leaves the page where it was, so the page is brought there too */
+  const toLine = () => void tick().then(() => { if (!failure) return; said?.focus({ preventScroll: true }); said?.scrollIntoView({ block: 'center' }); });
+  $effect(() => { const now = $submitting; if (was && !now) toLine(); was = now; });
+  $effect(() => { if (failure === NO_ANSWER) toLine(); });
   const btnState = $derived($submitting ? 'waiting' : sent ? 'done' : 'idle');
   type Req = { id: string; name: string; status: string; reason: string | null; roomId: string | null };
   const requests = $derived((data.requests ?? null) as Req[] | null);

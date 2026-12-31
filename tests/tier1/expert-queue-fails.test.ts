@@ -112,12 +112,13 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       expect(JSON.stringify(d), 'the raw facts stay on the server').not.toContain('"seconds"');
     } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
   });
-  it('a request whose first record is missing is still on the list, and says that a wait is not known', async () => {
-    const id = (await cl.query(`INSERT INTO clinical.crisis_tickets (severity_tier, source) SELECT severity_tier, source FROM clinical.crisis_tickets WHERE id = $1 RETURNING id`, [waiting])).rows[0].id as string;
+  it.each([['help', "This may have waited on his phone before it reached us. We can't tell."], ['checkin', "This check-in may have waited on his phone before it reached us. We can't tell."],
+    ['dm', '']])('a request whose first record is missing is still on the list (from: %s), and says that a wait is not known where one can be', async (source, line) => {
+    const id = (await cl.query(`INSERT INTO clinical.crisis_tickets (severity_tier, source) SELECT severity_tier, $2 FROM clinical.crisis_tickets WHERE id = $1 RETURNING id`, [waiting, source])).rows[0].id as string;
     try {
       const d = (await open()) as unknown as { tickets: { id: string; late: string }[]; queue: { pages: number } };
       for (let n = 2; n <= d.queue.pages; n++) d.tickets.push(...((await open(n)) as unknown as typeof d).tickets);
-      expect(d.tickets.find((t) => t.id === id)?.late).toBe("This may have waited on his phone before it reached us. We can't tell.");
+      expect(d.tickets.find((t) => t.id === id)?.late).toBe(line);
     } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [id]); }
   });
   it('the clinical store answers nobody: the page still comes long before the phone gives up on it, and says which parts are missing', async () => {

@@ -12,7 +12,7 @@ const read = () => { try { const all = JSON.parse(localStorage.getItem(NO) ?? '[
 /** @param {string[]} refs @returns {boolean} it is written down */
 const write = (refs) => { try { if (refs.length) localStorage.setItem(NO, JSON.stringify(refs)); else localStorage.removeItem(NO); return true; } catch { return false; } };
 /** @param {string | undefined} ref @returns {boolean} */
-export const saidNo = (ref) => ref !== undefined && read().includes(ref);
+export const saidNo = (ref) => read().includes(/** @type {string} */ (ref));
 /** @param {string | undefined} ref @returns {boolean} false: it could not be written down, so only this page knows */
 export const noteNo = (ref) => ref !== undefined && write([...read().filter((r) => r !== ref), ref].slice(-MOST));
 /** The phone was read: what is gone from it needs no note. One refused on this page keeps its note, since its copy may still be on its way to the phone.

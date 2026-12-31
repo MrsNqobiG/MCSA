@@ -17,6 +17,7 @@ describe('his no, written down', () => {
   it('one with no reference can\'t be told from another, so it is not written down', () => { expect([noteNo(undefined), saidNo(undefined), box.size]).toEqual([false, false, 0]); });
   it('the newest twenty, and nothing but the references', () => { for (let i = 0; i < 25; i++) noteNo('r' + i); expect([saidNo('r4'), saidNo('r5'), saidNo('r24'), JSON.parse(box.get(NO)!).length]).toEqual([false, true, true, 20]); });
   it('a phone that keeps no settings says so, and what is not a list is nothing', () => { full = true; expect([noteNo('a'), saidNo('a')]).toEqual([false, false]); full = false; for (const bad of ['{', '{"a":1}', '[1,"a"]']) { box.set(NO, bad); expect(saidNo('a')).toBe(bad.includes('"a"]')); } });
+  it('what is broken there is not carried on', () => { for (const [bad, then] of [['{', ['b']], ['{"a":1}', ['b']], ['[1,"a"]', ['a', 'b']]] as const) { box.set(NO, bad); expect(noteNo('b')).toBe(true); expect(JSON.parse(box.get(NO)!)).toEqual(then); } });
   it('the note goes when its copy has gone; one refused on this page stays, its copy may still be on its way to the phone', () => {
     noteNo('there'); noteNo('gone'); noteNo('here'); dropNotes(['there', 'other'], (r) => r === 'here'); expect(JSON.parse(box.get(NO)!)).toEqual(['there', 'here']);
     const was = vi.spyOn(localStorage, 'setItem'); dropNotes(['there'], (r) => r === 'here'); expect(was).not.toHaveBeenCalled(); dropNotes([], () => false); expect(box.has(NO), 'an empty list is not kept').toBe(false);

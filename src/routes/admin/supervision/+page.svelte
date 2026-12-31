@@ -21,7 +21,7 @@
     <p data-lead><b>{data.lead.handle}</b>, since {WHEN.format(new Date(data.lead.since))}.</p>
     <h2>Take the job away</h2>
     <p>One admin is enough. The person is signed out, and the times that were offered are gone.</p>
-    <form method="POST" action="?/take" class="fields"><label>Why (logged)<input name="reason" required maxlength={data.most} /></label><button>Take the job away from {data.lead.handle}</button></form>
+    <form method="POST" action="?/take" class="fields"><label>Why (logged)<input name="reason" required maxlength={data.most} value={form && 'take' in form ? form.take : ''} /></label><button>Take the job away from {data.lead.handle}</button></form>
   {:else}
     <p class="box" data-nobody>Nobody has this job. No flagged conversation can be opened.</p>
     {#each data.waits as w (w)}<p>{w} was asked for. <a href="/admin/approvals">A different admin must decide</a></p>{/each}

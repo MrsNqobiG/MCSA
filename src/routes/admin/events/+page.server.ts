@@ -38,10 +38,10 @@ export const actions: Actions = {
     throw redirect(303, '/admin/events?saved=posted');
   },
   off: async ({ locals, request }) => {
-    const me = admin(locals), p = Off.safeParse(Object.fromEntries(await request.formData()));
-    if (!p.success) return fail(400, { message: 'Say why in 3 to 200 letters: the men read it. Nothing changed.' });
-    let ok; try { ok = await callOffEvent(me, p.data.id, p.data.reason); } catch { return fail(503, { message: 'MCSA could not save that. Open this page again to see if it went through.' }); }
-    if (!ok) return fail(409, { message: 'That event is over or was already called off.' });
+    const me = admin(locals), raw = Object.fromEntries(await request.formData()), off = { id: String(raw.id ?? ''), why: String(raw.reason ?? '').slice(0, 1000) }, p = Off.safeParse(raw); // F519: a no gives his words back
+    if (!p.success) return fail(400, { off, message: 'Say why in 3 to 200 letters: the men read it. Nothing changed.' });
+    let ok; try { ok = await callOffEvent(me, p.data.id, p.data.reason); } catch { return fail(503, { off, message: 'MCSA could not save that. Open this page again to see if it went through.' }); }
+    if (!ok) return fail(409, { off, message: 'That event is over or was already called off.' });
     throw redirect(303, '/admin/events?saved=off');
   }
 };

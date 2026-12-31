@@ -16,8 +16,8 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 const text = z.string().max(20_000).catch('');
 export const actions: Actions = {
   read: async ({ locals, request }) => {
-    expert(locals); const p = z.string().parse((await request.formData()).get('paper') ?? '').trim();
-    if (!p) return fail(400, { message: 'Paste the words of the paper first.' }); if (p.length > MOST_PAPER) return fail(400, { message: `That is more than ${MOST_PAPER.toLocaleString('en-ZA')} letters. Paste one part of it.` });
+    expert(locals); const p = z.string().parse((await request.formData()).get('paper') ?? '').replace(/\r\n?/g, '\n').trim();
+    if (!p) return fail(400, { message: 'Paste the words of the paper first.' }); if (p.length > MOST_PAPER) return fail(400, { paper: p, message: `Your paper is ${p.length.toLocaleString('en-ZA')} letters, and this takes ${MOST_PAPER.toLocaleString('en-ZA')}. Take a part out and try again. Nothing was cut.` }); // F519: the box used to cut a long paste short without a word
     const o = outline(p); return { read: { ...o, title: '', body: o.headings.join('\n\n').slice(0, MOST.body), sources: '' } };
   },
   keep: async ({ locals, request }) => {

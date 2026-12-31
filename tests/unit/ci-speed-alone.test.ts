@@ -46,7 +46,9 @@ expect(spec).toContain('const BUDGET_MS = 200;'); expect(spec).toContain('const 
     expect(spec.match(/record\(\{ interaction: '([^']+)'/g)).toEqual(["record({ interaction: 'A7 not-safe → numbers'", "record({ interaction: 'A7 not-safe → numbers, after warm-up'", "record({ interaction: 'home → help'"]);
     // L892: the taps themselves are shared with the busy-machine record: what is waited for and tapped, and what is timed
     const taps = fs.readFileSync('tests/e2e/latency-taps.ts', 'utf8');
-    expect([...taps.matchAll(/waitForTimeout\((\d+)\)/g)].map((m) => m[1])).toEqual(['500', '300', '300', '300', '500', '300']);
+    expect([...taps.matchAll(/waitForTimeout\((\d+)\)/g)].map((m) => m[1])).toEqual(['300', '500', '300', '500']); // the first is reported()'s own, after each tap
+    expect(taps.match(/toBeVisible\(\);\n {2}await reported\(page\);\n {2}return worst\(page\);/g), 'L850: each tap is waited for until the browser has reported it').toHaveLength(3);
+    expect(taps).toMatch(/const reported = async \(page: Page\) => \{ await page\.waitForTimeout\(300\); await expect\.poll\(async \(\) => \(await worst\(page\)\)\.ms, .*\.toBeGreaterThan\(0\); \};/);
     expect(taps.match(/await observe\(page\);\n {2}await (button|help)\.click\(\);\n {2}await expect\(page\.locator\(`a\[href="\$\{FIRST_TEL\}"\]`\)\.first\(\)\)\.toBeVisible\(\);/g)).toHaveLength(3);
     expect(taps).toContain("ms: e.duration"); expect(taps).toContain('b.duration > a.duration');
   });

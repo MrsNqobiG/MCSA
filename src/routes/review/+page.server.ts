@@ -18,9 +18,10 @@ const REVIEWERS: readonly StaffRole[] = ['moderator', 'expert', 'admin']; // exp
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, REVIEWERS, 'reviewer role');
   const why = (url.searchParams.get('why') ?? '').trim();
-  if (!why) return { needsWhy: true, items: [], legalOpenBanner: gbv.reviewerBanner.legalOpen };
+  if (!why) return { needsWhy: true, open: 0, items: [], legalOpenBanner: gbv.reviewerBanner.legalOpen };
   await auditEvent(me.accountId, 'review.queue_viewed', { reason: why.slice(0, 200) });
 
+  const open = (await getPool('clinical').query(`SELECT count(*)::int AS n FROM clinical.review_items WHERE queue = 'distress' AND status = 'open'`)).rows[0].n as number; // L794
   const items = (
     await getPool('clinical').query(
       `SELECT id, created_at, post_ref, categories, legal_open, status FROM clinical.review_items
@@ -44,6 +45,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     before: me.role === 'expert' ? [] : (p.before as string[]) }])); // never the author's id
   return {
     needsWhy: false,
+    open,
     legalOpenBanner: gbv.reviewerBanner.legalOpen,
     items: items.map((i) => ({
       id: i.id as string,

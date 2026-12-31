@@ -324,7 +324,7 @@ const pressesSignedOut = async (page: Page) => { const bodies: Record<string, un
 const knownOut = async (page: Page) => {
   await page.clock.install(); await atHelp(page); await endSession(page); await page.route('**/api/me', (r) => r.fulfill({ status: 503, json: { ok: false } })); await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase('mcsa-queue'); r.onsuccess = r.onerror = r.onblocked = ok; }));
   await page.goto('/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(STATUS)).toContainText("we can't check who is signed in"); await page.unroute('**/api/me'); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.clock.runFor(11_000)]);
-  return pressesSignedOut(page);
+  await expect(page.locator('[data-host="ask-now"]')).toBeVisible(); return pressesSignedOut(page); // the page has read the answer, not only got it
 };
 test('signed out, his request has gone without a name, and he presses again: a new one goes at once', async ({ page }) => {
   const { bodies, press } = await knownOut(page);

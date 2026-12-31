@@ -120,7 +120,7 @@ describe.skipIf(!CAN)('what a man sent is finished (L1602, Tier 1)', () => {
     expect(await there()).toEqual([1, 1, 1, 1, 1, 1]);
   }, 60_000);
 
-  it('asked twice without a reference: a talk request, a crew, a challenge, a booking are there once, and the booking answers that it is his', async () => {
+  it('asked twice without a reference: a talk request, a crew, a challenge, a booking, a new Fireside are there once, and he is told the truth', async () => {
     const a = await man(), b = await man(), pro = await man('expert'), x = randomBytes(4).toString('hex'), rooms = [`ta-${x}`, `tb-${x}`];
     const handle = async (id: string) => (await owner.query('SELECT handle FROM operational.accounts WHERE id = $1', [id])).rows[0].handle as string;
     const [theirs, pros] = [await handle(b.id), await handle(pro.id)];
@@ -132,20 +132,22 @@ describe.skipIf(!CAN)('what a man sent is finished (L1602, Tier 1)', () => {
       { path: '/api/dm/requests', body: { handle: theirs, note: 'synthetic' } },
       { path: '/api/crews', body: { name: `Crew ${x}`, theme: CREWS.themes[0].id, language: CREWS.languages[0], time: CREWS.times[0], province: null, agreed: true } },
       { path: '/api/challenges', body: { from: rooms[0], to: rooms[1], theme: 'soccer' } },
-      { path: '/api/bookings', body: { expertHandle: pros, mode: 'Call', day: 'Wed', time: '10:00' } }
+      { path: '/api/bookings', body: { expertHandle: pros, mode: 'Call', day: 'Wed', time: '10:00' } },
+      { path: '/api/firesides/requests', body: { name: `Room ${x}`, purpose: 'synthetic', language: 'English' } }
     ].map((q) => ({ method: 'POST', cookie: a.cookie, leave, ...q }));
     const there = () => Promise.all([
       count('SELECT count(*)::int n FROM operational.talk_requests WHERE from_id = $1', a.id),
       count('SELECT count(*)::int n FROM operational.crews WHERE requested_by = $1', a.id),
       count('SELECT count(*)::int n FROM operational.fireside_challenges WHERE sent_by = $1', a.id),
-      count('SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1', a.id)
+      count('SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1', a.id),
+      count('SELECT count(*)::int n FROM operational.fireside_requests WHERE account_id = $1', a.id)
     ]);
     await held(asks(true));
-    await expect.poll(there, { timeout: 10_000 }).toEqual([1, 1, 1, 1]);
+    await expect.poll(there, { timeout: 10_000 }).toEqual([1, 1, 1, 1, 1]);
     const again = await held(asks(false));
     const said = () => again.map((m) => { const j = /\{.*\}/.exec(m.got)?.[0]; return j ? (({ ok, reason }) => (ok ? 'ok' : reason))(JSON.parse(j)) : ''; });
-    await expect.poll(said, { timeout: 10_000 }).toEqual(['ok', 'too_many_open', 'busy', 'ok']);
-    expect(await there()).toEqual([1, 1, 1, 1]);
+    await expect.poll(said, { timeout: 10_000 }).toEqual(['ok', 'too_many_open', 'ok', 'ok', 'ok']);
+    expect(await there()).toEqual([1, 1, 1, 1, 1]);
     expect(await count(`SELECT count(*)::int n FROM operational.notifications WHERE account_id = $1`, pro.id)).toBe(1); // the professional is told once
   }, 60_000);
 

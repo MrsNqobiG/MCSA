@@ -93,3 +93,39 @@ test('a booking with no answer, asked again: he reads that it is asked, not that
   await expect(page.getByText(/^Asked\. He confirms from his side/).first()).toBeVisible();
   expect((await rows(`SELECT b.id FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id WHERE a.handle = $1`, [handle])).length).toBe(1);
 });
+
+test('a new Fireside asked for with no answer, asked again: one request waits', async ({ page }) => {
+  const handle = await join(page);
+  // in the page, not in a route: Playwright can't pass a form's body on
+  await page.addInitScript(() => { const go = window.fetch; let n = 0; window.fetch = async (u, o) => { const r = await go(u, o); if (o?.method === 'POST' && !n++ && !sessionStorage.getItem('heard')) throw new TypeError('the answer never came'); return r; }; });
+  await page.goto('/firesides/request');
+  const panel = page.locator('main[data-screen-code="N7"]'), waiting = async () => (await rows(`SELECT r.id FROM operational.fireside_requests r JOIN operational.accounts a ON a.id = r.account_id WHERE a.handle = $1`, [handle])).length;
+  const ask = async () => {
+    await panel.getByLabel('Fireside name').fill('Again ' + handle.slice(3));
+    await panel.getByLabel('What is this Fireside for?').fill('Synthetic.');
+    await page.locator('select[name="language"]').selectOption('English');
+    await panel.getByRole('button', { name: 'Send request' }).click();
+  };
+  await ask();
+  await expect.poll(waiting, { message: 'the first did arrive' }).toBe(1);
+  await page.evaluate(() => sessionStorage.setItem('heard', '1'));
+  await page.reload(); // the page opened anew: he writes the same again
+  await ask();
+  await expect(panel.locator('[data-request-status="pending"]')).toBeVisible();
+  expect(await waiting()).toBe(1);
+});
+
+test('a challenge with no answer, sent again: he gets to its page, which says it is sent', async ({ page }) => {
+  const handle = await join(page), x = Math.random().toString(36).slice(2, 9), rival = 'Rival ' + x;
+  await rows(`INSERT INTO operational.rooms (id, name, description, tier) VALUES ($1, $2, 'synthetic', 'open'), ($3, $4, 'synthetic', 'open')`, ['ta-' + x, 'Mine ' + x, 'tb-' + x, rival]);
+  await rows(`INSERT INTO operational.room_members (room_id, account_id) SELECT $1, id FROM operational.accounts WHERE handle = $2`, ['ta-' + x, handle]);
+  await page.goto('/challenges/new');
+  await page.getByRole('group', { name: 'Your rival' }).getByLabel(rival).check();
+  await lose(page, '**/api/challenges');
+  const send = page.getByRole('button', { name: 'Send the challenge' });
+  await send.click();
+  await expect(page.getByRole('alert')).toContainText("we can't say if that went through");
+  await send.click();
+  await expect(page.locator('main[data-screen-code="MJ-26"]')).toContainText('Waiting for a man in ' + rival);
+  expect((await rows(`SELECT id FROM operational.fireside_challenges WHERE from_room = $1`, ['ta-' + x])).length).toBe(1);
+});

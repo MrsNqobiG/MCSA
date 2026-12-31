@@ -1318,7 +1318,8 @@ import { createRequestWatch } from './request-watch.js';
       {:else}
         <div class="head"><h1>{v.feelingsCopy.grantTitle}</h1><p>{v.feelingsCopy.grantLead}</p></div>
         {#if v.feelingsPurposes}<p class="feelings-purposes">{v.feelingsPurposes}</p>{/if}
-        <label class="feelings-tick"><input type="checkbox" bind:checked={feelingsTicked} data-action="toggleFeelingsTick" /> <span>{v.feelingsSentence}</span></label>
+        <!-- a form of its own, so that typed-by.js can take the tick away when another man finds this page kept whole (F327) -->
+        <form onsubmit={(e) => e.preventDefault()}><label class="feelings-tick"><input type="checkbox" bind:checked={feelingsTicked} data-action="toggleFeelingsTick" /> <span>{v.feelingsSentence}</span></label></form>
         <div class="foot">
           <button class="primary" disabled={!feelingsTicked} data-action="confirmGrantFeelings" onclick={confirmGrantFeelings}>{v.feelingsCopy.grantConfirm}</button>
           <button class="ghost" data-action="cancelFeelings" onclick={cancelFeelings}>{v.feelingsCopy.notNow}</button>

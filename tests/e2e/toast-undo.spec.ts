@@ -36,7 +36,9 @@ test('his post: saved, replies and counts each go back with Undo, read again fro
   }
   // no signal at the moment he presses Undo: it says so, and what he sees is what the server holds
   await save.click(); await expect(undo).toBeVisible(); await page.route('**/api/**', (r) => (r.request().method() === 'GET' ? r.fallback() : r.abort()));
-  await undo.click(); await expect(said).toContainText("MCSA didn't answer"); await expect(save).toHaveAttribute('aria-pressed', 'true'); await page.unrouteAll(); expect((await now())[0]).toBe(true);
+  // F516: a save waits on his phone, and is not called undone before MCSA has it; a switch that can't wait says that it did not go
+  await undo.click(); await expect(page.locator('[data-waiting] [role="status"]')).toContainText('this is kept on your phone'); await expect(said).not.toContainText('Undone.'); await expect(save).toHaveAttribute('aria-pressed', 'false'); expect((await now())[0]).toBe(true);
+  await page.locator('[data-action="n8.more"]').click(); await page.locator('[data-action="mj11.toggleReplies"]').click(); await expect(said).toContainText("MCSA didn't answer"); await page.unrouteAll();
   await a.ctx.close();
 });
 

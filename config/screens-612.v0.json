@@ -1658,8 +1658,8 @@
     },
     "X-04": {
       "status": "works",
-      "evidence": "tests/e2e/offline-queue.spec.ts, tests/e2e/post-offline.spec.ts, tests/tier1/offline-queue.test.ts, tests/e2e/dm.spec.ts, tests/e2e/protect-offline.spec.ts, tests/e2e/react-offline.spec.ts",
-      "note": "Check-ins, consent, posts, private messages (F20), reports, blocks and mutes (F30), Respect and Solidarity (F514), and what he presses on the pages of F498 to F501 wait on the phone, encrypted, and go once; log-out wipes them"
+      "evidence": "tests/e2e/offline-queue.spec.ts, tests/e2e/post-offline.spec.ts, tests/tier1/offline-queue.test.ts, tests/e2e/dm.spec.ts, tests/e2e/protect-offline.spec.ts, tests/e2e/react-offline.spec.ts, tests/e2e/save-offline.spec.ts",
+      "note": "Check-ins, consent, posts, private messages (F20), reports, blocks and mutes (F30), Respect and Solidarity (F514), a post he saves (F516), and what he presses on the pages of F498 to F501 wait on the phone, encrypted, and go once; log-out wipes them"
     },
     "X-06": {
       "status": "partly",

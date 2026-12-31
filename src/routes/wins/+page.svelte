@@ -15,6 +15,7 @@
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import walls from '../../../config/walls.v0.json';
   import { whyNot, ago } from '$lib/post-client';
+  import { waitingPresses } from '$lib/jobs';
   import { KEPT_LINE, reactOrKeep } from '$lib/kept-react';
   import { loadWins, tryWin, type Page, type Win } from '$lib/walls-client';
 
@@ -26,11 +27,16 @@
   let about = $state<{ kind: 'post' | 'shoutout'; id: string; handle: string } | null>(null);
   let turn = 0;
 
+  /** F516: a Respect or Solidarity that still waits on this phone is on here too, not undone */
+  function asHeLeft(r: Page<Win>, waits: Awaited<ReturnType<typeof waitingPresses>>): Page<Win> {
+    if (r.state === 'ok') for (const { id, key, on } of waits) { const w = r.items.find((x) => x.id === id); if (!w || key === 'mySaved' || w[key] === on) continue; w[key] = on; if (w.counts) w.counts[key === 'myRespect' ? 'respectN' : 'solidarityN'] += on ? 1 : -1; }
+    return r;
+  }
   async function load() {
     const mine = ++turn;
     got = null;
-    const r = await loadWins(fetch, { theme });
-    if (mine === turn) got = r; // an older answer never replaces a newer choice
+    const waits = await waitingPresses(), r = await loadWins(fetch, { theme }); // read first: one that goes meanwhile still shows as he left it
+    if (mine === turn) got = asHeLeft(r, waits); // an older answer never replaces a newer choice
   }
   onMount(() => { void load(); });
   function pick(t: string) { if (t !== theme) { theme = t; void load(); } }
@@ -39,7 +45,7 @@
     if (got?.state !== 'ok' || !got.more || busy) return;
     const mine = turn;
     busy = 'more';
-    const r = await loadWins(fetch, { theme, after: got.more });
+    const waits = await waitingPresses(), r = asHeLeft(await loadWins(fetch, { theme, after: got.more }), waits);
     busy = '';
     if (mine !== turn) return;
     if (r.state === 'ok') got = { ...got, items: [...got.items, ...r.items], more: r.more };

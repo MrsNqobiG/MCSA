@@ -44,7 +44,7 @@ test('A4 → A17: he saves a real post, finds it on Saved, and takes it out', as
 
 test('A4: a save the server refused says so and changes nothing', async ({ page }) => {
   const { card } = await realPost(page);
-  await page.route('**/api/saved', (r) => r.fulfill({ status: 500, json: { ok: false } }));
+  await page.route('**/api/saved', (r) => r.fulfill({ status: 404, json: { ok: false, reason: 'not_found' } })); // F516: a clear no; no answer at all waits on his phone (save-offline.spec.ts)
   await card.locator('[data-action="p.save"]').click();
   await expect(page.getByText("That didn't save. Try again when you have signal.")).toBeVisible();
   await expect(card.locator('[data-action="p.save"]')).toHaveAttribute('aria-pressed', 'false');

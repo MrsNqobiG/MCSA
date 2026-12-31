@@ -587,12 +587,12 @@ import { createRequestWatch } from './request-watch.js';
       savingNow.add(postId);
       savedSeq++; // a list load already in flight is now stale
       try {
-        const r = await api('/api/saved', { postId, on });
-        if (!r?.ok) { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; return; }
+        const r = await import('./kept-react').then((m) => m.saveOnWall(postId, on)); // F516: with no answer it waits on his phone
+        if (!r.ok) { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; return; }
         logic.setState({ savedIds: { ...(logic.state.savedIds ?? {}), ['r:' + postId]: on } });
         const x = logic.state.x_saved;
         if (x && !on) { logic.setState({ x_saved: { ...x, posts: x.posts.filter((/** @type {{ id: string }} */ p) => p.id !== postId) } }); if (x.state === 'loading') void loadSaved(); }
-        else if (x && on) void loadSaved();
+        else if (x && on && !r.kept) void loadSaved();
       } catch { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; } finally { savingNow.delete(postId); }
     },
     react: (postId, kind, on) => (reacting++, import('./kept-react').then((m) => m.onWall(logic, postId, kind, on)).then((r) => { if (r?.ok && on) play('react'); }).catch(() => {}).finally(() => { reacts++; if (!--reacting && late) { late = false; void loadFeed(); } })), // L603: returns the save, so a rally can re-read its count after it

@@ -19,6 +19,11 @@ type Result = Parameters<Exclude<Awaited<ReturnType<SubmitFunction>>, void>>[0][
 export const noAnswer = (r: Result): boolean => r.type === 'error' && !(r.status && r.status < 500);
 const flag = (on: boolean) => { try { if (on) { localStorage.setItem(FLAG, '1'); dispatchEvent(new Event('mcsa:later')); } else localStorage.removeItem(FLAG); } catch { /* storage is blocked: it goes when he opens the page */ } };
 export const jobs = async (): Promise<Kept[]> => (await store.list()).records.flatMap((r) => (typeof r.value.job === 'string' ? [{ ...(r.value as Job), id: r.id }] : [])).sort((a, b) => a.id - b.id);
+/** F514, F516: the buttons on posts that wait here, as he left them: laid over what MCSA last said, so a kept press never looks undone */
+export const waitingPresses = async (): Promise<{ id: string; key: 'myRespect' | 'mySolidarity' | 'mySaved'; on: boolean }[]> => (await jobs().catch(() => [])).flatMap((j) => {
+  const [k, id, kind] = j.job.split(':'); if (j.no !== undefined || (k !== 'react' && k !== 'save')) return [];
+  return [{ id, key: k === 'save' ? 'mySaved' as const : kind === 'respect' ? 'myRespect' as const : 'mySolidarity' as const, on: JSON.parse(j.fields[0][1]).on === true }];
+});
 const inStore = <T>(job: () => Promise<T>): Promise<T> => inTurn('mcsa-drafts', job);
 
 /** Kept, or false: this phone can't say whose it is, is full, or blocks storage. Then the page keeps his words where he wrote them. */
@@ -62,15 +67,15 @@ async function once(f: typeof fetch, j: Job): Promise<'ok' | 'later' | 'stop' | 
 }
 /** What waits goes, oldest first, one sender at a time across tabs. */
 export const sendJobs = (f: typeof fetch): Promise<boolean> => inTurn('mcsa-jobs', async () => {
-  let reacted = false; // F514: a Respect went, so the wall reads its posts again
+  let pressed = false; // F514, F516: a Respect or a save went, so the wall reads its posts again
   for (const { id } of await jobs()) {
     const j = (await jobs()).find((x) => x.id === id); // read again: taken back or changed since is not sent
     if (!j || j.no !== undefined) continue;
     if (!j.tried) await store.update(id, (v) => ({ ...v, tried: true })); // written first: an answer can get lost
     const r = await once(f, j);
     if (r === 'stop') break;
-    if (r === 'ok') { await store.remove(id); reacted ||= j.job.startsWith('react:'); } else if (r !== 'later') await store.update(id, (v) => ({ ...v, no: r.no }));
+    if (r === 'ok') { await store.remove(id); pressed ||= /^(react|save):/.test(j.job); } else if (r !== 'later') await store.update(id, (v) => ({ ...v, no: r.no }));
   }
   if (!(await jobs()).some((j) => j.no === undefined)) flag(false);
-  return reacted;
+  return pressed;
 });

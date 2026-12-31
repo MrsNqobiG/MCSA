@@ -11,12 +11,14 @@
  *   - TRUNCATE, REFERENCES or TRIGGER held by any app role (none should need them);
  *   - anything granted to PUBLIC in the store schemas;
  *   - SECURITY DEFINER functions (they run with their owner's rights) and who may execute them;
+ *   - a view, in any schema, through which a login reaches another store (L1009);
  *   - login roles with superuser / createrole / createdb / bypassrls.
  * Writes docs/audit/U4-db-grants.md. Exit 1 if a flag is not on the EXPECTED list below.
  */
 import pg from 'pg';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readsThroughViews } from './lib/store-views.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const OWNER = process.env.PG_URL_OWNER;
@@ -52,7 +54,7 @@ for (const { schema: home, user } of roles) {
 for (const r of await q(`SELECT table_schema AS s, table_name AS t, privilege_type AS p FROM information_schema.role_table_grants
                          WHERE grantee = 'PUBLIC' AND table_schema = ANY($1)`, [SCHEMAS])) flags.push(`PUBLIC holds ${r.p} on ${r.s}.${r.t}`);
 const definers = await q(`SELECT n.nspname AS s, p.proname AS f, pg_get_userbyid(p.proowner) AS owner, p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-                          WHERE p.prosecdef AND n.nspname = ANY($1) ORDER BY 1, 2`, [SCHEMAS]);
+                          WHERE p.prosecdef AND n.nspname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1, 2`); // any schema: one in public reads a store just as well (L1009)
 for (const d of definers) {
   const who = [];
   for (const { user } of roles) if ((await q(`SELECT has_function_privilege($1, $2::oid, 'EXECUTE') AS ok`, [user, d.oid]))[0].ok) who.push(user);
@@ -60,6 +62,7 @@ for (const d of definers) {
   d.who = who; d.pub = pub;
   flags.push(`security definer: ${d.s}.${d.f}() runs as ${d.owner}; executable by ${pub ? 'PUBLIC (everyone)' : who.join(', ') || 'no app role'}`);
 }
+for (const v of await readsThroughViews(c, SCHEMAS, roles)) flags.push(`cross-store view: ${v.user} reaches ${v.reads} through ${v.view}`);
 const attrs = await q(`SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname = ANY($1)`, [roles.map((r) => r.user)]);
 for (const a of attrs) for (const [k, n] of [['rolsuper', 'SUPERUSER'], ['rolcreaterole', 'CREATEROLE'], ['rolcreatedb', 'CREATEDB'], ['rolbypassrls', 'BYPASSRLS']]) if (a[k]) flags.push(`role attribute: ${a.rolname} has ${n}`);
 await c.end();
@@ -78,6 +81,7 @@ const EXPECTED = [
   [`cross-store: ${MON} (monitor) has SELECT(ticket_id,at,kind) on clinical.ticket_events`, 'Block M5 (0011_monitor.sql): event kind and time for the fallback detector — never meta'],
   [`cross-store: ${MON} (monitor) has SELECT(is_backup,active) on operational.on_call`, 'Block M5: roster counts for roster_empty — never who is on call'],
   [`cross-store: ${MON} (monitor) has SELECT(at,event,props) on analytics.events`, 'Block M5 (0011_monitor.sql:42): the net-health detector counts service-worker beacons by device class (monitor-core.js:106); the only writer is the content-free beacon (api/telemetry/net), de-identified at capture'],
+  [`cross-store view: ${MON} reaches audit.log through monitor.audit_events`, 'Block M5 (0011_monitor.sql): event type, time and hashed actor and reason; store-isolation proves it cannot read meta or actor'],
   [`security definer: monitor.audit_chain_broken_at() runs as ${decodeURIComponent(new URL(OWNER).username)}; executable by ${MON}`, 'Block M5 (0011_monitor.sql): gives the monitor the chain verdict (the first broken id) without reading audit rows; executable by the monitor login ONLY']
 ];
 const judged = flags.map((f) => ({ f, why: EXPECTED.find(([exact]) => exact === f)?.[1] ?? null }));

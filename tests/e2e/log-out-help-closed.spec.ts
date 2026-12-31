@@ -229,12 +229,13 @@ for (const left of ['long after its message', 'within two seconds of it']) test(
   go(); await expect(out.locator('.phone')).toContainText(/signed out/i); await goHome(out); await out.waitForURL((u) => u.pathname === '/' && !u.search);
   await expect.poll(() => leftOf(out, /^mcsa-journal/), { timeout: 15_000 }).toEqual([]);
 });
-test('F316: he leaves at once and comes straight back: the page takes its own note away again, and what he reads stays true', async ({ page, context }) => {
+for (const phone of ['', ' (an old phone, without crypto.randomUUID)']) test(`F316: he leaves at once and comes straight back: the page takes its own note away again, and what he reads stays true${phone}`, async ({ page, context }) => {
   await askedDuring(page, { writes: true }); await page.unrouteAll({ behavior: 'ignoreErrors' });
   const next = await context.newPage(); await page.close(); await context.route('**/api/**', (r) => r.abort());
+  if (phone) await next.addInitScript(() => { delete (Crypto.prototype as { randomUUID?: unknown }).randomUUID; });
   await next.goto('/?screen=home'); await expect(next.getByText('nothing was deleted from this phone')).toBeVisible();
   const notes = await next.evaluate(() => { const note = () => localStorage.getItem('mcsa.out.v1'); dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); const left = note(); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); return [left, note()]; });
-  expect(notes).toEqual(['s', null]); await expect(next.getByText('nothing was deleted from this phone')).toBeVisible();
+  expect(notes).toEqual(['s', null]); if (phone) expect(await next.evaluate(() => 'randomUUID' in crypto)).toBe(false); await expect(next.getByText('nothing was deleted from this phone')).toBeVisible();
 });
 
 test('somebody else is next on this phone: the request is never sent by him or shown to him', async ({ page, context }) => {

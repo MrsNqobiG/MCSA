@@ -671,7 +671,7 @@ import { createRequestWatch } from './request-watch.js';
    *  is: a message shown less than two seconds before that wasn't read either. */
   let leavingAt = 0, cutOff = false, saidAt = 0, wrote = ''; // leaving counts for one second (the cut comes within 0.05)
   let callAt = 0; // a tap that opens the phone or a message says "leaving" too, and stays: he is told. Never by a wait: a slow next page leaves this one up for seconds
-  function pageLeft() { if (infoNotice && !signedIn && Date.now() - saidAt < 2000 && !['s', 'o', 'w'].some((w) => owes(/** @type {'s'} */ (w)))) owe('s', wrote = crypto.randomUUID()); }
+  function pageLeft() { if (infoNotice && !signedIn && Date.now() - saidAt < 2000 && !['s', 'o', 'w'].some((w) => owes(/** @type {'s'} */ (w)))) owe('s', wrote = String(Math.random())); }
   /** told once, on the next open. It never says why: somebody else may be holding the phone */
   function sayStopped(noAnswer = false) {
     if (!stopped() || leavingNow || onHelp() || (noAnswer && cutOff)) return;

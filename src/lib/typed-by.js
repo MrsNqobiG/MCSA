@@ -15,7 +15,7 @@ const noted = () => { try { return sessionStorage.getItem(key())?.split(' '); } 
 const stillHis = () => { const n = noted(); return n && n[1] === man() && n[2] === localStorage.getItem(LIFE) && Date.now() - +n[0] < 432e5; };
 function note() {
   try {
-    localStorage.setItem(LIFE, localStorage.getItem(LIFE) || crypto.randomUUID());
+    localStorage.setItem(LIFE, localStorage.getItem(LIFE) || String(Math.random()));
     sessionStorage.setItem(key(), [Date.now(), man(), localStorage.getItem(LIFE)].join(' '));
   } catch { try { sessionStorage.removeItem(key()); } catch { /* storage is blocked: emptied next time */ } }
 }

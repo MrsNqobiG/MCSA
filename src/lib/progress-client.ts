@@ -30,11 +30,15 @@ export function combine(p: Progress, doneDays: string[], plansUnread = false): M
   };
 }
 
-export async function loadMine(f: typeof fetch): Promise<Mine | Failed> {
-  const [r, plans] = await Promise.all([read(f, '/api/me/progress'), loadGoals().catch(() => null)]);
+const PHONE_MS = 300; // a phone normally answers within this: then he sees one answer, not two
+/** @param soon F331: the phone can take seconds. Then what the server knows is given here first, without any Plan steps, and the whole is returned when the phone has answered */
+export async function loadMine(f: typeof fetch, soon?: (part: Mine) => void): Promise<Mine | Failed> {
+  const phone = loadGoals().catch(() => null), r = await read(f, '/api/me/progress');
   if (r.state !== 'ok') return r;
   const p = r.body.progress as Progress | undefined;
   if (!p || ![p.days, p.milestones].every(Array.isArray)) return { state: 'error' };
+  const slow = soon && setTimeout(() => soon(combine(p, [])), PHONE_MS);
+  const plans = await phone; clearTimeout(slow);
   const done = (plans?.goals ?? []).flatMap((g) => g.goal.log.filter((l) => l.outcome === 'done').map((l) => l.day));
   return combine(p, done, !plans || plans.unreadable > 0);
 }

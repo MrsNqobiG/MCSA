@@ -10,7 +10,8 @@
 
   const copy = MAJITA_CONFIG.mj23;
   let got = $state<Awaited<ReturnType<typeof loadMine>> | null>(null);
-  async function load() { got = null; got = await loadMine(fetch); }
+  let coming = $state(false); // F331: the Plan steps on this phone are not in the numbers yet
+  async function load() { got = null; coming = false; const all = await loadMine(fetch, (part) => { got = part; coming = true; }); got = all; coming = false; }
   onMount(() => { void load(); });
 </script>
 
@@ -25,9 +26,10 @@
       <dl aria-label="Your week">
         <div class="panel stat"><dt>{copy.daysLabel}</dt><dd data-week="days">{got.week.days}</dd></div>
         <div class="panel stat"><dt>{copy.backedLabel}</dt><dd data-week="backed">{got.week.backed}</dd></div>
-        <div class="panel stat"><dt>{copy.stepsLabel}</dt><dd data-week="steps">{got.week.steps}</dd></div>
+        <div class="panel stat"><dt>{copy.stepsLabel}</dt><dd data-week="steps">{coming ? '…' : got.week.steps}</dd></div>
       </dl>
-      {#if !got.week.days && !got.week.backed && !got.week.steps}<p class="meta" data-quiet-week>{copy.quietWeekLine}</p>{/if}
+      <div class="wait" role="status">{#if coming}<p class="meta" data-plans-coming>Still adding the steps of your Plans from this phone.</p>{/if}</div><!-- ⟦COPY-UNREVIEWED⟧ -->
+      {#if !coming && !got.week.days && !got.week.backed && !got.week.steps}<p class="meta" data-quiet-week>{copy.quietWeekLine}</p>{/if}
       <p class="meta">A brother counts as backed when he thanks you with a shoutout or says your answer helped him.</p>
       {#if got.plansUnread}<p class="meta" role="note">Your Plans on this phone couldn't be read, so their steps are not counted here.</p>{/if}
     {:else}
@@ -44,6 +46,7 @@
   .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; overflow-wrap: anywhere; }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; align-self: flex-start; color: var(--t-text); font: 700 calc(14px * var(--lk-a)) / 1.2 var(--lk-body, system-ui, sans-serif); text-decoration: underline; }
+  .wait:empty { margin-top: calc(-1 * var(--rel-md)); }
   dl { margin: 0; display: flex; flex-direction: column; gap: 10px; }
   .stat { flex-direction: row; align-items: baseline; justify-content: space-between; }
   dt { font-size: calc(15px * var(--lk-a)); font-weight: 600; }

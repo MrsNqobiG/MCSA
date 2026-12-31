@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
+/* `hold`: WebKit forgets a stand-in put on `indexedDB` unless something keeps hold of it, and the test would check nothing (L1418) */
 
 /**
  * F338: a request for a person that has not gone when he logs out. The operator: "Let it complete" (29 Nov), "One more try first" (30 Nov),
@@ -151,7 +152,7 @@ test('MCSA has already ended his sign-in: it goes without his name, he is told s
 test('this phone can not say what is kept: he is asked, never told that all is well', async ({ page }) => {
   await asked(page); await page.waitForTimeout(500);
   await open(page, 'settings');
-  await page.evaluate(() => { indexedDB.databases = () => Promise.reject(new Error('no')); const real = indexedDB.open.bind(indexedDB); indexedDB.open = (n: string, ...a) => { if (n === 'mcsa-queue') throw new Error('no'); return real(n, ...a); }; });
+  await page.evaluate(() => { (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.databases = () => Promise.reject(new Error('no')); const real = indexedDB.open.bind(indexedDB); indexedDB.open = (n: string, ...a) => { if (n === 'mcsa-queue') throw new Error('no'); return real(n, ...a); }; });
   await press(page);
   await expect(panel(page)).toContainText('Did you ask for help in the last few minutes?', { timeout: 20_000 }); await numbers(page);
   expect(await signedIn(page)).toBe(true);
@@ -162,7 +163,7 @@ test('"Stay signed in" while it is still looking: he stays', async ({ page }) =>
   expect(await post(page, '/api/auth/signup', { handle: name(), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toBeLessThan(300);
   await open(page, 'settings');
   await page.locator('[data-action="logOut"]').click(); await expect(page.locator('[data-action="logOutNow"]')).toBeVisible();
-  await page.evaluate(() => { const real = indexedDB.databases.bind(indexedDB); indexedDB.databases = () => new Promise((ok) => setTimeout(() => ok(real()), 1500)); });
+  await page.evaluate(() => { const real = indexedDB.databases.bind(indexedDB); (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.databases = () => new Promise((ok) => setTimeout(() => ok(real()), 1500)); });
   await page.locator('[data-action="logOutNow"]').click();
   await page.getByRole('button', { name: 'Stay signed in' }).click();
   await page.waitForTimeout(3000);

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
+/* `hold`: WebKit forgets a stand-in put on `indexedDB` unless something keeps hold of it, and the test would check nothing (L1418) */
 
 /**
  * F337 (operator, 1 Dec: "No, deletion waits"; "Ask him"; "Yes, deletion keeps it"). A request for a person that has not gone is never deleted
@@ -73,7 +74,7 @@ test('he keeps his account instead: the request still goes when there is signal'
 
 test('the phone cannot read what it kept: he is asked; Yes waits, No goes on', async ({ page }) => {
   const handle = await join(page); await open(page, 'privacy');
-  await page.evaluate(() => { const real = indexedDB.open.bind(indexedDB); indexedDB.open = ((n: string, v?: number) => { if (n === 'mcsa-queue') throw new Error('synthetic: cannot be read'); return v ? real(n, v) : real(n); }) as never; indexedDB.databases = async () => [{ name: 'mcsa-queue', version: 1 }]; });
+  await page.evaluate(() => { const real = indexedDB.open.bind(indexedDB); (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.open = ((n: string, v?: number) => { if (n === 'mcsa-queue') throw new Error('synthetic: cannot be read'); return v ? real(n, v) : real(n); }) as never; indexedDB.databases = async () => [{ name: 'mcsa-queue', version: 1 }]; });
   await press(page);
   await expect(box(page)).toContainText('Did you ask for help in the last few minutes?', { timeout: 20_000 }); expect(await planned(handle)).toBe(false);
   await box(page).getByRole('button', { name: 'Yes, I asked' }).click();

@@ -14,5 +14,5 @@ test('the agreement says it is not approved yet, fits 320 px, passes axe and can
   }
   const c = await browser.newContext({ baseURL, ignoreHTTPSErrors: true, javaScriptEnabled: false, storageState: { cookies: await page.context().cookies(), origins: [] } }), p = await c.newPage();
   await p.goto('/expert/agreement'); await p.getByRole('button', { name: 'Sign', exact: true }).click(); await expect(p.getByText('You signed this on')).toBeVisible(); await expect(p.getByRole('link', { name: 'Add your papers' })).toBeVisible(); await c.close();
-  const out = await browser.newContext({ baseURL, ignoreHTTPSErrors: true }); expect((await out.request.get('/expert/agreement')).status()).toBe(401); await out.close();
+  const out = await browser.newContext({ baseURL, ignoreHTTPSErrors: true }); const no = await out.request.get('/expert/agreement'); expect(no.status()).toBe(403); expect(await no.text()).toContain('href="/signin"'); await out.close(); // L822: the staff gate answers, with the way to sign in
 });

@@ -25,10 +25,11 @@ const MINE = 'EXISTS (SELECT 1 FROM operational.event_coming x WHERE x.event_id 
 const staff = (role: string) => { if (role !== 'admin') throw new Error('forbidden'); };
 
 /** What is still to come, his province's and online first; conferences first on a day. An event that is off stays, so nobody travels for nothing. */
-export async function nextEvents(me: string | null, province: string | null, kind: EventKind | null): Promise<EventCard[]> {
+export const EVENTS_PAGE = 50;
+export async function nextEvents(me: string | null, province: string | null, kind: EventKind | null, most = 100): Promise<EventCard[]> {
   return (await getPool('operational').query(
     `SELECT ${COLS}, ${MINE} FROM operational.events e WHERE e.ends_at > now() AND ($2::text IS NULL OR e.province = $2 OR e.province IS NULL) AND ($3::text IS NULL OR e.kind = $3)
-      ORDER BY (e.starts_at AT TIME ZONE 'Africa/Johannesburg')::date, e.kind <> 'conference', e.starts_at, e.id LIMIT 100`, [me, province, kind])).rows.map(card);
+      ORDER BY (e.starts_at AT TIME ZONE 'Africa/Johannesburg')::date, e.kind <> 'conference', e.starts_at, e.id LIMIT $4`, [me, province, kind, most])).rows.map(card);
 }
 /** what a listed partner still has to come, for his page (N122); one that is called off is left out */
 export async function partnerEvents(partner: string): Promise<{ id: string; title: string; from: string; where: string | null }[]> {
@@ -88,10 +89,10 @@ export async function callOffEvent(admin: { accountId: string; role: string }, i
   await auditEvent(admin.accountId, 'event.called_off', { eventId: id }); // never the reason
   return true;
 }
-export async function staffEvents(role: string): Promise<(EventCard & { count: number; here: number; code: string | null; alone: boolean })[]> {
+export async function staffEvents(role: string, most = 200): Promise<(EventCard & { count: number; here: number; code: string | null; alone: boolean })[]> {
   staff(role);
   return (await getPool('operational').query(
-    `SELECT ${COLS}, e.code, ${ALONE} AS alone, (SELECT count(x.came_at)::int FROM operational.event_coming x WHERE x.event_id = e.id) AS here, (SELECT count(*)::int FROM operational.event_coming x WHERE x.event_id = e.id) AS n FROM operational.events e WHERE e.ends_at > now() - interval '7 days' ORDER BY e.starts_at, e.id LIMIT 200`)).rows.map((r) => ({ ...card(r), count: r.n, here: r.here, code: r.code, alone: r.alone }));
+    `SELECT ${COLS}, e.code, ${ALONE} AS alone, (SELECT count(x.came_at)::int FROM operational.event_coming x WHERE x.event_id = e.id) AS here, (SELECT count(*)::int FROM operational.event_coming x WHERE x.event_id = e.id) AS n FROM operational.events e WHERE e.ends_at > now() - interval '7 days' ORDER BY e.starts_at, e.id LIMIT $1`, [most])).rows.map((r) => ({ ...card(r), count: r.n, here: r.here, code: r.code, alone: r.alone }));
 }
 /** Who came to what is not kept: a week after an event ends, the names go. */
 export async function forgetWhoCame(): Promise<number> {

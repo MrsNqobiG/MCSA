@@ -2,7 +2,8 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
-import { callOffEvent, EVENT_KINDS, postEvent, staffEvents, type EventKind } from '$lib/server/events';
+import { cut, pagesOf } from '$lib/server/http';
+import { callOffEvent, EVENT_KINDS, EVENTS_PAGE, postEvent, staffEvents, type EventKind } from '$lib/server/events';
 import { listed } from '$lib/server/partners';
 import { PROVINCES } from '$lib/profile-settings.js';
 
@@ -13,8 +14,8 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 /** N12 (F173), the staff side: post an event, call one off. Counts only, never who. */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  const me = admin(locals), base = { kinds: Object.entries(EVENT_KINDS), provinces: PROVINCES, saved: url.searchParams.get('saved') };
-  try { const [events, partners] = await Promise.all([staffEvents(me.role), listed()]); return { ...base, down: false, events, partners: partners.map((p) => ({ id: p.id, name: p.name })) }; } catch { return { ...base, down: true, events: [], partners: [] }; }
+  const me = admin(locals), pages = pagesOf(url), base = { pages, kinds: Object.entries(EVENT_KINDS), provinces: PROVINCES, saved: url.searchParams.get('saved') };
+  try { const [all, partners] = await Promise.all([staffEvents(me.role, EVENTS_PAGE * pages + 1), listed()]), { rows: events, next } = cut(all, pages, EVENTS_PAGE); return { ...base, down: false, events, next, partners: partners.map((p) => ({ id: p.id, name: p.name })) }; } catch { return { ...base, down: true, events: [], next: null, partners: [] }; }
 };
 const sast = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/, 'Give the day and time it starts and ends.').transform((s) => new Date(`${s}:00+02:00`)).refine((d) => !Number.isNaN(d.getTime()), 'Give the day and time it starts and ends.');
 const line = (min: number, max: number, say: string) => z.string().trim().min(min, say).max(max, say);

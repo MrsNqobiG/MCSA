@@ -2,10 +2,11 @@ import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
+import { cut, pagesOf } from '$lib/server/http';
 import { restingGrootmen } from '$lib/server/grootman-break';
 import { CEILING } from '$lib/server/grootman-places';
 import { pausedGrootmen } from '$lib/server/grootman-pause';
-import { endedRoles, endRole, giveRoleBack, leavingGrootmen } from '$lib/server/grootman-step-back';
+import { ENDED_PAGE, endedRoles, endRole, giveRoleBack, leavingGrootmen } from '$lib/server/grootman-step-back';
 import { answerLook, looksAsked, REASON_MOST } from '$lib/server/grootman-look';
 import { answerWarning, warningsGiven, warnGrootman } from '$lib/server/grootman-warn';
 import { handovers, letHimChoose } from '$lib/server/grootman-handover';
@@ -13,10 +14,11 @@ import { suggest, waitingMen, withdraw } from '$lib/server/grootman-match';
 
 /** GM-40 to GM-42 and the first part of GM-45 (F148, F149): the men who wait, and the men whose grootman is on a break. Admins
  *  only; everyone named has the read in his own log. */
-export const load: PageServerLoad = async ({ locals, setHeaders }) => {
+export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const me = requireStaff(locals, ['admin'], 'admin role');
   setHeaders({ 'cache-control': 'no-store' });
-  return { most: CEILING, paused: await pausedGrootmen(me), ended: await endedRoles(me), looks: await looksAsked(me), warnings: await warningsGiven(me), handovers: await handovers(), waiting: await waitingMen(me), leaving: await leavingGrootmen(me), resting: await restingGrootmen(me) };
+  const pages = pagesOf(url), { rows: ended, next } = cut(await endedRoles(me, ENDED_PAGE * pages + 1), pages, ENDED_PAGE);
+  return { most: CEILING, paused: await pausedGrootmen(me), ended, next, looks: await looksAsked(me, ended.map((e) => e.grootman)), warnings: await warningsGiven(me), handovers: await handovers(), waiting: await waitingMen(me), leaving: await leavingGrootmen(me), resting: await restingGrootmen(me) };
 };
 
 const Pick = z.object({ ask: z.uuid(), grootman: z.string().trim().min(1).max(60) });

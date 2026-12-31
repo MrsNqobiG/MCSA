@@ -130,10 +130,13 @@ export async function giveRoleBack(admin: { accountId: string }, handle: string)
   void notify(r.rows[0].grootman_id, 'System', lines.grootOpenAgain(), null, 'grootOpenAgain').catch(() => {});
   return true;
 }
-export async function endedRoles(admin: { accountId: string; role: string }): Promise<{ grootman: string; on: string; by: string | null; note: string }[]> {
+/** Those who wait for a second look first, so newer endings never push one off the page. */
+export const ENDED_PAGE = 20;
+export async function endedRoles(admin: { accountId: string; role: string }, most = ENDED_PAGE): Promise<{ grootman: string; on: string; by: string | null; note: string }[]> {
   const { rows } = await getPool('operational').query(
     `SELECT s.grootman_id, g.handle, s.ended_at, s.ended_note_enc, b.handle AS by FROM operational.grootman_step_backs s JOIN operational.accounts g ON g.id = s.grootman_id AND g.deletion_requested_at IS NULL
-       LEFT JOIN operational.accounts b ON b.id = s.ended_by WHERE s.ended_at IS NOT NULL ORDER BY s.ended_at DESC LIMIT 100`);
+       LEFT JOIN operational.accounts b ON b.id = s.ended_by WHERE s.ended_at IS NOT NULL
+      ORDER BY EXISTS (SELECT 1 FROM operational.grootman_looks l WHERE l.grootman_id = s.grootman_id AND l.ended_at = s.ended_at AND l.outcome IS NULL) DESC, s.ended_at DESC, s.grootman_id LIMIT $1`, [most]);
   await recordStaffRead(admin, rows.map((r) => r.grootman_id), 'grootman_away');
   return rows.map((r) => ({ grootman: r.handle, on: r.ended_at.toISOString(), by: r.by, note: decryptField(r.ended_note_enc) }));
 }

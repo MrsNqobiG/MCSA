@@ -17,15 +17,16 @@
   {#if data.saved}<p class="box" role="status">{data.saved === 'off' ? 'Called off. The men who said they were coming are told.' : 'Posted. Men can see it now.'}</p>{/if}
   {#if data.down}<p class="box" role="alert">The events could not be loaded. Open this page again in a moment.</p>
   {:else}
-    <ul class="rows">{#each data.events as e (e.id)}<li data-event={e.title}>
+    <ul class="rows">{#each data.events as e (e.id)}<li id="e-{e.id}" data-event={e.title}>
       <a href="/events/on/{e.id}">{e.title}</a>
       <span>{WHEN.format(new Date(e.from))} · {e.province ?? 'Online'}</span>
       {#if e.alone}<span data-alone>The community partner who was to run it is not on the list now. Call it off if it should not go on.</span>{:else if e.partner}<span>Run by {e.host}, a community partner.</span>{/if}
       {#if e.off}<span><b>Called off.</b> {e.off}</span>
       {:else}<span>{e.count === 1 ? '1 man is' : `${e.count} men are`} coming.{e.here ? ` ${e.here} checked in.` : ''}</span>
         {#if e.code && e.checkIn !== 'over'}<span>Code to show from 15 minutes after the start: <b data-code>{e.code}</b></span>{/if}
-        <details><summary>Call it off</summary><form method="POST" action="?/off" class="fields"><input type="hidden" name="id" value={e.id} /><label>Why (the men read this)<input name="reason" required maxlength="200" /></label><button>Call off {e.title}</button></form></details>{/if}
+        <details><summary>Call it off</summary><form method="POST" action="?/off{data.pages > 1 ? `&pages=${data.pages}` : ''}" class="fields"><input type="hidden" name="id" value={e.id} /><label>Why (the men read this)<input name="reason" required maxlength="200" /></label><button>Call off {e.title}</button></form></details>{/if}
     </li>{:else}<li>No events yet.</li>{/each}</ul>
+    {#if data.next}<a class="back" href="/admin/events?pages={data.next}#e-{data.events.at(-1)?.id}">Show later ones</a>{/if}
   {/if}
   <h2>Post an event</h2>
   <form method="POST" action="?/post" class="fields">

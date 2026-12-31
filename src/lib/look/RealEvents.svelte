@@ -5,8 +5,9 @@
   import { WHEN } from '$lib/sa-time';
   import { keepList } from '$lib/kept-lists';
   import type { EventCard } from '$lib/server/events';
-  type Data = { events: EventCard[]; kinds: [string, string][]; provinces: string[]; province: string | null; kind: string | null };
+  type Data = { events: EventCard[]; kinds: [string, string][]; provinces: string[]; province: string | null; kind: string | null; next: number | null };
   let { data }: { data: Data } = $props();
+  const later = $derived(`/events?${new URLSearchParams({ ...(data.province ? { province: data.province } : {}), ...(data.kind ? { type: data.kind } : {}), pages: String(data.next) })}#e-${data.events.at(-1)?.id}`);
   let area = $state(''); // ST-25: only this phone knows it
   const near = (e: EventCard) => e.province === area || !e.province;
   const events = $derived(area && !data.province ? [...data.events.filter(near), ...data.events.filter((e) => !near(e))] : data.events);
@@ -25,13 +26,14 @@
 </form>
 {#if data.events.length}
   <ul class="rows" aria-label="Events">
-    {#each events as e (e.id)}<li>
+    {#each events as e (e.id)}<li id="e-{e.id}">
       <a href="/events/on/{e.id}">{e.title}</a>
       <span>{WHEN.format(new Date(e.from))}</span>
       <span class="meta">{e.kind} · {e.province ?? 'Online'}</span>
       {#if e.off}<b>Called off</b>{:else if e.coming}<b>✓ You said you're coming</b>{/if}
     </li>{/each}
   </ul>
+  {#if data.next}<a class="clear" href={later}>Show later ones</a>{/if}
 {:else}<p role="status">Nothing planned there yet. Online events show in every province.</p>{/if}
 
 <style>

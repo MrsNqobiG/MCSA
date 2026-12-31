@@ -33,6 +33,24 @@ describe.skipIf(!HAVE_DB)('the deletion job, one man at a time (Tier 1, F380, F3
     expect([await there(a), await there(bad), await there(b)]).toEqual([false, true, false]); expect((await owner.query('SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1', [bad])).rowCount).toBe(1);
     expect((await rights.purgeDueDeletions()).purged).toContain(bad);
   });
+  it('F511: a man who calls it off while the job is busy with somebody else is answered at once and keeps his account; also one the job has just held', async () => {
+    const cl = (await import('../../src/lib/server/db')).getPool('clinical'), real = cl.query.bind(cl) as (q: string, v: unknown[]) => Promise<pg.QueryResult>;
+    for (const kind of ['next', 'held'] as const) {
+      const two = [await man(400), await man(401)], seen: string[] = []; let off: string = '', said: boolean | string = '';
+      if (kind === 'held') for (const id of two) await owner.query(`INSERT INTO clinical.crisis_tickets (raised_by, source) VALUES ($1, 'help')`, [id]);
+      const busy = vi.spyOn(cl, 'query').mockImplementation((async (q: string, v: unknown[]) => {
+        if (q.startsWith('SELECT 1 FROM clinical.crisis_tickets') && (two as string[]).includes(v[0] as string)) {
+          seen.push(v[0] as string);
+          if (seen.length === (kind === 'next' ? 1 : 2)) { off = kind === 'next' ? two.find((x) => x !== v[0])! : seen[0]; said = await Promise.race([rights.cancelDeletion(off), new Promise<string>((ok) => setTimeout(() => ok('he waits'), 3000))]); }
+        }
+        return real(q, v);
+      }) as never);
+      let r; try { r = await rights.purgeDueDeletions(); } finally { busy.mockRestore(); }
+      expect(said, kind).toBe(true); expect(await there(off)).toBe(true); expect(r.purged).not.toContain(off); expect(r.failed).toEqual([]);
+      if (kind === 'next') expect(r.purged).toContain(seen[0]);
+      expect((await owner.query('SELECT deletion_requested_at FROM operational.accounts WHERE id = $1', [off])).rows[0].deletion_requested_at).toBeNull();
+    }
+  });
   it('one that is waiting, one that came due just now and one that is held are not called late', async () => {
     const before = await P.deletionProgress(me); await man(1); await man(30); const held = await man(200);
     await owner.query(`INSERT INTO clinical.crisis_tickets (raised_by, source) VALUES ($1, 'help')`, [held]);

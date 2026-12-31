@@ -336,16 +336,19 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
   const cl = getPool('clinical');
   const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
   const due = (await op.query(
-    `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1 FOR UPDATE`, [cutoff])).rows;
+    `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1`, [cutoff])).rows;
   const purged: string[] = [], held: string[] = [], failed: string[] = [], off: Off[] = [];
   for (const { id } of due) {
     // F380: one man at a time. If something of his can't be deleted, his account stays, the others are still deleted, and the next run tries again.
     // F504: the look for an open help request is part of it: when that fails nothing of his is deleted, and the men before him are not undone
     await op.query('SAVEPOINT one_man');
     try {
+      // F511: his row is held only while his own turn lasts. One who called it off in the meantime, or is doing so right now, is left alone
+      if (!(await op.query('SELECT 1 FROM operational.accounts WHERE id = $1 AND deletion_requested_at <= $2 FOR UPDATE SKIP LOCKED', [id, cutoff])).rowCount) { await op.query('RELEASE SAVEPOINT one_man'); continue; }
       const live = retention.holds.openCrisisTicket && (await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id])).rowCount;
-      const his = live ? [] : await eraseOne(op, cl, id);
-      await op.query('RELEASE SAVEPOINT one_man'); (live ? held : purged).push(id); off.push(...his);
+      if (live) { await op.query('ROLLBACK TO SAVEPOINT one_man'); held.push(id); continue; } // and his row is free again
+      const his = await eraseOne(op, cl, id);
+      await op.query('RELEASE SAVEPOINT one_man'); purged.push(id); off.push(...his);
     } catch { await op.query('ROLLBACK TO SAVEPOINT one_man'); log.error('deletion_sweep_failed', { count: 1, accountId: id }); recordFailOpen('deletion_sweep_failed'); failed.push(id); }
   }
   return { purged, held, failed, off };

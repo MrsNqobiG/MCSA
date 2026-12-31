@@ -1,3 +1,12 @@
+# Crisis and security: 31 December, 20:30 UTC: sign-in branch in its sixteenth review; key branch in its browsers
+
+**Limits first.** Neither branch has passed a review clean yet. Nothing is merged. Both are backed up on GitHub as unfinished work.
+
+- **Sign-in branch** (`claude/session-lookup-honest`, `0372a59c`): Chromium 1,827 passed, 2 failed; phone-size Chrome 1,805 passed, 1 failed; WebKit 1,790 passed, 7 failed. Four of the ten were tests at fault and are corrected. Two were crashes of the WebKit test browser itself, one is the known "Try again" fault of the notifications page (also in the live app), three were a busy machine and pass alone. Review 16 is running.
+- **Found on the way, older than this branch, not repaired:** a man who deletes a Plan just after he signed in can land on the list instead of on the page where a shared copy is taken back.
+- **Key branch** (`wip/field-key-rotation-main`, `d2bfccd8`): 3,917 tests pass, 27 of 27 audits, all changed code lines run, planted faults 94.4 to 100 % (one file 6 of 7, the last changes nothing). Chromium is running, then two more browsers and review 14.
+- **Landing order unchanged:** `gemini/next-man-typing-alone` and `gemini/kept-request-alone` go before the sign-in branch, each with the operator's own yes.
+
 # Crisis and security: 31 December, 18:35 UTC: review 13 of the key change said no; its findings are repaired, not yet reviewed again
 
 **Limits first.** `wip/field-key-rotation-main` is at `e4d05662` and has NO clean review. Its full tests, planted faults and browser runs have not been run on this version. The sign-in branch (`claude/session-lookup-honest`, `8f0426f0`) is still in its browser runs; review 16 has not started. `wip/stuck-phone-alerts` waits for both.

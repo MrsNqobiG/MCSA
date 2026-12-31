@@ -1,4 +1,5 @@
 import triageCfg from '../../../config/triage.v0.json';
+import retryCfg from '../../../config/crisis-retry.v0.json';
 import { getPool } from './db';
 import { encryptField } from './crypto';
 import { auditEvent } from './audit';
@@ -125,10 +126,33 @@ export async function requestState(ref: string, accountId: string): Promise<Requ
   return t.alerted && process.env.ALERT_SENDER === 'push' ? 'alerted' : 'waiting';
 }
 
-export async function raiseTicket(opts: RaiseOpts): Promise<{ ticketId: string; tier: number | null; broadcast: boolean }> {
+export async function raiseTicket(opts: RaiseOpts): Promise<Raised> {
   const r = await insertTicket(getPool('clinical'), opts);
   await auditRaised(opts.raisedBy, r);
-  return { ticketId: r.ticketId, tier: r.tier, broadcast: r.broadcast };
+  return r;
+}
+
+/** more than this on one request says nothing new, and the events of one request stay few */
+const MOST_PRESSES = 20;
+/**
+ * He pressed again, and the team has the request already (the answer to the first press was lost): when he pressed is written beside it, for the
+ * professional to read. -1: his phone could not say when. The same press sent again, or one within a minute of another, is not written twice
+ * (config/crisis-retry.v0.json: from how long a wait is said). Never who; the audit log hears nothing. Never a reason to answer him "not sent".
+ */
+export async function notePress(ref: string, secondsAgo: number): Promise<void> {
+  try {
+    await getPool('clinical').query(
+      `INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
+       SELECT t.id, 'pressed_again', jsonb_build_object('pressedSeconds', $2::int) FROM clinical.crisis_tickets t
+        WHERE t.client_ref = $1 AND (SELECT count(*) FROM clinical.ticket_events n WHERE n.ticket_id = t.id AND n.kind = 'pressed_again') < $4
+          AND NOT EXISTS (SELECT 1 FROM clinical.ticket_events e,
+                LATERAL (VALUES ((e.meta->>'pressedSeconds')::int),
+                  (CASE WHEN e.kind = 'created' AND e.meta->>'ageUnknown' IS NULL THEN COALESCE(e.meta->>'attemptedSeconds', e.meta->>'queuedSeconds', '0')::int END)) AS p(ago)
+              WHERE e.ticket_id = t.id AND e.kind IN ('created', 'pressed_again')
+                AND CASE WHEN $2::int < 0 OR p.ago < 0 THEN $2::int < 0 AND p.ago < 0
+                    ELSE abs(extract(epoch FROM (now() - make_interval(secs => $2::int)) - (e.at - make_interval(secs => p.ago)))) < $3 END)`,
+      [ref, secondsAgo, retryCfg.sayLateFromSeconds, MOST_PRESSES]);
+  } catch { log.error('press_not_noted', {}); }
 }
 
 /** ST5: the claim lease length (CLINICIAN-UNSIGNED placeholder in config/triage.v0.json). */

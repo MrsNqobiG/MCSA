@@ -5,7 +5,7 @@ import { DETECTOR_NAMES } from '../../src/lib/server/monitor-core.js';
 
 /** docs/demo/monitoring-report.md is quoted to judges. It has to be the tool's own words, about the code and the settings of today, and to name what it did not test. */
 const read = (f: string) => readFileSync(f, 'utf8'), report = read('docs/demo/monitoring-report.md');
-it('it measured the detectors, the settings and the faults as they are now, on a commit that can be found', () => {
+it('it measured the detectors, the settings and the faults as they are now, and names the commit it was made on', () => {
   expect(report, 'run node tools/fault-inject.mjs on a disposable database again, and commit what it writes').toContain(`\`${measuredBy(process.cwd())}\``);
   expect(report).toMatch(/^Measured \d{4}-\d\d-\d\d · (in CI|on a developer machine, not in CI), on top of commit `[0-9a-f]{7}`/m);
 });

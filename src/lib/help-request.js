@@ -44,7 +44,7 @@ const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameS
  *   whoIsHere?: () => string,
  *   askNow?: (kept: { clientRef: string | undefined, tappedAt: number | undefined, kept: boolean, unsure?: boolean, crossed?: boolean }) => void,
  *   yeses?: () => number,
- *   noAfter?: (at: number | undefined) => boolean,
+ *   noAfter?: (at: number | undefined, yes?: boolean) => boolean,
  *   notDeleted?: (ref: string | undefined) => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
@@ -73,7 +73,7 @@ export function createHelpRequester(deps) {
     const asHim = !run.notHim, askedThen = run.askedNow;
     try {
       const ago = secondsSince(run.tappedAt);
-      const body = { ...marks(run), ...(asHim ? saidAt(run.yesAt) : { notHim: true, ...answeredFor(run.answeredAt) }), ...(asHim && deps.noAfter?.(run.yesAt ?? run.tappedAt) ? { saidNo: true } : {}), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), ...pressedAgo(run.pressedAt), pageHandle: run.page || deps.pageHandle?.() || undefined };
+      const body = { ...marks(run), ...(asHim ? saidAt(run.yesAt) : { notHim: true, ...answeredFor(run.answeredAt) }), ...(asHim && deps.noAfter?.(run.yesAt ?? run.tappedAt, run.askedNow || run.yesAt !== undefined) ? { saidNo: true } : {}), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), ...pressedAgo(run.pressedAt), pageHandle: run.page || deps.pageHandle?.() || undefined };
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       status = res.status;
       json = await res.json().catch(() => null);
@@ -312,7 +312,7 @@ export function createHelpRequester(deps) {
     tryAgain(nameless = false) {
       if (!cur || cur.over || (cur.done && (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60)) return false;
       if (cur.attempt || cur.done) { cur.pressedAt = Date.now(); cur.attempt = 0; } // else its first try is under way. All its tries again: who presses most must not get the fewest
-      else if (!nameless || cur.notHim) return true;
+      else if (!nameless || cur.notHim) { if (cur.askedNow) note(cur); return true; } // what he has just said is still written down
       if (nameless && !cur.notHim) void this.notHim();
       else { note(cur); void this.goNow(); }
       return true;

@@ -117,11 +117,17 @@ describe('he turned Crisis features off after he pressed, and neither has reache
     const mood = (tappedAt?: number, queuedAt = at.queuedAt) => q.bodyToSend({ ...at, queuedAt, path: '/api/checkin', body: { clientRef: 'r', ...(tappedAt ? { tappedAt } : {}) } });
     expect([mood(), mood(T - 72_000), mood(undefined, ahead)]).toEqual([{ ...base, queuedSeconds: 60 }, { ...base, queuedSeconds: 72 }, { ...base, ageUnknown: true }]); expect(q.bodyToSend({ ...at, path: HELP } as never)).toEqual({ queuedBy: MAN, attemptedSeconds: 60 });
   });
+  it('the page itself: a no stands against an older press and an older yes, never against a newer one; where the clock was put back a yes he was asked for counts, a press does not', () => {
+    const no = { at: T - 5000, ahead: false }; vi.setSystemTime(T);
+    expect([q.noStands({ at: 0, ahead: false }, undefined, false), q.noStands(no, T - 6000, false), q.noStands(no, T - 6000, true), q.noStands(no, undefined, false), q.noStands(no, undefined, true), q.noStands(no, T - 5000, false), q.noStands(no, T, true)]).toEqual([false, true, true, true, true, false, false]);
+    expect([q.noStands({ ...no, ahead: true }, T - 6000, true), q.noStands({ ...no, ahead: true }, T - 6000, false)], 'found after the clock was put back').toEqual([false, true]);
+    vi.setSystemTime(T - 3_600_000); expect([q.noStands(no, T - 3_600_000, true), q.noStands(no, T - 3_600_000, false)], 'put back while the page is open').toEqual([false, true]);
+  });
   it('the app is opened again: it finds that no, whose it is and when; never from ahead of the clock; none, a yes, or no queue: nothing', async () => {
     expect(await q.keptNo()).toBeNull(); await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true, clientRef: 'y' }, MAN); await q.enqueue('/api/consent', { purpose: 'daily_checkin', granted: false, clientRef: 'd' }, MAN); await press('p'); await q.enqueue('/api/checkin', { ...NO, clientRef: 'o' }, MAN); expect(await q.keptNo()).toBeNull();
-    await q.enqueue('/api/consent', { ...NO, clientRef: 'n' }, MAN); vi.setSystemTime(T + 9000); expect(await q.keptNo()).toEqual({ owner: MAN.toLowerCase(), ref: 'n', at: T });
+    await q.enqueue('/api/consent', { ...NO, clientRef: 'n' }, MAN); vi.setSystemTime(T + 9000); expect(await q.keptNo()).toEqual({ owner: MAN.toLowerCase(), ref: 'n', at: T, ahead: false });
     await q.enqueue('/api/consent', { ...NO, granted: true, clientRef: 'y2' }, MAN); expect(await q.keptNo(), 'turned on again since').toBeNull();
-    await q.removeWhere(() => true); await q.enqueue('/api/consent', { ...NO, clientRef: 'n', tappedAt: T - 700 }, MAN); expect((await q.keptNo())?.at).toBe(T - 700); vi.setSystemTime(T - 86_400_000); expect((await q.keptNo())?.at).toBe(T - 86_400_000);
+    await q.removeWhere(() => true); await q.enqueue('/api/consent', { ...NO, clientRef: 'n', tappedAt: T - 700 }, MAN); expect((await q.keptNo())?.at).toBe(T - 700); vi.setSystemTime(T - 86_400_000); expect(await q.keptNo()).toMatchObject({ at: T - 86_400_000, ahead: true });
   });
   it('a yes, or a no to something else: not about this request', async () => {
     await press('one'); await q.enqueue('/api/consent', { ...NO, granted: true }, MAN); await q.enqueue('/api/consent', { ...NO, purpose: 'daily_checkin' }, MAN);

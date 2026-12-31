@@ -80,6 +80,14 @@ test('L621: a moderator approves a request on /moderate: the queue stays open, t
   await mctx.close(); await m.ctx.close();
 });
 
+test('Start a Fireside, and no answer ever comes: after 15 seconds he is told, his words stay, and he can send again', async ({ browser }) => {
+  const m = await newMan(browser); await m.page.clock.install(); await m.page.goto('/firesides/request'); const panel = m.page.locator('main[data-screen-code="N7"]'), name = 'Night Shift ' + Math.random().toString(36).slice(2, 5), send = panel.getByRole('button', { name: /^send/i });
+  await panel.getByLabel('Fireside name').fill(name); await panel.locator('[name="purpose"]').fill('Synthetic words about a night shift.'); await m.page.locator('select[name="language"]').selectOption('English');
+  let asked = 0; await m.page.route('**/firesides/request*', (r) => { if (r.request().method() !== 'POST') return r.continue(); asked++; }); await send.click(); await expect.poll(() => asked).toBe(1);
+  await m.page.clock.runFor(14_000); await expect(panel).not.toContainText("We can't tell if that was saved."); await m.page.clock.runFor(1500); await expect(panel).toContainText("We can't tell if that was saved."); await expect(panel.getByRole('button', { name: 'Check now' })).toBeInViewport();
+  await expect(panel.getByLabel('Fireside name')).toHaveValue(name); await expect(panel.locator('[name="purpose"]')).toHaveValue('Synthetic words about a night shift.');
+  await m.page.unroute('**/firesides/request*'); await expect(send).toBeEnabled(); await send.click(); await expect(m.page.locator('[data-request-status="pending"]')).toBeVisible(); await expect(panel).not.toContainText("We can't tell if that was saved."); await m.ctx.close();
+});
 test('Start a Fireside, and the answer is lost: "Check now" reads the page again and his words stay in it; sent after that, it counts', async ({ browser }) => {
   const m = await newMan(browser); await m.page.goto('/firesides/request'); const panel = m.page.locator('main[data-screen-code="N7"]'), name = 'Early Shift ' + Math.random().toString(36).slice(2, 5);
   await panel.getByLabel('Fireside name').fill(name); await panel.locator('[name="purpose"]').fill('Synthetic words about an early shift.');

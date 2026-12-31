@@ -16,7 +16,7 @@
   import { owe, owes, settleOut, someoneNew } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
   import { reportStuck, watchKept, sendWith } from './help-stuck.js';
-  import { bodyToSend, enqueue, flush, loggedOutHere, markKept, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, keptHelpAges, inTime as queueInTime, keptNo, secondsSince, takeEarlyTap } from './offline-queue.js';
+  import { bodyToSend, enqueue, flush, loggedOutHere, markKept, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, keptHelpAges, inTime as queueInTime, keptNo, noStands, secondsSince, takeEarlyTap } from './offline-queue.js';
   import { createKeptAsk } from './kept-ask.js';
   import { dropNotes, noteNo, saidNo } from './said-no.js';
   import { createKeptSender, inTime } from './kept-send.js';
@@ -217,8 +217,10 @@ import { createRequestWatch } from './request-watch.js';
   function helpEnded(line) { helpLost = line; if (onHelp()) logic.setState({ x_kept: line }); }
   /** it can't go as his now, and stays on the phone: said on the page he is on */
   function helpWaits() { helpKept = true; if (onHelp()) logic.setState({ x_kept: `${helpTold} ${HELP_KEPT_LINE}`.trim() }); }
+  /** MCSA has answered him as a man who is signed in: "you're signed out, it waits here" is no longer true */
+  function waitsNoMore() { if (!helpKept) return; helpKept = signedOutHere = false; if (String(logic.state.x_kept).includes(HELP_KEPT_LINE)) logic.setState({ x_kept: helpTold }); }
   /** nothing of the last man is asked, sent or said for the next one */
-  function forgetHim() { const was = older.stop(); keptAsk.clear(); lostCheckin = null; readIt(); logic.setState({ x_askNow: '', x_kept: '' }); return was; }
+  function forgetHim() { const was = older.stop(); keptAsk.clear(); lostCheckin = null; setNo(0); delete lastMove.crisis_features; readIt(); logic.setState({ x_askNow: '', x_kept: '' }); return was; }
   let helpTrying = $state(false), olderGoing = $state(false); // the first is said until he has read it, or it is answered
   /** SG2: the version of the words he says yes to, the question and its button as they are on his screen. Asked for once, never waited for */
   let onceVersion = /** @type {Promise<string | undefined> | null} */ (null);
@@ -230,17 +232,22 @@ import { createRequestWatch } from './request-watch.js';
   /** When he turned Crisis features off on this page, until MCSA has that. A request for a person goes before it, and the server still holds his older yes: so the
    *  request says that a no is on its way (`saidNo`), and he is asked, as he would have been with signal. Closed since then: the phone still has that no (`keptNo`). */
   let lastNo = 0;
+  /** the phone's clock has been put back since that no: which came first can't be told from the times */
+  let noAhead = false;
+  const setNo = (/** @type {number} */ at, ahead = false) => { lastNo = at; noAhead = ahead; };
   /** what the phone keeps of such a no, looked for while MCSA is asked who is here */
   let noHere = /** @type {Awaited<ReturnType<typeof keptNo>>} */ (null);
   const findNo = async () => { noHere = await Promise.race([keptNo(), new Promise((/** @type {(v: null) => void} */ ok) => setTimeout(() => ok(null), 1000))]); }; // his press never waits longer than this for a slow phone
-  /** @param {number | undefined} at when he pressed, or last said yes to it. Not known, or from ahead of the clock: his newest word is the one we can place, the no */
-  const noAfter = (at) => lastNo > 0 && !(at !== undefined && at >= lastNo);
+  /** @param {number | undefined} at when he pressed, or last said yes to it. Not known, or from ahead of the clock: his newest word is the one we can place, the no
+   *  @param {boolean} [yes] he was asked about this request, and said yes */
+  const noAfter = (at, yes = false) => noStands({ at: lastNo, ahead: noAhead }, at, yes);
   /** MCSA has that no now @param {Record<string, unknown>} body */
-  function noTaken(body) { if (body.purpose === 'crisis_features' && body.granted === false && body.clientRef === lastMove.crisis_features) lastNo = 0; }
+  function noTaken(body) { if (body.purpose === 'crisis_features' && body.granted === false && body.clientRef === lastMove.crisis_features) setNo(0); }
   /** The switch is on: what waited for it goes as his. @param {Record<string, unknown>} body the answer that was taken */
   function yesTaken(body) {
     if (body.purpose !== 'crisis_features' || (lastMove.crisis_features && lastMove.crisis_features !== body.clientRef)) return;
-    yeses++; lastNo = 0;
+    if (typeof body.queuedBy === 'string' && body.queuedBy.toLowerCase() !== myHandle.toLowerCase()) return; // the last man's, answered after somebody else came
+    yeses++; setNo(0);
     const them = keptAsk.allowed(), waited = them.length > 0;
     logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? true : c)), ...(waited ? aboutWaiting() : {}) });
     void older.go(them); // this round may have passed them already. Never awaited: go() waits for the round that is calling this
@@ -275,7 +282,8 @@ import { createRequestWatch } from './request-watch.js';
   })().finally(() => { asked = null; });
   let asked = /** @type {Promise<void> | null} */ (null), forgot = /** @type {Promise<unknown>} */ (Promise.resolve()); // the hint is gone from the phone
   /** When he pressed and nobody could say who is here. Soon after, the answer to that is still the answer to his press. Two clocks: one stands still while the phone sleeps, the other can be changed */
-  let triedAt = [-Infinity, 0];
+  let triedAt = [-Infinity, 0], triedWho = '';
+  const pressedNow = () => { triedAt = [performance.now(), Date.now()]; triedWho = namedHere(); };
   const justTried = () => { const max = retryCfg.stillThatPressSeconds * 1000, ago = Date.now() - triedAt[1]; return performance.now() - triedAt[0] < max && ago > -1000 && ago < max; };
   // L309 (operator, 10 Nov): the check failed, but the phone's hint says he was signed in here. Not "signed in": only his
   // help request may be kept on that basis, and the server decides when it arrives.
@@ -353,7 +361,7 @@ import { createRequestWatch } from './request-watch.js';
     if (path === '/api/crisis/tickets') {
       body = older.withHis(body);
       const ago = /** @type {number | undefined} */ (body.yesSeconds ?? body.attemptedSeconds);
-      if (noAfter(ago === undefined || ago < 0 ? undefined : Date.now() - ago * 1000)) body = { ...body, saidNo: true };
+      if (noAfter(ago === undefined || ago < 0 ? undefined : Date.now() - ago * 1000, body.askedNow === true || body.yesSeconds !== undefined)) body = { ...body, saidNo: true };
     }
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
@@ -363,6 +371,7 @@ import { createRequestWatch } from './request-watch.js';
       const json = await res.json().catch(() => null);
       // L163: only OUR server settles a kept item; a proxy's 429/404/413 page or an HTML 403 is "try again", never a delete
       const outcome = classifyAnswer(res.status, json);
+      if (path === '/api/crisis/tickets' && (outcome === 'sent' || (outcome === 'refused' && [403, 409].includes(res.status)))) waitsNoMore();
       // L315: refused only for a consent he gave on this phone that has not been sent yet: not final on the first ask
       if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       if (outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403) {
@@ -586,7 +595,7 @@ import { createRequestWatch } from './request-watch.js';
     // If the check fails (no signal), fn still runs: nobody is known, and wire.js says what a press does then.
     whenSessionKnown: whenKnown, stillOut: (/** @type {() => void} */ fn) => { void someoneNow().then(fn, fn); },
     // L309: the check failed (no signal) and the hint says someone was signed in on this phone
-    hintedOffline: () => !signedIn && hinted, noAnswer: () => !signedIn && sessionFailed, knownOut: () => knownOut, checkAgain: () => { triedAt = [performance.now(), Date.now()]; again(); }, loadOlder, loadFeed: async () => {
+    hintedOffline: () => !signedIn && hinted, noAnswer: () => !signedIn && sessionFailed, knownOut: () => knownOut, pressedNow, checkAgain: () => { pressedNow(); again(); }, loadOlder, loadFeed: async () => {
       if (logic.state.x_feed === 'again') return;
       logic.setState({ x_feed: 'again' });
       if (!signedIn) { again(); return; }
@@ -1156,7 +1165,7 @@ import { createRequestWatch } from './request-watch.js';
     const version = wordingVersion(purpose, c ? `${c.title} — ${c.sub}` : v.feelingsSentence).catch(() => undefined);
     const clientRef = lastMove[purpose] = newClientRef();
     const tappedAt = Date.now();
-    if (purpose === 'crisis_features') { lastNo = granted ? 0 : tappedAt; noHere = null; }
+    if (purpose === 'crisis_features') { setNo(granted ? 0 : tappedAt); noHere = null; }
     // a phone too slow for that does not hold his answer back; what it removes later is never this answer, or a newer one
     const cleared = inTime(removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string, clientRef?: unknown } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose && b?.clientRef !== lastMove[purpose]).then(() => true));
     consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
@@ -1334,11 +1343,14 @@ import { createRequestWatch } from './request-watch.js';
         if (older.stop().lost) helpEnded(GONE_NO_ONE_LINE); // held by this page only: it can't go as his any more
         keptAsk.signedOut(); // one from before is his alone: a Yes from whoever is here is a new request
         // pressed a moment ago, while nobody could say who is here: now it is known that nobody is, so it goes at once (operator, 23 Dec)
-        const now = logic.state.x_ticket === 'notTried' && justTried();
-        if (now) { logic.setState({ x_askNow: '', x_off: true, x_unasked: false }); sending = helpRequester.start({ notHim: true }); }
+        // On a phone that remembers a sign-in he was asked meanwhile, and has not answered: the same
+        const open = WAITING.includes(logic.state.x_ticket), asking = logic.state.x_askNow === 'asking', notTried = logic.state.x_ticket === 'notTried', now = !open && (notTried || asking) && justTried();
+        if (now) { logic.setState({ x_askNow: '', x_off: true, x_unasked: false }); sending = helpRequester.tryAgain() ? Promise.resolve() : helpRequester.start({ notHim: true }); }
         // pressed longer ago: on HELP he is asked that question too. Never sent by itself then: this answer can come hours after the press
         // where he is by now makes no difference: the question is drawn on HELP, and it is there when he comes back
-        else logic.setState(logic.state.x_ticket === 'notTried' || (logic.state.x_askNow && !logic.state.x_ticket) ? { x_ticket: '', x_askNow: 'gone' } : {});
+        // An earlier request of this page keeps its line: that question is about the new press
+        else if (notTried || (logic.state.x_askNow && !open)) logic.setState({ x_askNow: 'gone', ...(notTried ? { x_ticket: '' } : {}) });
+        else if (asking) { logic.setState({ x_askNow: '' }); helpRequester.tryAgain(); } // one is on its way: he pressed again, and it is that one
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
         if (!now && WAITING.includes(logic.state.x_ticket)) { void watchKept(); sending = helpRequester.goNow().then(reportStuck); }
@@ -1357,13 +1369,15 @@ import { createRequestWatch } from './request-watch.js';
       // switch to decide whether to raise a ticket, and nothing may delay that (a G1 flush placed
       // before this line left a window where a fresh open read the switch as off). The queue flushes
       // afterwards; if it delivered anything, the switches are refreshed from the server again.
-      if (!lastNo && noHere && noHere.owner === myHandle.toLowerCase()) { lastNo = noHere.at; lastMove.crisis_features = noHere.ref; } // turned off on this phone before it was closed, and MCSA has not heard
+      if (!lastNo && noHere && noHere.owner === myHandle.toLowerCase()) { setNo(noHere.at, noHere.ahead); lastMove.crisis_features = noHere.ref; } // turned off on this phone before it was closed, and MCSA has not heard
       applyMe(me);
       markSessionKnown(); // after his real switches are in place (L66 + L67)
       // we couldn't check who is here, and now we can. Pressed a moment ago, with Crisis features on: it goes, as it would have. Otherwise he is asked
-      if (logic.state.x_ticket === 'notTried' && justTried() && logic.state.consents?.[1]) { logic.setState({ x_askNow: '', x_off: false, x_unasked: true }); void helpRequester.start(); }
-      else if (logic.state.x_ticket === 'notTried') logic.setState({ x_ticket: '', x_askNow: 'again' }); // drawn on HELP only, and there when he comes back
-      else if (logic.state.x_askNow === 'gone') logic.setState({ x_askNow: '' }); // that question was for whoever was here with nobody signed in
+      // On a phone that remembers a sign-in he was asked meanwhile, and has not answered: the same, unless it is another man who is here now. A request of this page that is on its way is that same one
+      const on = Boolean(logic.state.consents?.[1]), notTried = logic.state.x_ticket === 'notTried', asking = logic.state.x_askNow === 'asking', his = !triedWho || triedWho === namedHere();
+      if ((notTried || asking) && on && ((justTried() && his) || (asking && WAITING.includes(logic.state.x_ticket)))) { logic.setState({ x_askNow: '', x_off: false, x_unasked: true }); void helpRequester.start(); }
+      else if (notTried) logic.setState({ x_ticket: '', x_askNow: 'again' }); // drawn on HELP only, and there when he comes back. One he is being asked already stays as it is, until he answers
+      else if (logic.state.x_askNow === 'gone') logic.setState({ x_askNow: 'still' }); // it stands for a press that never went: he is asked as the man he is
       sayStopped();
       // L117 (L88 note): a signed-in man opening the app plainly lands on Home, not Landing. Done here, not on the
       // server, so the cached app page stays the same for everyone (L88: it holds nothing about who is signed in).

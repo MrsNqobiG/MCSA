@@ -30,12 +30,17 @@ const OPEN = `status IN ('open','broadcast','fallback')`;
 
 // L948: how long a request waited on his phone before it came to us, or that nobody knows (his phone's clock was changed)
 const LATE = `(SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds', 'answered', e.meta->'answeredSeconds', 'pressed', e.meta->'pressedSeconds') FROM clinical.ticket_events e
-              WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late`;
+              WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late,
+             (SELECT jsonb_build_object('at', CASE WHEN (p.meta->>'pressedSeconds')::int >= 0 THEN p.at - make_interval(secs => (p.meta->>'pressedSeconds')::int) END) FROM clinical.ticket_events p
+              WHERE p.ticket_id = crisis_tickets.id AND p.kind = 'pressed_again' ORDER BY p.id DESC LIMIT 1) AS again`;
 type Late = { seconds: number | null; unknown: boolean | null; yes?: number | null; answered?: number | null; pressed?: number | null } | null;
 /** Said only when it changes what he should think: config/crisis-retry.v0.json says from how long, or not known. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ */
-function lateLine(late: Late, source: string | undefined, created: Date): string {
+function lateLine(late: Late, source: string | undefined, created: Date, again: { at: string | null } | null): string {
   const what = source === 'checkin' ? 'This check-in' : 'This';
-  if (!late && (source === 'help' || source === 'checkin')) return `${what} may have waited on his phone before it reached us. We can't tell.`; // its first record is missing
+  // pressed again once we had it already, before his phone knew that: said whenever there is one (notePress)
+  const later = !again ? '' : again.at ? `The button was pressed again: ${FMT_DATE_TIME.format(new Date(again.at))}, by his phone's clock.` : "The button was pressed again. We can't tell when.";
+  const then = later && ` ${later}`;
+  if (!late && (source === 'help' || source === 'checkin')) return `${what} may have waited on his phone before it reached us. We can't tell.${then}`; // its first record is missing
   const at = (ago: number) => FMT_DATE_TIME.format(new Date(created.getTime() - ago * 1000));
   // he was asked about it later, and said yes then: he was there at that moment (-1: his clock was changed since)
   // or he answered that he isn't the man signed in there: no yes of that man's, but somebody asked for a person at that moment
@@ -43,9 +48,9 @@ function lateLine(late: Late, source: string | undefined, created: Date): string
     : typeof late?.yes !== 'number' ? '' : late.yes < 0 ? ' He said yes to sending it after that.' : ` He said yes to sending it: ${at(late.yes)}, by the same clock.`;
   const s = late?.seconds ?? 0, p = late?.pressed;
   // pressed again before it had gone: a danger of this minute must not read as hours old. Under a minute after the first it says nothing new
-  const more = typeof p !== 'number' ? '' : p < 0 ? ' The button was pressed again after that.' : late?.unknown === true || s - p >= retryCfg.sayLateFromSeconds ? ` The button was pressed again: ${at(p)}, by the same clock.` : '';
+  const more = later ? then : typeof p !== 'number' ? '' : p < 0 ? ' The button was pressed again after that.' : late?.unknown === true || s - p >= retryCfg.sayLateFromSeconds ? ` The button was pressed again: ${at(p)}, by the same clock.` : '';
   if (late?.unknown === true) return `${what} waited on his phone before it reached us. We can't tell for how long.${yes}${more}`;
-  return s < retryCfg.sayLateFromSeconds ? '' : `${what} waited on his phone before it reached us. By his phone's clock it is from ${at(s)}.${yes}${more}`;
+  return s < retryCfg.sayLateFromSeconds ? later : `${what} waited on his phone before it reached us. By his phone's clock it is from ${at(s)}.${yes}${more}`;
 }
 
 /** `signal`: nobody waits for it any more, so its connection is closed at once: a request for a person needs one */
@@ -129,8 +134,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   const bookings = (booked?.value ?? []).map(({ memberId: _m, ...b }) => ({ ...b, createdAt: new Date(b.createdAt).toISOString() }));
   return {
     mark,
-    tickets: rows.map((r: Record<string, any>) => ({ ...r as { id: string; source: string; severity_tier: number | null; status: string }, late: lateLine(r.late, r.source, r.created_at), created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
-    mine: (held?.value ?? []).map((r: Record<string, any>) => ({ id: r.id as string, late: lateLine(r.late, r.source, r.created_at), care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
+    tickets: rows.map((r: Record<string, any>) => ({ ...r as { id: string; source: string; severity_tier: number | null; status: string }, late: lateLine(r.late, r.source, r.created_at, r.again), created_at: r.created_at.toISOString(), timeout_at: r.timeout_at?.toISOString() ?? null })),
+    mine: (held?.value ?? []).map((r: Record<string, any>) => ({ id: r.id as string, late: lateLine(r.late, r.source, r.created_at, r.again), care: r.care === true, created_at: (r.created_at as Date).toISOString(), severity_tier: r.severity_tier as number | null, lease_until: r.lease_until ? (r.lease_until as Date).toISOString() : null })),
     noAlerts: devices ? !devices.value.some((d) => !d.gone) : null, // SG4; null: not known
     returned: returnedRead?.value ?? [], returnedLine: RETURNED_LINE, bookings, onCall: onCallRead?.value ?? null,
     failed: { mine: !held, bookings: !booked, onCall: !onCallRead, returned: !returnedRead },

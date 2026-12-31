@@ -39,6 +39,9 @@ const saidYes = (at: Date, ago?: number | null) =>
 const pressedAgain = (at: Date, ago?: number | null) =>
   typeof ago !== 'number' ? {} : { youPressedAgain: ago < 0 ? 'we do not know when' : new Date(at.getTime() - ago * 1000).toISOString() };
 
+/** presses that came once the team had the request already: the staff see them, so he does */
+const pressedLater = (again: (string | null)[] | null) => (again ? { youPressedAgainOnceWeHadIt: again.map((t) => (t ? new Date(t).toISOString() : 'we do not know when')) } : {});
+
 /** s23 — everything we hold about him, in plain form, for HIM. Never secrets. */
 export async function exportData(accountId: string) {
   const op = getPool('operational');
@@ -172,9 +175,10 @@ export async function exportData(accountId: string) {
   const checkRows = (await cl.query(`SELECT at, mood_enc, on_map, captured_at, derived_from FROM clinical.checkins WHERE account_ref = $1 ORDER BY at`, [accountId])).rows;
   const checkIns = checkRows.map((r) => ({ at: r.at, mood: openMood(r.mood_enc), countedOnMap: r.on_map, ...waitOf(r.derived_from ? { unknown: r.derived_from.includes('wait not known'), seconds: Math.round((r.at - r.captured_at) / 1000) } : null) }));
   const ticketRows = (await cl.query(
-    `SELECT id, created_at, source, status, content_enc, (SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds', 'pressed', e.meta->'pressedSeconds', 'hint', e.meta->'hint') FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late
+    `SELECT id, created_at, source, status, content_enc, (SELECT jsonb_build_object('seconds', coalesce(e.meta->'attemptedSeconds', e.meta->'queuedSeconds'), 'unknown', e.meta->'ageUnknown', 'yes', e.meta->'yesSeconds', 'pressed', e.meta->'pressedSeconds', 'hint', e.meta->'hint') FROM clinical.ticket_events e WHERE e.ticket_id = crisis_tickets.id AND e.kind = 'created' ORDER BY e.id LIMIT 1) AS late,
+            (SELECT jsonb_agg(CASE WHEN (p.meta->>'pressedSeconds')::int >= 0 THEN p.at - make_interval(secs => (p.meta->>'pressedSeconds')::int) END ORDER BY p.id) FROM clinical.ticket_events p WHERE p.ticket_id = crisis_tickets.id AND p.kind = 'pressed_again') AS again
        FROM clinical.crisis_tickets WHERE raised_by = $1 ORDER BY created_at`, [accountId])).rows;
-  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, ...(PRESSED[r.late?.hint] ? { why: PRESSED[r.late.hint] } : {}), ...waitOf(r.late), ...saidYes(r.created_at, r.late?.yes), ...pressedAgain(r.created_at, r.late?.pressed) }));
+  const helpRequests = ticketRows.map((r) => ({ id: r.id, at: r.created_at, source: r.source, status: r.status, text: r.content_enc ? decryptField(r.content_enc) : null, ...(PRESSED[r.late?.hint] ? { why: PRESSED[r.late.hint] } : {}), ...waitOf(r.late), ...saidYes(r.created_at, r.late?.yes), ...pressedAgain(r.created_at, r.late?.pressed), ...pressedLater(r.again) }));
   // #44: the care thread of every ticket he raised — his lines AND the expert's replies to him, labelled by role, never the
   // expert's identity. The whole thread is deleted with his ticket (s24), so the whole thread is his to see (s23).
   // ⟦LAWYER: confirm the s23 scope of a counsellor's replies⟧

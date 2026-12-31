@@ -156,6 +156,7 @@ describe('the brother\'s fund', () => {
 describe('a consent answer that waited on his phone', () => {
   const post = async (body: unknown, locals: object = man) => { const r = await (await import('../../src/routes/api/consent/+server')).POST({ locals, request: new Request('https://mcsa.test/x', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }) } as never); return [r.status, await r.json()]; };
   const no = { purpose: 'special_info_feelings', granted: false };
+  it('nobody is signed in: the phone is told that, so it can say where the answer waits', async () => { expect(await post(no, { session: null })).toEqual([401, { ok: false, reason: 'signed_out' }]); expect(f.record).not.toHaveBeenCalled(); });
   it('is stored with how long it waited, or that nobody knows; a part we can\'t read never costs him his "no"', async () => {
     f.current.mockResolvedValue({ a: 1 });
     expect(await post({ ...no, clientRef: ID, queuedSeconds: 0, ageUnknown: true, wordingVersion: '0123456789abcdef', queuedBy: 'Synthetic_Man' })).toEqual([200, { ok: true, consents: { a: 1 } }]);

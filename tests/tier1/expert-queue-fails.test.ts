@@ -112,6 +112,22 @@ describe.skipIf(!HAVE_DB)('the waiting list cannot be read (Tier 1)', () => {
       expect(JSON.stringify(d), 'the raw facts stay on the server').not.toContain('"seconds"');
     } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
   });
+  it('he pressed again once the team had the request: the professional reads it with its own time, also where nothing had waited, and in both lists', async () => {
+    const triage = await import('../../src/lib/server/triage'), { randomUUID } = await import('node:crypto'), { FMT_DATE_TIME } = await import('../../src/lib/sa-time'), refs = [0, 1, 2, 3].map(() => randomUUID()), ids: string[] = [];
+    for (const [i, meta] of [{}, { attemptedSeconds: 7200, pressedSeconds: 7000 }, {}, {}].entries()) ids.push((await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', clientRef: refs[i], meta })).ticketId);
+    try {
+      await cl.query(`UPDATE clinical.crisis_tickets SET created_at = created_at - interval '1 hour' WHERE id = ANY($1::uuid[])`, [ids]); await cl.query(`UPDATE clinical.ticket_events SET at = at - interval '1 hour' WHERE ticket_id = ANY($1::uuid[])`, [ids]);
+      await triage.notePress(refs[0], 1800); await triage.notePress(refs[0], 0); await triage.notePress(refs[1], 0); await triage.notePress(refs[2], -1); await triage.notePress(refs[3], 0); await cl.query(`DELETE FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'created'`, [ids[3]]);
+      expect(await triage.claimTicket(ids[1], EXPERT)).toBe(true); const now = FMT_DATE_TIME.format(new Date()), before = FMT_DATE_TIME.format(new Date(Date.now() - 60_000));
+      const d = (await open()) as unknown as { mine: { id: string; late: string }[]; tickets: { id: string; late: string }[]; queue: { pages: number } }; for (let n = 2; n <= d.queue.pages; n++) d.tickets.push(...((await open(n)) as unknown as typeof d).tickets);
+      const late = (id: string) => [...d.mine, ...d.tickets].find((t) => t.id === id)!.late, said = (s: string) => [now, before].map((t) => s.replace('NOW', t));
+      expect(said("The button was pressed again: NOW, by his phone's clock.")).toContain(late(ids[0]));
+      expect(late(ids[1]), 'the newest press, once').toMatch(/^This waited on his phone before it reached us\. By his phone's clock it is from [^.]+\. The button was pressed again: [^.]+, by his phone's clock\.$/);
+      expect(late(ids[2])).toBe("The button was pressed again. We can't tell when.");
+      expect(said("This may have waited on his phone before it reached us. We can't tell. The button was pressed again: NOW, by his phone's clock.")).toContain(late(ids[3]));
+      expect(await page(d)).toContain('The button was pressed again.');
+    } finally { await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = ANY($1::uuid[])`, [ids]); }
+  });
   it.each([['help', "This may have waited on his phone before it reached us. We can't tell."], ['checkin', "This check-in may have waited on his phone before it reached us. We can't tell."],
     ['dm', '']])('a request whose first record is missing is still on the list (from: %s), and says that a wait is not known where one can be', async (source, line) => {
     const id = (await cl.query(`INSERT INTO clinical.crisis_tickets (severity_tier, source) SELECT severity_tier, $2 FROM clinical.crisis_tickets WHERE id = $1 RETURNING id`, [waiting, source])).rows[0].id as string;

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
 
@@ -53,6 +53,28 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
     expect(await onceRecords(a.accountId)).toBe(0);
   });
 
+  it('he presses again and the team had the first press: one request, and on it when he pressed again; never who, and the audit log hears nothing', async () => {
+    const a = await man(), of = async (id: string) => (await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'pressed_again' ORDER BY id`, [id])).rows.map((r) => r.meta);
+    for (const session of [null, a]) {
+      const first = await press(session, { attemptedSeconds: 0 }), id = first.rows[0].id, logged = await auditOf(id), again = (extra: object) => press(session, { clientRef: first.clientRef, ...extra });
+      await cl.query(`UPDATE clinical.ticket_events SET at = at - interval '1 hour' WHERE ticket_id = $1`, [id]);
+      const r = await again({ attemptedSeconds: 3600, pressedSeconds: 0 }); expect([r.status, r.body.ok, r.rows.length], session ? 'his' : 'no name').toEqual([200, true, 1]); expect(await of(id)).toEqual([{ pressedSeconds: 0 }]);
+      await again({ attemptedSeconds: 3605, pressedSeconds: 5 }); await again({ attemptedSeconds: 3600 }); expect(await of(id), 'that press sent again, and a try that is no press').toHaveLength(1);
+      await again({ attemptedSeconds: 3600, pressedSeconds: 3590 }); expect(await of(id), 'ten seconds after the first press: says nothing new').toHaveLength(1);
+      await again({ attemptedSeconds: 3600, pressedSeconds: 1200 }); await again({ pressedSeconds: -5 }); await again({ pressedSeconds: 'x' }); expect(await of(id), 'another press, and one of a time nobody knows, once').toEqual([{ pressedSeconds: 0 }, { pressedSeconds: 1200 }, { pressedSeconds: -1 }]);
+      expect(await auditOf(id)).toEqual(logged); expect(JSON.stringify(await of(id))).not.toContain(a.accountId);
+      for (let i = 1; i < 30; i++) await again({ pressedSeconds: 10_000 + i * 100 }); expect(await of(id), 'the events of one request stay few').toHaveLength(20);
+    }
+  });
+  it('two copies at once: the one that comes second still says that he pressed again; and where that cannot be written he still reads that the team has it', async () => {
+    const triage = await import('../../src/lib/server/triage'), ref = randomUUID(); await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', clientRef: ref });
+    await cl.query(`UPDATE clinical.ticket_events SET at = at - interval '1 hour' WHERE ticket_id = (SELECT id FROM clinical.crisis_tickets WHERE client_ref = $1)`, [ref]); const count = async () => (await cl.query(`SELECT count(*)::int n FROM clinical.ticket_events e JOIN clinical.crisis_tickets t ON t.id = e.ticket_id WHERE t.client_ref = $1 AND e.kind = 'pressed_again'`, [ref])).rows[0].n;
+    const { getPool } = await import('../../src/lib/server/db'), pool = getPool('clinical'), real = pool.query.bind(pool); let blind = true;
+    const spy = vi.spyOn(pool, 'query').mockImplementation(((sql: string, p?: unknown[]) => { if (blind && String(sql).startsWith('SELECT raised_by, severity_tier')) { blind = false; return Promise.resolve({ rows: [] }); } return real(sql, p); }) as never);
+    try { expect((await press(null, { clientRef: ref, pressedSeconds: 0 })).body.ok).toBe(true); } finally { spy.mockRestore(); } expect(await count()).toBe(1);
+    const down = vi.spyOn(pool, 'query').mockImplementation(((sql: string, p?: unknown[]) => (String(sql).includes("'pressed_again'") ? Promise.reject(new Error('down')) : real(sql, p))) as never);
+    try { const r = await press(null, { clientRef: ref, pressedSeconds: 600 }); expect([r.status, r.body]).toEqual([200, { ok: true, tier: 1, named: false, line: 'sentNoReply', helpUrl: '/help' }]); } finally { down.mockRestore(); } expect(await count()).toBe(1);
+  });
   it('a lost reply, then the same request again: one request', async () => {
     const first = await press(null);
     const again = await press(null, { clientRef: first.clientRef });

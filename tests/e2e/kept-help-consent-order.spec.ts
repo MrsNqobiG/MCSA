@@ -122,17 +122,25 @@ test('he is asked and closes the app without answering: it is still there, and h
   await two.p.locator('[data-action="askNowNo"]').click(); await expect.poll(() => keptCount(two.p)).toBe(0); await expect(two.p.locator('a[href^="tel:"]').first()).toBeVisible();
   expect(two.answers.every(([s]) => s === 403)).toBe(true);
 });
+/** the names of all that this phone holds of the one kept request, read with the phone's own key */
+const copyKeys = (p: Page) => p.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }), get = <T,>(r: IDBRequest<T>) => new Promise<T>((ok) => { r.onsuccess = () => ok(r.result); });
+  const k = await get(db.transaction('keys').objectStore('keys').get('k')), [it] = await get(db.transaction('items').objectStore('items').getAll()); db.close();
+  const m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); return [Object.keys(m).sort(), Object.keys(m.body).sort()];
+});
+test('he presses again, and then says that it is not him: the copy holds when, and what he answered, and nothing else', async ({ page }) => {
+  await join(page); expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200); await page.goto('/?screen=crisis'); await page.route('**' + TICKET, (r) => r.abort('internetdisconnected')); const press = async () => { await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator('[data-host="ticket-status"]')).toContainText(/not sent yet|We can't tell yet/, { timeout: 20_000 }); };
+  await expect(page.locator('html[data-ready]')).toBeAttached(); await page.waitForTimeout(1500); await press(); await page.locator('[data-action="back"]:visible').first().click(); await press();
+  const base = ['clientRef', 'consented', 'hint', 'source', 'tappedAt']; await expect.poll(async () => (await copyKeys(page))[1]).toEqual([...base.slice(0, 3), 'pressedAt', ...base.slice(3)]);
+  await page.locator('[data-action="notHim"]').first().click(); await expect.poll(async () => (await copyKeys(page))[1]).toEqual(expect.arrayContaining(['notHim', 'pressedAt'])); for (const k of (await copyKeys(page))[1]) expect([...base, 'pressedAt', 'notHim', 'answeredAt']).toContain(k);
+});
 test('he says yes and the signal goes at that moment: it stays on the phone with his yes in it, and goes at the next open without asking again', async ({ context, page }) => {
   await bothKept(page);
   const one = await opened(context, -1); await expect(one.p.locator(QUESTION)).toBeVisible({ timeout: 20_000 });
   await one.p.route('**' + TICKET, (r) => r.abort('internetdisconnected')); await one.p.locator('[data-action="askNowYes"]').click();
   await expect(one.p.locator(OLDER)).toContainText('We are still trying'); expect(await keptCount(one.p)).toBe(1);
   // all that this phone holds of it (docs/gate0/05-device-storage-policy.md lists it): none of his words, and nothing else
-  expect(await one.p.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }), get = <T,>(r: IDBRequest<T>) => new Promise<T>((ok) => { r.onsuccess = () => ok(r.result); });
-    const k = await get(db.transaction('keys').objectStore('keys').get('k')), [it] = await get(db.transaction('items').objectStore('items').getAll()); db.close();
-    const m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: it.iv }, k, it.ct))); return [Object.keys(m).sort(), Object.keys(m.body).sort()];
-  })).toEqual([['body', 'owner', 'path', 'queuedAt'], ['askedNow', 'clientRef', 'consented', 'hint', 'source', 'tappedAt', 'wordingVersion', 'yesAt']]); await one.p.close();
+  expect(await copyKeys(one.p)).toEqual([['body', 'owner', 'path', 'queuedAt'], ['askedNow', 'clientRef', 'consented', 'hint', 'source', 'tappedAt', 'wordingVersion', 'yesAt']]); await one.p.close();
   const two = await opened(context, -1); await expect.poll(() => two.answers.map(([s, b]) => [s, b.askedNow]), { timeout: 20_000 }).toEqual([[200, true]]);
   await expect.poll(() => keptCount(two.p)).toBe(0); await expect(two.p.locator(QUESTION)).toHaveCount(0);
 });
@@ -188,14 +196,13 @@ test('MCSA refuses the kept request for good: it is gone from the phone, and he 
   await expect(panel, 'beside the other notice of this visit, never in its place').toContainText('A yes you gave on this phone was not taken.'); await expect(panel.locator('h1')).toHaveText('Not sent');
   expect(await keptCount(p)).toBe(0); await expect(panel.locator('button'), 'the numbers first, and plain words').toHaveText(['See the help numbers', 'Close']); await panel.locator('button.primary').click(); await expect(p.locator('a[href^="tel:"]').first()).toBeVisible();
 });
-test('his sign-in has ended by the time he can be asked: the question says "without your name", and his Yes raises just that', async ({ context, page }) => {
+test('his sign-in has ended by the time MCSA can be asked, moments after he pressed: that press goes by itself, without his name, and with no yes put on it', async ({ context, page }) => {
   await join(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); await page.waitForTimeout(500); await page.close();
   const p = await context.newPage(), sent: Sent[] = []; p.on('request', (r) => { if (new URL(r.url()).pathname === TICKET && r.method() === 'POST') sent.push(r.postDataJSON()); });
   await p.route('**/api/me', (r) => r.abort('internetdisconnected')); await saysNoSignal(p); await p.goto('/?screen=home');
   await p.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await p.locator('[data-host="help-not-safe"] button').click(); await expect(p.locator(QUESTION)).toContainText('They will see that it came from you');
   await context.clearCookies({ name: 'mcsa_session' }); await p.unroute('**/api/me'); await p.evaluate(() => { Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true }); dispatchEvent(new Event('online')); });
-  await expect(p.locator(QUESTION)).toContainText('without your name', { timeout: 20_000 }); expect(sent).toEqual([]);
-  await p.locator('[data-action="askNowYes"]').click(); await expect(p.locator('[data-host="ticket-status"]')).toContainText('without your name'); expect(sent).toHaveLength(1); expect(sent[0].askedNow).toBeFalsy();
+  await expect(p.locator('[data-host="ticket-status"]')).toContainText('without your name', { timeout: 20_000 }); await expect(p.locator(QUESTION)).toHaveCount(0); expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ notHim: true }); expect(sent[0].askedNow).toBeFalsy(); // later than 30 seconds he is asked: press-while-checking.spec.ts
 });
 /** MCSA has not taken his yes for the switch, whatever the time was: the request alone is left, with its real age */
 const yesNotCounted = (p: Page) => p.route('**/api/consent', (r) => (r.request().method() === 'POST' ? r.fulfill({ json: { ok: true, consents: { crisis_features: false } } }) : r.continue()));

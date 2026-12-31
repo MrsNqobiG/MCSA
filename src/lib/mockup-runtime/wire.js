@@ -880,20 +880,26 @@ export function wire(logic, host) {
       v.crisisNotSafe = () => {
         host.pressed?.(); // whatever question about an older request is open, this is a new one
         if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
+        // where that takes more than a moment he reads that nothing has gone yet
+        const here = /** @type {{ outElsewhere?: () => boolean, pressedNow?: () => void }} */ (host);
+        const look = () => { const t = setTimeout(() => logic.setState({ x_looking: true }), 300); return () => { clearTimeout(t); if (logic.state.x_looking) logic.setState({ x_looking: false }); }; };
+        const known = look();
         host.whenSessionKnown(() => {
+          known();
           // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
           if (!host.signedIn()) {
-            if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' });
+            if (here.outElsewhere?.()) nameless(); // logged out in another tab: what this phone remembers is over
+            else if (host.hintedOffline?.()) { logic.setState({ x_askNow: 'asking' }); here.pressedNow?.(); }
             // MCSA has never said who is here, and the phone knows nobody: "try again", never "signed out" (operator, 23 Dec). He is told that nothing went, and we look again now
             else if (host.noAnswer?.() && !host.knownOut?.()) { if (!host.tryAgain?.()) logic.setState({ x_ticket: 'notTried' }); host.checkAgain?.(); }
-            else if (host.stillOut) host.stillOut(() => { if (host.signedIn() || host.hintedOffline?.() || (host.noAnswer?.() && !host.knownOut?.())) v.crisisNotSafe(); else nameless(); }); // somebody may have signed in on this phone since MCSA said that
+            else if (host.stillOut) { const seen = look(); host.stillOut(() => { seen(); if (host.signedIn() || host.hintedOffline?.() || (host.noAnswer?.() && !host.knownOut?.())) v.crisisNotSafe(); else nameless(); }); } // somebody may have signed in on this phone since MCSA said that
             else nameless();
             return;
           }
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) { logic.setState({ x_askNow: '' }); raise(undefined, true); } // an older one's question is not about this press
-          else if (host.outElsewhere?.()) nameless(); // logged out in another tab: nobody is signed in here
+          else if (here.outElsewhere?.()) nameless(); // logged out in another tab: nobody is signed in here
           else logic.setState({ x_askNow: 'asking' });
         });
       };
@@ -906,10 +912,11 @@ export function wire(logic, host) {
       // F63: pressed before the app was running, or kept from before, or while we couldn't check who is here: he is asked whatever his switch says.
       // 'asked': MCSA wants his yes for the request he made on this page, so the question stands whatever his switch says.
       // 'gone': the server has said nobody is signed in while he was being asked; a Yes goes without a name
-      const why = { early: 'askNowEarly', kept: 'askNowKept', again: 'askNowAgain', gone: 'askNowGone', asked: '' }[/** @type {'early' | 'kept' | 'again' | 'gone' | 'asked'} */ (s.x_askNow)], gone = s.x_askNow === 'gone', always = why !== undefined;
-      v.askNow = (always || s.x_askNow === 'asking') && s.screen === 'help' && (host.signedIn() ? always || !(Array.isArray(s.consents) && s.consents[1]) : gone || Boolean(host.hintedOffline?.()));
-      // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
-      // switch on, the question goes and the button comes back, so HELP is never left with neither
+      const why = { early: 'askNowEarly', kept: 'askNowKept', again: 'askNowAgain', gone: 'askNowGone', asked: '', still: '', asking: '' }[/** @type {'early' | 'kept' | 'again' | 'gone' | 'asked' | 'still' | 'asking'} */ (s.x_askNow)], gone = s.x_askNow === 'gone';
+      // 'still': he was asked that while nobody was signed in, and now somebody is.
+      // Whatever it is, it goes when he answers, or when the request itself goes: never by itself, or he would think that somebody was told
+      v.askNow = why !== undefined && s.screen === 'help' && (host.signedIn() || gone || Boolean(host.hintedOffline?.()));
+      // L309 review: hidden while the question is SHOWN (not merely pending), so HELP is never left with neither
       v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && !WAITING.includes(s.x_ticket) && (!v.askNow || s.x_askNow === 'kept'); // asked about an older one, he can still press for now
       v.helpNotSafeTap = () => v.crisisNotSafe();
       const askCopy = /** @type {Record<string, { value: string }>} */ (copyOverrides.additions);
@@ -940,12 +947,12 @@ export function wire(logic, host) {
       const where = s.x_ticket === 'sent' ? s.x_where : null;
       const kept = s.x_ticket === 'sentOnly' && s.x_off ? 'ticketStillNamed' : '';
       const line = kept || WHERE[/** @type {keyof typeof WHERE} */ (where?.state)] || key;
-      v.ticketLine = line ? askCopy[line].value : '';
+      v.ticketLine = s.x_looking ? askCopy.askNowLooking.value : line ? askCopy[line].value : '';
       v.gap = ' '; // written out: the compiler drops a space at the edge of a block, and two sentences ran together
       // one that waited for his yes: on its way, or what it was and how old, in the server's words. On its own: it is not about a press made now
       v.olderLine = s.screen !== 'help' ? '' : s.x_trying ? askCopy.helpTrying.value : s.x_kept ?? '';
       v.ticketDemo = s.x_demo && (v.olderLine || (key && s.x_ticket !== 'signedOut')) ? askCopy.ticketDemo.value : ''; // X-29
-      v.ticketLink = s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
+      v.ticketLink = s.x_looking || s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
       v.helpMore = s.screen === 'help' ? {
         sentAs: s.x_unasked && me && s.x_ticket !== 'nameStays' && [...WAITING, 'sent'].includes(s.x_ticket) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,
         again: s.x_ticket === 'sent' ? askCopy.lookAgain.value : '',

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { raiseTicket, takeNameOff, ticketByRef } from '$lib/server/triage';
+import { notePress, raiseTicket, takeNameOff, ticketByRef } from '$lib/server/triage';
 import { storeConfigured } from '$lib/server/db';
 import { ticketIdentity } from '$lib/server/crisis-consent';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
@@ -113,6 +113,8 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
     const account = locals.session?.accountId;
     if (notHim && !shared && ref && account) await takeNameOff(ref, account); // N20: it had gone under the name of the man signed in here
     const prior = asked && ref ? await ticketByRef(ref) : null;
+    const pressed = parsed.data.pressedSeconds;
+    if (prior && ref && pressed !== undefined) await notePress(ref, pressed); // the first press had arrived: this one is a line beside it
     if (prior?.raisedBy && notHim && notChecked) return withTeam(); // the wrong name comes off once we can see whose sign-in this is
     if (prior && (nameless || prior.raisedBy !== locals.session?.accountId)) {
       // still named, though he says it isn't him: only that man's own sign-in can take it off, and this isn't it. (It is, and there are messages: 'sentOnly'.)
@@ -147,11 +149,12 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       hint: parsed.data.hint,
       text: parsed.data.text,
       clientRef: ref,
-      meta: { ...(waited ? { attemptedSeconds: waited } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(parsed.data.yesSeconds !== undefined && who.raisedBy ? { yesSeconds: parsed.data.yesSeconds } : {}), ...(parsed.data.answeredSeconds !== undefined && notHim ? { answeredSeconds: parsed.data.answeredSeconds } : {}), ...(parsed.data.pressedSeconds !== undefined ? { pressedSeconds: parsed.data.pressedSeconds } : {}), ...(floodGroup ? { floodGroup } : {}) }
+      meta: { ...(waited ? { attemptedSeconds: waited } : {}), ...(ageUnknown ? { ageUnknown } : {}), ...(parsed.data.yesSeconds !== undefined && who.raisedBy ? { yesSeconds: parsed.data.yesSeconds } : {}), ...(parsed.data.answeredSeconds !== undefined && notHim ? { answeredSeconds: parsed.data.answeredSeconds } : {}), ...(pressed !== undefined ? { pressedSeconds: pressed } : {}), ...(floodGroup ? { floodGroup } : {}) }
     });
     // L101: a Tier-1 request alerts the on-call experts NOW (the 10 s tick is the safety net). Never awaited: the
     // answer to his phone never waits on an alert.
     if (res.broadcast) requestTick(); // L103: debounced
+    if (!prior && !res.created && ref && pressed !== undefined) await notePress(ref, pressed); // stored between the first look and now
     // two copies at once: if the one with the name was stored first, the name comes off now
     if (notHim && !shared && ref && account) await takeNameOff(ref, account);
     if (notHim && notChecked && ref && (await ticketByRef(ref))?.raisedBy) return withTeam(); // stored between the first look and now

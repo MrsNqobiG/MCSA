@@ -19,7 +19,7 @@ const Body = z.object({ purpose: z.enum([...SWITCH_PURPOSES, 'special_info_feeli
   clientRef: z.uuid().optional().catch(undefined), queuedSeconds: z.number().int().min(0).optional().catch(undefined), ageUnknown: z.boolean().optional().catch(undefined), wordingVersion: z.string().regex(/^[0-9a-f]{16}$/).optional().catch(undefined) });
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  if (!locals.session) return json({ ok: false }, { status: 401 });
+  if (!locals.session) return json({ ok: false, reason: 'signed_out' }, { status: 401 }); // his phone keeps the answer, and says where it waits
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ ok: false }, { status: 400 });
   if (queuedByMismatch(parsed.data.queuedBy, locals.session.handle)) return json(NOT_YOURS, { status: 409 }); // L94

@@ -281,9 +281,10 @@ test('no signal at start, then signal and a real "signed out", then the late ans
 });
 
 test('he is being asked when MCSA says his session has ended: the question stays, and his Yes sends it without a name', async ({ page }) => {
-  await atHelp(page); await hintKept(page); await endSession(page);
+  await page.clock.install(); await atHelp(page); await hintKept(page); await endSession(page);
   await page.route('**/api/me', (r) => r.abort('internetdisconnected')); await page.goto('/?screen=help'); await saysNoSignal(page);
   await page.locator(BUTTON).click(); await expect(page.locator('[data-action="askNowYes"]')).toBeVisible();
+  await page.clock.runFor(31_000); // sooner, that press goes by itself (press-while-checking.spec.ts)
   await page.unroute('**/api/me'); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
   await expect(page.locator('[data-host="ask-now"]')).toContainText('It goes without your name'); await expect(page.locator('[data-action="askNowNotHim"]')).toHaveCount(0); await expect(page.locator(STATUS)).toHaveCount(0);
   const sent = page.waitForResponse((r) => r.url().endsWith(TICKET)); await page.locator('[data-action="askNowYes"]').click(); expect((await sent).status()).toBe(200);

@@ -449,8 +449,11 @@ function yesAfter(earlier, { yesAt, askedNow, tappedAt }, noAt) {
   const yes = yesAt ?? (askedNow ? tappedAt : undefined);
   return yes !== undefined && (earlier || secondsSince(noAt) === undefined || yes >= noAt);
 }
+/** The same, for what this page knows: does that no come after his newest word about this request? Where the clock can't say which came first, a yes he was asked for counts.
+ *  @param {{ at: number, ahead: boolean }} no at 0: none @param {number | undefined} at @param {boolean} yes */
+export const noStands = (no, at, yes) => no.at > 0 && !(at !== undefined && at >= no.at) && !(yes && (no.ahead || secondsSince(no.at) === undefined));
 /** A switch-off of Crisis features that MCSA has not heard yet, for the page that opens now: whose, its reference and when. Null: none, or the phone can't be read.
- *  @returns {Promise<{ owner: string, ref: unknown, at: number } | null>} */
+ *  @returns {Promise<{ owner: string, ref: unknown, at: number, ahead: boolean } | null>} ahead: that time is later than the phone's clock says now, so the clock was put back since */
 export async function keptNo() {
   let db;
   try { db = await openExisting(); } catch { return null; }
@@ -461,7 +464,7 @@ export async function keptNo() {
       const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
       if (msg.path !== '/api/consent' || msg.body?.purpose !== 'crisis_features') continue;
       no = !isNo(msg.path, msg.body) ? null : // turned on again after it
-        { owner: String(msg.owner ?? ''), ref: msg.body.clientRef, at: Math.min(Date.now(), Number(msg.body.tappedAt ?? msg.queuedAt)) }; // from ahead of the clock: now, or no yes could ever come after it
+        { owner: String(msg.owner ?? ''), ref: msg.body.clientRef, at: Math.min(Date.now(), Number(msg.body.tappedAt ?? msg.queuedAt)), ahead: secondsSince(msg.body.tappedAt ?? msg.queuedAt) === undefined }; // from ahead of the clock: now, or no yes could ever come after it
     } catch { /* unreadable */ }
     return no;
   } catch { return null; } finally { db.close(); }

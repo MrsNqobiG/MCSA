@@ -89,6 +89,11 @@ test('the line is never on HELP, and log-out clears it', async ({ page, context,
   await expect(page.locator(STATUS)).toHaveText('');
 });
 
+test('a consent answer kept on his phone, and his sign-in has ended: the line says that he must sign in, not only that it was not sent', async ({ page, context }) => {
+  await join(page); await open(page, 'privacy'); await context.setOffline(true); await page.locator(SWITCH).nth(RESEARCH).click(); await expect(page.locator(STATUS)).toContainText('Saved on this phone, not sent yet');
+  await context.clearCookies({ name: 'mcsa_session' }); await context.setOffline(false);
+  await expect(page.locator(STATUS)).toHaveText("Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.", { timeout: 20_000 });
+});
 test('one check-in that may have arrived, then his sign-in ends: the line says that he must sign in', async ({ page, context }) => {
   await join(page); await open(page, 'home'); await page.route('**/api/checkin', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false}' }));
   await page.locator('[data-action="openCheckin"]').click(); await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await expect(page.locator(STATUS)).toContainText("We can't tell if it was sent yet. It goes again when MCSA can be reached.");

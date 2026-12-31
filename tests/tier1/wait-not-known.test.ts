@@ -92,6 +92,12 @@ describe.skipIf(!HAVE_DB)('a wait nobody can date (Tier 1)', () => {
     expect([once.said_at, once.note]).toEqual([null, 'asked in the moment, for one help request; not a setting; we do not know when you said this: it waited on your phone; these are our words of that day: we do not know which words your phone showed']);
     const plain = said.find((r) => r.purpose === 'notice_read')!; expect(recent(plain.said_at)).toBe(true); expect(plain.note || null).toBeNull();
   });
+  it('his own file: presses that came once the team had the request are in it, each with its time; a request with none says nothing', async () => {
+    const a = await man(), triage = await import('../../src/lib/server/triage'), refs = [randomUUID(), randomUUID()]; for (const clientRef of refs) await triage.raiseTicket({ source: 'help', raisedBy: a, hint: 'not_safe', clientRef });
+    await owner.query(`UPDATE clinical.ticket_events SET at = at - interval '1 hour' WHERE ticket_id IN (SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1)`, [a]); await triage.notePress(refs[0], 600); await triage.notePress(refs[0], -1);
+    const got = ((await rights.exportData(a))!.helpRequests as { youPressedAgainOnceWeHadIt?: string[] }[]).map((r) => r.youPressedAgainOnceWeHadIt); expect(got[1]).toBeUndefined(); expect(got[0]).toHaveLength(2);
+    expect(recent(new Date(got[0]![0]).getTime() + 600_000)).toBe(true); expect(got[0]![1]).toBe('we do not know when');
+  });
   it('a receipt says "When we got it", so it shows when it came, not when he said it', async () => {
     const a = await man(); await say(a, true, { queuedSeconds: 7200 });
     const { receipts } = await import('../../src/lib/server/receipts');

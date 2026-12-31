@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { NUMBERS } from './lines';
+/* `hold`: WebKit forgets a stand-in put on `indexedDB` unless something keeps hold of it, and the test would check nothing (L1418) */
 
 /**
  * A7 "I'm not safe right now" (operator decision 23 Sep): the numbers show at once for everyone; a
@@ -45,7 +46,7 @@ test('consent OFF + slow phone storage: never a ticket in the start-up window (L
   test.skip(!health.accounts, 'NO DATABASE — this leg DID NOT RUN');
   await page.addInitScript(() => {
     const open = indexedDB.open.bind(indexedDB);
-    indexedDB.open = ((...a: Parameters<typeof indexedDB.open>) => {
+    (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.open = ((...a: Parameters<typeof indexedDB.open>) => {
       const req = open(...a);
       // the app assigns req.onsuccess; hold that handler and call it 3 s after the real success
       let handler: ((e: Event) => void) | null = null;

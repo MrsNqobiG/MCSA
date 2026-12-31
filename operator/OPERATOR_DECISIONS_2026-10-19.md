@@ -1092,3 +1092,11 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **So:** no screen is skipped because a clinician or a lawyer still has to look at it. It is built fully, with recommended words and values, marked ⟦CLINICIAN-UNSIGNED⟧ or ⟦LAWYER-UNSIGNED⟧, and listed in a sign-off document for that professional: what the man sees, the exact words or value, why it was chosen, what goes wrong if it is wrong, and room for yes, change or no with a name and a date.
 - **What the operator's signature means (a reading, told to the operator, who may correct it):** it approves the product. It is not a clinician's or a lawyer's signature, so the marks stay until that professional signs.
 - **Unchanged:** nothing is made up (retention periods, legal citations, helpline numbers, organisations and statistics stay marked placeholders or settings); no AI on the crisis path; help is never gated; the stop points of CLAUDE.md §12; one yes for each merge. Screens left out for another reason (keeping a phone number, sharing a location, AI summaries, paid calls) stay out.
+
+## 27 Dec — His private pages after his sign-in has ended (operator, passed on by the MCSA supervisor)
+*Asked and answered in the supervisor's session. The builder writing this did not see the operator's message itself.*
+- **Asked:** "When a man's 12-hour sign-in runs out, when should the app hide his journal and other private pages?" **Answer: "Only with signal".**
+- **So:** they are hidden once MCSA has really answered that nobody is signed in. A failed, slow or cut-off question never hides anything. With no signal he can still open them.
+- **Nothing is deleted,** and he gets his pages back when he signs in. Help and the numbers always work, whatever this does.
+- **Accepted, as told to the operator:** somebody who switches the phone's data off can open them too, and it hides, it does not lock.
+- Built as F319. This is not a yes to merge. The words on the page are COPY-UNREVIEWED.

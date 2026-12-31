@@ -83,6 +83,12 @@ test('deleting a Plan while signed out says the other man keeps his copy, and wh
   // his sign-in ends (not a log-out: the Plan stays on the phone)
   await a.ctx.clearCookies();
   await a.page.goto(plan);
+  // F319: MCSA answers that nobody is signed in, so the Plan is hidden and nobody can delete it before signing in
+  await expect(a.page.locator('[data-private-hidden]').getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(a.page.getByRole('button', { name: 'Delete', exact: true })).toBeHidden();
+  // when that question gets no answer the page stays open, and then the warning still has to be there
+  await a.page.route('**/api/me', (r) => r.abort());
+  await a.page.goto(plan);
   await a.page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(a.page.getByRole('alert').filter({ hasText: 'Delete this Plan' })).toContainText('keeps his copy until you sign in and take it back under Plans to back');
   await a.page.getByRole('button', { name: 'Yes, delete it' }).click();

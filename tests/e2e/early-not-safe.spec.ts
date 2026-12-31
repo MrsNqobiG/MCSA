@@ -116,14 +116,13 @@ test('a shared phone: the next man is not asked, sees nothing about it, and the 
   expect(sent).toEqual([]);
 });
 
-test('signed out when the app opens: whoever holds the phone is told nothing', async ({ page, context }) => {
+test('signed out when the app opens: whoever holds the phone is asked, without a word of who pressed or what', async ({ page, context }) => {
   await join(page);
   await pressEarly(page);
   await context.clearCookies();
   await settle(page, '/');
-  await page.waitForTimeout(600);
-  await expect(ask(page)).toHaveCount(0);
-  await expect(page.locator('body')).not.toContainText(/not safe|Nobody has been told/i);
+  await expect(ask(page)).toContainText('Nobody is signed in on this phone now.');
+  await expect(page.locator('body')).not.toContainText(/not safe|You pressed|Nobody has been told/i);
 });
 
 test('after its few minutes the note is deleted unasked', async ({ page }) => {

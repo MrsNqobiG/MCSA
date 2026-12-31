@@ -479,15 +479,15 @@ test('the team has his request with a name on it that he said is not his, and he
   await toSettings(page); await page.locator('[data-action="logOut"]:visible').first().click(); await page.route('**/api/auth/signout', (r) => r.abort()); await page.locator('[data-action="logOutNow"]').click(); await expect(page.getByRole('heading', { name: 'This phone is cleared' })).toBeVisible({ timeout: 20_000 });
   const panel = page.locator('[data-host-screen="delete-logout"]'); await expect(panel).toContainText('The on-call team has your request. The name of the person who was signed in here may still be on it. Please use a number now.'); await expect(panel).not.toContainText('number above'); await expect(panel).toContainText('This is a demo: nothing here reaches a professional.'); await expect(panel).not.toContainText("We can't tell if a request");
 });
-test('"No, delete it", and the phone can\'t delete it: the page of what waits here names it, says that it will not go, and gives the numbers; a new press takes the old line away once it is deleted', async ({ context, page }) => {
-  await bothKept(page); const breaks = (q: Page) => q.addInitScript(() => { IDBObjectStore.prototype.delete = () => { throw new Error('broken'); }; }), { p } = await asked(context, breaks);
-  await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toContainText("We couldn't delete that earlier request"); const list = await context.newPage(); await breaks(list); await list.goto('/settings/waiting');
+test('"No, delete it", and the phone can\'t delete it: the page of what waits here names it, says that it will not go, and gives the numbers', async ({ context, page }) => {
+  await bothKept(page); const broken = () => { IDBObjectStore.prototype.delete = () => { throw new Error('broken'); }; }, { p } = await asked(context); await p.evaluate(broken);
+  await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toContainText("We couldn't delete that earlier request"); const list = await context.newPage(); await list.addInitScript(broken); await list.goto('/settings/waiting');
   const row = list.locator('main li').filter({ hasText: 'A request for a person that you said no to' }); await expect(row).toHaveCount(1); await expect(row).toContainText("We won't send it."); await expect(row).toContainText('Waiting to be deleted'); await expect(row.getByRole('link', { name: 'See the help numbers' })).toHaveAttribute('href', '/help');
   expect(await keptCount(list)).toBe(1); await list.close();
 });
 test('he said no to an old request and it is deleted, then he presses again: he does not read "We won\'t send it" above the new one', async ({ context, page }) => {
   await bothKept(page); const { p } = await asked(context); await p.locator('[data-action="askNowNo"]').click(); await expect(p.locator(OLDER)).toHaveText("That earlier request is deleted from this phone. We won't send it.");
-  await p.unroute('**' + TICKET); await p.locator('[data-action="back"]:visible').first().click(); await toHelp(p); await p.locator(NOT_SAFE).click(); await expect(p.locator(OLDER)).toHaveText('');
+  await p.locator(NOT_SAFE).click(); await expect(p.locator(OLDER)).toHaveText('');
 });
 test('he turned Crisis features off with no signal and the app was closed: opened again, "I\'m not safe" asks him and sends nothing by itself', async ({ context, page }) => {
   await crisisOn(page, 'privacy'); await page.route('**/api/consent', (r) => (r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.fallback())); await saysNoSignal(page);

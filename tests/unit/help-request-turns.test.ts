@@ -139,6 +139,11 @@ describe('the copy on the phone, and what this page knows of it (twelfth gate)',
     await b.r.start({ askedNow: true }); expect(b.kept[0]).toMatchObject({ askedNow: true, tappedAt: now }); expect(Object.keys(b.kept[0]).filter((k) => ['yesAt', 'answeredAt', 'pressedAt', 'notHim'].includes(k)), 'his press was the yes itself: one time').toEqual([]);
     await c.r.start(); vi.setSystemTime(now + 5000); c.r.tryAgain(); await settle(); expect(c.marked).toEqual([{ ref: c.r.ref(), pressedAt: now + 5000 }]); await c.r.notHim(); expect(c.kept.at(-1)).toMatchObject({ notHim: true, pressedAt: now + 5000 }); expect(c.kept.at(-1)).not.toHaveProperty('yesAt');
   });
+  it('he said it is not him, and a yes comes after that: it still goes without a name, and no yes is put on it', async () => {
+    const a = make(); await a.r.start(); await a.r.notHim(); void a.r.start({ askedNow: true }); await settle(); expect(a.bodies.at(-1)).toMatchObject({ notHim: true }); for (const k of ['askedNow', 'yesSeconds', 'wordingVersion']) expect(a.bodies.at(-1)).not.toHaveProperty(k); expect(a.marked.every((m) => !('askedNow' in m))).toBe(true);
+    const n = a.states.length; void a.r.start({ notHim: true }); await settle(); expect(a.bodies.at(-1), 'said twice: sent again, still nameless').toMatchObject({ notHim: true }); expect(a.states.slice(n)).not.toContain('');
+    const b = make({ answer: took }); await b.r.start(); const sent = b.bodies.length; await b.r.notHim(); expect(b.states.slice(-2)).toEqual(['sending', 'sent']); expect(b.bodies).toHaveLength(sent + 1); expect(b.listens()).toBeLessThanOrEqual(1);
+  });
   it('nothing is written where the phone has no copy, or the copy has its answer', async () => {
     const a = make({ keeps: false }); await a.r.start(); a.r.tryAgain(); await settle(); expect(a.marked).toEqual([]);
     const b = make(); await b.r.start(); b.at.answer = took; b.r.settledByQueue('x', true); b.r.keptIsGone(); b.r.tryAgain(); await settle(); expect(b.marked).toEqual([]);

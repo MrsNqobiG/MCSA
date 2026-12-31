@@ -654,7 +654,7 @@ import { createRequestWatch } from './request-watch.js';
   const onHelp = () => !!(v.is?.help || v.is?.crisis);
   $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; untrack(() => { if (logic.state.x_heavy) logic.setState({ x_heavy: false }); }); } }); // MJ-03: the heavy-day part belongs to that one visit
   const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
-  const asking = () => ['sending', 'queued'].includes(logic.state.x_ticket);
+  const asking = () => ['sending', 'queued', 'notYet'].includes(logic.state.x_ticket); // 'notYet': the phone hasn't said if it keeps it
   /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
   function dropTicket() {
     if (!asking()) return false;
@@ -1058,7 +1058,7 @@ import { createRequestWatch } from './request-watch.js';
         if (wasHinted) logic.setState({});
         // L309, F43: pressed on this page with no signal, and his session has ended. It goes now, without a name; the line
         // says "sending" until the server confirms. The kept copy is dropped then, so it cannot go again under his name.
-        if (['sending', 'queued'].includes(logic.state.x_ticket)) helpRequester.goNow();
+        if (asking()) helpRequester.goNow();
         else tidy.then(keptByPath).then((k) => { if (Object.keys(k).some((p) => p !== '?')) { queuedNotice = WAITING_LINE; signedOutHere = true; } }).catch(() => {});
         return;
       }

@@ -20,7 +20,7 @@ const TICKET = '/api/crisis/tickets';
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | 'signedOut' | 'refused' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notYet' | 'notSaved' | 'signedOut' | 'refused' | '') => void,
  *   pageHandle?: () => string,
  *   whoIsHere?: () => string,
  *   askNow?: () => void,
@@ -29,7 +29,7 @@ const TICKET = '/api/crisis/tickets';
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, sent?: boolean, saving?: Promise<unknown>, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
+  /** @type {{ ref: string | undefined, tappedAt: number, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, sent?: boolean, late?: boolean, unsure?: boolean, saving?: Promise<unknown>, page?: string, by?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
 
   async function attempt(run) {
@@ -74,7 +74,7 @@ export function createHelpRequester(deps) {
       return;
     }
     run.attempt++;
-    deps.setState(run.kept ? 'queued' : 'notSaved');
+    deps.setState(where(run));
     if (run.attempt < attemptsAtSeconds.length) schedule(run);
     else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
@@ -91,6 +91,8 @@ export function createHelpRequester(deps) {
     if (run.kept || run.over || run !== cur) window.removeEventListener('online', run.onOnline);
   }
 
+  /** 'notYet': the phone has not said if it keeps a copy. Only a real no from it is "could not keep it" */
+  const where = (run) => run.kept ? 'queued' : run.unsure ? 'notYet' : 'notSaved';
   /** the copy on the phone */
   const keep = (run) => deps.enqueue(TICKET, { source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true } : {}), ...(run.notHim ? { notHim: true } : {}), tappedAt: run.tappedAt });
   const unkeep = (run) => deps.removeQueued((p, b) => p === TICKET && b?.clientRef === run.ref);
@@ -102,8 +104,8 @@ export function createHelpRequester(deps) {
     await keep(run);
     if (run.over || run.gone) { await unkeep(run); return; }
     if (run.notHim && !marked) return; // he has said meanwhile that it isn't him: notHim() swaps this copy for a marked one
-    run.kept = true;
-    if (run.late && run === cur) { // he has read that it isn't kept
+    run.kept = true; run.unsure = false;
+    if (run.late && run === cur) { // he has read that it isn't sent yet
       if (run.done) finish(run); // the kept copy goes when there is signal
       if (!run.busy) deps.setState('queued');
     }
@@ -113,7 +115,15 @@ export function createHelpRequester(deps) {
     let t;
     run.late = await Promise.race([run.saving.then(() => false), new Promise((ok) => { t = setTimeout(() => ok(true), keepWaitMs); })]);
     clearTimeout(t);
-    if (run.late) run.kept = false; // not known to be kept: this page goes on sending it
+    if (!run.late) return;
+    run.kept = false; run.unsure = !run.gone; // not known to be kept, nor that it can't be: this page goes on sending it
+  }
+  /** the phone's real no, or a copy that may not stay: said only where he has read the other */
+  function notKept(run) {
+    run.kept = false;
+    if (!run.unsure) return;
+    run.unsure = false;
+    if (run === cur && !run.over && !run.gone && !run.busy) deps.setState('notSaved');
   }
 
   return {
@@ -134,10 +144,10 @@ export function createHelpRequester(deps) {
       if (!run || run.notHim) return;
       run.notHim = true;
       run.askedNow = false;
-      run.over = run.sent = run.late = false; // an answer under that name is not the last word
+      run.over = run.sent = run.late = run.unsure = false; // an answer under that name is not the last word
       if (!run.busy) deps.setState('sending');
       // once another tab has logged him out (keptIsGone), nothing is kept on this phone again. The first copy may still be on its way to the phone: this comes after it
-      run.saving = Promise.resolve(run.saving).then(async () => { await unkeep(run); run.kept = false; if (!run.gone && !run.over) await save(run); }).catch(() => { run.kept = false; });
+      run.saving = Promise.resolve(run.saving).then(async () => { await unkeep(run); run.kept = false; if (!run.gone && !run.over) await save(run); }).catch(() => notKept(run));
       await soon(run);
       if (run !== cur) return;
       run.done = false; // also while a copy is on its way: the queue may have delivered the first one meanwhile, and called it done
@@ -156,7 +166,7 @@ export function createHelpRequester(deps) {
       window.addEventListener('online', run.onOnline);
       deps.setState('sending');
       // B first, so the request is safe on the phone before the first network attempt can fail or the app close
-      run.saving = save(run).catch(() => {});
+      run.saving = save(run).catch(() => notKept(run));
       await soon(run);
       await attempt(run);
     },
@@ -205,8 +215,8 @@ export function createHelpRequester(deps) {
       if (!run) return;
       run.gone = true;
       if (run.over) return;
-      const was = run.kept;
-      run.kept = false;
+      const was = run.kept || run.unsure;
+      run.kept = run.unsure = false;
       if (!was) return; // not kept yet: start() sees it
       run.taken = true;
       if (run.done) window.addEventListener('online', run.onOnline);

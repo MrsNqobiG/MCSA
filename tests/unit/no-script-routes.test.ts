@@ -33,7 +33,7 @@ describe('the list of addresses Home downloads', () => {
     expect(() => withoutRoutes(APP.replaceAll('import(', 'load('), () => true)).toThrow('could not read');
   });
   it('asks the page itself: Home has a script, a plain staff page has none', () => {
-    expect(noScript('src/routes', '/')).toBe(false); expect(noScript('src/routes', '/journal')).toBe(false); expect(noScript('src/routes', '/expert/hours')).toBe(true);
+    expect(noScript('src/routes', '/')).toBe(false); expect(noScript('src/routes', '/journal')).toBe(false); expect(noScript('src/routes', '/moderate/held')).toBe(true);
   });
   it('F390: beside an address Home names the style files only; a script that opens another keeps its whole list', () => {
     const deps = ['../nodes/9.a.js', '../chunks/b.js', '../assets/9.c.css'];

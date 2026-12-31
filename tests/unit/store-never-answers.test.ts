@@ -122,6 +122,30 @@ describe('a store that is not whole, or fails (F163, F276)', () => {
     expect(made.mock.calls.length).toBeGreaterThan(1); expect(made.mock.calls.map((c) => c[1])).toEqual(made.mock.calls.map(() => false)); made.mockRestore();
   });
 });
+describe('whose it is, and in what order (L309, F310, L315)', () => {
+  /** a copy as an older or another version of the app could have left it, sealed with this phone's key */
+  const left = async (msg: object, id: number) => { const iv = crypto.getRandomValues(new Uint8Array(12)); store.write(QUEUE, 'items', id, { id, iv, ct: new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, store.value(QUEUE, 'keys', 'k') as CryptoKey, new TextEncoder().encode(JSON.stringify(msg)))) }); };
+  const round = async (man: string) => { const went: unknown[] = []; const r = await q.flush(async (p, b) => { went.push(b.clientRef ?? p); return 'sent'; }, man); return [went, r.left]; };
+  it('kept with no signal, under the last man\'s hint: it goes as his; another man\'s sign-in deletes it and sends nothing; with nobody signed in it stays, and is counted', async () => {
+    const hinted = () => q.enqueue(HELP, { clientRef: 'dark', consented: true, tappedAt: Date.now() }, '', { hinted: true });
+    await expect(hinted()).rejects.toThrow('without an owner'); await q.rememberSignedIn(MAN); await hinted(); expect(await round('')).toEqual([[], 1]); expect(await round(MAN)).toEqual([['dark'], 0]);
+    await hinted(); expect(await round('another_man')).toEqual([[], 0]);
+  });
+  it('only a help request with no name on it is matched by a hint: never one that names another man, nor a check-in; and nothing that this app does not send', async () => {
+    await q.rememberSignedIn(MAN); const { tag } = store.value(QUEUE, 'keys', 'hint') as { tag: string }; const { tagOf } = await import('../../src/lib/private-wipe.js'); const man = await tagOf(MAN);
+    await press('his'); for (const [i, by] of [{ ownerTag: tag }, { ownerMan: man }].entries()) {
+      await left({ path: HELP, body: { clientRef: `named ${i}` }, owner: 'another_man', ...by, queuedAt: 1 }, 10 + i); await left({ path: '/api/checkin', body: { clientRef: `check-in ${i}` }, ...by, queuedAt: 1 }, 20 + i); await left({ path: HELP, body: { clientRef: `ok ${i}` }, ...by, queuedAt: 1 }, 30 + i);
+    }
+    await left({ path: '/api/posts', body: { clientRef: 'not for the queue' }, owner: MAN, queuedAt: 1 }, 40); await left({ path: HELP, body: { clientRef: 'nobody\'s' }, queuedAt: 1 }, 41);
+    expect(await round(MAN)).toEqual([['his', 'ok 0', 'ok 1'], 0]);
+  });
+  it('two requests, a consent and a check-in: the one that needed the consent is asked again after it, before the check-in, and that answer is final', async () => {
+    for (const ref of ['a', 'b']) await press(ref); await q.enqueue('/api/checkin', { value: 'synthetic' }, MAN); await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true }, MAN);
+    const asks = async (again: 'sent' | 'retry') => { const went: unknown[] = []; const r = await q.flush(async (p, b, last) => { went.push([b.clientRef ?? p, last]); return b.clientRef === 'a' ? (last ? again : 'after_consent') : 'sent'; }, MAN); return [went, r]; };
+    expect(await asks('retry')).toEqual([[['a', false], ['b', false], ['/api/consent', false], ['a', true]], { sent: 2, asked: 0, left: 2 }]);
+    expect(await asks('sent')).toEqual([[['a', false], ['a', true], ['/api/checkin', false]], { sent: 2, asked: 0, left: 0 }]);
+  });
+});
 describe('what a kept request says of an answer that was no yes of his', () => {
   it('how long ago, or that nobody can say; the time itself never goes', () => {
     const now = Date.now(), body = (answeredAt?: unknown) => q.bodyToSend({ path: HELP, queuedAt: now, owner: MAN, body: { tappedAt: now - 60_000, ...(answeredAt === undefined ? {} : { answeredAt }) } });

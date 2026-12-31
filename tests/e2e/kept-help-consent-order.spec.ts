@@ -437,9 +437,9 @@ test('the phone\'s store never answers: "I\'m not safe" goes all the same, withi
   const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(TICKET)); await page.locator(NOT_SAFE).click(); await sent; expect(Date.now() - t0).toBeLessThan(5000); await expect(page.locator(STATUS)).toContainText('Sent to the on-call team');
 });
 test('his request is kept, this page\'s own tries are spent, and then the store breaks: the next round sends it from the page', async ({ page }) => {
-  await page.clock.install(); await crisisOn(page, 'home'); const answers: number[] = []; page.on('response', (r) => { if (r.url().endsWith(TICKET)) answers.push(r.status()); });
+  await page.clock.install(); await crisisOn(page, 'home'); const answers: number[] = [], tries: string[] = []; page.on('response', (r) => { if (r.url().endsWith(TICKET)) answers.push(r.status()); }); page.on('request', (r) => { if (r.url().endsWith(TICKET)) tries.push(r.method()); }); // a try whose limit passes in one jump of the clock has no answer
   await page.route('**' + TICKET, (r) => r.fulfill({ status: 503, json: { ok: false, reason: 'store_unavailable' } })); await toHelp(page); await page.locator(NOT_SAFE).click(); await expect.poll(() => keptCount(page)).toBe(1);
-  for (let i = 0; i < 50; i++) { await page.clock.runFor(15_000); await page.waitForTimeout(60); } expect(answers.length, 'its six tries').toBeGreaterThanOrEqual(6); const n = answers.length; await page.clock.runFor(60_000); await page.waitForTimeout(300); expect(answers.length, 'spent').toBe(n);
+  for (let i = 0; i < 50; i++) { await page.clock.runFor(15_000); await page.waitForTimeout(60); } expect(tries.length, 'its six tries').toBeGreaterThanOrEqual(6); const n = tries.length; await page.clock.runFor(60_000); await page.waitForTimeout(300); expect(tries.length, 'spent').toBe(n);
   await page.evaluate(() => { IDBFactory.prototype.open = () => { throw new Error('no store'); }; }); await page.unroute('**' + TICKET); await page.evaluate(() => dispatchEvent(new Event('online')));
   await expect(page.locator(STATUS)).toContainText('Sent to the on-call team', { timeout: 20_000 }); expect(answers.filter((s) => s === 200)).toHaveLength(1);
 });

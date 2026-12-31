@@ -46,6 +46,7 @@ export function browserStore() {
     seen: (name: string) => { const d = dbs.get(name); return d && { version: d.version, tables: [...d.boxes.keys()].sort() }; },
     /** the keys of the rows in each of its tables */
     rows: (name: string) => Object.fromEntries([...dbs.get(name)!.boxes].map(([t, b]) => [t, [...b.rows.keys()]])),
+    value: (name: string, table: string, key: unknown) => dbs.get(name)!.boxes.get(table)!.rows.get(key),
     /** another tab writes a value */
     write: (name: string, table: string, key: unknown, value: unknown) => void dbs.get(name)!.boxes.get(table)!.rows.set(key, value),
     databases: async () => { await hold.step('databases'); return [...dbs].map(([name, d]) => ({ name, version: d.version })); },

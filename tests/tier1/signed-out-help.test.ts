@@ -183,4 +183,17 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
     const [a, b] = [await man(), await man()], r = await press(b, { queuedBy: a.handle });
     expect([r.status, r.body.reason, r.rows]).toEqual([409, 'queued_by_someone_else', []]);
   });
+
+  it('F335: the team has his request, its answer was lost, and he turned Crisis features off since: "sent", never "refused", and nothing is recorded', async () => {
+    const a = await man(), first = await press(a, { pageHandle: a.handle });
+    await id.recordConsent(a.accountId, 'crisis_features', false);
+    const audits = await auditOf(first.rows[0].id);
+    for (const again of [{ pageHandle: a.handle }, { queuedBy: a.handle, attemptedSeconds: 600 }]) {
+      const r = await press(a, { ...again, clientRef: first.clientRef });
+      expect([r.status, r.body.ok, r.body.named, r.body.line, r.body.ticketId]).toEqual([200, true, true, 'sentOnly', undefined]);
+      expect(r.rows).toEqual(first.rows);
+    }
+    expect([await onceRecords(a.accountId), await auditOf(first.rows[0].id)]).toEqual([0, audits]);
+    expect((await press(a, { pageHandle: a.handle })).body.reason, 'a new request still asks him').toBe('consent_required');
+  });
 });

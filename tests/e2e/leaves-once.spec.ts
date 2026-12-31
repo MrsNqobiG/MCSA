@@ -61,5 +61,45 @@ test('another man was here, then the first man signs in again: what he had not s
   await signs(other); await expect(page.getByLabel('Write what you want')).toBeVisible({ timeout: 15_000 }); await expect(page.locator('main')).not.toContainText(WORDS); const his = await page.getByLabel('Write what you want').inputValue();
   await context.clearCookies({ name: 'mcsa_session' }); await two.goto('/signin'); await signs(me);
   await page.goto('/journal'); await expect(page.locator('main')).toContainText(WORDS, { timeout: 15_000 });
-  console.log(`BOX ${browserName} for the other man ${JSON.stringify(his)}, for him again ${JSON.stringify(await page.getByLabel('Write what you want').inputValue())}`);
+  await expect(page.getByLabel('Write what you want'), 'his own unsaved words, kept encrypted on the phone (F13), come back to him').toHaveValue('not saved yet');
+  // KNOWN LIMIT: Firefox puts what stood in the box back when the page loads again, for the other man too, as on main. The shared-phone page (F329) closes it; then this says '' for every browser
+  expect(his, 'what the other man sees in the box').toBe(browserName === 'firefox' ? 'not saved yet' : '');
+});
+
+/** another man is here and his page does not come: the cover stands */
+async function covered(page: Page, context: BrowserContext, browser: import('@playwright/test').Browser) {
+  const r = await ready(page, context, await second(browser)); await page.route((u) => u.pathname === '/journal', (route) => route.fulfill({ status: 204 }));
+  await r.signs(); await expect.poll(() => r.heard.at(-1)?.links.length, { timeout: 6000 }).toBe(crisisLines.length + 2); return r;
+}
+for (const [text, path] of [['Open MCSA', '/'], ['I need help now', '/help']]) test(`the page never comes and he presses "${text}": it opens`, async ({ page, context, browser }) => {
+  await covered(page, context, browser); await page.locator('#on-the-way').getByRole('link', { name: text }).click({ noWaitAfter: true });
+  await page.waitForURL((u) => u.pathname === path, { timeout: 15_000 }); await expect(page.locator('#on-the-way')).toHaveCount(0, { timeout: 15_000 }); await expect(page.locator('body')).not.toContainText(WORDS);
+  if (path === '/help') await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+});
+
+test('signal comes and goes while the numbers stand there: they are never hidden, and can be pressed', async ({ page, context, browser }) => {
+  const { heard, asked } = await covered(page, context, browser); heard.length = 0; const had = asked.length;
+  for (let i = 0; i < 2; i++) { await page.evaluate(() => { dispatchEvent(new Event('online')); }); await page.waitForTimeout(300); await page.locator('#on-the-way a[href^="tel:"]').first().click({ trial: true, timeout: 500 }); await page.waitForTimeout(500); }
+  await page.waitForTimeout(3500); expect(heard.length).toBeGreaterThan(10); expect(heard.filter((s) => s.hidden || s.links.length !== crisisLines.length + 2)).toEqual([]);
+  expect(asked.length - had, 'not at every signal').toBeLessThanOrEqual(2);
+});
+
+test('he presses help and it never comes, and then the page does not come either: he can still open MCSA', async ({ page, context, browser }) => {
+  test.setTimeout(150_000); const { heard, signs } = await ready(page, context, await second(browser));
+  await page.route((u) => ['/journal', '/help'].includes(u.pathname), (r) => r.fulfill({ status: 204 }));
+  await page.evaluate(() => { const a = document.createElement('a'); a.href = '/help'; a.dataset.sveltekitReload = ''; a.textContent = 'x'; document.body.append(a); a.click(); a.remove(); });
+  await signs(); await expect.poll(() => heard.at(-1)?.links, { timeout: 6000 }).toEqual([...crisisLines.map((l) => l.href), '/help']);
+  await expect.poll(() => heard.at(-1)?.links, { timeout: 45_000 }).toEqual([...crisisLines.map((l) => l.href), '/help', '/']);
+  expect(heard.slice(-20).every((s) => !s.hidden)).toBe(true);
+  await page.locator('#on-the-way').getByRole('link', { name: 'Open MCSA' }).click({ noWaitAfter: true }); await page.waitForURL((u) => u.pathname === '/', { timeout: 15_000 }); await expect(page.locator('#on-the-way')).toHaveCount(0, { timeout: 15_000 });
+});
+
+test('his own log-out on a slow line: what he is looking at stays until the next page is there', async ({ page }) => {
+  await join(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]); await page.waitForLoadState('networkidle');
+  const heard: Seen[] = []; page.on('console', (m) => { if (m.text().startsWith('SEEN ')) heard.push(JSON.parse(m.text().slice(5))); });
+  let come!: () => void, asks = 0; const held = new Promise<void>((ok) => { come = ok; }); await page.route((u) => u.pathname === '/' && !u.search, async (r) => { asks++; await held; await r.continue().catch(() => {}); });
+  await page.evaluate(() => { setInterval(() => console.log('SEEN ' + JSON.stringify({ all: '', hidden: getComputedStyle(document.body).visibility === 'hidden', links: [...document.querySelectorAll('#on-the-way a')].map(() => 'x') })), 100); });
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click({ noWaitAfter: true }); await expect.poll(() => asks, { timeout: 15_000 }).toBe(1);
+  await page.waitForTimeout(3000); expect(heard.length).toBeGreaterThan(20); expect(heard.filter((s) => s.hidden || s.links.length)).toEqual([]); expect(asks).toBe(1);
+  come(); await page.waitForURL((u) => u.pathname === '/' && !u.search); await expect(page.locator('[data-action="logOutNow"]')).toHaveCount(0, { timeout: 15_000 });
 });

@@ -664,7 +664,7 @@ import { createRequestWatch } from './request-watch.js';
     await settleOut();
     if (noted ? owes('o') : !someoneNew() && !(await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false))) return;
     await offHelpNow();
-    leavePage(() => { window.location.href = '/'; });
+    leavePage(() => { window.location.href = '/'; }, true);
   }
   let goingOut = $state(false); // this page's own log-out is under way: what another tab clears meanwhile does not send this page off (outElsewhere)
   async function logOut() {
@@ -697,7 +697,7 @@ import { createRequestWatch } from './request-watch.js';
     if (!able && makeRoom() && (able = await leavingMan(myHandle))) owe((out ? '' : 'o') + 'w'); // the phone was full: written down now, so another man's things stay
     await wipeDevice({ keepCrisisCard: true, listed: able });
     if (!able && !out) owe('o'); // there is room to write it now
-    if (out) { await offHelpNow(); leavePage(() => { window.location.href = '/'; }); return; }
+    if (out) { await offHelpNow(); leavePage(() => { window.location.href = '/'; }, true); return; }
     signedIn = hinted = outElsewhere = goingOut = false; half = true; myHandle = '';
     if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
     void settleOut();

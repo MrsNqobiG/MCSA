@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { NUMBERS } from './lines';
+/* `hold`: WebKit forgets a stand-in put on `indexedDB` unless something keeps hold of it, and the test would check nothing (L1418) */
 
 /** F339: beside early-press-late.spec.ts, the log-out. Chromium only (playwright.config.ts CHROMIUM_ONLY): no other test browser lets a test inside the worker. */
 test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); test.setTimeout(90_000); });
@@ -18,7 +19,7 @@ async function join(page: Page) {
 async function press(page: Page) {
   await page.addInitScript(() => {
     if (!location.search.includes('screen=crisis')) return;
-    indexedDB.open = () => new EventTarget() as unknown as IDBOpenDBRequest;
+    (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.open = () => new EventTarget() as unknown as IDBOpenDBRequest;
     // the app's own code does not run on this page: its start-up script is switched off as it arrives (the worker serves the page, so it can't be changed on the way)
     new MutationObserver((all) => { for (const m of all) for (const n of m.addedNodes) if (n instanceof HTMLScriptElement && !n.src && n.textContent?.includes('import(')) { n.type = 'off'; sessionStorage.setItem('off', '1'); } }).observe(document, { childList: true, subtree: true });
     document.addEventListener('load', (e) => { if (!(e.target as HTMLScriptElement).src?.endsWith('/early-help.js')) return; sessionStorage.setItem('pressed', String(Date.now())); document.querySelector<HTMLButtonElement>('button[data-action="crisisNotSafe"]')?.click(); }, true);
@@ -33,7 +34,7 @@ for (const when of ['before the store answers', 'while it is being written'] as 
   await join(page); const [w] = context.serviceWorkers();
   await w.evaluate((late) => {
     const real = indexedDB.open.bind(indexedDB), g = globalThis as unknown as { go: () => void };
-    indexedDB.open = ((n: string) => {
+    (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.open = ((n: string) => {
       const out = new EventTarget() as unknown as Record<string, unknown> & EventTarget; const hold = new Promise<void>((ok) => { g.go = ok; });
       const pass = () => { const r = real(n); for (const t of ['upgradeneeded', 'success', 'error']) r.addEventListener(t, () => { const send = () => { Object.assign(out, { result: t === 'error' ? undefined : r.result }); (out['on' + t] as (() => void) | undefined)?.(); }; if (late && t === 'success') void hold.then(send); else send(); }); };
       if (late) pass(); else void hold.then(pass);

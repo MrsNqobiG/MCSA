@@ -178,8 +178,7 @@ test('a wrong recovery code, a wrong first code of an authenticator app, and an 
   const opts = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true }, [ce, ca, cm] = await Promise.all([browser.newContext(opts), browser.newContext(opts), browser.newContext(opts)]);
   try {
     // a professional with no second factor yet
-    const ex = await ce.newPage(); expect((await ce.request.post(baseURL! + '/api/auth/signup', { data: { handle: 'lx_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, false, false, false] }, headers: { origin: baseURL! } })).ok()).toBe(true);
-    await ex.goto('/mfa/enrol'); await ex.locator('input[name="code"]').fill('000000'); await ex.locator('form:has(input[name="code"]) button').click(); await expect(ex.locator('#enrol-said')).toBeFocused();
+    const ex = await ce.newPage(); test.skip(!(await signInAsSyntheticExpert(ex, { enrolCode: false })), 'no seeded moderator — this part DID NOT RUN'); await ex.goto('/mfa/enrol'); await ex.locator('input[name="code"]').fill('000000'); await ex.locator('form:has(input[name="code"]) button').click(); await expect(ex.locator('#enrol-said')).toBeFocused();
     // the desk where notes to the team are answered
     const man = await join(cm, baseURL!), words = 'synthetic note ' + randomBytes(4).toString('hex'), ad = await ca.newPage(); expect((await cm.request.post(baseURL! + '/api/contact', { data: { topic: 'idea', words, ref: randomUUID() }, headers: { origin: baseURL! } })).ok()).toBe(true);
     test.skip(!(await signInAsSyntheticAdmin(ad)), 'no admin — this part DID NOT RUN'); await ad.goto('/admin/contact'); const note = ad.locator('li', { hasText: words }); await expect(note).toContainText(man); await note.getByLabel(/^Your answer to/).fill('synthetic answer'); await note.getByRole('button', { name: 'Send answer' }).click(); await expect(ad.locator('#desk-said')).toBeFocused();

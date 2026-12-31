@@ -34,9 +34,10 @@
 <style>
   .find { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
   .find label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; flex: 1 1 200px; }
-  select { min-height: 48px; font: inherit; color: var(--t-text); background: var(--t-surface); border: 1px solid var(--t-muted); border-radius: 3px; padding: 0 10px; max-width: 100%; }
+  select { min-height: 48px; font: inherit; color: var(--t-text); background: var(--t-surface); border: 1px solid var(--t-muted); border-radius: 3px; padding: 0 10px; width: 100%; min-width: 0; }
   .rows { list-style: none; margin: 0; padding: 0; }
   .rows li { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--t-line, var(--t-wash)); overflow-wrap: anywhere; }
   .rows a, .clear { min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; color: var(--t-text); }
   .rows a { font-size: calc(18px * var(--lk-a)); }
+  label { display: block; max-width: 100%; }
 </style>

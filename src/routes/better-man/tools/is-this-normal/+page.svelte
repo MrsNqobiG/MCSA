@@ -14,7 +14,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="itn" data-screen-code="BM-39">
+<main class="itn lk-open" data-screen-code="BM-39">
   <h1>Is this normal?</h1>
   <p class="lede">Plain words on things many men carry quietly. No tests, no scores.</p>
   <p class="meta">No clinician has signed off these cards yet.</p>
@@ -38,12 +38,11 @@
 <style>
   .itn { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1, .lede { margin: 0; }
-  h2 { margin: 0; font: 500 calc(19px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  h2 { margin: 0; font: 500 calc(27px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; line-height: 1.5; }
-  .panel > button { align-self: flex-start; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .row { display: flex; flex-direction: column; gap: 8px; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); }
   .links { margin: 0; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }

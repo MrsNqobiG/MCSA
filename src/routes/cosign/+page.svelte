@@ -13,7 +13,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="asks" data-screen-code="N117" data-state={data.failed ? 'error' : 'ok'}>
+<main class="asks lk-open" data-screen-code="N117" data-state={data.failed ? 'error' : 'ok'}>
   <h1>Plans to back</h1>
   {#if form?.message}<p id="asks-said" class="said" role="status" tabindex="-1">{form.message}</p>
   {:else if page.url.searchParams.has('left')}<p class="said" role="alert">The Plan is deleted from this phone, but a copy you shared may not be. If you see it below, take it back. If nothing shows here, sign in or try again, then look here once more.</p>{/if}
@@ -43,11 +43,12 @@
   .asks { display: flex; flex-direction: column; gap: 14px; }
   p { margin: 0; font-size: calc(16px * var(--lk-a)); }
   p a { display: inline-flex; align-items: center; min-height: 48px; }
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .mine a { text-decoration: underline; justify-content: center; }
-  li a { margin: 0; display: flex; flex-direction: column; gap: 4px; min-height: 48px; color: inherit; text-decoration: none; overflow-wrap: anywhere; font-size: calc(16px * var(--lk-a)); }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; border-bottom: 1px solid var(--lk-hair); }
+  li { border-top: 1px solid var(--lk-hair); }
+  li b { font: 500 calc(26px * var(--lk-a)) / 1.12 var(--lk-display); }
+  li a { margin: 0; padding: 16px 0; display: flex; flex-direction: column; gap: 4px; min-height: 48px; color: inherit; text-decoration: none; overflow-wrap: anywhere; font-size: calc(16px * var(--lk-a)); }
   .said { font-weight: 700; }
-  .mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); }
+  .mine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 0; }
   .mine p { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
   li span { color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
 </style>

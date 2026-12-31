@@ -527,8 +527,8 @@ test('F20: another man on this phone, or nobody signed in, never sees the kept i
   await page.unrouteAll();
   const cookies = await page.context().cookies(); await page.context().clearCookies();
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page).toHaveURL(/\/session-expired\?(reason=ended&)?next=%2Fmessages$/); // L1104: a page of its own says so
-  await expect(page.getByRole('heading', { name: "You're signed out" })).toBeVisible(); await expect(page.locator('body')).not.toContainText(bro);
+  await expect(page.locator('[data-page-state="signed_out"]')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Were you signed in here before?' })).toBeVisible(); await expect(page.locator('body')).not.toContainText(bro);
   await cut(); await page.goto('/messages');
   await expect(page.locator('main')).toHaveAttribute('data-state', 'error');
   await expect(page.locator('body')).not.toContainText(bro);
@@ -626,7 +626,7 @@ test('F20: a removal with no answer stops what waits; "Keep it" is honest; what 
   await page.goto('/messages/receipts'); await page.getByRole('switch').click(); await page.getByRole('button', { name: 'Turn off' }).click();
   await expect(page.getByText(/^Not saved yet/)).toBeVisible();
   await page.unrouteAll(); const cookies = await page.context().cookies(); await page.context().clearCookies();
-  await page.goto(url); await expect(page).toHaveURL(/\/session-expired\?(reason=ended&)?next=%2Fmessages/); await expect(page.getByRole('heading', { name: "You're signed out" })).toBeVisible(); await expect(page.locator('body')).not.toContainText(bro);
+  await page.goto(url); await expect(page.locator('[data-page-state="signed_out"]')).toBeVisible(); await expect(page.getByRole('link', { name: 'Were you signed in here before?' })).toBeVisible(); await expect(page.locator('body')).not.toContainText(bro);
   // he signs in and opens the conversation first: "off" is saved before anything is marked Read
   await page.context().addCookies(cookies); await page.goto(url);
   await expect(page.locator('.words', { hasText: 'first line' })).toBeVisible();

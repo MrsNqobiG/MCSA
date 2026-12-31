@@ -52,7 +52,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="held" data-screen-code="MJ-09" data-state={got?.state ?? 'loading'}>
+  <main class="held lk-open" data-screen-code="MJ-09" data-state={got?.state ?? 'loading'}>
     <h1>Waiting for a person</h1>
     <p class="lede">A fixed rule in the room made these wait. It is not AI, and it never removes anything. A moderator reads each one and decides. We tell you when he has.</p>
     {#if said}<p role="status"><strong>{said}</strong></p>{/if}
@@ -92,13 +92,15 @@
 <ConfirmDialog bind:open={sure} title="Delete it?" description="It goes now, and no moderator needs to look at it. You can't get it back." confirm="Delete it" cancel="Keep it" onconfirm={remove}/>
 
 <style>
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .held { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 20px 0; border: 1px solid var(--lk-hair); border-width: 1px 0; display: flex; flex-direction: column; gap: 10px; }
+  .headline { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); color: var(--t-text); }
+  .meta { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
+  .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
+  .status { margin: 0; font-size: calc(14.5px * var(--lk-a)); font-weight: 700; }
   ul { list-style: none; margin: 0; padding: 0; }
-  li { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; border-top: 1px solid var(--t-line); }
-  .held h2 { margin: 0; letter-spacing: 0; text-transform: none; color: var(--t-text); font: 500 calc(20px * var(--lk-a)) / 1.2 var(--lk-display); }
   blockquote { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: calc(16px * var(--lk-a)); line-height: 1.5; }
-  p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
-  .meta { color: var(--t-muted); }
   summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: calc(15px * var(--lk-a)); }
   form { display: flex; flex-direction: column; gap: 10px; }
   label { font-weight: 700; font-size: calc(15px * var(--lk-a)); }

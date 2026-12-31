@@ -28,7 +28,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="bm-welcome" data-screen-code="BM-01">
+  <main class="bm-welcome lk-open" data-screen-code="BM-01">
     <h1>Learn something. Put it to work. Look back.</h1>
 
     <section class="panel">
@@ -48,8 +48,7 @@
 
 <style>
   .bm-welcome { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .body { margin: 0; font-size: calc(15.5px * var(--lk-a)); line-height: 1.5; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
 </style>

@@ -12,12 +12,12 @@
 
 <HelpLink />
 <LookPage>
-<main class="j-privacy" data-screen-code="BM-13">
+<main class="j-privacy lk-open" data-screen-code="BM-13">
   <h1>Your journal stays yours</h1>
   <section class="panel">
     <ul>
       <li>{PRIVACY_NOTE}</li>
-      <li>A professional who works with you can ask for entries. You pick what to send, or say no. If what you send shows that you or somebody else is in serious danger, they may need to act. <a href="/journal/send">See who asks, and stop it</a></li>
+      <li>A professional who works with you can ask for entries. You pick what to send, or say no. If what you send shows that you or somebody else is in serious danger, they may need to act. <a class="tap" href="/journal/send">See who asks, and stop it</a></li>
       <li>{CHECK_NOTE}</li>
       <li>{BACKUP_LINE}</li>
       <li>It has no PIN of its own. Anybody who opens MCSA on this phone while you are signed in can read it.</li>
@@ -32,8 +32,9 @@
 <style>
   .j-privacy { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1 { margin: 0; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
   ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; line-height: 1.5; }
-  li a { color: inherit; text-decoration: underline; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  li a { color: inherit; text-decoration: underline; }
+  .tap { min-height: 48px; display: inline-flex; align-items: center; }
 </style>

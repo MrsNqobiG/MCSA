@@ -36,7 +36,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="plan-done" data-screen-code="BM-10">
+<main class="plan-done lk-open" data-screen-code="BM-10">
   {#if view === 'loading'}
     <h1>Your goal</h1>
     <p role="status">Opening your Plan on this phone…</p>
@@ -65,9 +65,12 @@
 
 <style>
   .plan-done { display: flex; flex-direction: column; gap: var(--rel-md); }
-  h1 { margin: 0; }
-  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
-  .ptitle { margin: 0; font-weight: 700; font-size: calc(18px * var(--lk-a)); overflow-wrap: anywhere; }
+  h1, p { margin: 0; }
+  section { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
+  h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); overflow-wrap: anywhere; }
+  .ptitle { font: 500 calc(34px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-ink); overflow-wrap: anywhere; }
   .acts { display: flex; flex-direction: column; gap: var(--rel-xs); }
-  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .err { font-weight: 700; }
+  .panel { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
 </style>

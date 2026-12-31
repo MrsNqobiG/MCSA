@@ -198,7 +198,7 @@
 <HelpLink />
 <LookPage>
 {#if leaving}
-<main><p role="status">One moment…</p></main>
+<main class="lk-open"><p role="status">One moment…</p></main>
 {:else}
 <main class="journal" data-screen-code="N119" data-state={view} data-draft={draft}>
   <div class="top">
@@ -288,7 +288,6 @@
 </LookPage>
 
 <style>
-  /* F150: nothing of the journal is seen or read out while his words are kept; the help route stays */
   .top { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .meta { margin: 0; color: var(--t-muted); font-size: calc(14px * var(--lk-a)); }
   .about-backup { display: inline-flex; align-items: center; align-self: flex-start; min-height: 48px; }
@@ -302,14 +301,14 @@
   .card { border: 2px solid var(--t-text); border-radius: 3px; padding: 12px 14px; background: var(--t-surface); color: var(--t-text); font-family: system-ui, sans-serif; } /* a help card: plain */
   .card p { margin: 0 0 6px; }
   .card-title { font-weight: 700; }
-  .card .plan { margin-left: 16px; }
   .card a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; }
-  .not-now { display: block; min-height: 48px; margin-top: 4px; padding: 0 14px; border: 1.5px solid var(--t-text); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font: 700 calc(15px * var(--access-text, 1)) / 1.2 system-ui, sans-serif; cursor: pointer; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-  li { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-  .text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+  li { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .text { margin: 0; font-size: calc(18px * var(--lk-a)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
   .all { display: flex; flex-wrap: wrap; gap: 8px; }
   .all p { flex-basis: 100%; margin: 0; }
   .links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
-  .links a { display: inline-flex; align-items: center; min-height: 48px; }
+  .links a { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; }
+  .card .plan { margin-left: 16px; }
+  .not-now { display: block; min-height: 48px; margin-top: 4px; padding: 0 14px; border: 1.5px solid var(--t-text); border-radius: 3px; background: var(--t-surface); color: var(--t-text); font: 700 calc(15px * var(--access-text, 1)) / 1.2 system-ui, sans-serif; cursor: pointer; }
 </style>

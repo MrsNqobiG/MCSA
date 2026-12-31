@@ -29,7 +29,7 @@
 
 <HelpLink />
 <LookPage>
-  <main data-screen-code="N121">
+  <main class="lk-open" data-screen-code="N121">
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     {#if data.down}<p role="alert">The partners could not be loaded. Check your signal and open this page again.</p>
@@ -80,18 +80,19 @@
 </LookPage>
 
 <style>
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
+  .note { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .panel p, .panel h2 { margin: 0; }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  :global(.lk-page) a.card-link { min-height: 48px; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); color: var(--t-text); text-decoration: none; display: flex; flex-direction: column; gap: 6px; }
+  .name { font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); }
+  .not-pro { align-self: flex-start; padding: 2px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(12.5px * var(--lk-a)); }
   .real { display: flex; flex-direction: column; gap: 10px; }
   .real h2, .real h3, .real p { margin: 0; overflow-wrap: anywhere; }
   .rows { list-style: none; margin: 0; padding: 0; }
   .rows li { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--t-line); }
   .links { display: flex; flex-direction: column; align-items: flex-start; }
   .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
-  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
-  .note { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel p, .panel h2 { margin: 0; }
   .list, .list-real { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  :global(.lk-page) a.card-link { min-height: 48px; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); color: var(--t-text); text-decoration: none; display: flex; flex-direction: column; gap: 6px; }
-  .name { font-weight: 700; font-size: calc(17px * var(--lk-a)); }
-  .not-pro { align-self: flex-start; padding: 2px 8px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; font-size: calc(12.5px * var(--lk-a)); }
 </style>

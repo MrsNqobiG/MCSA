@@ -50,7 +50,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="edit-post" data-screen-code="MJ-12" data-state={done ? 'done' : (got?.state ?? 'loading')}>
+  <main class="edit-post lk-open" data-screen-code="MJ-12" data-state={done ? 'done' : (got?.state ?? 'loading')}>
     <h1>Edit your {word}</h1>
     {#if done}
       <HeavyOffer text={value} verb={null}/>
@@ -87,8 +87,7 @@
 
 <style>
   .edit-post { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel {  display: flex; flex-direction: column; gap: 12px; }
   h2 { margin: 0; font-size: calc(18px * var(--lk-a)); }
-  .panel p { margin: 0; }
   blockquote { margin: 0; padding: 12px; background: var(--t-wash); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
 </style>

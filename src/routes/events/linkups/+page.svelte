@@ -46,7 +46,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="linkups" data-screen-code="N12" data-state={got?.state ?? 'loading'}>
+  <main class="linkups lk-open" data-screen-code="N12" data-state={got?.state ?? 'loading'}>
     <h1>Crew link-ups</h1>
     <p class="lede">Your crew, meeting in real life. Nobody has to come, and only you see that you're coming.</p>
     {#if said}<p role="status"><strong>{said}</strong></p>{/if}
@@ -87,11 +87,15 @@
 
 <style>
   .linkups { display: flex; flex-direction: column; gap: var(--rel-md); }
-  p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
-  .one { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--t-line); }
-  h2 { margin: 0; font: 500 calc(22px * var(--lk-a)) / 1.2 var(--lk-display); letter-spacing: 0; text-transform: none; }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .panel h2 { margin: 0; font: 500 calc(30px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
+  .meta, .body { overflow-wrap: anywhere; }
+  .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
+  .small a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
   .words { white-space: pre-wrap; }
-  .meta { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
   .links { display: flex; flex-direction: column; }
   .links a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); text-decoration: underline; }
   ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }

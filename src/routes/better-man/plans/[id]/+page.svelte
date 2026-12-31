@@ -124,7 +124,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="plan" data-screen-code="BM-09">
+<main class="plan lk-open" data-screen-code="BM-09">
   <p class="sr" role="status" aria-live="polite">{said}</p>
   {#if view === 'loading'}
     <h1>Plan</h1><p role="status">Loading…</p>
@@ -144,7 +144,7 @@
     {#if started}<p class="note">Your Plan has started.</p>{/if}
     {#if said}<p class="note" aria-hidden="true">{said}</p>{/if}
 
-    <section class="lk-card lk-pad" aria-labelledby="bm09-step">
+    <section class="now" aria-labelledby="bm09-step">
       <h2 id="bm09-step">Next tiny step</h2>
       <p class="step">{ifThen(g.step)}</p>
       {#if g.status === 'paused'}
@@ -190,7 +190,7 @@
 
     {#if g.status === 'active'}<PlanReminder remind={g.remind} {busy} save={remind} />{/if}
 
-    <section class="lk-card lk-pad" aria-labelledby="bm09-cosign">
+    <section aria-labelledby="bm09-cosign">
       <h2 id="bm09-cosign">Co-signer</h2>
       {#if !data.signedIn}
         <p>Sign in to ask someone to co-sign. Your Plan works without one.</p>
@@ -216,7 +216,7 @@
 
     <WeeklyAsk news={data} plan={g} days={daysShowedUp([g])} {keepRef} again={async () => { data = await planNews(); }} />
 
-    <section class="lk-card lk-pad" aria-labelledby="bm09-journal">
+    <section aria-labelledby="bm09-journal">
       <h2 id="bm09-journal">Guided journal</h2>
       <p class="meta">{journals === 0 ? 'No entries yet.' : `${journals} ${journals === 1 ? 'entry' : 'entries'}, private on this phone.`}</p>
       <a class="lk-btn ghost wide" href="/better-man/plans/{row.id}/journal">Open the guided journal</a>
@@ -239,16 +239,16 @@
       {/if}
     </section>
   {/if}
-  <p><a href="/better-man/plans">Back to My plans</a></p>
+  <p><a class="back" href="/better-man/plans">Back to My plans</a></p>
 </main>
 </LookPage>
 
 <style>
   .plan { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
-  .plan > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
+  .plan > * { margin-left: 16px; margin-right: 16px; }
   h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; overflow-wrap: anywhere; }
   h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 0 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
-  .step { margin: 0 0 12px; font-size: calc(16px * var(--lk-a)); line-height: 1.5; overflow-wrap: anywhere; }
+  .step { margin: 0 0 16px; font: 500 calc(28px * var(--lk-a)) / 1.2 var(--lk-display); color: var(--t-ink); overflow-wrap: anywhere; }
   .note { margin: 0; font-weight: 700; }
   .meta { margin: 8px 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .ways { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -260,4 +260,8 @@
   .manage { display: flex; flex-direction: column; gap: 8px; }
   .err { margin: 0; font-weight: 700; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .now { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); }
+  .open-row { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
+  .plan > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
 </style>

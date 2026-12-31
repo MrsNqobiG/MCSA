@@ -14,7 +14,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="terms" data-screen-code="BM-24">
+<main class="terms lk-open" data-screen-code="BM-24">
   <h1>{copy.title}</h1>
   <p class="lede">{copy.lead}</p>
   <ReadAloud lines={[copy.title, copy.lead, ...copy.clauses, copy.runBy]} label="Read the terms aloud" />
@@ -33,7 +33,7 @@
 <style>
   .terms { display: flex; flex-direction: column; gap: var(--rel-md); }
   h1, .lede { margin: 0; }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
   .links { margin: 0; }

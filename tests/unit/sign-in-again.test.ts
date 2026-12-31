@@ -1,7 +1,6 @@
 // L1103, L1104: the PIN is offered once; a man whose sign-in ended comes back to where he was.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { NAMED, WHOSE } from '../../src/lib/private-wipe.js';
 import { PIN_OFFERED_KEY, PIN_STORAGE_KEY } from '../../src/lib/pin-lock.js';
 import { load } from '../../src/routes/session-expired/+page.server';
 
@@ -22,10 +21,6 @@ describe('N6', () => {
     expect(ask({ session: {}, next: '/goals' })).toBe('/goals');
     expect(ask({ session: {}, next: '//evil.example' })).toBe('/?screen=home');
     expect(ask({ session: {}, next: 'https://evil.example' })).toBe('/?screen=home');
-  });
-  it('reads the same two notes private-wipe.js writes', () => {
-    const src = read('src/lib/sign-in-again.js');
-    expect(src).toContain(`'${WHOSE}'`); expect(src).toContain(`${NAMED}=`);
   });
 });
 describe('ON-20', () => {

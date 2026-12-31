@@ -56,7 +56,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="to" data-screen-code="BM-31">
+<main class="to lk-open" data-screen-code="BM-31">
   <h1 tabindex="-1" bind:this={head}>Tasks offered to you</h1>
   {#if lost}<p class="said" role="alert">MCSA didn't answer, so this may not have been saved. When you have signal, open this page again to see.</p>
   {:else if form && 'message' in form}<p class="said" role="alert">{form.message}</p>
@@ -119,27 +119,26 @@
       <p class="meta">If you accept, it becomes one of your Plans on this phone. You can drop it any time.</p>
     {/if}
   {/if}
-  <p><a href="/better-man/plans">Back to My plans</a></p>
+  <p><a class="back" href="/better-man/plans">Back to My plans</a></p>
 </main>
 </LookPage>
 {#if about}<ReportSheet bind:open={report} kind="member" ref={about} targetHandle={about} />{/if}
 
 <style>
-  .to { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 0 32px; }
-  .to > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
+  .to { display: flex; flex-direction: column; gap: var(--rel-md); padding: 16px 16px 32px; }
   h1 { font: 500 calc(30px * var(--lk-a)) / 1.05 var(--lk-display); margin: 0; }
-  h2 { font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); margin: 4px 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  h2 { font: 500 calc(30px * var(--lk-a)) / 1.12 var(--lk-display); margin: 4px 0 8px; letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .demo { margin: 0; padding: 10px 12px; border: 1.5px dashed var(--t-line); border-radius: var(--lk-radius-btn); font-weight: 700; }
   .meta { margin: 0; font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; color: var(--t-muted); }
   .said { margin: 0; font-weight: 700; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .row > * { flex: 1 1 120px; }
+  .open-row { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
+  .to > :not(.lk-card) { margin-left: 16px; margin-right: 16px; }
   ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-  .to > ul { margin: 0; }
   .to > .lk-btn { width: calc(100% - 32px); box-sizing: border-box; }
-  li { margin: 0; display: flex; flex-direction: column; gap: 10px; }
   li p, li h2 { margin: 0; overflow-wrap: anywhere; }
-  form { margin: 0; }
   .done { display: flex; flex-direction: column; gap: 10px; }
   .pick { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: calc(16px * var(--lk-a)); }
   .pick input { width: 24px; height: 24px; flex: none; }

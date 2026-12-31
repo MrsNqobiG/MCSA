@@ -62,7 +62,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="shout-new" data-screen-code="N102" data-state={got?.state ?? 'loading'}>
+  <main class="shout-new lk-open" data-screen-code="N102" data-state={got?.state ?? 'loading'}>
     <h1>{copy.title}</h1>
     <p class="lede">{copy.lead}</p>
     {#if got?.state !== 'ok'}
@@ -96,7 +96,7 @@
 
 <style>
   .shout-new { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { margin: 0; padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 14px; }
+  .panel { margin: 0; padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 14px; }
   fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   legend { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); padding: 0 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }

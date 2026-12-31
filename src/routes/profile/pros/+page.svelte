@@ -58,7 +58,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="my-pros" data-screen-code="PF-07" data-state={result?.state ?? 'loading'}>
+  <main class="my-pros lk-open" data-screen-code="PF-07" data-state={result?.state ?? 'loading'}>
     <h1>My pros and bookings</h1>
     <p class="lede">Your sessions and the professionals you booked. Only you see this page.</p>
 
@@ -123,13 +123,14 @@
 
 <style>
   .my-pros { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .item { padding: 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .item { padding: 18px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 6px; }
   .item p { margin: 0; }
   .item .lk-btn { align-self: flex-start; min-height: 48px; }
   .who { font-weight: 700; overflow-wrap: anywhere; }
   .meta { font-size: calc(13.5px * var(--lk-a)); }
+  .demo-chip { align-self: flex-start; margin: 0; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

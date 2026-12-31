@@ -69,7 +69,7 @@
 
 <HelpLink />
 <LookPage>
-  <main class="backup" data-screen-code="ST-16">
+  <main class="backup lk-open" data-screen-code="ST-16">
     <h1>Back up my journal and goals</h1>
     <p class="lede"><strong>There is no backup yet.</strong> Your journal and goals are only on this phone. Lose or reset the phone and they're gone.</p>
 
@@ -121,13 +121,13 @@
 
 <style>
   .backup { display: flex; flex-direction: column; gap: var(--rel-md); }
-  .panel { padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p { margin: 0; }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; }
-  .said { min-height: 0; }
-  [tabindex='-1']:focus-visible { outline: 2px solid var(--t-text); outline-offset: 3px; }
-  h2 { margin: 0; font-size: calc(18px * var(--lk-a)); }
+  h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   ul { margin: 0; padding-left: 20px; }
   li { margin: 6px 0; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .said { min-height: 0; }
+  [tabindex='-1']:focus-visible { outline: 2px solid var(--t-text); outline-offset: 3px; }
 </style>

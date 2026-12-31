@@ -16,7 +16,7 @@
 
 <HelpLink />
 <LookPage>
-  <main data-screen-code="N122">
+  <main class="lk-open" data-screen-code="N122">
     {#if !p}
       <h1>Community partner</h1>
       {#if data.state === 'gone'}<p class="note" role="status">No longer listed.</p>
@@ -60,10 +60,11 @@
   .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
   .not-pro { align-self: flex-start; margin: 0; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 700; }
   .note { margin: 0; padding: 10px 12px; border-radius: var(--lk-radius-card); box-shadow: inset 0 0 0 1px var(--lk-hair); color: var(--t-muted); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
   .panel p, .panel h2 { margin: 0; }
   .facts { margin: 0; display: grid; gap: 8px; }
   dt { font-weight: 700; font-size: calc(13px * var(--lk-a)); color: var(--t-muted); }
   dd { margin: 0; }
   .help-out a { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
+  .small a { min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; }
 </style>

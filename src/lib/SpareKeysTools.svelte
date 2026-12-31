@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <script>
   // N3 Your spare keys (F115): Copy all and Read them aloud, under the codes. Only a voice that lives on this phone is
   // used, so the codes are never sent away to be spoken. The voice stops when he stops it and when this goes away.

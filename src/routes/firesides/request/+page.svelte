@@ -47,7 +47,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="req" data-screen-code="N7">
+  <main class="req lk-open" data-screen-code="N7">
     <h1>{data.change ? 'Change your request' : copy.title}</h1>
     {#if data.change}<p class="notice" role="note">The team wrote: {data.change.asked}</p>{:else}<p class="lede">{copy.lead}</p>{/if}
     {#if data.gone && !sent}<p class="notice" role="status">That request is not waiting for changes. You can start a new one here.</p>{/if}
@@ -114,10 +114,10 @@
   .req { display: flex; flex-direction: column; gap: var(--rel-md); }
   .notice { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--lk-radius-card); background: var(--t-wash); font-size: calc(13.5px * var(--lk-a)); line-height: 1.45; }
   .ni { flex: none; margin-top: 2px; color: var(--t-accent); }
-  .panel { padding: 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 12px; }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
   .panel p { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.45; }
-  .panel h2 { margin: 0; font: 500 calc(20px * var(--lk-a)) / 1.15 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .panel h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
   .mine { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: calc(14.5px * var(--lk-a)); }
   .meta { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
-  :is(.small, .mine) a { display: inline-flex; align-items: center; min-height: 48px; }
+  :is(.small, .mine) a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 </style>

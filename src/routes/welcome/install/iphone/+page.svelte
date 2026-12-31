@@ -3,6 +3,7 @@
      phone's own voice. Nothing stored. -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { afterNavigate } from '$app/navigation';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ReadAloud from '$lib/look/ReadAloud.svelte';
@@ -13,8 +14,10 @@
   let alreadyInstalled = $state(false);
   onMount(() => { alreadyInstalled = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true; }); // opened from the icon itself
   /** back to where he was; the link itself goes to the start, for a page opened by its address or with no JavaScript */
+  let fromHere = false; // he came from another page of ours without a fresh load, so the phone names no page he came from
+  afterNavigate(({ from }) => { fromHere = !!from; });
   function gotIt(e: MouseEvent) {
-    if (!document.referrer.startsWith(location.origin + '/') || history.length < 2) return;
+    if (!(fromHere || document.referrer.startsWith(location.origin + '/')) || history.length < 2) return;
     e.preventDefault(); history.back();
   }
 

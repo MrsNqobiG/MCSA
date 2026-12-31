@@ -24,7 +24,7 @@
 
 <HelpLink />
 <LookPage>
-<main class="confirm" data-screen-code="BM-32">
+<main class="confirm lk-open" data-screen-code="BM-32">
   <h1 tabindex="-1" bind:this={head}>Confirm a finished task</h1>
   {#if lost}<p class="notice" role="alert">MCSA didn't answer, so this may not have been saved. When you have signal, open this page again to see.</p>
   {:else if form && 'message' in form}<p class="notice" role="alert">{form.message}</p>
@@ -57,13 +57,18 @@
 
 <style>
   .confirm { display: flex; flex-direction: column; gap: var(--rel-md); }
+  h1, p { margin: 0; }
+  p a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
+  ul { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--lk-hair); }
+  li { border-top: 1px solid var(--lk-hair); }
+  .one { display: flex; flex-direction: column; gap: 4px; min-height: 48px; padding: 16px 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+  .one b { font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); color: var(--t-ink); }
+  .one span { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
   h1, h2, p { margin: 0; }
   h1:focus { outline: none; }
   h2 { font-size: calc(17px * var(--lk-a)); overflow-wrap: anywhere; }
-  ul { list-style: none; margin: 0; padding: 0; }
-  li { display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-top: 1px solid var(--t-line); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
   .notice { padding: 10px 12px; border-radius: var(--lk-radius-btn); background: var(--t-wash); font-weight: 600; }
   .meta { font-size: calc(13.5px * var(--lk-a)); color: var(--t-muted); line-height: 1.45; }
-  .links a { display: inline-flex; align-items: center; min-height: 48px; color: var(--t-text); }
 </style>

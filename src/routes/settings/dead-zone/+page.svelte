@@ -30,7 +30,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main data-screen-code="ST-17" data-state={ready ? 'ok' : 'loading'} data-forecast={ready ? now?.state ?? 'blocked' : undefined}>
+  <main class="lk-open" data-screen-code="ST-17" data-state={ready ? 'ok' : 'loading'} data-forecast={ready ? now?.state ?? 'blocked' : undefined}>
     <h1>Dead-zone forecast</h1>
     <p class="lede">Your phone learns what time of day your signal usually drops, so you can plan around it.</p>
     <p>It uses only this phone's own notes of when MCSA answered. No location. It never leaves the phone.</p>
@@ -66,16 +66,18 @@
 </LookPage>
 
 <style>
+  .stack { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 10px; }
+  .panel p, .said { margin: 0; }
+  .said:empty { display: none; }
+  h2 { margin: 0; font: 500 calc(28px * var(--lk-a)) / 1.12 var(--lk-display); letter-spacing: 0; text-transform: none; color: var(--t-ink); }
+  .small { color: var(--t-muted); }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
   main { display: flex; flex-direction: column; gap: var(--rel-md); }
   p, ul { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
   ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  li { font: 500 calc(22px * var(--lk-a)) / 1.25 var(--lk-display); }
-  h2 { margin: 0; }
   .sw { width: 100%; min-height: 64px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 0; border-radius: var(--lk-radius-card); background: var(--t-surface); color: var(--t-text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
   .state { flex: none; min-width: 44px; padding: 6px 8px; border: 2px solid var(--t-text); border-radius: var(--lk-radius-btn); text-align: center; font-weight: 700; box-sizing: border-box; }
   .sw[aria-checked='true'] .state { background: var(--t-text); color: var(--t-surface); }
-  .small { color: var(--t-muted); }
-  .said { min-height: 1.5em; font-weight: 700; }
-  .said:focus { outline: 2px solid var(--t-text); outline-offset: 4px; }
   .quiet { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

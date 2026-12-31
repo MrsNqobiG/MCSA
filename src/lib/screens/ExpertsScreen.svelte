@@ -24,7 +24,7 @@
     {#if v.expertFilters.length && !v.expertsSay}
       <label class="topic"><span>What do you want help with?</span><select data-host="topic" bind:value={topic}><option value="">Anything</option>{#each TOPICS as t}<option value={t}>{t}</option>{/each}</select></label>
       <label class="man"><input type="checkbox" data-host="man" bind:checked={man} /> I would rather talk to a man</label>
-      <p class="lk-note" data-host="topic-note">What you pick stays on your phone. <a href="/help" data-sveltekit-reload>In danger now? Get help</a></p>
+      <p class="lk-note" data-host="topic-note">What you pick stays on your phone.</p><p class="lk-note"><a class="danger" href="/help" data-sveltekit-reload>In danger now? Get help</a></p>
       {#if !shown.length}<div class="say" data-host="nobody"><p class="lk-note" role="status">{man ? 'Nobody here fits what you picked yet.' : 'Nobody here ticked that yet.'} Everyone is still open to you.</p><button class="lk-btn ghost" data-action="everyone" onclick={(e) => { /** @type {HTMLElement | null} */ (e.currentTarget.closest('.lk-scroll'))?.focus(); topic = ''; man = false; v.expertFilters[0].pick(); }}>Show everyone</button></div>{/if}
     {/if}
     {#each shown as ex}
@@ -44,6 +44,7 @@
 </div>
 
 <style>
+  .danger { min-height: 48px; display: inline-flex; align-items: center; }
   .filters { padding: 14px var(--lk-m); }
   .lk-bar .lk-title { font-size: min(calc(38px * var(--lk-a)), 13vw); overflow-wrap: anywhere; }
   .say { display: flex; flex-direction: column; align-items: flex-start; gap: var(--rel-sm); padding: 0 var(--lk-m); }

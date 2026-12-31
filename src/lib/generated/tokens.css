@@ -128,12 +128,12 @@
   --w-ember-text: #e2b78f;
   color-scheme: dark;
 }
-.lk-float {
+.lk-float, .mcsa-doing {
   --t-surface: #fffaf4;
   --t-text: #1b120c;
   --t-line: #6f5f53;
 }
-[data-theme="dark"] .lk-float {
+[data-theme="dark"] :is(.lk-float, .mcsa-doing) {
   --t-surface: #2a1f17;
   --t-text: #f7f0e6;
   --t-line: #cdbcaa;

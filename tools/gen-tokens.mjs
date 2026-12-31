@@ -57,7 +57,7 @@ function themeCss() {
     `[data-theme="dark"] .phone:not([data-screen="crisis"], [data-screen="help"]) [data-plain] {\n${keepT}\n${old.replace(/\n  background:[^\n]*/, '')}\n}\n`;
   // a bar that floats over the page (AppNotice, TourStrip) sits outside .phone: without these it had no background at all (L1111)
   const some = (t) => vars(t).split('\n').filter((l) => /--t-(surface|text|line):/.test(l)).join('\n');
-  const float = `.lk-float {\n${some('light')}\n}\n[data-theme="dark"] .lk-float {\n${some('dark')}\n}\n`;
+  const float = `.lk-float, .mcsa-doing {\n${some('light')}\n}\n[data-theme="dark"] :is(.lk-float, .mcsa-doing) {\n${some('dark')}\n}\n`;
   // F186: the plain server-drawn pages (plain-page.css) have no .phone round them, so they follow the switch here. A care
   // conversation (data-care) is a crisis surface: it keeps its plain light look in both.
   const plainDark = `[data-theme="dark"]:has(.plain-page:not([data-care])) {\n${Object.entries({ ink: 'text', white: 'surface', paper: 'page', muted: 'muted', line: 'line', accent: 'accent', tint: 'tint', wash: 'wash' }).map(([v, n]) => `  --${v}: ${theme.map.find((m) => m.name === n).dark};`).join('\n')}\n  color-scheme: dark;\n}\n`;

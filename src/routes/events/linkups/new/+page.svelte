@@ -41,7 +41,7 @@
 
 <HelpLink/>
 <LookPage>
-  <main class="new-lu" data-screen-code="N12" data-state={got?.state ?? 'loading'}>
+  <main class="new-lu lk-open" data-screen-code="N12" data-state={got?.state ?? 'loading'}>
     <h1>Suggest a link-up</h1>
     {#if got?.state === 'ok' && !got.crews.length}
       <p>Link-ups belong to a crew, and you are not in one yet.</p>
@@ -71,18 +71,26 @@
         <p class="hint">You can't change it after you send it. You can take it off and suggest another.</p>
       </form>
     {:else}<PageState state={got?.state ?? 'loading'} what="your crews" retry={load}/>{/if}
-    <p class="small"><a href="/events/linkups">Back to link-ups</a></p>
+    <p class="small"><a class="back" href="/events/linkups">Back to link-ups</a></p>
   </main>
 </LookPage>
 
 <style>
-  .new-lu, form { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .demo-chip { align-self: flex-start; padding: 4px 10px; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); }
+  .new-lu { display: flex; flex-direction: column; gap: var(--rel-md); }
+  .panel { padding: 20px 0 8px; border-top: 1px solid var(--lk-hair); display: flex; flex-direction: column; gap: 12px; }
+  .lab { font-weight: 700; font-size: calc(14.5px * var(--lk-a)); }
+  input:not([type='checkbox']) { min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--lk-radius-btn); background: var(--t-wash); color: var(--t-text); font: 500 calc(15px * var(--lk-a)) / 1.3 var(--lk-body, system-ui, sans-serif); }
+  .tick { display: flex; gap: 10px; align-items: flex-start; min-height: 48px; font-size: calc(14px * var(--lk-a)); line-height: 1.45; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; flex: none; margin-top: 2px; accent-color: var(--t-text); }
+  .body { margin: 0; font-size: calc(15px * var(--lk-a)); line-height: 1.5; }
+  .heavy-offer { font-family: system-ui, -apple-system, sans-serif; padding: 12px 14px; border: 2px solid var(--t-text); border-radius: 3px; background: var(--t-wash); display: flex; flex-direction: column; gap: 6px; }
+  .heavy-offer p { margin: 0; font-size: calc(14px * var(--lk-a)); line-height: 1.45; }
+  .heavy-offer .help-now { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; text-decoration: underline; }
   form { gap: 10px; }
-  p { margin: 0; line-height: 1.5; }
   label { font-weight: 700; margin-top: 6px; }
   input:not([type='checkbox']), select, textarea { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 12px; font: inherit; color: var(--t-text); background: var(--t-surface); border: 1px solid var(--t-muted); border-radius: var(--lk-radius-btn); }
   .hint { font-size: calc(14px * var(--lk-a)); color: var(--t-muted); }
-  .tick { display: flex; gap: 12px; align-items: center; min-height: 48px; font-weight: 500; line-height: 1.4; }
-  .tick input { width: 24px; height: 24px; flex: none; accent-color: var(--t-text); }
   ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }
+  .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); }
 </style>

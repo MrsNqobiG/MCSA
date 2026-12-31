@@ -81,6 +81,10 @@ describe.skipIf(!HAVE_DB)('N20 and N21: whose request, and where it is (Tier 1)'
     expect(late.body).not.toHaveProperty('ticketId');
   });
 
+  it('taking the name off answers whether it came off, and the log says that it did, once, without a name', async () => {
+    const { takeNameOff } = await import('../../src/lib/server/triage'), a = await man(true), first = await press(a), ticketId = first.rows[0].id as string, said = async () => (await owner.query(`SELECT actor, meta FROM audit.log WHERE event_type = 'ticket.name_removed' AND meta->>'ticketId' = $1`, [ticketId])).rows;
+    expect([await takeNameOff(first.ref, randomUUID()), (await said()).length]).toEqual([false, 0]); expect(await takeNameOff(first.ref, a.accountId)).toBe(true); expect(await said()).toEqual([{ actor: 'anonymous', meta: { ticketId } }]); expect([await takeNameOff(first.ref, a.accountId), (await said()).length], 'nothing left to take off').toEqual([false, 1]);
+  });
   it('another man cannot take the name off his request', async () => {
     const a = await man(true), b = await man(true);
     const first = await press(a);

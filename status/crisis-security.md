@@ -1,3 +1,11 @@
+# Crisis and security: 31 December, 15:50 UTC: review 15 said no; its 21 findings are repaired, not yet reviewed again
+
+- **Limits first.** `claude/session-lookup-honest` (8449570f) is not clean: the fifteenth full gate said BLOCK, 21 findings, 2 blockers. All are repaired and pass their own tests in Chromium; the full suite, the audits and three browsers still have to run on the repaired code, then gate 16. Two of the 21 end in questions only the operator can answer (what the phone may keep).
+- The worst one: on a phone that remembers a sign-in, a press of "I'm not safe" while nobody could say who was signed in put up a question, and that question could go away by itself with nobody told. It now goes by itself if the check works within 30 seconds, and otherwise the question stays until he answers.
+- **For the other branches:** `origin/gemini/area-better-man` has a second migration 0195 (`0195_expert_hours.sql`). It must take a new number: ours is 0195 too, and a new test fails on two with one number. We now also use 0237.
+- `wip/field-key-rotation-main` (96f103bc): Chromium 1,679 passed, 2 failed (both are speed checks, run while the machine was busy; they are run again alone). Phone-size Chrome is running, then WebKit, then gate 13.
+- `wip/stuck-phone-alerts` (8be4b0bd): waits for browsers and its first gate.
+
 # Crisis and security: 31 December, 10:50 UTC: review 14 sent the sign-in branch back, 24 findings repaired
 
 **Limits first**

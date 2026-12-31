@@ -134,6 +134,11 @@ describe('the copy on the phone, and what this page knows of it (twelfth gate)',
     const n = b.bodies.length; b.at.answer = took; late.resolve(Response.json({ ok: false, reason: 'consent_required' }, { status: 403 })); await settle(); expect([asked, b.last(), b.bodies.length]).toEqual([[], 'sent', n + 1]); expect(b.bodies.at(-1)).toMatchObject(yes);
     const c = make({ answer: () => Response.json({ ok: false, reason: 'consent_required' }, { status: 403 }), ask: (k) => asked.push(k) }); await c.r.start({ askedNow: true }); expect([asked.length, c.bodies.length], 'refused with his yes in it: asked').toEqual([1, 1]);
   });
+  it('the copy holds what he said and when, exactly: no yes where he gave none, and nothing left empty', async () => {
+    const now = Date.now(), a = make(), b = make(), c = make({ page: () => 'him' }); await a.r.start(); expect(a.kept).toEqual([{ ...a.bodies[0], attemptedSeconds: undefined, tappedAt: now }]); expect(Object.keys(a.kept[0]).filter((k) => ['yesAt', 'answeredAt', 'pressedAt', 'askedNow', 'notHim'].includes(k))).toEqual([]);
+    await b.r.start({ askedNow: true }); expect(b.kept[0]).toMatchObject({ askedNow: true, tappedAt: now }); expect(Object.keys(b.kept[0]).filter((k) => ['yesAt', 'answeredAt', 'pressedAt', 'notHim'].includes(k)), 'his press was the yes itself: one time').toEqual([]);
+    await c.r.start(); vi.setSystemTime(now + 5000); c.r.tryAgain(); await settle(); expect(c.marked).toEqual([{ ref: c.r.ref(), pressedAt: now + 5000 }]); await c.r.notHim(); expect(c.kept.at(-1)).toMatchObject({ notHim: true, pressedAt: now + 5000 }); expect(c.kept.at(-1)).not.toHaveProperty('yesAt');
+  });
   it('nothing is written where the phone has no copy, or the copy has its answer', async () => {
     const a = make({ keeps: false }); await a.r.start(); a.r.tryAgain(); await settle(); expect(a.marked).toEqual([]);
     const b = make(); await b.r.start(); b.at.answer = took; b.r.settledByQueue('x', true); b.r.keptIsGone(); b.r.tryAgain(); await settle(); expect(b.marked).toEqual([]);

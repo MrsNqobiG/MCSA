@@ -3,6 +3,8 @@
 31 December 2026, on the build machine only, with invented data and the stand-in alert sender. The plan is `many-visitors-measurement.md`.
 "Main" is `1a59cd86`. "Joined" is main with `helper/review-never-shed` and `helper/overload-meter`.
 
+The programs are in `scripts/dev/many-visitors/`, so anyone can repeat this. They were rewritten for that; the first two tables come from the earlier version.
+
 **Limits first.** One machine, not the hosting. The app had one processor and at most 512 MB, the database one, the visitors two. The host's front door, which opens
 the phones' connections itself, was not there, so on the hosting this may look different. The visitors did not save the app on the phone as a real first visit does.
 Two parts of the plan were not run: visitors who reuse one connection for page after page, and signed-in staff.
@@ -42,7 +44,7 @@ Two steady newcomers beside it, each with a new connection: one opens `/help` (3
 - The test waited 60 seconds. The phone gives up on one try at 12 seconds and tries "I'm not safe" again up to five times, as the same request. Within 12 seconds: 178 of 180 on main and 175 of 180 joined, at 900.
 - The one that failed was cut off before the app saw it. All the others are in the store, and none is there twice.
 - Of the crowd itself at 900, 257 of 64,418 on main were cut off the same way, and the slowest waited 56 seconds.
-- At 900 joined was slower for the newcomers than main in all three runs (middle 1.6 to 2.2 seconds, main 0.8 to 1.1). The two branches turned nobody away here, so I don't know why. Joined always ran first of each pair; it may be that.
+- At 900 joined looked slower for the newcomers in these three runs. It is not: see "Is joined slower?" below.
 
 ## Everyone opens the app once, within two seconds
 
@@ -57,9 +59,75 @@ Nearer to what a message on the radio would do. Each opens Home and its 41 files
 
 The door overflowed at 600 and 900 here too, but only for a moment.
 
+## Is joined slower? No
+
+At 900 joined was slower in the first three pairs, where it always ran first. Six more pairs, three with main first and three with joined first. The middle time in seconds:
+
+| Pair | First | `/help` main / joined | "I'm not safe" main / joined |
+|---|---|---|---|
+| 1-3 (earlier) | joined | 0.8, 0.9, 1.0 / 1.5, 1.6, 2.1 | 1.5, 1.0, 1.1 / 1.6, 1.7, 2.8 |
+| 4-6 | main | 0.9, 0.8, 0.9 / 1.0, 0.8, 0.6 | 1.0, 1.6, 0.6 / 1.0, 0.8, 0.7 |
+| 7-9 | joined | 0.9, 1.0, 0.7 / 0.9, 0.8, 0.7 | 1.6, 1.0, 0.6 / 0.9, 0.8, 0.7 |
+
+In the six new pairs neither is steadily slower, whichever ran first, and the time the app needs for one request is the same. I don't know what made
+the first three different; the machine itself varies by a third from run to run.
+
+## A longer line, tried on `helper/longer-line` (4,096)
+
+Here the visitors leave after 12 seconds, as the phone does for "I'm not safe". "In vain" = he had left before the app began, and the app did the work all the same; the share is of all the time it spent on Home.
+
+**A full processor** (about 700 answers a second):
+
+| Visitors | Version | "I'm not safe" within 12 s | 99 of 100 / slowest | `/help` within 12 s | Home in vain |
+|---|---|---|---|---|---|
+| 900 | main | 179 of 180 | 7.8 / 12 s | 359 of 360 | 0.3% |
+| 900 | 4,096 | 180 of 180 | 2.1 / 2.1 s | 360 of 360 | 0% |
+| 1,500 | main | 180 of 180 | 7.7 / 12.0 s | 359 of 360 | 1.4% |
+| 1,500 | 4,096 | 180 of 180 | 2.9 / 2.9 s | 360 of 360 | 0% |
+| 4,400 (one run) | main | 60 of 60 | 4.9 / 4.9 s | 120 of 120 | 1.7% |
+| 4,400 (one run) | 4,096 | 59 of 60 | 12 / 12 s | 116 of 120 | 0.1% |
+
+**A quarter of a processor** (about 170 answers a second). The hosting file asks for a shared processor, so a slow one is not far-fetched; how slow is not known:
+
+| Visitors | Version | "I'm not safe" within 12 s | `/help` within 12 s | Home in vain |
+|---|---|---|---|---|
+| 900 | main | 85 of 120 | 165 of 240 | 0.9% |
+| 900 | 4,096 | 120 of 120 | 240 of 240 | 0% |
+| 1,500 | main | 118 of 180 | 232 of 360 | 6.4% |
+| 1,500 | 1,024 | 84 of 180 | 195 of 360 | 4.8% |
+| 1,500 | 4,096 | 112 of 180 (46, 46 and 20 of 60) | 229 of 360 | 27.5% |
+| 4,400 | main | 77 of 120 | 163 of 240 | 10.6% |
+| 4,400 (one run) | 1,024 | 34 of 60 | 52 of 120 | 7.8% |
+| 4,400 | 4,096 | **2 of 120** | **2 of 240** | **69.1%** |
+
+- **Yes, the app does the work for those who left.** It takes the connection, reads what was sent and answers a phone that is no longer there.
+- **The line helps only while it is shorter than the phones' patience.** 4,096 people at 700 a second is 6 seconds. At 170 a second it is 24, so nearly everyone leaves before his turn, and the app works on for nobody.
+- With 511 the unlucky are dropped, but whoever gets in is answered in time. That is unfair, and in the worst case it saves more men.
+- A request whose sender had given up still counts: in one slow run with 1,500, 20 of 60 men got an answer and all 60 requests were stored. The phone sends the same request again, so it stays one.
+- Memory: at most 265 MB of 512 with the line full. Nobody was turned away in any run, on either version.
+- Some servers ended with code 1 when stopped with many alerts still waiting: the existing cut-off, on main and on the branch alike.
+
+**So: 4,096 is not safe to choose before we know how fast the real host is.** The number should be about what that host answers in 3 to 4 seconds: 170 a second gives about today's 511, 700 a second gives about 2,500. That rule is mine and not tested.
+
+## The choice: should the meter also look at how busy the processor is?
+
+**Today** the server turns people away (Home and most pages; never help, "I'm not safe" and the others on the list) only when one job blocks the thread for long.
+A crowd doesn't do that. Every job is tiny, so the meter reads about 20 while the processor is full, and nobody was turned away in any of these runs. Everyone
+waits in the same line, the man on `/help` too.
+
+**With the new rule** the server would also start turning people away when the processor has been full for some seconds. They get the short "busy" page with the help numbers, which costs far less work than Home.
+
+- **For it:** it is the only step here that puts help first. The line gets shorter for everybody, also on a slow server, where a longer line fails.
+- **Against it:** men will be turned away from Home at moments when today they would have waited a second or two. A full processor is not in itself a problem: at 300 visitors it was full and everyone was answered in about a second.
+- **It is not a full cure:** the server can choose only after it has let a man in. Those still outside the door wait or are dropped as before, only for less long.
+- **To be decided:** how full, for how long, and which pages go first. On a shared processor "full" is also harder to measure, because the host can hold the server back.
+
+**What I would do:** first measure the real host, then try the rule on a branch with these same programs, counting how many men it turns away for nothing at 300 visitors. It is a new rule
+for turning people away, so the operator decides. Nothing is built.
+
 ## What this could mean (nothing decided, nothing built)
 
-1. **A longer queue at the door** is the smallest step. It turns lost knocks into a wait in line. It adds no strength: with a crowd that never stops, the line itself grows.
+1. **A longer queue at the door** turns lost knocks into a wait in line. It adds no strength, and on a slow server it does harm (above).
 2. **The meter could also look at how busy the processor is**, so that Home is turned away and the line gets shorter for help. That is a new rule for turning people away, so it needs a yes.
 3. **Where the app can wait in the line,** the host's front door matters most: whether it reuses connections to the app and how many it holds. ⟦NEEDS-SOURCE: the host's connection limits⟧
 4. **More strength:** a second processor or server. It costs money, so it is the operator's.

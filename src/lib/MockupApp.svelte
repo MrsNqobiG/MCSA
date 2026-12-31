@@ -804,7 +804,7 @@ import { createRequestWatch } from './request-watch.js';
     }
     tellBy = 0; // F261: settled. One he makes later gets its own time
     if (askedThen) { askedThen = false; if (!help) { untrack(() => { infoNotice = ''; v.goHelp(); }); return; } }
-    if (!help) leavePage(() => { if (!onHelp()) location.replace('/'); });
+    if (!help) leavePage(() => { if (onHelp()) return false; location.replace('/'); });
   });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
   async function loadOlder() {
@@ -1141,7 +1141,7 @@ import { createRequestWatch } from './request-watch.js';
 
 <noscript>
   <!-- JS-off safety net (CLAUDE.md §2): the mock-up's buttons need JS; this link never does -->
-  <a class="nojs-help" href="/help">I need help now</a>
+  <a class="nojs-help" href="/help" data-sveltekit-reload>I need help now</a>
 </noscript>
 
 <main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>

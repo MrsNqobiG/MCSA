@@ -10,6 +10,7 @@
   import { presetSrc } from '$lib/avatar-describe.js';
 
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
+  let known = $state(false), details = $state(false);
   let handle = $state('');
   let avatar = $state<string | null>(null);
 
@@ -18,6 +19,7 @@
       const me = await (await fetch('/api/me', { signal: AbortSignal.timeout(12_000) })).json();
       if (me?.signedIn === true) { handle = String(me.handle ?? ''); avatar = presetSrc(me.avatarRecipe) || null; }
     } catch { /* the rooms below say what happened */ }
+    known = true;
   });
 </script>
 
@@ -27,6 +29,13 @@
 <LookPage>
   <main class="edit" data-screen-code="N14" data-state={view}>
     <h1>Edit profile</h1>
+    <!-- F517: the links come first, and each part below is shown once the one above it is there: a late one pushed the room
+         switches down under his finger, and the wrong room could go on his profile -->
+    <nav aria-label="Your profile">
+      <a class="back" href="/profile/preview">See how others see you</a>
+      <a class="back" href="/profile/aims">What are you working towards?</a>
+      <a class="back" href="/?screen=profile">Back to my profile</a>
+    </nav>
     {#if handle}
       <section class="panel" aria-label="Your handle and avatar">
         <div class="me">
@@ -41,20 +50,16 @@
 
     {#if view !== 'signed_out'}<section aria-labelledby="n14-about">
       <h2 id="n14-about">About you</h2>
-      <ProfileDetails/>
+      <ProfileDetails after={known} bind:there={details}/>
     </section>{/if}
-
-    <p><a class="back" href="/profile/aims">What are you working towards?</a></p>
 
     <section aria-labelledby="n14-rooms">
       <h2 id="n14-rooms">Rooms on your profile</h2>
       <p class="small">When a room is on, other men can see on your profile that you are in it.</p>
-      <RoomSwitches key="showOnProfile" bind:view signedOut="Sign in to edit your profile." empty="No rooms to show yet." />
+      <RoomSwitches key="showOnProfile" after={known && details} bind:view signedOut="Sign in to edit your profile." empty="No rooms to show yet." />
       <p class="small">Private Firesides, and rooms that could say something about your health or faith, are never shown on a profile.</p>
     </section>
 
-    <p><a class="back" href="/profile/preview">See how others see you</a></p>
-    <p><a class="back" href="/?screen=profile">Back to my profile</a></p>
   </main>
 </LookPage>
 
@@ -68,5 +73,6 @@
   .who { min-width: 0; overflow-wrap: anywhere; font-weight: 700; font-size: calc(18px * var(--lk-a)); }
   h2 { margin: 0; font-size: calc(18px * var(--lk-a)); }
   .small { color: var(--t-muted); margin: 0; }
+  nav { display: flex; flex-direction: column; align-items: flex-start; }
   .back { min-height: 48px; display: inline-flex; align-items: center; color: var(--t-text); font-weight: 700; }
 </style>

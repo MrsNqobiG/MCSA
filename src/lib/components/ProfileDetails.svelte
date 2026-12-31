@@ -10,9 +10,12 @@
   import { hisPhone } from '$lib/his-phone.js';
   import { mergePicks, samePicks, type Picks } from '$lib/picks-merge';
 
+  /** F517: `after`: what stands above it is there, so it can be shown and stay put. `there`: this one has its answer. */
+  let { after = true, there = $bindable(false) }: { after?: boolean; there?: boolean } = $props();
   type Got = { state: 'ok'; provinces: string[]; languages: string[] };
   let got = $state<Got | Failed | null>(null);
   let province = $state(''), languages = $state<string[]>([]), saved = $state(''), busy = $state(false), said = $state(''), failed = $state('');
+  $effect(() => { if (got) there = true; });
   const now = $derived(JSON.stringify([province, [...languages].sort()]));
   const changed = $derived(now !== saved);
   // F260 (X-11): what this phone started from goes with a save, so a change from his other phone is kept too; two provinces are his choice
@@ -75,7 +78,8 @@
   }
 </script>
 
-{#if got?.state === 'ok'}
+{#if !got || !after}<p class="panel" role="status">Loading…<Slow /></p>
+{:else if got.state === 'ok'}
   <form class="panel" onsubmit={save} data-part="details">
     <Picker name="province" label="Province" placeholder="Not shown" items={got.provinces.map((p) => ({ value: p, label: p }))} bind:value={province}/>
     <fieldset>
@@ -87,9 +91,9 @@
     {#if other !== undefined}<button type="button" class="lk-btn ghost wide" data-screen-code="X-11" onclick={() => { province = other ?? ''; other = undefined; failed = ''; if (now === saved) said = 'Kept as it is on your other phone.'; }}>{other ? `Use ${other}` : 'Leave my province off'}</button>{/if}
     <p class="small" role="status">{changed ? failed || 'Not saved yet.' : said}</p>
   </form>
-{:else if got?.state === 'error'}
+{:else if got.state === 'error'}
   <div class="panel"><p role="status">Your province and languages didn't load.</p><button type="button" class="lk-btn ghost wide" onclick={load}>Try again</button></div>
-{:else if !got}<p class="panel" role="status">Loading…<Slow /></p>{/if}
+{/if}
 
 <style>
   .panel { margin: 0; padding: 14px 16px; border-radius: var(--lk-radius-card); background: var(--t-surface); box-shadow: var(--lk-lift); display: flex; flex-direction: column; gap: 10px; }

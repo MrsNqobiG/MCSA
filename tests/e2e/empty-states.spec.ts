@@ -79,6 +79,7 @@ test('N85: a new man never meets a blank list, and each has a way on that works'
     await page.goto(u);
     const main = page.locator('.phone, main').first();
     // "No …", "Nothing …", "Nobody …", "You are not …", "quiet", "coming", "Not booked": said in words
+    if (u !== '/challenges/leaderboard' || !await main.locator('table').count()) // the board of every Fireside, not his own list: other tests fill it
     await expect(main, u).toContainText(/\b(no|nobody|nothing|not|quiet|coming)\b/i, { timeout: 12_000 });
     await expect(page.locator('.demo-chip'), `${u} says demo data over his own list`).toHaveCount(0); // once the page knows him: this sign-up skips the app's own form
     await expect(main.locator('[data-page-state="loading"], [data-state="loading"]'), u).toHaveCount(0, { timeout: 12_000 }); // asked after that: his own list starts to load only once the page knows him

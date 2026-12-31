@@ -3,6 +3,7 @@ import pg from 'pg';
 import { test, expect, openFresh } from './signal';
 import { letters } from './made-up';
 import { settled } from './targets';
+import { appSaved } from './offline';
 import { listsHere } from './jobs-kept';
 import { homeThatKnowsHim } from './phone-has';
 
@@ -47,6 +48,6 @@ test('the lists he saw open with no signal, say how old they are, and go with a 
 
 test('a visitor\'s phone keeps none of it, and the page says so', async ({ page, signal }) => {
   await page.goto('/partners'); await page.waitForFunction(() => !!navigator.serviceWorker.controller); await page.goto('/events'); await settled(page); await page.goto('/settings/kept');
-  await expect(page.locator('main')).toHaveAttribute('data-kept', 'none'); await page.waitForLoadState('networkidle'); await signal.cut(page);
+  await expect(page.locator('main')).toHaveAttribute('data-kept', 'none'); await appSaved(page); await signal.cut(page);
   await openFresh(page, '/partners'); await expect(page.locator('main')).toContainText('Nothing is kept here.'); await expect(page.getByRole('link', { name: 'I need help now' })).toBeVisible();
 });

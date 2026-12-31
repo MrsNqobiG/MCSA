@@ -27,6 +27,10 @@ export function finishing<T>(work: Promise<T>): Promise<T> {
   running.add(p);
   return work;
 }
+/** Everything running, and whatever it starts, has ended. The stop waits on this; so do tests, instead of guessing a time (L788). */
+export async function workDone(): Promise<void> {
+  while (running.size) await Promise.all(running);
+}
 /** The same, on a timer. L46: unref'd, so a timer alone never keeps the process alive. */
 export function every(ms: number, job: () => Promise<unknown>): void {
   const t = setInterval(() => background(job), ms);
@@ -49,7 +53,7 @@ export function stopCleanly(): void {
     setTimeout(() => { log.error('shutdown_cut_off', { count: running.size }); process.exit(1); }, STOP_WITHIN_MS).unref();
     void (async () => {
       await webServerClosed; // first: a last request may still start a job or need the database
-      await Promise.all(running);
+      await workDone();
       await closePools();
       process.exit(0);
     })();

@@ -8249,16 +8249,6 @@ GUARD: `tests/e2e/just-joined-hint.spec.ts`
 **FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
 GUARD: `tests/e2e/help-tab-large-text.spec.ts`
 
-### F326 — New words in his journal could be deleted by a tab left open (31 Dec)
-
-**Limits first:** it takes two tabs and "Delete my whole journal" in one of them, so it will be rare; how often it happened to men is not known. Words lost that way can't be brought back.
-
-**DEFECT (on main, 3 of 3 in Chromium):** he has unfinished words in one tab. In another he deletes his whole journal and saves something new: "Saved on this phone". He goes on in the first tab, and the new entry is gone without a word. The first tab knew its draft by number, and a journal made anew counted from 1 again, so his new entry had the draft's old number. Found while looking into a two-tab test that failed once in another session's run.
-
-**Now:** a private store made anew goes on from the time of day in milliseconds, so it never gives out a number that an earlier one had. That goes for goals and the other private stores too. Records already on the phone keep theirs.
-
-GUARD: `tests/e2e/empty-store.spec.ts` ("what he writes next stays"; red 3 of 3 without the change)
-
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

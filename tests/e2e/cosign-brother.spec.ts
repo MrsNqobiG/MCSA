@@ -57,6 +57,7 @@ test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then on
     await a.unroute('**/cosign/choose?/**'); await a.route('**/cosign/choose?/**', (r) => (r.request().method() === 'POST' ? r.fulfill({ json: { type: 'failure', status: 400, data: '[{"message":1},"Refused, for this test."]' } }) : r.continue()));
     for (let i = 0; i < 2; i++) { await a.getByRole('button', { name: 'Send', exact: true }).click(); await expect(a.getByRole('alert')).toHaveText('Refused, for this test.'); await expect(a.getByRole('alert')).toBeFocused(); await expect(a.getByRole('alert')).toBeInViewport(); }
     await a.route('**/cosign/choose?/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue())); await a.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(a.getByRole('alert')).toHaveText("We can't tell if that was saved. Check before you press it again."); // before the signal is back, or that same press could still go
     await a.unroute('**/cosign/choose?/**'); await a.getByRole('button', { name: 'Check now' }).click(); await expect(a.getByRole('alert')).toHaveText('Checked. What you see here is up to date.');
     await a.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(a.locator('main[data-screen-code="BM-07"]')).toContainText(`Sent to ${hb}.`);

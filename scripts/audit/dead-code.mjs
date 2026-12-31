@@ -20,8 +20,9 @@ try { report = JSON.parse(r.stdout); } catch { console.log('FAIL dead-code — K
 const KINDS = ['files', 'dependencies', 'devDependencies', 'unlisted', 'binaries', 'unresolved', 'exports', 'types', 'duplicates'];
 const counts = Object.fromEntries(KINDS.map((k) => [k, 0]));
 const where = Object.fromEntries(KINDS.map((k) => [k, []]));
-for (const f of report.files ?? []) { counts.files++; where.files.push(f); }
+const unused = new Set((report.files ?? []).map((f) => f.name ?? f));
 for (const issue of report.issues ?? []) {
+  for (const f of issue.files ?? []) unused.add(f.name ?? f); // L1014: Knip 6 lists an unused file here; nobody read it, so every one passed
   for (const k of KINDS) {
     if (k === 'files') continue;
     const v = issue[k];
@@ -29,6 +30,8 @@ for (const issue of report.issues ?? []) {
     if (n) { counts[k] += n; where[k].push(`${issue.file}: ${(Array.isArray(v) ? v : Object.values(v)).map((x) => x.name ?? x).join(', ')}`); }
   }
 }
+counts.files = unused.size;
+where.files = [...unused];
 
 if (process.argv.includes('--write-baseline')) {
   fs.writeFileSync(BASE, JSON.stringify({ note: 'Knip counts; each may only go down (scripts/audit/dead-code.mjs)', counts }, null, 2) + '\n');

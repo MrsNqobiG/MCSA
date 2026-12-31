@@ -52,7 +52,7 @@ export function createHelpRequester(deps) {
       const first = send();
       const res = await Promise.any([first, new Promise((ok, no) => {
         first.catch(no);
-        onTap = (/** @type {Event} */ e) => { if (!/** @type {Element} */ (e.target)?.closest?.('a[href^="tel:"], a[href^="sms:"]')) return; clearTimeout(second); second = setTimeout(() => ok(send()), attemptsAtSeconds[1] * 1000); };
+        onTap = (/** @type {Event} */ e) => { if (!/** @type {Element} */ (e.target)?.closest?.('a[href^="tel:"], a[href^="sms:"], a[href^="https://wa.me/"]')) return; clearTimeout(second); second = setTimeout(() => ok(send()), attemptsAtSeconds[1] * 1000); };
         globalThis.addEventListener?.('click', onTap, true);
       })]);
       const json = await res.json().catch(() => null);

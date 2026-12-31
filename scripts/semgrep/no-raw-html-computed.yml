@@ -1,0 +1,16 @@
+rules:
+  # L903g (gate minor 25): el['innerHTML'] = v is the innerHTML sink by another spelling. Its own file: with the Svelte
+  # fixture beside it, this pattern makes semgrep --test fail on a TypeScript parse of that .svelte file.
+  - id: mcsa-no-raw-html-dom-computed
+    message: >-
+      User text is rendered as text always (CLAUDE.md §4); el['innerHTML'] / el['outerHTML'] is a raw-HTML sink. Use textContent.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/"]
+    patterns:
+      # (semgrep reads `a += b` as `a = a + b`, so this also catches += )
+      - pattern: $E[$K] = $V
+      - metavariable-regex:
+          metavariable: $K
+          regex: '^[\x22\x27\x60](inner|outer)HTML[\x22\x27\x60]$'

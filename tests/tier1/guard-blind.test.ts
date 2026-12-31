@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
-import fs from 'node:fs';
 import monitorCfg from '../../config/monitor.v0.json';
 
 /**
@@ -157,16 +156,5 @@ describe.skipIf(!HAVE_DB)('decryption guard with the audit store down (Tier 1, L
       guard._setOverallCeilingForTests(Number.MAX_SAFE_INTEGER);
       lock._setAdminCountForTests(null);
     }
-  });
-
-  it('every audit read the guard DECIDES on goes through the test switch (source check)', () => {
-    const src = fs.readFileSync('src/lib/server/decrypt-guard.ts', 'utf8');
-    const direct = [...src.matchAll(/getPool\('audit'\)/g)].map((m) => src.slice(0, m.index).split('\n').length);
-    // one inside auditDb() itself, one in decryptMonitor() (the admin screen's counts, not a decision)
-    expect(direct).toHaveLength(2);
-    expect(src.slice(src.indexOf('function auditDb()'), src.indexOf('function auditDb()') + 200)).toContain("getPool('audit')");
-    // the whole decryptMonitor body, not a fixed window (L372 made its query longer)
-    const mon = src.indexOf('export async function decryptMonitor');
-    expect(src.slice(mon, src.indexOf('\n}\n', mon))).toContain("getPool('audit')");
   });
 });

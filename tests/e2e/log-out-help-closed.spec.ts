@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { leftOf } from './left';
 import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { submitForm } from './targets';
@@ -31,8 +32,13 @@ const reopen = async (page: Page, context: BrowserContext) => { const next = awa
 
 test.use({ actionTimeout: 8000 });
 /** HELP during a log-out nothing answers, "I'm not safe" pressed there and kept */
-async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean; handle?: string } = {}) {
-  await join(page, how.handle ?? name());
+async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean; handle?: string; writes?: boolean; first?: () => Promise<unknown> } = {}) {
+  await join(page, how.handle ?? name()); await how.first?.();
+  if (how.writes) {
+    await page.goto('/journal'); await page.getByLabel('Write what you want').fill('Words of the man who leaves');
+    await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.getByRole('status')).toHaveText('Saved on this phone.');
+    expect(await leftOf(page, /^mcsa-journal/)).toEqual([expect.stringMatching(/entries 1,/)]);
+  }
   expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
   await open(page, 'settings'); await page.waitForLoadState('networkidle');
   await page.route('**/api/crisis/tickets', (r) => r.abort()); await page.route('**/api/auth/signout', (r) => r.abort());
@@ -45,7 +51,6 @@ async function askedDuring(page: Page, how: { keep?: boolean; answers?: boolean;
   return go;
 }
 const goHome = (page: Page) => page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click();
-const journals = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('mcsa-journal')).length);
 const stopped = (page: Page) => expect(page.getByText('We stopped the log-out')).toBeVisible();
 for (const how of ['the app is closed on HELP', 'he leaves HELP (the check: this one is handled)']) test('"I\'m not safe" kept during a log-out: ' + how, async ({ page, context }) => {
   await askedDuring(page);
@@ -82,14 +87,14 @@ test('the request goes while he is still on HELP: the log-out is owed again, and
 });
 
 test('the sign-out answers after he has asked: he is told it did not go, nothing of it stays, and the phone is cleared', async ({ page }) => {
-  const go = await askedDuring(page, { answers: true });
+  const go = await askedDuring(page, { answers: true, writes: true });
   expect(await owed(page)).toBe('s'); go();
   await expect(page.locator('.phone')).toContainText(/signed out/i);
   await expect(page.locator('.phone')).not.toContainText(/when (there is|there's|you have) signal/i);
   await expect.poll(() => waiting(page)).toBe(0); expect(await owed(page)).toBe('w');
   await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
   await expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull();
-  expect(await journals(page)).toBe(0);
+  expect(await leftOf(page, /^mcsa-journal/)).toEqual([]);
 });
 
 test('the sign-out reached MCSA and the app was closed: at the next open he is told it was not sent, never that it will go', async ({ page, context }) => {
@@ -114,6 +119,118 @@ test('somebody who has just joined in the app is next: he is not told of it, and
   await next.locator('[data-host-screen="join"] button.primary').click(); await expect(next.locator('[data-host-screen="codes"]')).toBeVisible();
   await expect.poll(() => waiting(next)).toBe(0); expect(await owed(next)).not.toBe('s');
   await expect(next.locator('body')).not.toContainText(/request for a person|stopped the log-out/i);
+});
+
+// F315: the phone's stores answer late, when he is on the story already: he was taken for the man who left, and put back on the first screen
+for (const late of [700, 2500]) test(`a slow phone (${late} ms): somebody who is joining is not sent back to the start by the log-out before him`, async ({ page, context }) => {
+  await askedDuring(page); await context.clearCookies(); await page.unrouteAll({ behavior: 'ignoreErrors' });
+  const next = await context.newPage(); await page.close();
+  await next.addInitScript((ms) => { const l = navigator.locks, real = l.request.bind(l) as (...a: unknown[]) => Promise<unknown>; Object.assign(l, { request: async (...a: unknown[]) => { await new Promise((ok) => setTimeout(ok, ms)); return real(...a); } }); }, late);
+  await next.goto('/');
+  const waits = next.locator('[data-host-screen="queued"]'); await expect(waits).toContainText('Something saved on this phone'); await waits.locator('button.primary').click();
+  for (const a of ['goRole', 'goPopiaMember']) await next.locator(`[data-action="${a}"]`).click();
+  await expect(next.locator('[data-action="on28.skip"]')).toBeVisible();
+  await next.waitForTimeout(late + 1500); // longer than the late answer takes
+  expect(new URL(next.url()).pathname).toBe('/welcome/story'); await expect(next.locator('[data-action="on28.skip"]')).toBeVisible();
+});
+
+/** the first page is open, MCSA has not yet said that his sign-in is over, and go() lets it say so. The clearing has begun once this phone's list of men is gone */
+async function beforeTheAnswer(page: Page, context: BrowserContext, first: () => Promise<unknown>, at: string) {
+  await askedDuring(page, { first }); await context.clearCookies(); await page.unrouteAll({ behavior: 'ignoreErrors' });
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
+  await context.route('**/api/me', async (r) => { await held; await r.continue().catch(() => {}); });
+  const next = await context.newPage(); await page.close();
+  await next.goto(at); await next.waitForTimeout(1500);
+  return { next, answer: async () => { go(); await expect.poll(() => next.evaluate(() => localStorage.getItem('mcsa.out.v1')).catch(() => 's')).not.toBe('s'); /* it may be moving */ } };
+}
+const kept = (page: Page, store: string) => page.evaluate(async (name) => {
+  let n = 0;
+  for (const d of (await indexedDB.databases()).filter((x) => x.name?.startsWith(name))) n += await new Promise<number>((ok) => {
+    const r = indexedDB.open(d.name!); r.onsuccess = () => { const db = r.result; if (!db.objectStoreNames.contains('entries')) { db.close(); ok(0); return; } const c = db.transaction('entries').objectStore('entries').count(); c.onsuccess = () => { db.close(); ok(c.result); }; };
+  });
+  return n;
+}, store);
+
+test('F315: what is written before the answer is never kept, so nothing of it can be left for the next man', async ({ page, context }) => {
+  const week = async () => { await page.goto('/majita/week/check-ins'); await page.locator('[data-action="mj24.on"]').click(); await expect(page.locator('main[data-screen-code="MJ-24"]')).toHaveAttribute('data-state', 'on'); };
+  const { next, answer } = await beforeTheAnswer(page, context, week, '/?screen=composer');
+  const had = await kept(next, 'mcsa-messages');
+  await next.locator('textarea').first().fill('Written before MCSA said that nobody is signed in'); await next.waitForTimeout(1200); // a draft is kept half a second after the last letter
+  expect(await kept(next, 'mcsa-messages')).toBe(had);
+  await next.goto('/?screen=home'); await next.waitForTimeout(1500); expect(await kept(next, 'mcsa-week'), 'he had turned it on').toBe(1);
+  await next.locator('[data-action="openCheckin"]').first().click(); await next.locator('[data-action="m.pickAndClose"]', { hasText: 'Okay' }).click(); await next.waitForTimeout(800);
+  expect(await kept(next, 'mcsa-week')).toBe(1);
+  await answer(); await next.waitForTimeout(2000);
+  expect([await kept(next, 'mcsa-week'), await kept(next, 'mcsa-messages')]).toEqual([0, 0]);
+});
+
+test('F315: his journal, opened from the first page before the answer, is still taken away from whoever is at the phone', async ({ page, context }) => {
+  const words = 'Words of the man who left';
+  const { next, answer } = await beforeTheAnswer(page, context, async () => { await page.goto('/journal'); await page.getByLabel('Write what you want').fill(words); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.locator('main')).toContainText(words); }, '/');
+  await next.evaluate(() => { const a = document.createElement('a'); a.href = '/journal'; a.id = 'to-journal'; a.textContent = 'journal'; a.style.cssText = 'position:fixed;top:0;left:0;z-index:99999'; document.querySelector('main')!.append(a); });
+  await next.locator('#to-journal').click(); await expect(next.locator('main')).toContainText(words); // no reload: it is still the page that asked
+  await answer();
+  await expect(next).toHaveURL(/\/$/); await expect(next.locator('body')).not.toContainText(words);
+});
+
+const WORDS = 'Words of the man who left';
+const write = async (page: Page) => { await page.goto('/journal'); await page.getByLabel('Write what you want').fill(WORDS); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.locator('main')).toContainText(WORDS); };
+// not covered: an iPhone and a next page that takes longer than two seconds to come (the entry's limits)
+for (const [iphone, wait] of [[false, 0], [false, 4000], [false, 9000], [true, 0]] as const) test(`F316: he goes to another page before MCSA answers (${wait} ms to come${iphone ? ', no word that this page will be left' : ''}): his log-out is still finished`, async ({ page, context }) => {
+  // an iPhone has no beforeunload
+  if (iphone) await context.addInitScript(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true));
+  const { next, answer } = await beforeTheAnswer(page, context, () => write(page), '/');
+  await context.route((u) => u.searchParams.get('screen') === 'home', async (r) => { await new Promise((f) => setTimeout(f, wait)); await r.fallback(); });
+  await next.goto('/?screen=home'); await next.waitForTimeout(1500); // Safari and Firefox cut the first page's question off here
+  await answer();
+  await expect.poll(() => kept(next, 'mcsa-journal')).toBe(0);
+  await next.goto('/journal'); await next.waitForTimeout(1500); await expect(next.locator('body')).not.toContainText(WORDS);
+  expect(await waiting(next), 'his request still waits for him alone').toBe(1);
+});
+
+for (const wait of [0, 4000, 9000]) test(`F323: an iPhone, and he taps a link to a page that takes ${wait} ms to come: his log-out is still finished`, async ({ page, context }) => {
+  await context.addInitScript(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true)); // an iPhone has no beforeunload
+  const { next, answer } = await beforeTheAnswer(page, context, () => write(page), '/');
+  await context.route((u) => u.searchParams.get('screen') === 'home', async (r) => { await new Promise((f) => setTimeout(f, wait)); await r.fallback(); });
+  const come = next.waitForURL(/screen=home/, { timeout: 30_000 });
+  await next.evaluate(() => { const a = document.createElement('a'); a.href = '/?screen=home'; a.setAttribute('data-sveltekit-reload', ''); document.querySelector('main')!.append(a); a.click(); });
+  await come; await next.waitForTimeout(1500); await answer();
+  await expect.poll(() => kept(next, 'mcsa-journal')).toBe(0);
+});
+
+test('F323: he taps a link that does not leave the page, and there is no signal: he is still told', async ({ page, context }) => {
+  await context.addInitScript(() => addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true));
+  const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
+  let fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; }); await context.route('**/api/me', async (r) => { await held; await r.abort().catch(() => {}); });
+  await next.goto('/?screen=home', { waitUntil: 'commit' }); await next.locator('.phone[data-screen="home"]').waitFor(); await next.waitForTimeout(700);
+  await next.evaluate(() => { const a = document.createElement('a'); a.href = '/?screen=home'; a.addEventListener('click', (e) => e.preventDefault()); document.querySelector('main')!.append(a); a.click(); }); fail(); // the app moves by itself: the page stays
+  await expect(next.getByText('nothing was deleted from this phone')).toBeVisible({ timeout: 10_000 });
+  expect(await kept(next, 'mcsa-journal')).toBe(1);
+});
+
+test('F316: he taps a link that opens the phone or a message, and stays: no signal after that is still told', async ({ page, context }) => {
+  const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
+  await context.route('**/api/me', async (r) => { await new Promise((f) => setTimeout(f, 2500)); await r.abort().catch(() => {}); }); await next.goto('/?screen=home');
+  await next.evaluate(() => { const a = document.body.appendChild(document.createElement('a')); a.href = 'tel:000'; a.click(); }); // Chromium and Firefox say the page will be left; Safari cuts the question off
+  await expect(next.getByText('nothing was deleted from this phone')).toBeVisible({ timeout: 10_000 });
+  expect(await kept(next, 'mcsa-journal')).toBe(1);
+});
+
+test('F316: the same, and the answer fails straight after the tap: he is still told', async ({ page, context }) => {
+  const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
+  let fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; }); await context.route('**/api/me', async (r) => { await held; await r.abort().catch(() => {}); });
+  await next.goto('/?screen=home', { waitUntil: 'commit' }); await next.locator('.phone[data-screen="home"]').waitFor(); await next.waitForTimeout(700);
+  await next.evaluate(() => { const a = document.body.appendChild(document.createElement('a')); a.href = 'tel:000'; a.click(); dispatchEvent(new Event('beforeunload', { cancelable: true })); }); fail(); // the event is what a tap on a number sends in Chromium and Firefox
+  await expect(next.getByText('nothing was deleted from this phone')).toBeVisible({ timeout: 10_000 });
+  expect(await kept(next, 'mcsa-journal')).toBe(1);
+});
+
+test('F316: with no signal he reads that the log-out was stopped, and leaves: that stays true', async ({ page, context }) => {
+  const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
+  await context.route('**/api/**', (r) => r.abort()); await next.goto('/?screen=home');
+  await expect(next.getByText('nothing was deleted from this phone')).toBeVisible(); await next.waitForTimeout(2500); // he reads it, and doesn't press
+  await context.unroute('**/api/**'); await next.goto('/?screen=home'); await next.waitForTimeout(2500);
+  expect(await kept(next, 'mcsa-journal'), 'never deleted after that message').toBe(1);
 });
 
 test('somebody else is next on this phone: the request is never sent by him or shown to him', async ({ page, context }) => {

@@ -52,6 +52,11 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
   if (!storeConfigured('clinical')) {
     return json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 });
   }
+  // F300: kept on his phone, and nobody is signed in now: not final. The phone keeps it and sends it once he signs in; a look at his
+  // session that failed is "try again". Only ANOTHER man signed in is the 409 below, after which the phone drops it.
+  if (parsed.data.queuedBy !== undefined && !locals.session) {
+    return locals.sessionUnknown ? json({ ok: false, helpUrl: '/help', reason: 'store_unavailable' }, { status: 503 }) : json({ ok: false, helpUrl: '/help', reason: 'signed_out' }, { status: 401 });
+  }
   if (parsed.data.queuedBy !== undefined && queuedByMismatch(parsed.data.queuedBy, locals.session?.handle)) {
     // his request, kept on his phone, must not become someone else's ticket; the numbers were on his screen
     return json(NOT_YOURS, { status: 409 });

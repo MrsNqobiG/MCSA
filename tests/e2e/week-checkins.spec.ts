@@ -20,11 +20,11 @@ async function signIn(page: Page, h: string) {
 const main = (page: Page) => page.locator('main[data-screen-code="MJ-24"]');
 const row = (page: Page, day: string) => main(page).locator('ol li', { hasText: day });
 async function on(page: Page) { await page.goto(URL_); await page.locator('[data-action="mj24.on"]').click(); await expect(main(page)).toHaveAttribute('data-state', 'on'); }
-/** what the phone's store holds, still sealed; '' when he has none */
-const sealed = (page: Page) => page.evaluate(async () => {
-  const has = (await indexedDB.databases()).find((d) => d.name?.startsWith('mcsa-week'));
-  return !has ? '' : new Promise<string>((ok) => { const r = indexedDB.open(has.name!); r.onsuccess = () => { const g = r.result.transaction('entries').objectStore('entries').getAll(); g.onsuccess = () => { r.result.close(); ok(JSON.stringify(g.result.map((e: { iv: Uint8Array }) => [...e.iv]))); }; }; });
-});
+/** what the phone's week stores hold (one per man), still sealed; '' when there is none */
+const sealed = (page: Page) => page.evaluate(async () => (await Promise.all((await indexedDB.databases()).map((d) => d.name ?? '').filter((n) => n.startsWith('mcsa-week')).sort().map((name) => new Promise<string>((ok) => {
+  const r = indexedDB.open(name);
+  r.onsuccess = () => { const g = r.result.transaction('entries').objectStore('entries').getAll(); g.onsuccess = () => { r.result.close(); ok(JSON.stringify(g.result.map((x: { iv: Uint8Array }) => [...x.iv]))); }; };
+})))).join('|'));
 /** the real sheet on Majita; the face by its word */
 async function tap(page: Page, word: string) {
   const was = await sealed(page);
@@ -110,8 +110,29 @@ test('another man on the same phone sees none of it, and the first finds his aga
   await page.context().clearCookies(); await signIn(page, h);
   await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
   await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
-  await page.waitForURL((u) => u.pathname === '/' && !u.search); // the page he left is gone, so nothing of it is still being asked
-  await expect.poll(() => leftOf(page, /^mcsa-week/).catch(() => ['the page was leaving'])).toEqual([]); // both men's (F37: the second man on a phone has the "~1" one)
+  await page.waitForURL((u) => u.pathname === '/' && !u.search); // the page leaves only once the deletes are asked for
+  expect(await leftOf(page, /^mcsa-week/)).toEqual([]); // both men's (F37: the second man on a phone has the "~1" one); L792: asked of the store, not of the browser's list
+  await page.goto('/?screen=home'); // and the next open owes nothing more
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.out.v1'))).toBeNull();
+});
+
+test('two men each keep a week on one phone: a log-out clears only the leaving man\'s (L792)', async ({ page }) => {
+  test.setTimeout(90_000);
+  const a = await join(page); await on(page); await tap(page, 'Okay');
+  await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Okay');
+  await page.context().clearCookies();
+  const b = await join(page); await page.goto('/?screen=home'); await page.waitForLoadState('networkidle');
+  await on(page); await tap(page, 'Sharp');
+  await expect.poll(async () => { await page.goto(URL_); return row(page, 'Today').innerText(); }).toContain('Sharp');
+  expect(await leftOf(page, /^mcsa-week/)).toHaveLength(2);
+  await page.context().clearCookies(); await signIn(page, a);
+  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_); await expect(row(page, 'Today')).toContainText('Okay');
+  await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  expect(await leftOf(page, /^mcsa-week/)).toEqual([expect.stringMatching(/^mcsa-week~1: entries [1-9]/)]);
+  await signIn(page, b);
+  await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.goto(URL_);
+  await expect(row(page, 'Today')).toContainText('Sharp'); await expect(main(page)).not.toContainText('Okay');
 });
 
 test('no signal: the tap goes into the picture, and the page opens', async ({ browser, browserName }) => {

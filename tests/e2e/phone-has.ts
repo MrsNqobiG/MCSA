@@ -1,24 +1,8 @@
 import { expect, type Page } from '@playwright/test';
+import { keptOnPhone } from './kept-on-phone';
 
-/** What this phone keeps in "mcsa-messages": each record's kind and whose it is, opened with the phone's own key. A store that is not there is not made. */
-export const phoneHas = (page: Page): Promise<{ kind: string; who: string }[]> => page.evaluate(async () => {
-  if (!(await indexedDB.databases()).some((d) => d.name === 'mcsa-messages')) return [];
-  const db = await new Promise<IDBDatabase | null>((ok, no) => {
-    const r = indexedDB.open('mcsa-messages'); let none = false;
-    r.onupgradeneeded = () => { none = true; r.transaction!.abort(); }; r.onsuccess = () => ok(r.result); r.onerror = () => (none ? ok(null) : no(r.error));
-  });
-  if (!db) return [];
-  try {
-    const all = <T>(q: IDBRequest<T>) => new Promise<T>((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
-    if (!db.objectStoreNames.contains('entries')) return [];
-    const key: CryptoKey | undefined = await all(db.transaction('keys').objectStore('keys').get('k')), out: { kind: string; who: string }[] = [];
-    if (key) for (const r of await all(db.transaction('entries').objectStore('entries').getAll())) {
-      const v = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, key, r.ct)));
-      out.push({ kind: v.kind, who: v.who });
-    }
-    return out;
-  } finally { db.close(); }
-});
+/** What this phone keeps in "mcsa-messages": each record's kind and whose it is */
+export const phoneHas = async (page: Page) => (await keptOnPhone(page, 'mcsa-messages')).map(({ kind, who }) => ({ kind, who }));
 
 /** A slow phone: working out whose it is takes `ms`. `naming` says how many of those are still going on. Before the page is opened. */
 export const slowNaming = (page: Page, ms: number) => page.addInitScript((wait) => {

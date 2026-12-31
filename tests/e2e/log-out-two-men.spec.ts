@@ -84,6 +84,15 @@ test('Try again after another man has signed in here: his sign-in stays, and so 
   await onlyHisWent(other, context, m);
 });
 
+for (const then of ['Try again', 'the other man opens the app again']) test(`F332: another man signs in while the first man's log-out is still going: it runs to its end, the goodbye page stays, and the other man stays signed in (${then})`, async ({ page, context }) => {
+  const m = await two(page, context); await open(page, 'settings', m.a);
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await page.route('**/api/auth/signout', async (r) => { await held; await r.abort().catch(() => {}); });
+  await logOut(page); const other = await context.newPage(); await context.clearCookies(); await signIn(other, m.b); await page.bringToFront(); await page.waitForTimeout(500); go();
+  await cleared(page); await expect(page.locator('[data-host-screen="next-man"]')).toHaveCount(0); await page.unroute('**/api/auth/signout');
+  if (then === 'Try again') { await page.getByRole('button', { name: 'Try again' }).click(); await page.waitForURL((u) => u.pathname === '/' && !u.search); } else { await other.bringToFront(); await other.goto('/?screen=home'); await other.waitForTimeout(1500); }
+  expect(await other.evaluate(async () => (await (await fetch('/api/me')).json()).handle)).toBe(m.b); await onlyHisWent(other, context, m);
+});
+
 test('the app was opened with no signal, so it does not know his name: a log-out still takes only his', async ({ page, context }) => {
   const m = await two(page, context); await open(page, 'home', m.a); await page.waitForLoadState('networkidle');
   await context.route('**/api/**', (r) => r.abort()); await page.goto('/?screen=settings'); await expect(page.locator('[data-action="logOut"]')).toBeVisible();

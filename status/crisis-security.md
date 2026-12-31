@@ -1,3 +1,11 @@
+# Crisis and security: 31 December, 21:14 UTC: review 16 blocked the sign-in branch; its 25 findings are repaired and being measured
+
+**Limits first:** nothing here is gated clean. The sign-in branch (`claude/session-lookup-honest`, 4edbe651) was BLOCKED by review 16: 25 findings, two of them blockers. All are repaired; the tests, audits, planted faults and browsers have not been rerun in full on the repairs yet, and review 17 has not started. One repair has only a source check, because no path in a browser reaches that code.
+
+- **Sign-in branch:** what becomes of an "I'm not safe" press that waited for the sign-in check is now decided in one small tested place (`src/lib/press-answer.js`), so one man's press can't go under another man's name.
+- **Key-change branch** (`wip/field-key-rotation-main`, d2bfccd8): tests, audits and planted faults done. Chromium: 1,681 passed, 1 failed (a response-time test, while the machine was very busy; to be run again alone). Phone-size Chrome is running, then WebKit, then review 14.
+- **Stuck-phone alerts** (`wip/stuck-phone-alerts`, 8be4b0bd): waits for the sign-in branch; browsers and its first full review are still to do.
+
 # Crisis and security: 31 December, 20:30 UTC: sign-in branch in its sixteenth review; key branch in its browsers
 
 **Limits first.** Neither branch has passed a review clean yet. Nothing is merged. Both are backed up on GitHub as unfinished work.

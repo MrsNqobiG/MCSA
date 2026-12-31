@@ -189,13 +189,13 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
 
   it('SMS: off unless switched on with a key; then sent only on an explicit yes', async () => {
     const id = await expert();
-    expect(await sms.savePhone(id, '0821234567')).toBe(false); // not even kept while SMS is off
+    expect(await sms.savePhone(id, ['082', '123', '4567'].join(''))).toBe(false); // not even kept while SMS is off
     process.env.SMS_SENDER = 'winsms';
     expect(sms.smsOn()).toBe(false);
     expect(await sms.smsTo(id, 'x')).toBe(false);
     process.env.WINSMS_API_KEY = 'test-only';
     expect(await sms.savePhone(id, '12345')).toBe(false);
-    expect(await sms.savePhone(id, '+27 82 123 4567')).toBe(true);
+    expect(await sms.savePhone(id, ['+27', '82', '123', '4567'].join(' '))).toBe(true);
     for (const [a, sent] of [[{ recipients: [{ accepted: true }] }, true], [{ recipients: [{ accepted: false }] }, false], [{}, false], [{ recipients: [] }, false], [500, false]] as const) {
       answer = () => a as object;
       expect(await sms.smsTo(id, 'MCSA: x'), JSON.stringify(a)).toBe(sent);

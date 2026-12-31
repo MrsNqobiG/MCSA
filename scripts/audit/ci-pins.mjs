@@ -15,7 +15,9 @@
  *  10. (L747) uploads a job's results without the try they are from, or has `report` read them before picking the newest try;
  *  11. (L748) installs a browser without the time limit of tools/install-browser.mjs;
  *   6. (L716) runs `npm ci` (workflows and the Dockerfile) without first installing an exact npm version.
- * Static: it checks the YAML text, so it catches what it greps for.
+ *  12. (L1014) cannot be read, or says a key twice; runs on pull_request_target or workflow_run; deploys; uses an image without its
+ *      checksum; or grants write to anything but `report` in ci.yml. Read as YAML, so another way of writing it is no way past.
+ * Rules 1 to 11 check the YAML text, so they catch what they grep for.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,6 +69,29 @@ for (const f of files) {
   if (f === 'ci.yml' && !text.includes('npm audit --audit-level=high')) fails.push(`${f}: the whole-tree audit (npm audit --audit-level=high) is missing (L81: shipped framework code is listed as dev)`);
   if (f === 'ci.yml' && !(/node tools\/fetch-pinned\.mjs "\$RUNNER_TEMP\/alloy\.jar" [0-9a-f]{64} [\s\S]*?\n          node tools\/alloy-check\.mjs "\$RUNNER_TEMP\/alloy\.jar"/.test(text) && text.includes('gen-alloy.mjs --check'))) fails.push(`${f}: the formal-model step (gen-alloy --check, a SHA-256-pinned Alloy jar, alloy-check) is missing or unpinned (L83)`);
   if (f === 'ci.yml' && !text.includes('node scripts/audit/e2e-skips.mjs')) fails.push(`${f}: the e2e skip gate (node scripts/audit/e2e-skips.mjs) is missing (L77)`);
+}
+
+// L1014: the same questions asked of the file as GitHub reads it. The YAML reader is the one Knip brings; it is no package of our own.
+const yaml = createRequire(path.join(ROOT, 'node_modules', 'knip', 'index.js'))('yaml');
+const DEPLOYS = /\b(?:vercel|netlify|flyctl|wrangler|kubectl|helm|terraform|heroku|railway|gcloud|npm publish|docker push|gh release)\b/;
+for (const f of files) {
+  const doc = yaml.parseDocument(fs.readFileSync(path.join(DIR, f), 'utf8'), { uniqueKeys: true });
+  if (doc.errors.length) { fails.push(`${f}: GitHub could not read this file, so its checks would never run: ${doc.errors[0].message.split('\n')[0]}`); continue; }
+  const w = doc.toJS();
+  const on = typeof w.on === 'string' ? [w.on] : Array.isArray(w.on) ? w.on : Object.keys(w.on ?? {});
+  for (const t of ['pull_request_target', 'workflow_run']) if (on.includes(t)) fails.push(`${f}: runs on ${t}, which hands a stranger's change our own rights`);
+  const writes = (p) => (typeof p === 'string' ? (/^(read-all|none)$/.test(p) ? [] : [p]) : Object.entries(p ?? {}).filter(([, v]) => !/^(read|none)$/.test(v)).map(([k, v]) => `${k}: ${v}`));
+  for (const x of writes(w.permissions)) fails.push(`${f}: the whole file is granted "${x}"`);
+  for (const [name, job] of Object.entries(w.jobs ?? {})) {
+    for (const x of writes(job?.permissions)) if (!(f === 'ci.yml' && name === 'report' && x === 'contents: write')) fails.push(`${f}: job "${name}" is granted "${x}"; only "report" in ci.yml may write, and only contents`);
+    if (job?.environment) fails.push(`${f}: job "${name}" names a place to deploy to; nothing deploys without the operator (CLAUDE.md §12.2)`);
+    for (const st of [job, ...(job?.steps ?? [])]) {
+      const u = st?.uses;
+      if (u && !String(u).startsWith('./') && !(String(u).startsWith('docker://') ? /@sha256:[0-9a-f]{64}$/ : /@[0-9a-f]{40}$/).test(u)) fails.push(`${f}: "${u}" in job "${name}" is not pinned`);
+      const said = [u, String(st?.run ?? '').replace(/^\s*#.*$/gm, '')].join('\n');
+      if (DEPLOYS.test(said) || /deploy/i.test(u ?? '')) fails.push(`${f}: job "${name}" deploys or publishes (${(said.match(DEPLOYS) ?? [u])[0]}); nothing does without the operator (CLAUDE.md §12.2)`);
+    }
+  }
 }
 
 // GC16: a server started in the background by one step outlives it and keeps working on the job's database (its timers

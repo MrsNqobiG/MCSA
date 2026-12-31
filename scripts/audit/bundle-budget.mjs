@@ -7,7 +7,7 @@
  *  - LAZY ROUTES STAY LAZY: the shell (entry + app + root layout + root error) may not statically pull in any
  *    page or nested layout, and no route's first load may pull in another route's page. Either one fails.
  *  - The total of all chunks is printed for information only (it grows with every lazily loaded screen).
- *  - Crisis card ≤ 50 KB raw with zero <script>, ABSOLUTE, for both the generated card and static/help-card.html.
+ *  - Crisis card ≤ 50 KB raw with no script of any kind and nothing fetched from elsewhere (L1014), ABSOLUTE, for both the generated card and static/help-card.html.
  * Runs against the build output; loudly SKIPs (exit 2) when there is no build.
  * BUNDLE_CLIENT_DIR / BUNDLE_APP_JS override the build paths (tests/unit/bundle-budget.test.ts uses them).
  */
@@ -31,6 +31,8 @@ for (const rel of [path.join('src', 'lib', 'generated', 'crisis-card.html'), pat
   const html = fs.readFileSync(card);
   if (html.length > CARD_MAX) failures.push(`${rel} ${html.length} bytes > 50 KB`);
   if (/<script/i.test(html.toString())) failures.push(`${rel} contains <script>`);
+  if (/<[^>]+[\s"'/]on[a-z]+\s*=/i.test(html.toString()) || /javascript:/i.test(html.toString())) failures.push(`${rel} contains a script in an attribute or a link`);
+  if (/\b(?:src|srcset|data|poster|action)\s*=\s*["']?(?:https?:)?\/\/|<link\b|<iframe\b|@import|url\(\s*["']?(?:https?:)?\/\//i.test(html.toString())) failures.push(`${rel} fetches something from elsewhere, so it is not whole without data`);
 }
 
 const manifestPath = path.join(clientDir, '.vite', 'manifest.json');

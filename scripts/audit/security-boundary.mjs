@@ -15,6 +15,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { localPath, modulesOf } from './lib/modules.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DIR = 'src/lib/server/security';
@@ -22,35 +23,31 @@ const ALLOWED_IMPORTERS = [/^src\/routes\/admin\//, /^src\/lib\/server\/decrypt-
 const ALLOWED_POOLS = new Set(['audit', 'operational']);
 const FORBIDDEN = [
   /\bclinical\./, /review_items|crisis_tickets|checkins|operational\.posts|dm_messages|journal/,
-  /from\s+['"][^'"]*\/(triage|checkin|crypto|posts|dm|rights|identity|help-request|crisis-merge|offline-queue)(\.ts|\.js)?['"]/,
   /SELECT\s+(\w+\.)?\*/i
 ];
 const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\'"`])\/\/[^\n]*/g, '$1');
 function* walk(p) { if (!fs.existsSync(p)) return; for (const e of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, e.name); if (e.isDirectory()) yield* walk(q); else yield q; } }
 const rel = (f) => path.relative(ROOT, f).replace(/\\/g, '/');
-const specifiers = (text) => [...text.matchAll(/(?:from\s+|import\s*\(\s*)['"]([^'"]+)['"]/g)].map((m) => m[1]);
-const resolve = (fromRel, spec) => {
-  if (spec.startsWith('$lib/')) return 'src/lib/' + spec.slice(5);
-  if (spec.startsWith('.')) return path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), spec));
-  return null;
-};
+const imports = (r, text) => modulesOf(r, text).specs.map((s) => localPath(r, s)).filter(Boolean).map((p) => p.replace(/\.[cm]?[jt]s$/, '')); // any form of import (L1015)
+const CONTENT = /\/(triage|checkin|crypto|posts|one-post|dm|talk|care|rights|identity|help-request|crisis-merge|offline-queue)$/;
 const fails = [];
 
 for (const f of walk(path.join(ROOT, DIR))) {
   const r = rel(f);
   const text = strip(fs.readFileSync(f, 'utf8'));
   for (const bad of FORBIDDEN) if (bad.test(text)) fails.push(`${r}: the security folder reaches toward content or the crisis path (${bad})`);
-  for (const m of text.matchAll(/getPool\(\s*['"](\w+)['"]\s*\)/g)) if (!ALLOWED_POOLS.has(m[1])) fails.push(`${r}: uses the ${m[1]} store (only audit and operational)`);
+  for (const d of imports(r, fs.readFileSync(f, 'utf8'))) if (CONTENT.test(d)) fails.push(`${r}: the security folder reaches toward content or the crisis path (${d})`);
+  for (const [, store] of text.matchAll(/getPool\(\s*([^)]*?)\s*\)/g)) if (!ALLOWED_POOLS.has(store.match(/^(['"`])(\w+)\1$/)?.[2])) fails.push(`${r}: uses the store ${store} (only audit and operational, written out)`);
   if (!/evidence\.ts$/.test(r) && /SELECT[^;`]*\bmeta\b/i.test(text)) fails.push(`${r}: reads the audit log's meta (only evidence.ts may, for a person)`);
 }
 
 // the import graph of src, to check who reaches the folder and what reaches the learned model
 const graph = new Map();
 for (const f of walk(path.join(ROOT, 'src'))) {
-  if (!/\.(ts|js|svelte)$/.test(f)) continue;
+  if (!/\.(svelte|[cm]?[jt]sx?)$/.test(f)) continue;
   const r = rel(f);
-  const deps = specifiers(strip(fs.readFileSync(f, 'utf8'))).map((s) => resolve(r, s)).filter(Boolean).map((p) => p.replace(/\.(ts|js)$/, ''));
-  graph.set(r.replace(/\.(ts|js)$/, ''), deps);
+  const deps = imports(r, fs.readFileSync(f, 'utf8'));
+  graph.set(r.replace(/\.[cm]?[jt]s$/, ''), deps);
   if (deps.some((d) => d.startsWith(DIR + '/')) && !ALLOWED_IMPORTERS.some((a) => a.test(r))) fails.push(`${r}: imports the security folder (only the admin pages and the decryption guard may)`);
 }
 const reaches = (from, target, seen = new Set()) => {

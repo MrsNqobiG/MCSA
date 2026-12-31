@@ -19,13 +19,18 @@ if (!fs.existsSync(FILE)) { console.error('FAIL plan-tracker: config/plan-tracke
 const doc = JSON.parse(fs.readFileSync(FILE, 'utf8'));
 const fails = [];
 const annex = doc.rows.filter((r) => /^[SEG]-\d{3}$/.test(r.id));
-if (annex.length < ANNEX_B_ROWS) fails.push(`only ${annex.length} of ${ANNEX_B_ROWS} Annex B rows are in the register`);
+const ids = new Set(annex.map((r) => r.id)); // L1015: rows are counted by name, so a copy cannot stand in for one that went
+for (const [i, r] of doc.rows.entries()) if (doc.rows.findIndex((x) => x.id === r.id) !== i) fails.push(`${r.id}: listed twice`);
+if (ids.size < ANNEX_B_ROWS) fails.push(`only ${ids.size} of ${ANNEX_B_ROWS} Annex B rows are in the register`);
 for (const r of doc.rows) {
   if (!STATUSES.has(r.status)) fails.push(`${r.id}: unknown status "${r.status}"`);
   if (r.phase === 'never' && r.status !== 'never') fails.push(`${r.id}: on the do-not-build register but marked "${r.status}"`);
   if (r.status === 'done') {
     if (!r.evidence?.length) fails.push(`${r.id}: done with no evidence`);
-    for (const e of r.evidence ?? []) if (!fs.existsSync(path.join(ROOT, e))) fails.push(`${r.id}: evidence ${e} does not exist`);
+    for (const e of r.evidence ?? []) {
+      const at = path.resolve(ROOT, String(e));
+      if (!at.startsWith(ROOT + path.sep) || !fs.statSync(at, { throwIfNoEntry: false })?.isFile()) fails.push(`${r.id}: evidence "${e}" is not a file in this repository`);
+    }
   }
   if (r.status === 'parked' && !r.note) fails.push(`${r.id}: parked with no note of what it waits for`);
 }

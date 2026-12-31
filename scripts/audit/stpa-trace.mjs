@@ -28,6 +28,7 @@ for (const row of rows) {
   if (/^GUARD:/.test(last)) {
     if (!paths.length) fails.push(`${id}: GUARD names no file`);
     else if (missing.length) fails.push(`${id}: GUARD file(s) missing: ${missing.join(', ')}`);
+    else if (!paths.some((p) => /^(tests|scripts|tools)\//.test(p))) fails.push(`${id}: GUARD names no test, audit or tool, only ${paths.join(', ')}: a text stops nothing (L1015)`);
     else guarded++;
   } else if (/^OPEN:/.test(last)) {
     if (!paths.length || missing.length) fails.push(`${id}: OPEN must point at an existing proposal or finding file`);

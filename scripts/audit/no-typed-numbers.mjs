@@ -4,6 +4,7 @@
  * Crisis and phone numbers live only in docs/extracted/crisis-lines.json (and the GBV row's programmatic copy);
  * code, tests and config read them from there. Fails on a phone-shaped literal in hand-written source:
  *   tel: followed by 5+ digits · wa.me/ followed by 8+ digits · SA-style digit groups ("0xx xxx xxxx", "0xxx xxx xxx")
+ *   L1012: the same with dots, brackets or no gaps · the +27 form · a short code given as a number, phone, line …
  * Generated files (src/lib/generated, src/lib/mockup, static/help-card.html, src/error.html — F-03) are produced from the source and skipped.
  * ALLOW lists the deliberate exceptions, each with its reason. Static: it catches the shapes it greps for.
  */
@@ -12,9 +13,12 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const DIRS = ['src', 'tests', 'scripts', 'tools', 'config', 'static', 'db'];
-const SKIP = [/^src[\\/]lib[\\/]generated[\\/]/, /^src[\\/]lib[\\/]mockup[\\/]/, /^static[\\/]help-card\.html$/, /^src[\\/]error\.html$/, /^static[\\/]avatars[\\/]/];
-const EXT = /\.(ts|js|mjs|cjs|svelte|json|html|sql|css)$/;
-const PATTERNS = [/tel:\+?\d{5,}/g, /wa\.me\/\d{8,}/g, /\b0\d{2,3}[ -]\d{3}[ -]\d{3,4}\b/g];
+const SKIP = [/^src[\\/]lib[\\/]generated[\\/]/, /^src[\\/]lib[\\/]mockup[\\/](?:Phone\.svelte|logic\.js|copy-defaults\.json|conversion-report\.json)$/, /^static[\\/]help-card\.html$/, /^src[\\/]error\.html$/, /^static[\\/]avatars[\\/]/];
+const EXT = /\.(ts|js|mjs|cjs|svelte|json|html|sql|css|ya?ml|toml|txt|sh)$/;
+const PATTERNS = [/tel:\+?\d{5,}/g, /wa\.me\/\d{8,}/g, /(?<![\w.-])\(?0\d{2,3}\)?[ .-]\d{3}[ .-]\d{3,4}\b/g,
+  /(?<![\w.+-])0\d{9}(?![\w.-])/g, /\+27(?:[ .()-]{0,3}\d){9}(?!\d)/g,
+  /(?<![\w-])(?:number|phone|tel|dial|line|sms|whatsapp|call)['"]?\s*[:=]\s*['"`]\+?\d[\d ]{2,}['"`]/gi
+];
 /** file → reason. Each entry is reviewed; a new one needs a ledger line. */
 const ALLOW = {
   'tools/extract-mockup.mjs': 'drift guard: the extractor fails if the mock-up\'s six hrefs ever change; an expected value read from its own output would be circular',

@@ -54,7 +54,9 @@ const chromiumTls = { launchOptions: { args: ['--ignore-certificate-errors'] } }
 const firefoxLog = process.env.E2E_FIREFOX_LOGS
   ? { env: { ...(process.env as Record<string, string>), MOZ_LOG: 'timestamp,DocumentChannel:4,DocLoader:4', MOZ_LOG_FILE: path.join(process.env.E2E_FIREFOX_LOGS, 'moz-%PID') } }
   : {};
-const firefoxTls = { launchOptions: { firefoxUserPrefs: { 'dom.serviceWorkers.testing.enabled': true }, ...firefoxLog } };
+// L1010: Firefox shows a preview card when a link is held for a second. Playwright lets go only after the page has answered
+// the press, so on a busy machine a tap became a long press and the card covered the next link.
+const firefoxTls = { launchOptions: { firefoxUserPrefs: { 'dom.serviceWorkers.testing.enabled': true, 'browser.ml.linkPreview.longPress': false }, ...firefoxLog } };
 
 // L77: on WebKit, Playwright cannot see or route the requests of a page a service worker controls (probed:
 // 0 of 1 requests seen), and whether the worker has taken control yet depends on timing — so any WebKit test

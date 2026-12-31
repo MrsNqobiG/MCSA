@@ -3,12 +3,14 @@
  * store-isolation — proven against a REAL database, not mocks (CLAUDE.md §7 Tier 1):
  *   - each store credential can read its own schema
  *   - every cross-schema read is DENIED (42501 / 3F000)
+ *     for every table and view of the other stores, and for any view that reads one of them (L1009)
  *   - audit.log rejects UPDATE and DELETE (append-only)
  *   - the channel schema has ZERO foreign keys to any other schema
  * Connects as each per-store login user in turn. Loudly SKIPs (exit 2) when the
  * database is not configured — a skip is never silently green.
  */
 import pg from 'pg';
+import { readsThroughViews } from './lib/store-views.mjs';
 
 const STORES = [
   ['operational', 'PG_URL_OPERATIONAL', 'operational.accounts'],
@@ -18,7 +20,7 @@ const STORES = [
   ['channel', 'PG_URL_CHANNEL', 'channel.optins']
 ];
 
-const missing = STORES.filter(([, envName]) => !process.env[envName]);
+const missing = [...STORES, ['owner', 'PG_URL_OWNER']].filter(([, envName]) => !process.env[envName]); // the owner lists every table; without that list only one per store was asked
 if (missing.length) {
   console.error(`store-isolation SKIP: not configured (${missing.map((m) => m[1]).join(', ')}) — this audit is NOT green, it did not run`);
   process.exit(2);
@@ -34,6 +36,23 @@ const expectDenied = async (client, sql, label) => {
   }
 };
 
+/** @type {Record<string, string[]>} every table and view, by store */
+const RELATIONS = {};
+{
+  const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+  await owner.connect();
+  try {
+    const names = STORES.map(([s]) => s);
+    const { rows } = await owner.query(`SELECT n.nspname AS s, format('%I.%I', n.nspname, c.relname) AS rel FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                                        WHERE n.nspname = ANY($1) AND c.relkind IN ('r', 'p', 'v', 'm', 'f') ORDER BY 1, 2`, [names]);
+    for (const { s, rel } of rows) (RELATIONS[s] ??= []).push(rel);
+    const logins = STORES.map(([schema, env]) => ({ schema, user: decodeURIComponent(new URL(process.env[env]).username) }));
+    for (const v of await readsThroughViews(owner, names, logins)) failures.push(`${v.user} -> ${v.reads}: reached through the view ${v.view} (must be denied)`);
+  } finally {
+    await owner.end();
+  }
+}
+
 for (const [store, envName, ownTable] of STORES) {
   const client = new pg.Client({ connectionString: process.env[envName] });
   await client.connect();
@@ -47,7 +66,8 @@ for (const [store, envName, ownTable] of STORES) {
     // every OTHER schema denied
     for (const [other, , otherTable] of STORES) {
       if (other === store) continue;
-      await expectDenied(client, `SELECT 1 FROM ${otherTable} LIMIT 1`, `${store} -> ${otherTable}`);
+      if (!RELATIONS[other]?.includes(otherTable)) failures.push(`${other}: ${otherTable} is not in the list of its tables`);
+      for (const rel of RELATIONS[other] ?? []) await expectDenied(client, `SELECT 1 FROM ${rel} LIMIT 1`, `${store} -> ${rel}`);
     }
     // audit append-only, even for the audit role itself
     if (store === 'audit') {
@@ -125,4 +145,4 @@ if (failures.length) {
   console.error('store-isolation FAIL:\n  ' + failures.join('\n  '));
   process.exit(1);
 }
-console.log('store-isolation OK (5 stores, cross-reads denied, audit append-only, channel FK-free)');
+console.log(`store-isolation OK (5 stores, ${Object.values(RELATIONS).flat().length} tables and views denied to every other store, audit append-only, channel FK-free)`);

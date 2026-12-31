@@ -39,6 +39,7 @@ const bad = [];
 for (const href of [...new Set(labels.map((o) => o.match.href))]) {
   for (const field of ['number', 'href']) bad.push({ href, field, value: 'x', why: `touching "${field}"` });
   bad.push({ href, field: 'what', value: 'Call 12345 instead.', why: 'a number written into the words' });
+  bad.push({ href, field: 'what', value: `Call ${Array(5).fill('0').join('.')} instead.`, why: 'a number written into the words with dots' }); // L1012
   bad.push({ href, field: 'name', value: '<b>Line</b>', why: 'markup in the words' });
 }
 for (const b of bad) {

@@ -82,4 +82,24 @@ describe('prelaunch-gates audit', () => {
     expect(run('{ not json').status).toBe(1);
     expect(run({ gates: [] }).out).toMatch(/empty/);
   });
+
+  // L1013: the list may say who has signed; it may not shrink, or soften what must be signed
+  it('fails when a gate goes missing, stops blocking, or says something else', () => {
+    const one = structuredClone(clean);
+    one.gates = [{ ...one.gates[0], signedOff: true, signoff: { by: 'Synthetic Signer', on: '2026-12-01', evidence: 'CLAUDE.md' } }];
+    expect(run(one, '--production')).toMatchObject({ status: 1, out: expect.stringMatching(/pentest: this gate is missing/) });
+    const soft = structuredClone(clean);
+    for (const g of soft.gates) g.blockingForProduction = false;
+    expect(run(soft, '--production')).toMatchObject({ status: 1, out: expect.stringMatching(/pia: this gate must block production/) });
+    expect(run(withGate({ title: 'A note about privacy' }))).toMatchObject({ status: 1, out: expect.stringMatching(/title says something else/) });
+    expect(run(withGate({ source: { file: 'config/prelaunch-gates.v0.json', quote: clean.gates[0].title } }))).toMatchObject({ status: 1, out: expect.stringMatching(/must cite/) });
+    const more = structuredClone(clean);
+    more.gates.push({ ...more.gates[0], id: 'one-more' });
+    expect(run(more)).toMatchObject({ status: 1, out: expect.stringMatching(/one-more: a new gate/) });
+  });
+  it('fails on a day that does not exist, and on evidence that proves nothing', () => {
+    const signed = (over: object) => run(withGate({ signedOff: true, signoff: { by: 'X', on: '2026-12-01', evidence: 'CLAUDE.md', ...over } })).out;
+    expect(signed({ on: '2026-02-31' })).toMatch(/real day/);
+    for (const evidence of ['config/prelaunch-gates.v0.json', '../outside.md', 'docs', '/etc/hostname']) expect(signed({ evidence }), evidence).toMatch(/evidence must name a file/);
+  });
 });

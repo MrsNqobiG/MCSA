@@ -31,6 +31,6 @@ export async function dropIdle(accountId: string): Promise<void> {
 }
 
 /** the pages with a man's words or staff work on them: an idle one is left for "You're signed out", and carries the warning script */
-export const STAFF_PAGE = /^\/(verify|admin|expert|moderate|review|staff-watch|staff-record)(\/|$)/;
+export const STAFF_PAGE = /^\/(verify|admin|expert|moderate|review|staff)(\/|$)/;
 export const withWarning = (html: string, i: Idle): string =>
   html.replace('</body>', `<script src="/staff-idle.js" data-left="${i.limit}" data-warn="${WARN_SECONDS}" defer></script></body>`);

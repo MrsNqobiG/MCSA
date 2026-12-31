@@ -228,3 +228,4 @@ The supervisor's session is archived: nobody reads or merges batches until the o
 - gemini/checks-stricter fc9f1bc2 (on main 1a59cd86), L1007 to L1015: stricter checks only. Full local run started on this head. Firefox: helper 1. No PR; for main only with the operator's own yes.
 - After batch 4 AND checks-stricter are both in main: `src/lib/settings-account.js` and `settings-privacy.js` go (L1014); the config files stay. New counts: type-baseline `hiddenAny` 10, may only go down. Next free log number L1016.
 - A worktree with symlinked node_modules gives a false red in dead-code: use `cp -al` of a real node_modules.
+- checks-stricter fc9f1bc2: full local run green (Tier 1 1,107; unit 2,790; 27 audits; Chromium 1,657; Lighthouse four of five under 2,500, one 2,582). Its join with batch 4 + L1006 is on gemini/checks-stricter-on-batch-4 (three small clashes resolved): Tier 1 1,173, unit 2,821, 27 audits. Browsers not run on the join.

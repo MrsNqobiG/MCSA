@@ -209,8 +209,30 @@ test('F316: with no signal he reads that the log-out was stopped, and leaves: th
   const { next } = await beforeTheAnswer(page, context, () => write(page), '/');
   await context.route('**/api/**', (r) => r.abort()); await next.goto('/?screen=home');
   await expect(next.getByText('nothing was deleted from this phone')).toBeVisible(); await next.waitForTimeout(2500); // he reads it, and doesn't press
-  await context.unroute('**/api/**'); await next.goto('/?screen=home'); await next.waitForTimeout(2500);
+  await context.unroute('**/api/**'); await context.unroute('**/api/me'); await Promise.all([next.waitForResponse((r) => r.url().endsWith('/api/me')), next.goto('/?screen=home')]); await next.waitForTimeout(2500); // MCSA answers now
   expect(await kept(next, 'mcsa-journal'), 'never deleted after that message').toBe(1);
+});
+
+/** The page he left stays in the browser's memory. Brought back with Back, it takes away only a note it wrote itself, never that of a log-out begun since */
+test('F316: a page that said the log-out was stopped comes back while another tab is logging him out: that log-out is still finished', async ({ page, context }) => {
+  const h = name(); await askedDuring(page, { handle: h, writes: true }); await page.unrouteAll({ behavior: 'ignoreErrors' });
+  const old = await context.newPage(); await page.close(); await context.route('**/api/**', (r) => r.abort());
+  await old.goto('/?screen=home'); await expect(old.getByText('nothing was deleted from this phone')).toBeVisible(); expect(await owed(old)).toBeNull();
+  await context.unroute('**/api/**'); const out = await context.newPage(); await context.route('**/api/crisis/tickets', (r) => r.abort());
+  await open(out, 'settings', h); await out.waitForLoadState('networkidle'); let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
+  await context.route('**/api/auth/signout', async (r) => { await held; await r.continue().catch(() => {}); });
+  await begin(out); await out.locator('.help-badge').click(); await out.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => owed(out)).toBe('s');
+  await old.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); // what Back sends
+  expect(await owed(out), 'the note of the log-out under way').toBe('s');
+  go(); await expect(out.locator('.phone')).toContainText(/signed out/i); await goHome(out); await out.waitForURL((u) => u.pathname === '/' && !u.search);
+  await expect.poll(() => leftOf(out, /^mcsa-journal/), { timeout: 15_000 }).toEqual([]);
+});
+test('F316: he leaves at once and comes straight back: the page takes its own note away again, and what he reads stays true', async ({ page, context }) => {
+  await askedDuring(page, { writes: true }); await page.unrouteAll({ behavior: 'ignoreErrors' });
+  const next = await context.newPage(); await page.close(); await context.route('**/api/**', (r) => r.abort());
+  await next.goto('/?screen=home'); await expect(next.getByText('nothing was deleted from this phone')).toBeVisible();
+  const notes = await next.evaluate(() => { const note = () => localStorage.getItem('mcsa.out.v1'); dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); const left = note(); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); return [left, note()]; });
+  expect(notes).toEqual(['s', null]); await expect(next.getByText('nothing was deleted from this phone')).toBeVisible();
 });
 
 test('somebody else is next on this phone: the request is never sent by him or shown to him', async ({ page, context }) => {

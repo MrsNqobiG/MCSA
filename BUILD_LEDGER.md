@@ -8281,6 +8281,10 @@ GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316: he goes to another page b
 
 GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316": red on main in WebKit and Firefox; and "with no signal he reads that the log-out was stopped, and leaves: that stays true"; "he taps a link that opens the phone": red on ffd40f70 2 of 2 in Firefox and 1 of 2 in Chromium)
 
+**DEFECT (in this change; found by the reviewer on PR 169, 31 Dec):** a page that has said "We stopped the log-out" can stay in the browser's memory. Brought back with Back while another tab was logging him out, with a request for a person waiting there, it took away the other tab's note. That log-out then finished without clearing: his journal stayed on the phone. **Now** a page takes away only a note it wrote itself. The return from memory is sent by the test, not by a real press of Back. Not covered: both things in one, a page left within two seconds of its message and brought back during such a log-out.
+
+GUARD: `tests/e2e/log-out-help-closed.spec.ts` ("F316: a page that said the log-out was stopped comes back"; red without the change, the journal still there)
+
 ### F317 — Signal came back during a try that was failing, and his kept request was not tried again (27 Dec)
 
 **Limits first:** shown by holding an answer back in a browser, not on a real network. How often it happens to men is not known.

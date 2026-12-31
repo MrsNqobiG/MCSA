@@ -17,7 +17,9 @@ test('a Plan started on a phone with a new store opens on every page that takes 
   await expect(page.locator('#gj-wish')).toBeVisible();
   for (const url of [`plans/${id}`, 'plans/cosign/choose?plan=' + id, 'plans/cosign/sent?plan=' + id, 'plans/cosign/answer?plan=' + id, 'plans/done?plan=' + id]) {
     await page.goto('/better-man/' + url);
-    await expect(main, url).toContainText('Walk every morning');
+    // signed out, the co-sign pages ask him to sign in and don't name the Plan (signed in: plans-batch-12-part2.spec.ts)
+    if (/sent|answer/.test(url)) await expect(main.getByRole('link', { name: 'Back to the Plan' }), url).toHaveAttribute('href', new RegExp(`/${id}$`));
+    else await expect(main, url).toContainText(url.includes('choose') ? 'Your Plan works without one' : 'Walk every morning');
     await expect(main, url).not.toContainText("isn't on this phone");
   }
 });

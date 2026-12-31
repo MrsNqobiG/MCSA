@@ -260,17 +260,14 @@ async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string
     `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1 FOR UPDATE`, [cutoff])).rows;
   const purged: string[] = [], held: string[] = [], failed: string[] = [];
   for (const { id } of due) {
-    if (retention.holds.openCrisisTicket) {
-      const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
-      if (live.rowCount) {
-        held.push(id);
-        continue;
-      }
-    }
-    // F380: one man at a time. If something of his can't be deleted, his account stays, the others are still deleted, and the next run tries again
+    // F380: one man at a time. If something of his can't be deleted, his account stays, the others are still deleted, and the next run tries again.
+    // F504: the look for an open help request is part of it: when that fails nothing of his is deleted, and the men before him are not undone
     await op.query('SAVEPOINT one_man');
-    try { await eraseOne(op, cl, id); await op.query('RELEASE SAVEPOINT one_man'); purged.push(id); }
-    catch { await op.query('ROLLBACK TO SAVEPOINT one_man'); log.error('deletion_sweep_failed', { count: 1 }); recordFailOpen('deletion_sweep_failed'); failed.push(id); }
+    try {
+      const live = retention.holds.openCrisisTicket && (await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id])).rowCount;
+      if (!live) await eraseOne(op, cl, id);
+      await op.query('RELEASE SAVEPOINT one_man'); (live ? held : purged).push(id);
+    } catch { await op.query('ROLLBACK TO SAVEPOINT one_man'); log.error('deletion_sweep_failed', { count: 1, accountId: id }); recordFailOpen('deletion_sweep_failed'); failed.push(id); }
   }
   return { purged, held, failed };
 }

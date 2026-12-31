@@ -11,16 +11,23 @@ export const slotName = (name, slot) => (slot ? `${name}~${slot}` : name);
  * Firefox: a store that was still being opened when its page went away stays open to that dead page until Firefox tidies up (seen: 5 s to
  * over 40 s, or when the tab closes). A delete then waits, and everything after it waits behind the delete; a new open works at once. So
  * each page writes down, for this tab, what it left unanswered, and such a store is emptied, its key too, instead of deleted.
+ * L1092: he may log out in another tab, so it is written down for the whole phone too: one key for each store, so two tabs never lose each
+ * other's. A store's name and nothing else; they go when a clearing is over.
  */
-const LEFT_OPEN = 'mcsa.leftopen.v1';
+const LEFT_OPEN = 'mcsa.leftopen.v1', HALF = 'mcsa.half.';
 /** @type {Map<string, number>} */
 const unanswered = new Map();
 /** @type {Set<string>} */
 let stuck = new Set();
 if (typeof window !== 'undefined' && navigator.userAgent.includes('Firefox/')) {
   try { stuck = new Set(JSON.parse(sessionStorage.getItem(LEFT_OPEN) ?? '[]')); } catch { /* storage is blocked, or unreadable */ }
-  addEventListener('pagehide', () => { try { if (unanswered.size) sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...new Set([...stuck, ...unanswered.keys()])])); } catch { /* storage is blocked */ } });
+  addEventListener('pagehide', () => {
+    try { if (unanswered.size) sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...new Set([...stuck, ...unanswered.keys()])])); } catch { /* storage is blocked */ }
+    try { for (const n of unanswered.keys()) localStorage.setItem(HALF + n, '1'); } catch { /* full or blocked: only this tab knows */ }
+  });
 }
+/** some tab left it half open @param {string} name */
+const halfOpen = (name) => { try { return stuck.has(name) || !!localStorage.getItem(HALF + name); } catch { return stuck.has(name); } };
 /** Every open of a store goes through here. @param {string} name @param {IDBOpenDBRequest} req */
 export function opening(name, req) {
   unanswered.set(name, (unanswered.get(name) ?? 0) + 1);
@@ -66,7 +73,7 @@ async function emptyDb(name) {
 export const dropWhole = (name, ms) => new Promise((resolve) => {
   try {
     const req = indexedDB.deleteDatabase(name);
-    req.onsuccess = () => { stuck.delete(name); try { sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...stuck])); } catch { /* storage is blocked */ } resolve(true); };
+    req.onsuccess = () => { stuck.delete(name); try { localStorage.removeItem(HALF + name); sessionStorage.setItem(LEFT_OPEN, JSON.stringify([...stuck])); } catch { /* storage is blocked */ } resolve(true); };
     req.onerror = () => resolve(false);
   } catch { resolve(false); }
   setTimeout(resolve, ms, false);
@@ -80,7 +87,7 @@ export const dropWhole = (name, ms) => new Promise((resolve) => {
 export function wipeDb(name) {
   return new Promise((resolve) => {
     try {
-      if (stuck.has(name)) { resolve(emptyDb(name)); return; }
+      if (halfOpen(name)) { resolve(emptyDb(name)); return; }
       const req = indexedDB.deleteDatabase(name);
       req.onsuccess = () => resolve(true);
       req.onerror = () => resolve(false);
@@ -117,6 +124,7 @@ const over = () => {
   const v = localStorage.getItem(OUT)?.replace('w', '');
   if (v) localStorage.setItem(OUT, v); else localStorage.removeItem(OUT);
   localStorage.removeItem(BEGUN);
+  for (const k of Object.keys(localStorage)) if (k.startsWith(HALF)) localStorage.removeItem(k);
 };
 const leftNames = () => Object.keys(localStorage).filter((k) => k.startsWith(LEFT)).map((k) => k.slice(LEFT.length));
 /** @param {string[]} names */
@@ -217,7 +225,7 @@ export const makeMark = () => { try { if (!localStorage.getItem(MARK)) localStor
 /** A full phone: what goes at every log-out anyway goes first, so there is room to write down whose stores must go. False: storage is blocked.
  *  @param {boolean} [everything] an account deletion: its own note (leave-check.ts) stays until the clearing is written down */
 export function makeRoom(everything = false) {
-  try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK, ...(everything ? ['mcsa.leaving.v1'] : [])].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }
+  try { for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && !k.startsWith(HALF) && ![WHOSE, OUT, BEGUN, MARK, KEEPS_WEEK, ...(everything ? ['mcsa.leaving.v1'] : [])].includes(k)) localStorage.removeItem(k); return true; } catch { return false; }
 }
 /** the log-out this phone wrote down has not cleared anything yet: a clearing takes the leaving man off the list */
 export const notCleared = () => { try { return typeof JSON.parse(localStorage.getItem(WHOSE) ?? 'null')?.out === 'string'; } catch { return false; } };
@@ -272,7 +280,7 @@ export function beginClearing(everything = false, ended = false) {
     // the list first: if the app is closed half-way, this step is done again from the start and nothing has been forgotten
     mustGo([...names, MESSAGES, SPARE, ...(ended ? [] : [QUEUE])]);
     if (everything) localStorage.setItem(OUT, 'w');
-    for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && k !== WHOSE && !keep.includes(k)) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && !k.startsWith(HALF) && k !== WHOSE && !keep.includes(k)) localStorage.removeItem(k);
     if (back) localStorage.setItem(WHOSE, back); else localStorage.removeItem(WHOSE);
     localStorage.setItem(BEGUN, '1');
     if (ended && location.pathname === '/') { thisPage.man = null; dispatchEvent(new Event('mcsa:cleared')); } // F315: nobody's page from here: a later check must not take whoever is joining for the man who left. Only here: his journal, opened from this page before the answer, is still sent away (moved)

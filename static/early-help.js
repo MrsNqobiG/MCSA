@@ -6,7 +6,8 @@
   var used = false;
   var done = function (r) { return new Promise(function (ok, no) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); };
   /* Firefox: a store still being opened when its page goes stays open to it, and a delete waits. It is written down for this tab before
-     the open and crossed off when it answers, so the app empties such a store instead (private-wipe.js, L795). */
+     the open and crossed off when it answers, so the app empties such a store instead (private-wipe.js, L795). As the page goes it is
+     written down for the other tabs too (L1092): the store's name only. */
   function opening(name) {
     var ff = navigator.userAgent.indexOf('Firefox/') > -1, KEY = 'mcsa.leftopen.v1';
     var note = function (on) {
@@ -19,7 +20,10 @@
     var had = ff && (sessionStorage.getItem(KEY) || '').indexOf('"' + name + '"') > -1; // an earlier page's: it stays
     if (!had) note(true);
     var r = indexedDB.open(name), over = function () { if (!had) note(false); };
-    r.addEventListener('success', over); r.addEventListener('error', over);
+    var gone = function () { try { localStorage.setItem('mcsa.half.' + name, '1'); } catch (x) { /* full or blocked: only this tab knows */ } };
+    if (ff) addEventListener('pagehide', gone);
+    var answered = function () { over(); removeEventListener('pagehide', gone); };
+    r.addEventListener('success', answered); r.addEventListener('error', answered);
     return r;
   }
   /* L826: the last man's queue is still being deleted, so nothing can be kept in it. The note goes beside it: same encryption, a key

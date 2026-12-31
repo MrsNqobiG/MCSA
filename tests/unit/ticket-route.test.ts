@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /** The route a request for a person comes in by (L93, L948, F41, F43, N20): what it hands on, exactly, and what it answers. Only its neighbours are stand-ins. */
-const f = vi.hoisted(() => ({ store: vi.fn(), raise: vi.fn(), off: vi.fn(), byRef: vi.fn(), who: vi.fn(), flood: vi.fn(), tick: vi.fn() }));
-vi.mock('$lib/server/triage', () => ({ raiseTicket: f.raise, takeNameOff: f.off, ticketByRef: f.byRef }));
+const f = vi.hoisted(() => ({ store: vi.fn(), raise: vi.fn(), off: vi.fn(), byRef: vi.fn(), who: vi.fn(), flood: vi.fn(), tick: vi.fn(), press: vi.fn() }));
+vi.mock('$lib/server/triage', () => ({ raiseTicket: f.raise, takeNameOff: f.off, ticketByRef: f.byRef, notePress: f.press }));
 vi.mock('$lib/server/db', () => ({ storeConfigured: f.store }));
 vi.mock('$lib/server/crisis-consent', () => ({ ticketIdentity: f.who }));
 vi.mock('$lib/server/flood', () => ({ floodMark: f.flood }));
@@ -138,4 +138,17 @@ describe('without a name', () => {
     for (const answeredSeconds of [-2, 1.5, 'now']) { f.raise.mockClear(); expect((await ask(help({ notHim: true, attemptedSeconds: 7200, answeredSeconds })))[0], 'never a reason not to take it').toBe(200); expect(raised()[0].meta, 'there was an answer, nobody knows when').toEqual({ attemptedSeconds: 7200, answeredSeconds: -1 }); }
   });
   it('the store fails half way: a fault, with the numbers; his phone cannot tell if it came', async () => { f.raise.mockRejectedValue(new Error('down')); const [status, said] = await ask(help({ consented: true })) as [number, object]; expect(status).toBe(500); expect(said).toMatchObject({ ok: false, helpUrl: '/help' }); });
+});
+
+describe('he pressed again on a request that the team has already', () => {
+  it('when he pressed is written beside it, also with a phone that can not say when; nothing new is raised for a request without a name', async () => {
+    f.byRef.mockResolvedValue({ raisedBy: null, tier: 1 }); await ask(help({ consented: true, notHim: true, pressedSeconds: 40 }), {}); await ask(help({ consented: true, notHim: true, pressedSeconds: -1 }), {});
+    expect([f.press.mock.calls, f.raise.mock.calls]).toEqual([[[REF, 40], [REF, -1]], []]);
+  });
+  it('his own: written once, though the request is handed on again', async () => { f.byRef.mockResolvedValue({ raisedBy: 'me', tier: 1 }); await ask(help({ consented: true, pressedSeconds: 40 })); expect([f.press.mock.calls, raised().length]).toEqual([[[REF, 40]], 1]); });
+  it('it was stored between the first look and now: written then. New here, no second press, or no reference: nothing is written beside it, and a new one carries the press itself', async () => {
+    f.raise.mockResolvedValue({ ticketId: 't1', tier: 1, broadcast: false, created: false }); await ask(help({ consented: true, pressedSeconds: 40 })); expect(f.press.mock.calls).toEqual([[REF, 40]]); f.press.mockClear();
+    await ask(help({ consented: true })); await ask({ source: 'help', pressedSeconds: 40 }); f.raise.mockResolvedValue({ ticketId: 't1', tier: 1, broadcast: false, created: true }); f.raise.mockClear(); await ask(help({ consented: true, pressedSeconds: 40 }));
+    expect(f.press).not.toHaveBeenCalled(); expect(raised().at(-1).meta).toEqual({ pressedSeconds: 40 });
+  });
 });

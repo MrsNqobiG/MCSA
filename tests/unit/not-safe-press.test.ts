@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { Component } from '../../src/lib/mockup/logic.js';
+import overrides from '../../config/copy-overrides.v0.json';
 import { wire } from '../../src/lib/mockup-runtime/wire.js';
 /** "I'm not safe right now", for everybody who can press it: what goes to the team, as whom, and what the page keeps about it. The numbers come first in every case. */
 type Host = Record<string, unknown>;
@@ -51,3 +52,32 @@ it('who is here takes longer than a moment: he reads that nothing has gone yet, 
 const shown = (host: Host, state: object) => { const h = { whenSessionKnown: () => {}, signedIn: () => true, ...host }, known = Object.keys(h); const logic = wire(new Component({ startScreen: 'help', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), new Proxy(h as Host, { get: (t, k: string) => (known.includes(k) ? t[k] : () => undefined) }) as never); logic.setState({ consents: [true, true, false, false], ...state }); return logic.renderVals() as unknown as { askNow: boolean; ticketLine: string; askNowWhy: string }; };
 it('a question he has not answered is never taken away: signed in, with the switch on, he still sees it', () => { for (const q of ['asking', 'still', 'again', 'asked']) expect(shown({}, { x_askNow: q }).askNow, q).toBe(true); expect(shown({}, { x_askNow: '' }).askNow).toBe(false); expect(shown({ signedIn: () => false, hintedOffline: () => false }, { x_askNow: 'asking' }).askNow).toBe(false); });
 it('while we look, the line says so, and nothing older stands there', () => { expect(shown({}, { x_looking: true, x_ticket: 'sent' }).ticketLine).toContain('Nothing has been sent yet.'); expect(shown({}, { x_ticket: 'sent' }).ticketLine).toBe('Sent to the on-call team.'); });
+
+/** HELP with a question on it: what he reads, and what each answer sends */
+const asked = (host: Host, state: object) => {
+  const h = { whenSessionKnown: () => {}, signedIn: () => true, raiseTicket: vi.fn(), askedNo: vi.fn(), ...host }, known = Object.keys(h), maybe = ['noAnswer', 'knownOut', 'hintedOffline', ...(host.askedNo === undefined && 'askedNo' in host ? ['askedNo'] : [])];
+  const logic = wire(new Component({ startScreen: 'help', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), new Proxy(h as Host, { get: (t, k: string) => (known.includes(k) ? t[k] : maybe.includes(k) ? undefined : () => undefined) }) as never);
+  logic.setState({ consents: [true, true, false, false], ...state }); const v = () => logic.renderVals() as unknown as Record<string, string | boolean | undefined> & { askNowYes: () => void; askNowNo: () => void };
+  return { v, s: () => logic.state as unknown as Record<string, unknown>, sent: h.raiseTicket.mock.calls, no: h.askedNo };
+};
+const words = (k: string) => (overrides.additions as Record<string, { value: string }>)[k].value;
+it('every question says which press it is about, in its own words; one about this very press says nothing more', () => {
+  for (const [q, key] of [['early', 'askNowEarly'], ['kept', 'askNowKept'], ['again', 'askNowAgain'], ['gone', 'askNowGone']]) expect(asked({}, { x_askNow: q }).v(), q).toMatchObject({ askNow: true, askNowEarly: words(key), askNowWhy: 'ask-now-why' });
+  for (const q of ['asked', 'still', 'asking']) { const v = asked({}, { x_askNow: q }).v(); expect([v.askNow, v.askNowEarly, v.askNowWhy], q).toEqual([true, '', undefined]); }
+  expect(asked({}, { x_askNow: 'gone' }).v().askNowQuestion).toBe(words('askNowNoName')); expect(asked({}, { x_askNow: 'kept' }).v()).toMatchObject({ askNowQuestion: words('askNowQuestion'), askNowYesLabel: words('askNowYes'), askNowNoLabel: words('askNowNoKept') }); expect(asked({}, { x_askNow: 'early' }).v().askNowNoLabel).toBe(words('askNowNo'));
+});
+it('who sees a question: a man signed in, one whose phone remembers him, and anybody when it is about a request without a name; only on HELP', () => {
+  const out = { signedIn: () => false }, hinted = { ...out, hintedOffline: () => true };
+  expect([asked(out, { x_askNow: 'asking' }).v().askNow, asked(hinted, { x_askNow: 'asking' }).v().askNow, asked(out, { x_askNow: 'gone' }).v().askNow, asked({}, { x_askNow: 'asking', screen: 'home' }).v().askNow]).toEqual([false, true, true, false]);
+});
+it('the button on HELP: there for a man signed in or remembered, not while a request is under way, nor beside a question about this press; one about an older request leaves it', () => {
+  const button = (host: Host, state: object) => asked(host, state).v().helpNotSafe, out = { signedIn: () => false };
+  expect([button({}, {}), button({ ...out, hintedOffline: () => true }, {}), button({}, { x_askNow: 'kept' })]).toEqual([true, true, true]);
+  expect([button(out, {}), button({ ...out, hintedOffline: () => false }, {}), button({}, { screen: 'home' }), button({}, { x_ticket: 'sending' }), button({}, { x_askNow: 'asking' }), button({}, { x_askNow: 'kept', x_ticket: 'sending' })]).toEqual([false, false, false, false, false, false]);
+});
+it('his Yes: without a name where nobody is signed in; as his where his switch is on; else as a yes for this one request. The question goes', () => {
+  const yes = (host: Host, state: object) => { const a = asked(host, state); a.v().askNowYes(); expect(a.s().x_askNow).toBe(''); return a.sent; };
+  expect(yes({}, { x_askNow: 'gone' })).toEqual([['not_safe', { notHim: true }]]); expect(yes({}, { x_askNow: 'asking' })).toEqual([['not_safe']]);
+  for (const [host, consents] of [[{}, [true, false]], [{ signedIn: () => false, hintedOffline: () => true }, [true, true]]] as const) expect(yes(host, { x_askNow: 'asking', consents })).toEqual([['not_safe', { askedNow: true }]]);
+});
+it('his No: the question goes, nothing is sent, and the app is told, if it wants to be', () => { const a = asked({}, { x_askNow: 'kept' }); a.v().askNowNo(); expect([a.s().x_askNow, a.sent, a.no.mock.calls.length]).toEqual(['', [], 1]); const b = asked({ askedNo: undefined }, { x_askNow: 'kept' }); b.v().askNowNo(); expect(b.s().x_askNow).toBe(''); });

@@ -1,5 +1,5 @@
 // F165: on its own, so the help offer beside a reply box does not bring the sign-up rules to every phone.
-import lexiconCfg from '../../config/lexicon.v2.json';
+import { categories } from '../../config/lexicon.v2.json';
 import { presortWith } from './lexicon.js';
 
 /**
@@ -11,5 +11,5 @@ import { presortWith } from './lexicon.js';
  */
 export function hasHeavyWordsInText(text) {
   if (typeof text !== 'string' || !text.trim()) return false;
-  return presortWith(lexiconCfg, text).categories.length > 0;
+  return presortWith({ categories }, text).categories.length > 0;
 }

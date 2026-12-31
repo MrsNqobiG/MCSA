@@ -1,4 +1,4 @@
-import cfg from '../../config/crisis-retry.v0.json';
+import { attemptsAtSeconds, attemptTimeoutMs, jitterFraction } from '../../config/crisis-retry.v0.json';
 import { newClientRef } from './client-ref.js';
 import { classifyAnswer } from './server-answer.js';
 
@@ -36,7 +36,7 @@ export function createHelpRequester(deps) {
     if (run !== cur || run.done) return;
     clearTimeout(run.timer);
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
+    const t = setTimeout(() => ctrl.abort(), attemptTimeoutMs);
     run.busy = true;
     let outcome = 'retry', line;
     // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
@@ -66,13 +66,13 @@ export function createHelpRequester(deps) {
     }
     run.attempt++;
     deps.setState(run.kept ? 'queued' : 'notSaved');
-    if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
+    if (run.attempt < attemptsAtSeconds.length) schedule(run);
     else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
 
   function schedule(run) {
-    const base = cfg.attemptsAtSeconds[run.attempt] - cfg.attemptsAtSeconds[run.attempt - 1];
-    const jitter = base * cfg.jitterFraction * (Math.random() * 2 - 1);
+    const base = attemptsAtSeconds[run.attempt] - attemptsAtSeconds[run.attempt - 1];
+    const jitter = base * jitterFraction * (Math.random() * 2 - 1);
     run.timer = setTimeout(() => attempt(run), Math.max(0, (base + jitter) * 1000));
   }
 

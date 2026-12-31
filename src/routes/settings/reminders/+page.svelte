@@ -72,7 +72,7 @@
   <h1 tabindex="-1" bind:this={box}>Tell me on my phone</h1>
   <p>One line, once a day, at the time you pick, and only if something is waiting for you. Also one before a session, if you switched that reminder on.</p>
   <p>It only ever says: <b>"You have something waiting in MCSA."</b> No names, and nothing about what it is.</p>
-  {#if view === 'loading'}<p role="status">Looking at this phone…</p>
+  {#if view === 'loading'}<p role="status" class="lk-wait">Looking at this phone…</p>
   {:else if view === 'signed_out'}<p>Sign in to turn this on.</p>
   {:else if view === 'error' || !mine}<p role="alert">We couldn't look that up. Check your signal.</p><button type="button" class="lk-btn ghost" onclick={load}>Try again</button>
   {:else if phone}

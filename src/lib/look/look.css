@@ -218,3 +218,6 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 [data-backdrop='workshop'] { background: color-mix(in srgb, var(--t-line) 26%, var(--t-surface)); }
 [data-backdrop='stadium-lights'] { background: color-mix(in srgb, var(--t-text) 20%, var(--t-surface)); }
 [data-backdrop='plain-stone'] { background: var(--t-wash); }
+
+/* F518: a page still waiting for its list. What stands under it starts below the screen, so nothing he can press moves when the list lands */
+.lk-page .lk-wait { min-height: 100vh; min-height: 100svh; }

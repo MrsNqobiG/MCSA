@@ -68,7 +68,7 @@
 <main class="gj" data-screen-code="BM-30">
   <h1>Guided journal</h1>
   {#if view === 'loading'}
-    <p role="status">Loading…</p>
+    <p role="status" class="lk-wait">Loading…</p>
   {:else if view === 'unavailable'}
     <p role="alert">This phone's browser won't open its private storage, so the journal can't load here.</p>
   {:else if view === 'missing'}

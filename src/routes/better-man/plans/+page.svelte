@@ -51,7 +51,7 @@
   <p class="lede">Small Plans, one tiny step at a time. They stay on this phone, encrypted. No points to keep up, nothing to lose.</p>
 
   {#if view === 'loading'}
-    <p role="status">Loading your Plans…</p>
+    <p role="status" class="lk-wait">Loading your Plans…</p>
   {:else if view === 'unavailable'}
     <p role="alert">This phone's browser won't open its private storage, so your Plans can't load here. <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else}

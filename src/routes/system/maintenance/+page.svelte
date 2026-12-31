@@ -13,9 +13,9 @@
 <HelpLink />
 <main class="plain" data-plain="" data-screen-code="N84">
   <h1>{copy.title}</h1>
-  <WorkNote full />
   <p>{copy.helpLine}</p>
   <p class="help-out"><a href="/help" data-sveltekit-reload>Open the help numbers</a></p>
+  <WorkNote full />
   <p><a class="back" href="/">Back to the start</a></p>
 </main>
 

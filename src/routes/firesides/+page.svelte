@@ -91,7 +91,7 @@
   {#if said}<p class="said" aria-hidden="true">{said}</p>{/if}
 
   {#if phase === 'loading'}
-    <p role="status">Loading…<Slow /></p>
+    <p role="status" class="lk-wait">Loading…<Slow /></p>
   {:else if phase === 'signed_out'}
     <p>Sign in to see the private Firesides. <a href="/signin">Sign in</a></p>
   {:else if phase === 'error'}

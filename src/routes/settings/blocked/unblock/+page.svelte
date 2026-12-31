@@ -50,7 +50,7 @@
     <h1 id="unblock-h" tabindex="-1">{view === 'ready' ? `Unblock ${handle}?` : view === 'done' ? `${handle} is unblocked` : view === 'waits' ? `Unblocking ${handle} is waiting` : 'Unblock'}</h1>
 
     <div role="status" aria-live="polite">
-      {#if view === 'loading'}<p>Checking your list…<Slow /></p>
+      {#if view === 'loading'}<p class="lk-wait">Checking your list…<Slow /></p>
       {:else if view === 'signed_out'}<p>Sign in to change your blocked list. Help never needs an account.</p>
       {:else if view === 'error'}<p>Couldn't get your list just now. Nothing changed. Check your signal and try again.</p>
       {:else if view === 'missing'}<p>That man isn't on your blocked list.</p>

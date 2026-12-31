@@ -104,6 +104,14 @@ test('his own words are still there when he goes Back himself, signed in or neve
   await page.goBack(); await page.waitForTimeout(1000); expect(await shown(page), '13 hours later').toBe(false);
 });
 
+test('a phone that cannot make a random id (before Chrome 92 and Safari 15.4): his own Back keeps his words, and the next man gets nothing', async ({ page, context }) => {
+  await page.addInitScript(() => { Reflect.deleteProperty(Crypto.prototype, 'randomUUID'); });
+  await signUp(page); await typeIn(page, '/ask-expert'); expect(await page.evaluate(() => typeof crypto.randomUUID)).toBe('undefined');
+  await page.goto('/help'); await page.goBack(); await page.waitForTimeout(1000); expect(await shown(page), 'his own Back').toBe(true);
+  await page.goto('/help'); await context.clearCookies({ name: 'mcsa_session' }); const next = await context.newPage(); await signUp(next); await next.close();
+  await page.goBack(); await page.waitForTimeout(1000); expect(await shown(page), 'the next man').toBe(false);
+});
+
 test('typed before the page\'s own script has started: still his when he goes Back', async ({ page }) => {
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
   await signUp(page); await page.route(/_app\/immutable\/.*\.js/, async (r) => { await held; await r.continue().catch(() => {}); });

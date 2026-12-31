@@ -44,7 +44,7 @@ for (const off of [true, false]) test('kept, and refused at a later open: he is 
   const handle = await join(page); await open(page, 'profile');
   await page.route(TICKETS, (r) => r.abort()); await help(page); await button(page).click(); await expect.poll(() => waiting(page)).toBe(1);
   if (off) expect(await post(page, '/api/consent', { purpose: 'crisis_features', granted: false })).toBe(200);
-  await page.unroute(TICKETS); if (!off) await no(page);
+  await page.goto('about:blank'); await page.unroute(TICKETS); if (!off) await no(page); // he leaves while there is no signal: a page still open tries again by itself, and hears the answer there
   await open(page, 'home');
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'help'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await expect(line(page)).toHaveText(off ? 'Your saved request for help was not sent: Crisis features is switched off. The numbers above work now.' : REFUSED);
@@ -56,7 +56,7 @@ for (const off of [true, false]) test('kept, and refused at a later open: he is 
 test('a kept one that belongs to another man is refused: the man who is here is not taken anywhere and reads nothing of it', async ({ page }) => {
   await join(page); await open(page, 'profile');
   await page.route(TICKETS, (r) => r.abort()); await help(page); await button(page).click(); await expect.poll(() => waiting(page)).toBe(1);
-  await page.unroute(TICKETS); await page.route(TICKETS, (r) => r.fulfill({ status: 409, json: { ok: false, reason: 'queued_by_someone_else', helpUrl: '/help' } }));
+  await page.goto('about:blank'); await page.unroute(TICKETS); await page.route(TICKETS, (r) => r.fulfill({ status: 409, json: { ok: false, reason: 'queued_by_someone_else', helpUrl: '/help' } }));
   await open(page, 'home'); await expect.poll(() => waiting(page)).toBe(0); await page.waitForTimeout(500);
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'home'); await expect(line(page)).toHaveCount(0);
 });

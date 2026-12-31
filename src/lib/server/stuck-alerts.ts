@@ -10,7 +10,7 @@ import { pushTo } from './staff-push';
  * run MCSA. The phone says so itself, without a name (src/lib/help-stuck.js); this only counts those reports and tells people.
  *   30 minutes: the main person, day or night. 2 hours: again, and the backup person too. Three or more at once: all admins, straight away.
  *   All admins too while those two are not named, or when no phone of theirs took it.
- *   (5 minutes shows on the monitoring page only; a day opens an incident that must be written up: monitor-core.js.)
+ *   (5 minutes shows on the admin's first page only; a day opens an incident that must be written up: monitor-core.js.)
  * Told means that a phone took it. Until one did, it is tried again every retryMinutes.
  * It reads reports with the monitor's credential, which cannot see who anybody is, and keeps counts only. Every number is a person's, in config.
  */
@@ -19,6 +19,8 @@ const STEPS = ['2h', 'many', '30m'] as const satisfies readonly Step[]; // the m
 /** Reports carry no running number (it would give his minute away), only the quarter of an hour they came in. So what was counted is kept as: up to which
  *  quarter, and how many in it and the one before (one may still be written while the next quarter begins). Reports deleted later change nothing. */
 const QUARTER = `interval '15 minutes'`;
+/** A report is stored under the start of its quarter, so one made 17 minutes ago can stand 31 minutes back: "the last half hour" reaches to the start of the quarter it began in, never less. */
+const since = (now: string, seconds: string) => `date_bin(${QUARTER}, ${now}::timestamptz - make_interval(secs => ${seconds}), 'epoch')`;
 type Row = { step: Step; seen_at: Date; seen_n: number; n: number; told_at: Date | null; tried_at: Date | null; took: number };
 type Tell = (accountId: string, text: string) => Promise<boolean>;
 const ring: Tell = (id, text) => pushTo(id, text, 'watch');
@@ -41,11 +43,11 @@ export async function stuckTick(now: Date = new Date(), tell: Tell = ring): Prom
     for (const step of STEPS) {
       const was = (await cl.query(`SELECT * FROM monitor.stuck_alerts WHERE step = $1`, [step])).rows[0] as Row;
       const f = (await cl.query(
-        `WITH r AS (SELECT at FROM analytics.events WHERE event = 'help_queue_stuck' AND props->>'ageBucket' = ANY($1) AND at >= least($2::timestamptz - ${QUARTER}, $4::timestamptz - make_interval(secs => $5))),
+        `WITH r AS (SELECT at FROM analytics.events WHERE event = 'help_queue_stuck' AND props->>'ageBucket' = ANY($1) AND at >= least($2::timestamptz - ${QUARTER}, ${since('$4', '$5')})),
               m AS (SELECT greatest(max(at), $2) AS seen_at FROM r)
          SELECT m.seen_at, (SELECT count(*) FROM r WHERE at BETWEEN m.seen_at - ${QUARTER} AND m.seen_at)::int AS seen_n,
                 ((SELECT count(*) FROM r WHERE at > $2) + greatest((SELECT count(*) FROM r WHERE at BETWEEN $2::timestamptz - ${QUARTER} AND $2) - $3::int, 0))::int AS fresh,
-                (SELECT count(*) FROM r WHERE at > $4::timestamptz - make_interval(secs => $5))::int AS at_once FROM m`,
+                (SELECT count(*) FROM r WHERE at >= ${since('$4', '$5')})::int AS at_once FROM m`,
         [cfg.steps[step].buckets, was.seen_at, was.seen_n, now, cfg.atOnceSeconds])).rows[0] as { seen_at: Date; seen_n: number; fresh: number; at_once: number };
       const unheard = was.told_at !== null && was.took === 0;
       const round = f.fresh > 0 && (step !== 'many' || f.at_once >= cfg.manyAtOnce) && (unheard || ago(now, was.told_at, cfg.againMinutes));
@@ -70,11 +72,11 @@ export async function stuckTick(now: Date = new Date(), tell: Tell = ring): Prom
   return run.ran ? { told: run.result } : null;
 }
 
-/** For the monitoring page: what phones reported in the last half hour by age, whether an alert has reached nobody, and what is still to be set up. */
+/** For the admin's first page: what phones reported in the last half hour (up to a quarter more) by age, whether an alert has reached nobody, and what is still to be set up. */
 export async function stuckView(now: Date = new Date()) {
   const mon = getPool('monitor');
   const [seen, unheard, day, who] = await Promise.all([
-    mon.query(`SELECT props->>'ageBucket' AS age, count(*)::int AS n FROM analytics.events WHERE event = 'help_queue_stuck' AND at > $1::timestamptz - make_interval(secs => $2) GROUP BY 1`, [now, cfg.atOnceSeconds]),
+    mon.query(`SELECT props->>'ageBucket' AS age, count(*)::int AS n FROM analytics.events WHERE event = 'help_queue_stuck' AND at >= ${since('$1', '$2')} GROUP BY 1`, [now, cfg.atOnceSeconds]),
     mon.query(`SELECT min(told_at) AS since FROM monitor.stuck_alerts WHERE told_at IS NOT NULL AND took = 0`),
     mon.query(`SELECT opened_at FROM monitor.incidents WHERE detector = 'help_waited_a_day' AND status = 'open' ORDER BY opened_at LIMIT 1`),
     people()

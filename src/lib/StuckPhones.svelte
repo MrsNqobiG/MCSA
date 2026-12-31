@@ -14,9 +14,9 @@
     <p role="alert">This could not be loaded, so we can't tell if a request is stuck. Open the page again.</p>
   {:else}
     {#if view.unheardSince}<p role="alert"><b>No admin's phone has taken the alert of {at(view.unheardSince)}.</b> We keep trying. <a href="/expert/alerts">Set up your phone</a></p>{/if}
-    {#if view.dayOpenSince}<p role="alert"><b>A request waited a day or longer.</b> Reported {at(view.dayOpenSince)}. This is a serious failure: write down what happened and what stops it now. It stays here until that is done.</p>{/if}
+    {#if view.dayOpenSince}<p role="alert"><b>A request waited a day or longer.</b> Reported {at(view.dayOpenSince)}. This is a serious failure. Find out why, and write down what happened and what stops it now. There is no button for that here yet: whoever runs the server closes it, and it stays on this page until then.</p>{/if}
     {#if some.length}
-      <p>Reported by phones in the last half hour. One phone can be in it more than once.</p>
+      <p>Reported by phones in the last half hour, or up to 15 minutes before that. One phone can be in it more than once.</p>
       <ul>{#each some as a (a.age)}<li>{AGE[a.age]}: {a.n}</li>{/each}</ul>
     {:else}<p>No phone reported one in the last half hour.</p>{/if}
     <p>A phone with no signal can't report until it is back.</p>

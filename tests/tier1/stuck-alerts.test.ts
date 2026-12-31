@@ -77,8 +77,15 @@ describe.skipIf(!HAVE_DB)('a request stuck on a phone rings the admins (Tier 1)'
     await report('5m', 2); await tick(0); expect(heard()).toEqual([]);
     await report('5m'); await tick(1); expect(heard()).toEqual(all('many', 3));
   });
+  it('a report made up to half an hour ago is always on the page and counts for "at once", whatever the minute; one from an hour ago does neither', async () => {
+    const put = (quarter: Date) => owner.query(`INSERT INTO analytics.events (id, event, props, source, at) OVERRIDING SYSTEM VALUE SELECT -1 - floor(random() * 9e15)::bigint, 'help_queue_stuck', '{"ageBucket":"5m","deviceClass":"android"}', 'page-beacon', $1`, [quarter]);
+    const noon = Date.UTC(2026, 11, 30, 12), quarter = (min: number) => new Date(noon + Math.floor(min / 15) * 15 * 60_000), seen = async (min: number) => (await mod.stuckView(new Date(noon + min * 60_000))).ages.find((a) => a.age === '5m')!.n;
+    for (const made of [0, 14, 15, 29]) { await owner.query(`DELETE FROM analytics.events WHERE event = 'help_queue_stuck'`); await put(quarter(made)); for (const later of [0, 1, 17, 30]) expect(await seen(made + later), `made at ${made}, looked ${later} later`).toBe(1); expect(await seen(made + 60)).toBe(0); }
+    await owner.query(`DELETE FROM analytics.events WHERE event = 'help_queue_stuck'`); await owner.query(`UPDATE monitor.stuck_alerts SET seen_at = $1`, [new Date(noon - 3_600_000)]);
+    for (const min of [14, 14, 31]) await put(quarter(min)); await mod.stuckTick(new Date(noon + 31 * 60_000), async (_, text) => { rung.push(['', text]); return true; }); expect(rung.splice(0).map((r) => r[1])).toEqual(Array(3).fill(say('many', 3)));
+  });
   it('three reports spread over more than half an hour are not "at once"', async () => {
-    await report('5m', 2); await owner.query(`UPDATE analytics.events SET at = at - make_interval(secs => $1) WHERE event = 'help_queue_stuck'`, [cfg.atOnceSeconds]);
+    await report('5m', 2); await owner.query(`UPDATE analytics.events SET at = at - make_interval(secs => $1) WHERE event = 'help_queue_stuck'`, [cfg.atOnceSeconds + 900]);
     await report('5m'); await tick(0); expect(heard()).toEqual([]);
   });
   it('one message to each person, about the most serious', async () => {
@@ -140,7 +147,7 @@ describe.skipIf(!HAVE_DB)('a request stuck on a phone rings the admins (Tier 1)'
     const { monitorTick } = await import('../../src/lib/server/monitor'); await monitorTick(new Date(Date.now() + 15 * 60_000)); await monitorTick(new Date(Date.now() + 15 * 60_000));
     expect((await owner.query(`SELECT status, severity FROM monitor.incidents WHERE detector = 'help_waited_a_day'`)).rows).toEqual([{ status: 'open', severity: 'page' }]);
     await expect(owner.query(`UPDATE monitor.incidents SET status = 'closed' WHERE detector = 'help_waited_a_day'`), 'never closed without what stops it').rejects.toThrow();
-    const v = await mod.stuckView(); expect(v.dayOpenSince).not.toBeNull(); expect(page(v)).toContain('This is a serious failure: write down what happened');
+    const v = await mod.stuckView(); expect(v.dayOpenSince).not.toBeNull(); expect(page(v)).toContain('This is a serious failure. Find out why, and write down what happened');
   });
   it('the page: each age with its number, nothing when there is none, and never "none" when it could not be read', async () => {
     const none = await mod.stuckView();
@@ -160,7 +167,7 @@ describe.skipIf(!HAVE_DB)('a request stuck on a phone rings the admins (Tier 1)'
 
 describe('the words on a lock screen and the numbers', () => {
   it('no alert says that somebody asked for help, or who', () => {
-    for (const s of Object.values(cfg.steps)) { expect(s.text).toMatch(/^MCSA: \{n\} waiting [a-z0-9 ]+\. Open the monitoring page\.$/); expect(s.text).not.toMatch(/help|crisis|safe|request|phone|\bman\b|\bmen\b/i); expect(s.text.length).toBeLessThan(100); }
+    for (const s of Object.values(cfg.steps)) { expect(s.text).toMatch(/^MCSA: \{n\} waiting [a-z0-9 ]+\. Open MCSA to see it\.$/); expect(s.text).not.toMatch(/help|crisis|safe|request|phone|\bman\b|\bmen\b/i); expect(s.text.length).toBeLessThan(100); }
   });
   it('the operator\'s steps, and only ages a phone can report', () => {
     expect([cfg.steps['30m'].buckets, cfg.steps['2h'].buckets, cfg.steps.many.buckets, cfg.manyAtOnce]).toEqual([['30m'], ['2h', '1d'], AGE_BUCKETS.map((b) => b.label), 3]);

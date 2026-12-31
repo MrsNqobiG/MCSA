@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { chromium, type BrowserType, type Page, type Request } from '@playwright/test';
+import { chromium, type BrowserContext, type BrowserType, type Page, type Request } from '@playwright/test';
 
 /**
  * L781: in Firefox (F66; PRs 103 and 101) /directory was drawn and "the network goes quiet" never came in 120 s, and nothing said what
@@ -54,32 +54,55 @@ export async function whatIsOpen(page: Page): Promise<string[]> {
 }
 
 /**
+ * L1016: what each context asks for, counted as it happens. page.requests() will not do: it keeps the last hundred, so a request
+ * still open could drop off it. The service worker's own requests count for every page, where the engine shows them (Chromium).
+ */
+type Asked = { n: number; open: Map<Request, number>; last: WeakMap<Page, number>; everyone: number; opening: WeakMap<Page, number>; since: WeakMap<Page, number> };
+const asked = new WeakMap<BrowserContext, Asked>();
+const pageOf = (r: Request): Page | null => { try { return r.serviceWorker() ? null : r.frame().page(); } catch { return null; } }; // null: nobody's in particular, so everybody's
+function count(context: BrowserContext) {
+  const a: Asked = { n: 0, open: new Map(), last: new WeakMap(), everyone: 0, opening: new WeakMap(), since: new WeakMap() };
+  asked.set(context, a);
+  context.on('request', (r) => {
+    const n = ++a.n, page = pageOf(r);
+    a.open.set(r, n);
+    if (page) a.last.set(page, n); else a.everyone = n;
+    if (page && r.isNavigationRequest() && r.frame() === page.mainFrame()) a.opening.set(page, n);
+  });
+  for (const over of ['requestfinished', 'requestfailed'] as const) context.on(over as 'requestfinished', (r) => { a.open.delete(r); });
+  // a page that has opened starts its count at the request that opened it: what the page before it left open is gone
+  context.on('page', (page) => { page.on('framenavigated', (f) => { const n = a.opening.get(page); if (n && f === page.mainFrame()) a.since.set(page, n); }); });
+}
+
+/**
  * L1016: Playwright (1.66.1) can say "quiet" before the page has loaded, take it back when the page loads, and never say it
  * again: a request came and went in between, and that does not start its clock a second time. Seen with no app at all
  * (never-quiet.spec.ts). So a wait still going after `from` ms also ends here, on what the tool itself means by quiet: the page has
  * loaded, nothing is open, and nothing was asked for 500 ms. Anything open, or a page that cannot answer, keeps it waiting.
  */
 async function quietButNotSaid(page: Page, over: () => boolean, from = 2000): Promise<void> {
-  const rest = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+  const rest = (ms: number) => new Promise((ok) => setTimeout(ok, ms)), a = asked.get(page.context());
   const look = async () => {
-    const asked = await within(page.requests().catch(() => null), 5000);
-    const state = await within(page.evaluate(() => `${document.readyState} ${performance.timeOrigin}`).catch(() => ''), 5000);
-    return asked === 'no answer' || !asked || !state.startsWith('complete ') ? null : { asked, state, last: asked.at(-1) };
+    const loaded = await within(page.evaluate(() => document.readyState === 'complete' && performance.timeOrigin).catch(() => false as const), 5000);
+    if (!a || !loaded || loaded === 'no answer') return null;
+    const since = a.since.get(page) ?? 0;
+    for (const [r, n] of a.open) if (n >= since && [page, null].includes(pageOf(r))) return null;
+    return `${loaded} ${a.last.get(page)} ${a.everyone}`;
   };
-  for (await rest(from); !over(); await rest(500)) {
-    const a = await look(); if (!a) continue;
+  for (await rest(from); a && !over(); await rest(250)) {
+    const before = await look();
+    if (!before) continue;
     await rest(500);
-    if ((await Promise.all(a.asked.map(openState))).some(Boolean)) continue;
-    const b = await look();
-    if (b && b.last === a.last && b.state === a.state && !over()) return console.log(`\nQUIET, BUT NEVER SAID — ${pathOf(page.url())}: loaded, nothing open, nothing asked for 500 ms (L1016)`);
+    if (before === (await look()) && !over()) return console.log(`\nQUIET, BUT NEVER SAID — ${pathOf(page.url())}: loaded, nothing open, nothing asked for 500 ms (L1016)`);
   }
-  await new Promise(() => {}); // the other wait has ended
+  await new Promise(() => {}); // the other wait has ended, or nothing was counted: this one says nothing
 }
 
 const proto = Object.getPrototypeOf(chromium) as BrowserType, launch = proto.launch;
 let patched = false;
 proto.launch = async function (this: BrowserType, ...args) {
   const browser = await launch.apply(this, args);
+  browser.on('context', count);
   if (!patched) browser.on('context', (c) => c.on('page', (p) => {
     if (patched) return;
     patched = true;

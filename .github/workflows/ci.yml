@@ -439,6 +439,10 @@ jobs:
             if [ -n "$lat" ]; then node -e 'const r=require(process.argv[1]); console.log("  interaction latency (" + r.cpuSlowdown + "x CPU, budget " + r.budgetMs + " ms): " + r.rows.map((x) => x.interaction + " " + x.worstEventMs + " ms").join("; "))' "$PWD/$lat"; fi
             # L892: the same taps beside other tests. Written down on every run, never a reason to fail
             node "$GITHUB_WORKSPACE/scripts/audit/latency-busy.mjs" "$PWD" || echo "  busy machine: NOT MEASURED (its figures could not be read)"
+            # L1016: how often the test tool lost a page's "quiet" and our own count ended the wait. Written down, never a reason to fail
+            for p in chromium firefox webkit mobile-safari mobile-chrome; do
+              if ls ci-$p-*/07-e2e-playwright.log >/dev/null 2>&1; then echo "  quiet, but never said, $p: $(cat ci-$p-*/07-e2e-playwright.log | grep -c '^QUIET, BUT NEVER SAID' || true) times"; else echo "  quiet, but never said, $p: NOT KNOWN (no log)"; fi
+            done
             # L77: on WebKit the offline-card test may step down to a cache-level proof (a Playwright limit); say which happened
             for p in webkit mobile-safari; do
               if ! ls ci-$p-*/e2e-report.json >/dev/null 2>&1; then echo "  $p offline card: UNKNOWN (no test report published)"; elif grep -q "cache-level proof" ci-$p-*/e2e-report.json; then echo "  $p offline card: cache-level proof (Playwright WebKit did not complete the offline navigation)"; elif grep -q "offline: card served from service-worker cache" ci-$p-*/e2e-report.json; then echo "  $p offline card: full offline load from the service worker"; else echo "  $p offline card: UNKNOWN (test not found in the report)"; fi

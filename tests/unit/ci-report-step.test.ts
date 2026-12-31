@@ -45,6 +45,14 @@ describe("CI's report step", () => {
     expect(fs.readFileSync(path.join(root, 'none', 'page.md'), 'utf8')).toMatch(/by itself: NOT MEASURED[\s\S]*busy machine: NOT MEASURED/);
     expect(text).toContain('mobile-safari offline card');
   });
+  it('L1016: says how often a page was quiet and the test tool never said so, and stops nothing', () => {
+    const d = path.join(root, 'lost', 'ci-out', `ci-${parts.find((p) => p.project === 'firefox')?.name}`);
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, '07-e2e-playwright.log'), '  ok 1\n\nQUIET, BUT NEVER SAID — /: loaded\n  ok 2\nQUIET, BUT NEVER SAID — /help: loaded\n');
+    const text = summary('lost');
+    expect(text).toContain('  quiet, but never said, firefox: 2 times');
+    expect(text).toContain('  quiet, but never said, chromium: NOT KNOWN (no log)');
+  });
   it('L892: over the limit beside other tests is written down, on the run\'s page too, and stops nothing', () => {
     const text = summary(chromium[0].name), line = 'busy machine | home → help: middle 120 ms, slowest 312 ms, 2 of 5 over 200 ms';
     expect(text).toContain(line);

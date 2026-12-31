@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import http from 'node:http';
 import { sayAfter, whatIsOpen } from './never-quiet';
 
@@ -47,17 +47,30 @@ test('a page that is quiet has nothing open, and nothing is said', async ({ page
   expect((await whatIsOpen(page))[0]).toMatch(/^still open, of the last \d+ requests: none$/);
 });
 
-// L1016: no app here. The page is busy before it has loaded, and one request comes and goes meanwhile.
-test('a page that went quiet before it had loaded is still seen to be quiet', async ({ page }) => {
+/** L1016: no app here. The page is busy before it has loaded, one request comes and goes meanwhile, and then `after` runs. */
+async function lostQuiet(page: Page, after: string, look: () => Promise<void>) {
+  const said: string[] = [], log = console.log;
   const server = http.createServer((q, s) => {
+    if (q.url === '/open') return; // never answered
     if (q.url === '/late.js') return void setTimeout(() => s.writeHead(200, { 'content-type': 'text/javascript' })
-      .end("const end = performance.now() + 1500; while (performance.now() < end); const r = new XMLHttpRequest(); r.open('GET', '/one', false); r.send();"), 150);
+      .end(`const end = performance.now() + 1500; while (performance.now() < end); const r = new XMLHttpRequest(); r.open('GET', '/one', false); r.send(); ${after}`), 150);
     s.writeHead(200, { 'content-type': 'text/html' }).end(q.url === '/' ? '<!doctype html><title>x</title><script defer src="/late.js"></script>' : 'x');
   });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
-  try {
-    await page.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/`);
-    await page.waitForLoadState('networkidle', { timeout: 15_000 });
-    expect((await whatIsOpen(page))[0]).toMatch(/: none$/);
-  } finally { server.closeAllConnections(); server.close(); }
+  console.log = (...a) => { said.push(a.join(' ')); }; // CI counts these lines, and a planted page is not one of its own
+  try { await page.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/`); await look(); } finally { console.log = log; server.closeAllConnections(); server.close(); }
+  return said.join('\n');
+}
+const quiet = (page: Page) => page.waitForLoadState('networkidle', { timeout: 8000 });
+
+test('a page that went quiet before it had loaded is still seen to be quiet, and the log says so', async ({ page }) => {
+  expect(await lostQuiet(page, '', async () => { await quiet(page); expect((await whatIsOpen(page))[0]).toMatch(/: none$/); })).toContain('QUIET, BUT NEVER SAID — /');
+});
+
+for (const [name, after] of [
+  ['that asks every 300 ms', "setInterval(() => { void fetch('/again'); }, 300);"],
+  ['with one request still open', "void fetch('/open');"],
+  ['with one request still open and 150 since', "void fetch('/open'); (async () => { for (let i = 0; i < 150; i++) await (await fetch('/again')).text(); })();"]
+]) test(`a page ${name} is never called quiet`, async ({ page }) => {
+  expect(await lostQuiet(page, after, () => expect(quiet(page)).rejects.toThrow(/Timeout/))).not.toContain('NEVER SAID');
 });

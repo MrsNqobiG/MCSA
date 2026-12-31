@@ -683,7 +683,10 @@ import { createRequestWatch } from './request-watch.js';
   function sayStopped(noAnswer = false) {
     if (!stopped() || leavingNow || onHelp() || (noAnswer && cutOff)) return;
     saidAt = noAnswer ? Date.now() : 0;
-    owe(''); infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // words approved by the operator, 26 Dec 2026
+    owe(''); itStopped();
+  }
+  function itStopped() {
+    infoTitle = 'We stopped the log-out'; infoNotice = 'It did not finish, so nothing was deleted from this phone. Log out again when you are ready.'; // words approved by the operator, 26 Dec 2026
   }
   /** The phone is cleared; only his sign-in is still to be ended. Never the clearing again: what is here now is another man's. */
   async function endSignIn() {
@@ -1302,7 +1305,7 @@ import { createRequestWatch } from './request-watch.js';
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
-      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} {tryHelp} />
+      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} off={async () => { await offHelpNow(); if (signedIn) itStopped(); }} {tryHelp} />
       {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} {tryHelp} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">

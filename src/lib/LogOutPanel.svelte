@@ -4,9 +4,13 @@
   import { goes, type Goes } from './log-out';
   import HelpFirst from './HelpFirst.svelte';
   import { helpFirst, type Tried } from './one-more-try.svelte';
-  let { who, half, out, stay, tryHelp }: { who: string; half: boolean; out: () => Promise<void>; stay: () => void; tryHelp: () => Promise<Tried> } = $props();
+  let { who, half, out, stay, off, tryHelp }: { who: string; half: boolean; out: () => Promise<void>; stay: () => void; off: () => void; tryHelp: () => Promise<Tried> } = $props();
   const first = helpFirst(() => tryHelp()); // F338: his request for a person goes before he is logged out
-  $effect(() => () => first.end());
+  // he opened HELP: a log-out with nothing waiting goes on, as before. One that stopped at his request does not, and he is told when he is back
+  let gone = false, over = false;
+  const leftIt = () => { if (!over) { over = true; off(); } };
+  $effect(() => () => { gone = true; if (first.how) leftIt(); });
+  const staying = () => { over = true; first.end(); stay(); };
   let g = $state<Goes | undefined>(), busy = $state(false), head = $state<HTMLElement>();
   $effect(() => { if (!half) void goes(who).then((r) => { g = r; }); });
   $effect(() => { void half; head?.focus(); });
@@ -15,9 +19,14 @@
   async function go() {
     if (busy) return;
     busy = true;
-    if (!half && !first.how && !(await first.clear())) { busy = false; return; }
+    if (!half && !first.how) {
+      const none = await first.clear();
+      if (!none && gone) leftIt();
+      if (!none || over) { busy = false; return; }
+    }
+    over = true;
     await out(); // out: the page is on its way. No answer: `half`
-    busy = false;
+    busy = over = false;
   }
   async function again() { if (busy) return; busy = true; const ok = await first.clear(); busy = false; if (ok) void go(); }
 </script>
@@ -30,7 +39,7 @@
     </div>
     <button class="lk-btn wide" aria-disabled={busy} onclick={go}>{busy ? 'One moment…' : 'Try again'}</button>
     <a class="lk-btn wide ghost" href="/" data-sveltekit-reload>Close</a>
-  {:else if first.how}<HelpFirst {first} {busy} {again} {go} {stay} />
+  {:else if first.how}<HelpFirst {first} {busy} {again} {go} stay={staying} />
   {:else}
     <div>
       <h1 tabindex="-1" bind:this={head}>Log out of this phone?</h1>
@@ -44,7 +53,7 @@
       <p>Everything else MCSA kept on this phone for you goes too, like finished lessons, your week in check-ins and words you haven't shared yet. Settings on this phone, like dark mode, start again for anyone who uses it. The help numbers stay. Your account and what you already sent are safe: sign in again any time.</p>
       {#if g === null || g?.journal}<p><a class="keep" href="/journal">Open my journal to save a copy first</a></p>{/if}
     </div>
-    {#if !busy}<button class="lk-btn wide" onclick={stay}>Stay</button>{/if}
+    {#if !busy}<button class="lk-btn wide" onclick={staying}>Stay</button>{/if}
     <button class="lk-btn wide ghost" aria-disabled={busy} data-action="logOutNow" onclick={go}>{busy ? 'One moment…' : 'Log out'}</button>
   {/if}
 </div>

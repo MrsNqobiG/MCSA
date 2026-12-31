@@ -6,7 +6,7 @@ async function page(pathname: string, whose: object, cookie = '') {
   const doc = { cookie };
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
   vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
-  vi.stubGlobal('document', doc); vi.stubGlobal('location', { pathname, replace: () => went.push('left'), reload: () => went.push('again') });
+  vi.stubGlobal('document', doc); vi.stubGlobal('location', { pathname, search: '', replace: (to: string) => went.push(to === '/' ? 'left' : to === pathname ? 'again' : to), reload: () => went.push('reloaded') }); // F320: again, never by reload()
   vi.stubGlobal('window', globalThis); vi.stubGlobal('addEventListener', (k: string, f: (e: unknown) => void) => (hear[k] ??= []).push(f)); vi.stubGlobal('dispatchEvent', () => true);
   vi.stubGlobal('indexedDB', { open: (n: string) => { asked.push(n); throw new Error('not here'); } });
   const { privateStore } = await import('../../src/lib/private-store.js'), { slotName } = await import('../../src/lib/private-wipe.js'), store = privateStore('mcsa-goals');

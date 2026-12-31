@@ -47,7 +47,7 @@ describe('client copy: words only (L727)', () => {
         expect(kept).not.toHaveProperty(k);
         at(back)[last] = at(json)[last];
         if (/^(note|status)$/.test(k)) continue;
-        expect(app, `${name} ${k}`).not.toMatch(new RegExp(`\\.${k.replace('.', '\\.')}\\b`));
+        expect(app, `${name} ${k}`).not.toMatch(new RegExp(`\\.${k.replaceAll('.', '\\.')}\\b`));
       }
       expect(back).toEqual(json);
     }

@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 const A = 'a'.repeat(16);
 async function page(pathname: string, whose: object, cookie = '') {
   vi.resetModules(); const kept = new Map<string, string>([['mcsa.whose.v1', JSON.stringify(whose)], ['mcsa.journal.mark.v1', 'm1']]), asked: string[] = [], hear: Record<string, ((e: unknown) => void)[]> = {}, went: string[] = [];
-  const doc = { cookie };
+  const doc = { getElementById: () => null,  cookie, body: { style: { visibility: '' } } };
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
   vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
   vi.stubGlobal('document', doc); vi.stubGlobal('location', { pathname, search: '', replace: (to: string) => went.push(to === '/' ? 'left' : to === pathname ? 'again' : to), reload: () => went.push('reloaded') }); // F320: again, never by reload()

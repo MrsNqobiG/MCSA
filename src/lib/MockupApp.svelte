@@ -13,6 +13,7 @@
   import { roomsNeverNamed } from '../../config/notifications.v0.json';
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
+  import { leavePage } from './leave-page.js';
   import { owe, owes, settleOut, someoneNew, stillBy } from './log-out-owed.js';
   import { attemptsAtSeconds, attemptTimeoutMs, earlyTapMinutes, jitterFraction, statusAtSeconds } from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, loggedOutHere, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
@@ -686,7 +687,7 @@ import { createRequestWatch } from './request-watch.js';
     await settleOut();
     if (noted ? owes('o') : !someoneNew() && !(await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false))) return;
     await offHelpNow();
-    window.location.href = '/';
+    leavePage(() => { window.location.href = '/'; }, true);
   }
   let goingOut = $state(false); // this page's own log-out is under way: what another tab clears meanwhile does not send this page off (outElsewhere)
   async function logOut() {
@@ -719,7 +720,7 @@ import { createRequestWatch } from './request-watch.js';
     if (!able && makeRoom() && (able = await leavingMan(myHandle, named))) owe((out ? '' : 'o') + 'w'); // the phone was full: written down now, so another man's things stay
     await wipeDevice({ keepCrisisCard: true, listed: able });
     if (!able && !out) owe('o'); // there is room to write it now
-    if (out) { await offHelpNow(); window.location.href = '/'; return; }
+    if (out) { await offHelpNow(); leavePage(() => { window.location.href = '/'; }, true); return; }
     signedIn = hinted = outElsewhere = goingOut = false; half = true; myHandle = '';
     if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
     void settleOut();
@@ -826,7 +827,7 @@ import { createRequestWatch } from './request-watch.js';
     }
     tellBy = 0; // F261: settled. One he makes later gets its own time
     if (askedThen) { askedThen = false; if (!help) { untrack(() => { infoNotice = ''; v.goHelp(); }); return; } }
-    if (!help) location.replace('/');
+    if (!help) leavePage(() => { if (onHelp()) return false; location.replace('/'); });
   });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
   async function loadOlder() {
@@ -1166,7 +1167,7 @@ import { createRequestWatch } from './request-watch.js';
 
 <noscript>
   <!-- JS-off safety net (CLAUDE.md §2): the mock-up's buttons need JS; this link never does -->
-  <a class="nojs-help" href="/help">I need help now</a>
+  <a class="nojs-help" href="/help" data-sveltekit-reload>I need help now</a>
 </noscript>
 
 <main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>

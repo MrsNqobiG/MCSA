@@ -1,4 +1,6 @@
 // Deleting the private stores (private-store.js), on its own so the home page, which only wipes at log-out, stays small.
+import { leavePage } from './leave-page.js';
+
 /** every private store on this phone */
 export const PRIVATE_DBS = Object.freeze(['mcsa-journal', 'mcsa-goals', 'mcsa-courses', 'mcsa-growth', 'mcsa-messages', 'mcsa-week']);
 
@@ -177,7 +179,7 @@ export const thisPage = { man: null, left: false };
 /** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
 export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
 /** F320: this page again, for another man. Not reload(): Firefox then puts back what the man before him had typed in it */
-export const startAgain = () => location.replace(location.pathname + location.search);
+export const startAgain = () => leavePage(() => location.replace(location.pathname + location.search)); // F902: every caller, so the page asks once
 /** F299: one per handle and page, shared while it is still being worked out: a slow phone pays for it once, not at every look. In memory only.
  *  Who is here now is never kept with it; that is read from the phone each time (private-store.js notHim). @type {Map<string, Promise<string>>} */
 const tags = new Map();

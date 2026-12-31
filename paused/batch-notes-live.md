@@ -215,3 +215,9 @@ The supervisor's session is archived: nobody reads or merges batches until the o
 - Batch 4 joined locally: 95c5cf2c (02b96544 + ab154c89), not pushed; full local checks running (scratch b46.sh).
 - L1005 was needed because `node-forge` got a high-rated warning: the required check fails on every PR until batch 3 is in main.
 - Next free ledger number: L1006.
+
+## 31 Dec 2026, 01:05 UTC: RUNNING
+- **Batch 3 merged:** main 1a59cd86 (same files as ab154c89).
+- **Batch 4 = draft PR 174**, `gemini/batch-4` a97adc06. The supervisor has read it: nothing blocking. Help speed on this version is being measured (scratch latb4.txt).
+- **I do not press merge any more:** a merge through the connected account puts a personal address on main's commit. The supervisor says the operator chose that it presses merge from the no-reply account. When 174 is green, send it: commit, check counts, osv packages, commits since a97adc06.
+- If PR 169 lands first: join main, run everything again, send the new commit.

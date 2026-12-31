@@ -6,11 +6,16 @@
  * was tried may have landed: then a "take it down" waits in its place.
  * It stops nothing: the heavy-words card is shown as he writes, and the server reads the post when it lands, as always.
  */
-import { change, drop, later, mayKeep, mend, onlyFor, onPhone, put, rows, sendLater, sending, setLater, settle, type Draft, type Post } from './message-store';
-import { sendJobs } from './jobs';
+import { change, drop, later, mayKeep, mend, onlyFor, onPhone, put, rows, sendLater, sending, setLater, settle, showPosts as keptPosts, type Draft, type Post } from './message-store';
+import { jobs, sendJobs } from './jobs';
 import { send } from './recovered-client';
 import { notYet } from './safety-tools.js';
-export { keepPosts, showPosts } from './message-store';
+export { keepPosts } from './message-store';
+/** F514: the posts this phone kept, with a Respect or Solidarity that still waits here shown as he left it */
+export async function showPosts(...[home, show]: Parameters<typeof keptPosts>): Promise<void> {
+  const mine = (await jobs().catch(() => [])).flatMap((j) => { const [k, id, kind] = j.job.split(':'); return k === 'react' && j.no === undefined ? [{ id, key: kind === 'respect' ? 'myRespect' : 'mySolidarity', on: JSON.parse(j.fields[0][1]).on === true }] : []; });
+  return keptPosts(home, (h, list, ...rest) => show(h, list.map((p) => mine.reduce((q, m) => (m.id === (q as { id?: string }).id ? { ...q, [m.key]: m.on } : q), p)), ...rest));
+}
 
 /* The phone app's own state, as much of it as is used here. */
 type Row = { id: string | number; pending?: boolean; waits?: number; kept?: boolean };
@@ -95,9 +100,9 @@ async function shareOne(f: typeof fetch, post: Words, who: string, room: string,
 export async function sendAll(f: typeof fetch, posts = true): Promise<boolean> {
   const refused = await sendLater(f);
   if (!posts) return refused;
-  await sendJobs(f).catch(() => {}); // F498
+  const reacted = await sendJobs(f).catch(() => false); // F498
   const who = (await onPhone())?.who;
-  if (who && await run(f, who)) dispatchEvent(new Event('mcsa:posted')); // Home shows what is true now
+  if (who && await run(f, who) || reacted) dispatchEvent(new Event('mcsa:posted')); // Home shows what is true now
   return refused;
 }
 

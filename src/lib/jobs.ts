@@ -61,14 +61,16 @@ async function once(f: typeof fetch, j: Job): Promise<'ok' | 'later' | 'stop' | 
   } catch { return 'later'; }
 }
 /** What waits goes, oldest first, one sender at a time across tabs. */
-export const sendJobs = (f: typeof fetch): Promise<void> => inTurn('mcsa-jobs', async () => {
+export const sendJobs = (f: typeof fetch): Promise<boolean> => inTurn('mcsa-jobs', async () => {
+  let reacted = false; // F514: a Respect went, so the wall reads its posts again
   for (const { id } of await jobs()) {
     const j = (await jobs()).find((x) => x.id === id); // read again: taken back or changed since is not sent
     if (!j || j.no !== undefined) continue;
     if (!j.tried) await store.update(id, (v) => ({ ...v, tried: true })); // written first: an answer can get lost
     const r = await once(f, j);
     if (r === 'stop') break;
-    if (r === 'ok') await store.remove(id); else if (r !== 'later') await store.update(id, (v) => ({ ...v, no: r.no }));
+    if (r === 'ok') { await store.remove(id); reacted ||= j.job.startsWith('react:'); } else if (r !== 'later') await store.update(id, (v) => ({ ...v, no: r.no }));
   }
   if (!(await jobs()).some((j) => j.no === undefined)) flag(false);
+  return reacted;
 });

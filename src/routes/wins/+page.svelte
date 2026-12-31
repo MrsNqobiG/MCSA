@@ -14,7 +14,8 @@
   import { Toaster, toast } from '$lib/look/kit/index.js';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import walls from '../../../config/walls.v0.json';
-  import { react, whyNot, ago } from '$lib/post-client';
+  import { whyNot, ago } from '$lib/post-client';
+  import { KEPT_LINE, reactOrKeep } from '$lib/kept-react';
   import { loadWins, tryWin, type Page, type Win } from '$lib/walls-client';
 
   const copy = POSTS_RALLY_WINS.n96;
@@ -49,12 +50,13 @@
     if (busy) return;
     const key = kind === 'respect' ? 'myRespect' : 'mySolidarity', on = !w[key];
     busy = w.id + kind;
-    const r = await react(fetch, w.id, kind, on);
+    const r = await reactOrKeep(fetch, w.id, kind, on);
     busy = '';
-    if (r.ok) {
+    if (r.state === 'saved' || r.state === 'kept') {
+      if (r.state === 'kept') toast(KEPT_LINE, { kind: 'info' });
       w[key] = on;
       if (w.counts) w.counts[kind === 'respect' ? 'respectN' : 'solidarityN'] += on ? 1 : -1;
-    } else toast(whyNot("That didn't save.", r.reason), { kind: 'error' });
+    } else toast(whyNot("That didn't save.", r.state === 'no' ? r.reason : 'offline'), { kind: 'error' });
   }
 
   async function tryToo(w: Win) {

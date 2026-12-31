@@ -8,8 +8,8 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 
 | Status | Entries |
 |---|---|
-| works (checked) | 317 |
-| partly works | 139 |
+| works (checked) | 318 |
+| partly works | 138 |
 | demo only | 5 |
 | built per the list on 1 Nov (unchecked since) | 5 |
 | named in code and tests (unchecked) | 5 |
@@ -37,7 +37,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | §8 Professional (pro) journey | 38 | 19 | 0 | 1 | 0 | 2 | 0 | 3 | 0 | 7 | 2 | 2 | 2 |
 | §9 Moderators | 9 | 21 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 1 | 0 | 0 | 3 |
 | §10 Admin, partners, sponsors and research | 24 | 23 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 3 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 28 | 14 | 0 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 1 |
+| §11 Screens and states that cut across every journey | 29 | 13 | 0 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 1 |
 | §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 | 5 | 1 | 0 | 0 |
 
 ## §1 A man's first visit: install, welcome and onboarding
@@ -642,7 +642,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | X-02 | Back control | [B] keep | partly works | set by hand | the phone app, /wins/new, /shoutouts/new, /posts/[id] — tests/e2e/kept-words.spec.ts, tests/e2e/post-offline.spec.ts (chromium, 25 Dec 2026) — F124, F126: an unfinished post, journal words, a win, a shoutout line, a reply and a report note are kept on his phone and put back. Not kept, on purpose: a question to a professional (health information) and an edit (its time window closes). A rally request and a crew charter have no free text |
 | X-03 | Status line | [D] keep | partly works | set by hand | the line above the tabs — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — says what waits and links to it; no "up to date" claim |
 | N79 | Offline, queued, not sent | [D] changed | works (checked) | set by hand | /settings/waiting — tests/e2e/waiting.spec.ts (chromium, 22 Dec 2026) — F43: what waits on this phone, Send now, Take it back |
-| X-04 | Encrypted offline queue and sync | [D] changed | partly works | set by hand | tests/e2e/offline-queue.spec.ts, tests/e2e/post-offline.spec.ts, tests/tier1/offline-queue.test.ts, tests/e2e/dm.spec.ts — Check-ins, consent, posts and private messages (F20) wait on the phone, encrypted, and go once; log-out wipes them. Reactions and reports are not kept to send later |
+| X-04 | Encrypted offline queue and sync | [D] changed | works (checked) | set by hand | tests/e2e/offline-queue.spec.ts, tests/e2e/post-offline.spec.ts, tests/tier1/offline-queue.test.ts, tests/e2e/dm.spec.ts, tests/e2e/protect-offline.spec.ts, tests/e2e/react-offline.spec.ts — Check-ins, consent, posts, private messages (F20), reports, blocks and mutes (F30), Respect and Solidarity (F514), and what he presses on the pages of F498 to F501 wait on the phone, encrypted, and go once; log-out wipes them |
 | N80 | Needs signal | [D] keep | partly works | set by hand | every form but the Crisis builder's nine pages — tests/e2e/needs-signal.spec.ts, tests/unit/form-sends.test.ts — F215: he stays on the page, his words stay, and he is told. Left: sign-in, the second step, recovery, the distress queue and a professional's help desk |
 | X-05 | Connected but nothing gets through ("lie-fi") | [P] keep | works (checked) | set by hand | the shared waiting state — tests/e2e/stuck-connection.spec.ts, tests/e2e/firesides.spec.ts — F211, F258: said after five seconds on every page that waits for the network, one shared line; each page gives up by itself and one press tries again. What he sends is F215 and X-04 |
 | X-06 | Cold open with no signal [D fix] | [-] changed | partly works | set by hand | tests/e2e/offline-cold-open.spec.ts — Every member screen opens as the app with no signal, and the help card stays the fallback. His last-seen rooms and profile are not kept on the phone |

@@ -5,8 +5,8 @@
   import { onMount } from 'svelte';
   import { SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
   import { neverAgain } from '$lib/battery';
-  let { kind, close }: { kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery'; close: (went?: boolean) => void } = $props();
-  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : kind === 'install' ? 'installBar' : kind === 'refused' ? 'refusedBar' : kind === 'leaving' ? 'leavingBar' : kind === 'battery' ? 'batteryBar' : 'clearedBar']);
+  let { kind, close }: { kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery' | 'react' | 'reactLost'; close: (went?: boolean) => void } = $props();
+  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : kind === 'install' ? 'installBar' : kind === 'refused' ? 'refusedBar' : kind === 'leaving' ? 'leavingBar' : kind === 'battery' ? 'batteryBar' : kind === 'react' ? 'reactBar' : kind === 'reactLost' ? 'reactLostBar' : 'clearedBar']);
   let warned = $state('');
   let said = $state(''); // filled after the region exists, so a screen reader reads it out
   onMount(() => { const t = setTimeout(() => { said ||= copy.line; }, 50); return () => clearTimeout(t); });

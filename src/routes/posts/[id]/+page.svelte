@@ -18,6 +18,9 @@
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import { POSTS_RALLY_WINS } from '$lib/posts-rally-wins.js';
   import WORDS from '../../../../config/wall-words.v0.json';
+  import { noReply, reactJob } from '$lib/kept-react';
+  import Waiting from '$lib/look/Waiting.svelte';
+  import type { Kept } from '$lib/jobs';
   import { markHelpful } from '$lib/walls-client';
   import { loadPost, reply, switchReplies, showCounts, putSticker, react, save, whyNot, ago, type Loaded, type OnePost } from '$lib/post-client';
 
@@ -28,6 +31,9 @@
 
   let value = $state('');
   let keeper = $state<ReturnType<typeof KeptWords>>(); // F124: an unsent reply stays on his phone, one per post
+  let waiting = $state<ReturnType<typeof Waiting>>(); // F514: his Respect or Solidarity, when MCSA gave no answer
+  /** he took one back: the button turns back too */
+  const turnBack = (j: Kept) => { const { kind, on } = JSON.parse(j.fields[0][1]) as { kind: string; on: boolean }; if (j.no === undefined) set({ [kind === 'respect' ? 'myRespect' : 'mySolidarity']: !on }); };
   let replyError = $state('');
   let sending = $state(false);
   let busy = $state(''); // the one action waiting for the server, so a double tap sends nothing twice
@@ -60,7 +66,11 @@
   function toggleReaction(kind: 'respect' | 'solidarity') {
     if (!post) return;
     const key = kind === 'respect' ? 'myRespect' : 'mySolidarity', on = !post[key], count = kind === 'respect' ? 'respectN' : 'solidarityN';
-    void act(kind, () => react(fetch, post.id, kind, on), () => set({ [key]: on, counts: post.counts && { ...post.counts, [count]: post.counts[count] + (on ? 1 : -1) } }), "That didn't save.");
+    void act(kind, async () => {
+      const j = reactJob(post.id, kind, on); await waiting?.fresh(j.job);
+      const r = await react(fetch, post.id, kind, on);
+      return !r.ok && noReply(r.reason) && await waiting?.keepCall(j.what, j.job, j.url, { kind, on }, { fine: 'not_found' }) ? { ok: true } : r; // F514
+    }, () => set({ [key]: on, counts: post.counts && { ...post.counts, [count]: post.counts[count] + (on ? 1 : -1) } }), "That didn't save.");
   }
   function sticker(word: string) {
     if (!post) return;
@@ -216,6 +226,7 @@
       <PageState state={got?.state ?? 'loading'} what="this post" gone="This post isn't here. It may have been deleted, or it's in a room you haven't joined." retry={load}/>
     {/if}
     <p>{#if post?.roomId.startsWith("k-")}<a class="back" href="/crews/{post.roomId}">Back to the crew</a>{:else}<a class="back" href="/?screen=home">Back to Majita</a>{/if}</p>
+    {#key id}<Waiting bind:this={waiting} href={'/posts/' + id} words="" back={turnBack} sent={() => void load()} />{/key}
   </main>
 </LookPage>
 

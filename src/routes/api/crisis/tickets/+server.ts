@@ -110,6 +110,8 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       }),
       floodMark(address)
     ]);
+    // F335: the team has it already, as his (its answer was lost), and he has turned Crisis features off since, or the look failed: it was sent
+    if (!who.ok && prior && prior.raisedBy !== null) return sent(prior.tier, true);
     if (!who.ok && prior && who.reason !== 'store_unavailable') { await noNameLater(ref!); return sent(prior.tier, false); } // he doesn't agree to his name on it: it stays with the team as it is
     if (!who.ok) {
       // never a refusal of HELP: the numbers are already on his screen; this is the consent rule for HIS ticket.

@@ -871,9 +871,10 @@ import { createRequestWatch } from './request-watch.js';
   async function loadSaved() {
     const seq = ++savedSeq;
     logic.setState({ x_saved: { state: 'loading', posts: logic.state.x_saved?.posts ?? [] } });
+    const out = await import('./kept-react').then((m) => m.takenOut()).catch(() => ['']); // F521: read first; one that goes meanwhile is out as well
     const r = await api('/api/saved').catch(() => null);
     if (seq !== savedSeq) return;
-    logic.setState({ x_saved: r?.ok ? { state: 'ok', posts: r.posts ?? [] } : { state: 'error', posts: logic.state.x_saved?.posts ?? [] } });
+    logic.setState({ x_saved: r?.ok ? { state: 'ok', posts: (r.posts ?? []).filter((/** @type {{ id: string }} */ p) => !out.includes(p.id)) } : { state: 'error', posts: logic.state.x_saved?.posts ?? [] } });
   }
   // the design shows "Today" / a weekday / a date beside each notification
   function sinceLabel(iso) {

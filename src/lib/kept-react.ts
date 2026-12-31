@@ -3,7 +3,7 @@
  * log-out) and goes once. A newer press on the same button always takes its place, so an old choice can never land after a new one.
  * What is kept says which button and which post by its number; never the post's words, its room or its writer.
  */
-import { dropJobsAbout, keepJob } from './jobs';
+import { dropJobsAbout, keepJob, waitingPresses } from './jobs';
 import { react, save } from './post-client';
 import { SYSTEM_RESILIENCE } from './system-resilience.js';
 
@@ -38,6 +38,9 @@ export async function saveOnWall(id: string, on: boolean): Promise<{ ok: boolean
   if (kept) await import('./app-notice').then((m) => m.tell('react')).catch(() => {});
   return { ok: kept || state === 'saved', kept };
 }
+
+/** F521: posts he took out of Saved while his press still waits here: MCSA's list has them until it goes */
+export const takenOut = async (): Promise<string[]> => { try { if (!localStorage.getItem('mcsa.jobs.v1')) return []; } catch { return []; } return (await waitingPresses()).flatMap((w) => (w.key === 'mySaved' && !w.on ? [w.id] : [])); };
 
 type Wall = { state: { reacted: Record<string, { respect?: boolean; sol?: boolean }> }; setState: (to: (s: Wall['state']) => Partial<Wall['state']>) => void };
 /** The wall and a rally: the button has turned already. It turns back when nothing was kept, and he is told either way. */

@@ -37,8 +37,9 @@ export function emptyForTheNext() {
     const had = filled();
     if (!had.length) return;
     if (stillHis()) { if (came) void ended(had); return; }
-    // Typed, or put back by the browser? A page opened anew with no note about it: he was quicker than this script. The box he is in now: the same.
-    const anew = !noted() && /** @type {any} */ (performance.getEntriesByType('navigation')[0])?.type === 'navigate';
+    // Typed, or put back by the browser? A page opened anew: he was quicker than this script. The box he is in now: the same. A page brought back, or a
+    // closed tab opened again, still has its old place in the tab's history (SvelteKit writes the time there), whatever the browser calls the visit
+    const place = history.state, anew = /** @type {any} */ (performance.getEntriesByType('navigation')[0])?.type === 'navigate' && (!place || place['sveltekit:metadata']?.historyIndex >= performance.timeOrigin);
     const his = running ? [] : had.filter((b) => anew || (b === document.activeElement && !b.autofocus));
     empty(had.filter((b) => !his.includes(b)), running);
     if (his.length) note();

@@ -137,7 +137,8 @@ async function hold(context: BrowserContext, names: string[]) {
     for (const n of all) g.held.push(await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open(n); r.onupgradeneeded = () => { r.result.createObjectStore(n === 'mcsa-queue' ? 'items' : 'entries', { keyPath: 'id', autoIncrement: true }); r.result.createObjectStore('keys'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }, names);
   return () => tab.close();
 }
-const slowOut = async (page: Page) => { await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search); };
+/** `asked`: his request for a person waits. F338: it is tried once more, and he presses the second button */
+const slowOut = async (page: Page, asked = false) => { await settings(page); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); if (asked) await page.getByRole('button', { name: 'Log out: my request will not be sent' }).click({ timeout: 25_000 }); await page.waitForURL((u) => u.pathname === '/' && !u.search); };
 const over = (page: Page) => expect.poll(() => owed(page), { timeout: 15_000 }).toBeNull();
 const theme = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.theme.v1'));
 
@@ -220,7 +221,7 @@ for (const same of [false, true]) test(`signal is back at the next open, the old
 });
 
 test('the last man\'s own kept "I\'m not safe" is never sent by the next man', async ({ page, context }) => {
-  const a = name(), b = name(); await join(page, b); await context.clearCookies(); await join(page, a); await homeIsDone(page); await notSafeKept(page); const go = await hold(context, ['mcsa-messages']); await slowOut(page);
+  const a = name(), b = name(); await join(page, b); await context.clearCookies(); await join(page, a); await homeIsDone(page); await notSafeKept(page); const go = await hold(context, ['mcsa-messages']); await slowOut(page, true);
   await page.unroute('**/api/crisis/tickets'); let posts = 0; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) posts++; });
   await signIn(page, b); await page.goto('/?screen=home'); await page.waitForTimeout(1000); expect([posts, await waiting(page)]).toEqual([0, 0]); await go(); await over(page);
 });

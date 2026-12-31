@@ -72,3 +72,13 @@ describe('L826: the note beside the queue', () => {
     expect(is).toBe(false); go(); for (let j = 0; j < 20; j++) await new Promise((ok) => setImmediate(ok)); expect([connections.open, there(SPARE)]).toEqual([open, true]);
   });
 });
+
+describe('whoever only looks', () => {
+  it('never touches a queue that is not there', async () => { const seen: string[] = []; hold.step = (w) => { seen.push(w); return undefined; }; expect([await q.signedInHint(), seen]).toEqual([false, ['databases']]); });
+  it('one that opens after it was given up is closed again', async () => {
+    await q.rememberSignedIn(MAN); let go = () => {}; const slow = new Promise<void>((ok) => { go = ok; }), open = connections.open; hold.step = (w) => (w === 'open' ? slow : undefined);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); let is: unknown = 'waiting'; void q.signedInHint().then((v) => { is = v; });
+    for (let i = 0; i < 80 && is === 'waiting'; i++) { await vi.advanceTimersByTimeAsync(250); for (let j = 0; j < 6; j++) await new Promise((ok) => setImmediate(ok)); }
+    expect(is).toBe(false); go(); for (let j = 0; j < 20; j++) await new Promise((ok) => setImmediate(ok)); expect(connections.open).toBe(open);
+  });
+});

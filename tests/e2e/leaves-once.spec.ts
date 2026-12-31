@@ -14,8 +14,9 @@ async function join(page: Page) {
 }
 type Seen = { all: string; hidden: boolean; links: string[] };
 /** his journal with his words on it; the second man is about to sign in in another tab. The page tells by itself how often it asks and what can be read on it */
-async function ready(page: Page, context: BrowserContext, other: string) {
-  await join(page); await page.goto('/journal'); await page.waitForLoadState('networkidle');
+async function ready(page: Page, context: BrowserContext, other: string) { const r = await readyAs(page, context); return { ...r, signs: () => r.signs(other) }; }
+async function readyAs(page: Page, context: BrowserContext) {
+  const me = await join(page); await page.goto('/journal'); await page.waitForLoadState('networkidle');
   await page.getByLabel('Write what you want').fill(WORDS); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.locator('main')).toContainText(WORDS);
   await context.clearCookies({ name: 'mcsa_session' }); const two = await context.newPage(); await two.goto('/signin'); await page.bringToFront();
   const heard: Seen[] = []; page.on('console', (m) => { if (m.text().startsWith('SEEN ')) heard.push(JSON.parse(m.text().slice(5))); });
@@ -23,10 +24,10 @@ async function ready(page: Page, context: BrowserContext, other: string) {
   // every ask, also one the browser drops because another is under way
   await page.evaluate(() => { const n = (window as unknown as { navigation?: EventTarget }).navigation; if (!n) console.log('ASKS none'); else n.addEventListener('navigate', (e) => console.log('ASKS ' + (e as unknown as { navigationType: string }).navigationType)); });
   await page.evaluate(() => { setInterval(() => console.log('SEEN ' + JSON.stringify({ all: document.body.innerText, hidden: getComputedStyle(document.body).visibility === 'hidden', links: [...document.querySelectorAll('#on-the-way a')].map((a) => a.getAttribute('href')) })), 100); });
-  const signs = async () => { await two.fill('input[name="handle"]', other); await two.fill('input[name="passphrase"]', PASS); await submitForm(two, two.locator('form button')); await two.waitForURL(/screen=home/); };
+  const signs = async (who: string) => { await two.fill('input[name="handle"]', who); await two.fill('input[name="passphrase"]', PASS); await submitForm(two, two.locator('form button')); await two.waitForURL(/screen=home/); };
   /** the phone's list of men is written again, as his next pages do: each time the first man's page hears it */
   const writes = () => two.evaluate(async () => { for (let i = 0; i < 3; i++) { localStorage.setItem('mcsa.whose.v1', localStorage.getItem('mcsa.whose.v1') + ' '); await new Promise((ok) => setTimeout(ok, 50)); } });
-  return { heard, asked, signs, writes };
+  return { heard, asked, signs, writes, two, me };
 }
 const gone = (s?: Seen) => !!s && (s.hidden || !s.all.includes(WORDS));
 async function second(browser: import('@playwright/test').Browser) { const c = await browser.newContext(), h = await join(await c.newPage()); await c.close(); return h; }
@@ -47,4 +48,18 @@ test('the new page never comes: help and the numbers stay, nothing of his, and i
   await signs(); await expect.poll(() => heard.at(-1)?.links.length, { timeout: 6000 }).toBe(crisisLines.length + 2); expect(gone(heard.at(-1))).toBe(true); expect(asks).toBe(1);
   signal = true; await page.evaluate(() => { dispatchEvent(new Event('online')); }).catch(() => {});
   await expect(page.getByLabel('Write what you want')).toBeVisible({ timeout: 15_000 }); expect(asks).toBe(2); await expect(page.locator('body')).not.toContainText(WORDS);
+});
+
+test('he signs in again as himself in the other tab: his page is not hidden, nothing is asked, and the words he was writing stay', async ({ page, context }) => {
+  const { heard, asked, signs, writes, me } = await readyAs(page, context); await page.getByLabel('Write what you want').fill('not saved yet');
+  await signs(me); await writes(); await page.waitForTimeout(2500);
+  expect(asked).toEqual([]); expect(heard.every((s) => !s.hidden && s.links.length === 0)).toBe(true); await expect(page.getByLabel('Write what you want')).toHaveValue('not saved yet'); await expect(page.locator('main')).toContainText(WORDS);
+});
+
+test('another man was here, then the first man signs in again: what he had not saved', async ({ page, context, browser, browserName }) => {
+  const { signs, two, me } = await readyAs(page, context), other = await second(browser); await page.getByLabel('Write what you want').fill('not saved yet'); await page.waitForTimeout(1500);
+  await signs(other); await expect(page.getByLabel('Write what you want')).toBeVisible({ timeout: 15_000 }); await expect(page.locator('main')).not.toContainText(WORDS); const his = await page.getByLabel('Write what you want').inputValue();
+  await context.clearCookies({ name: 'mcsa_session' }); await two.goto('/signin'); await signs(me);
+  await page.goto('/journal'); await expect(page.locator('main')).toContainText(WORDS, { timeout: 15_000 });
+  console.log(`BOX ${browserName} for the other man ${JSON.stringify(his)}, for him again ${JSON.stringify(await page.getByLabel('Write what you want').inputValue())}`);
 });

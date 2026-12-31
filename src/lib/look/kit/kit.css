@@ -1,6 +1,6 @@
 /* K1 (operator 13 Dec: "add all five … make sure they're on brand … it cannot be obvious that we used free things").
-   The kit's interactive parts take their behaviour (focus, keyboard, screen reader, outside-tap) from Bits UI and their
-   whole look from here: the approved look's tokens, 3px corners, the warm lift, 48px targets, text that follows his
+   The sheet, the yes-or-no box and the switch are our own few lines since L1161 (layer.js); tabs and the menu, on the kit's own page only,
+   take their behaviour from Bits UI. The whole look is from here: the approved look's tokens, 3px corners, the warm lift, 48px targets, text that follows his
    size setting. No library styling ships (Bits UI is headless). Same rules as look.css (tests/unit/look-kit.test.ts):
    tokens only, no blur, motion only on his action and never with reduced motion, Battery saver or Calm screen.
    Never used by the help or crisis screens (tests/unit/ui-kit.test.ts). Portalled parts sit in a "phone lk lk-layer" box:
@@ -14,14 +14,15 @@ body:has(.lk-layer .lk-scrimbg) .help-link { position: relative; z-index: 64; }
 body:has(.lk-layer .lk-scrimbg) .help-first { z-index: 64; }
 
 /* scrim: a darkened page, never a blur (blur costs cheap phones) */
-.lk-scrimbg { position: fixed; inset: 0; z-index: 59; background: color-mix(in srgb, var(--z-ink) 58%, transparent); }
+.lk-scrimbg { position: fixed; inset: 0; z-index: 59; touch-action: none; /* a drag on the cover never moves the page behind (older iPhones) */ background: color-mix(in srgb, var(--z-ink) 58%, transparent); }
 
 /* sheet: rises from the bottom, the app's main overlay shape */
 .lk-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
   margin-inline: auto; max-width: 520px; padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0;
   background: var(--t-surface); color: var(--t-text); box-shadow: var(--lk-lift-hi); }
 .lk-sheet .grip { width: 44px; height: 5px; margin: 0 auto 14px; border-radius: 999px; background: var(--lk-hair); }
-.lk-sheet:not(.lk-actions) :is(h2, [data-dialog-title]), .lk-dialog :is(h2, [data-alert-dialog-title]) { font: 500 calc(28px * var(--lk-a)) / 1.05 var(--lk-display); font-synthesis: none; color: var(--t-text); }
+.lk-sheet:not(.lk-actions) :is(h2, [data-dialog-title]), .lk-dialog h2 { font: 500 calc(28px * var(--lk-a)) / 1.05 var(--lk-display); font-synthesis: none; color: var(--t-text); }
+.lk-sheet[data-kit="sheet"] > h2 { padding-right: 36px; } /* room for the X */
 .lk-sheet .desc, .lk-dialog .desc { margin-top: 6px; color: var(--t-muted); font-size: calc(14.5px * var(--lk-a)); line-height: 1.45; }
 .lk-sheet .body, .lk-dialog .body { margin-top: 18px; display: flex; flex-direction: column; gap: var(--rel-sm); }
 .lk-sheet .close, .lk-dialog .close { position: absolute; top: 10px; right: 10px; }

@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (!parsed.success) return json({ ok: false, helpUrl: '/help' }, { status: 400 });
   try {
     const state = await requestState(parsed.data.ref, locals.session.accountId);
-    return state ? json({ ok: true, state }) : json({ ok: false, helpUrl: '/help' }, { status: 404 });
+    return state ? json({ ok: true, state, helpUrl: '/help' }) : json({ ok: false, helpUrl: '/help' }, { status: 404 });
   } catch {
     return json({ ok: false, helpUrl: '/help' }, { status: 503 });
   }

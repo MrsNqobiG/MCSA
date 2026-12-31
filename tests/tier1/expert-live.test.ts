@@ -87,7 +87,7 @@ describe.skipIf(!HAVE_DB)('expert live banner — server (Tier 1)', () => {
     try {
       const hello = JSON.parse(c.events.find((e) => e.event === 'hello')!.data);
       expect(hello).toEqual(await watch.queueMark());
-      expect(Object.keys(hello).sort()).toEqual(['latest', 'open']);
+      expect(Object.keys(hello).sort()).toEqual(['entered', 'latest', 'open']); // three short values: no list of who waits, no id
     } finally { await c.cancel(); }
   });
 
@@ -143,6 +143,82 @@ describe.skipIf(!HAVE_DB)('expert live banner — server (Tier 1)', () => {
       await tick();
       expect(c.count('ticket')).toBe(2);
     } finally { await c.cancel(); }
+  });
+
+  // L970: the banner compared how many wait and how new the newest is. A request that didn't look newer, with another claimed between
+  // the same two checks, was missed until the page was loaded again. What counts is which requests wait.
+  const ASK = { raisedBy: null, source: 'help', hint: 'not_safe' } as const;
+  /** The real insert, in a transaction that began before others were saved and is saved after them. */
+  async function savedLate() {
+    const c = await cl.connect();
+    await c.query('BEGIN');
+    const t = await triage.insertTicket(c, ASK);
+    return { id: t.ticketId, save: async () => { await c.query('COMMIT'); c.release(); } };
+  }
+  it('L970: saved late, and one claimed between the same two checks: it speaks, once', async () => {
+    const a = await savedLate(), b = await triage.raiseTicket(ASK), c = await stream();
+    try {
+      await a.save();
+      await triage.claimTicket(b.ticketId, randomUUID());
+      for (let i = 0; i < 3; i++) await tick();
+      expect(c.count('ticket')).toBe(1);
+    } finally { await c.cancel(); }
+  });
+  it('L970: in the same millisecond as the newest, and one claimed between the same two checks: it speaks, once', async () => {
+    const old = await triage.raiseTicket(ASK), b = await triage.raiseTicket(ASK);
+    const at = (id: string, us: number) => cl.query(`UPDATE clinical.crisis_tickets SET created_at = date_trunc('milliseconds', (SELECT created_at FROM clinical.crisis_tickets WHERE id = $2)) + make_interval(secs => $3::float8 / 1000000) WHERE id = $1`, [id, b.ticketId, us]);
+    await at(b.ticketId, 100);
+    const c = await stream();
+    try {
+      await at((await triage.raiseTicket(ASK)).ticketId, 300);
+      await triage.claimTicket(old.ticketId, randomUUID());
+      for (let i = 0; i < 3; i++) await tick();
+      expect(c.count('ticket')).toBe(1);
+    } finally { await c.cancel(); }
+  });
+  it('L970: one that comes back while another is claimed speaks, though it was there before; a timeout round on one still waiting does not', async () => {
+    const a = await triage.raiseTicket(ASK), b = await triage.raiseTicket(ASK), who = randomUUID();
+    const c = await stream();
+    try {
+      await cl.query(`UPDATE clinical.crisis_tickets SET timeout_at = now() - interval '1 second' WHERE id = $1`, [b.ticketId]);
+      await triage.sweepTimeouts(); // still waiting, now on the backup list
+      await triage.claimTicket(a.ticketId, who);
+      await tick();
+      expect(c.count('ticket')).toBe(0);
+      expect(await triage.handBackHeld(a.ticketId, who)).toBe(true);
+      await triage.claimTicket(b.ticketId, randomUUID());
+      await tick(); await tick();
+      expect(c.count('ticket')).toBe(1);
+    } finally { await c.cancel(); }
+  });
+  it('L970: between the page\'s list and "hello": late, same millisecond or back again all count; a claim alone does not', async () => {
+    const hello = async () => { const c = await stream(); await c.cancel(); return JSON.parse(c.events.find((e) => e.event === 'hello')!.data); };
+    const a = await savedLate(), b = await triage.raiseTicket(ASK);
+    let page = await watch.queueMark();
+    await a.save();
+    await triage.claimTicket(b.ticketId, randomUUID());
+    expect(watch.arrived(page, await hello()), 'saved late').toBe(true);
+    page = await watch.queueMark();
+    expect(watch.arrived(page, await hello()), 'nothing happened').toBe(false);
+    await triage.claimTicket(a.id, randomUUID());
+    expect(watch.arrived(page, await hello()), 'only a claim').toBe(false);
+    const d = await triage.raiseTicket(ASK), who = randomUUID();
+    await triage.claimTicket(d.ticketId, who);
+    const e = await triage.raiseTicket(ASK);
+    page = await watch.queueMark();
+    await triage.handBackHeld(d.ticketId, who);
+    await cl.query(`UPDATE clinical.crisis_tickets SET round_started_at = (SELECT created_at FROM clinical.crisis_tickets WHERE id = $2) WHERE id = $1`, [d.ticketId, e.ticketId]);
+    await triage.claimTicket(e.ticketId, randomUUID());
+    expect(watch.arrived(page, await hello()), 'back again, no newer than the newest').toBe(true);
+  });
+  it('L970: one query for a check, however many streams are open', async () => {
+    const cs = [await stream(), await stream(), await stream()];
+    try {
+      const before = watch._watchQueries();
+      await tick();
+      expect(watch._watchQueries()).toBe(before + 1);
+      for (const c of cs) expect(c.count('ping')).toBe(1);
+    } finally { for (const c of cs) await c.cancel(); }
   });
 
   it('before a "ticket" event the session is re-checked: a revoked one ends the stream with no event', async () => {

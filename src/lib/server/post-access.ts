@@ -1,3 +1,4 @@
+import { getPool } from './db';
 /**
  * The ONE rule for whether the viewer in the given placeholder may see a post aliased `p`, before the room rules each
  * caller adds. His own post always. Otherwise:
@@ -13,6 +14,12 @@ export function trustedSees(viewer: string): string {
   AND (p.visibility <> 'trusted' OR EXISTS (
         SELECT 1 FROM operational.dm_threads t JOIN operational.dm_messages dm ON dm.thread_id = t.id AND dm.sender_id = p.account_id
          WHERE (t.a_id = p.account_id AND t.b_id = ${viewer}) OR (t.b_id = p.account_id AND t.a_id = ${viewer})))))`;
+}
+
+/** L831 (operator, 16 Dec, no. 5: "any community write"): he has asked for his account to be deleted. Nothing he writes would be seen
+ *  (every list leaves him out), so it is refused with the reason. Never asked on the way to help, a check-in or a read. */
+export async function isLeaving(accountId: string): Promise<boolean> {
+  return !!(await getPool('operational').query(`SELECT 1 FROM operational.accounts WHERE id = $1 AND deletion_requested_at IS NOT NULL`, [accountId])).rowCount;
 }
 
 /** Neither man has blocked the other: the viewer in the placeholder, and the account in the given column (his words, his face). */

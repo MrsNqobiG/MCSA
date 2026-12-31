@@ -3,7 +3,7 @@ import { runOnce } from './run-once';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
 import { snapshotAndReset } from './metrics';
-import { runDetectors } from './monitor-core.js';
+import { DETECTOR_NAMES, runDetectors } from './monitor-core.js';
 
 /**
  * Block M — the monitor (observe-and-alert ONLY).
@@ -19,25 +19,33 @@ import { runDetectors } from './monitor-core.js';
  * chain break or a decryption burst. It records; a person decides what it means. It never
  * changes a threshold, never contains anyone, never decides that a breach occurred.
  */
+// L819: the chain walk may take 2 minutes, so it has a round (and a lock) of its own, after the others are saved: no other
+// alert waits for it or is lost with it. It holds nothing another job needs while it walks.
+const CHAIN = 'audit_chain_broken';
+const REST = DETECTOR_NAMES.filter((n) => n !== CHAIN);
 const EVIDENCE_TRIGGERS = new Set(['audit_chain_broken', 'decrypt_volume']);
 let lastTickAt: number | null = null; // LF2: the heartbeat an EXTERNAL check reads through /api/health
 
 export async function monitorTick(now: Date = new Date()): Promise<number> {
   if (!storeConfigured('monitor')) return 0;
   // L96: one tick at a time across every process; its incident and evidence-pack writes are check-then-insert
-  const run = await runOnce('monitor', 'monitor-tick', (client) => tickOnce(client, now));
-  return run.ran ? run.result : 0;
+  const run = await runOnce('monitor', 'monitor-tick', (client) => tickOnce(client, now, REST));
+  if (!run.ran) return 0;
+  const chain = await runOnce('monitor', 'monitor-chain', (client) => tickOnce(client, now, [CHAIN]));
+  return run.result + (chain.ran ? chain.result : 0);
 }
 
-async function tickOnce(client: import('pg').PoolClient, now: Date): Promise<number> {
+async function tickOnce(client: import('pg').PoolClient, now: Date, only: string[]): Promise<number> {
+  const found: { chainBrokenAt?: string | null } = {};
   const q = (sql: string, params?: unknown[]) => client.query(sql, params);
-  const alerts = await runDetectors({ q, now, cfg, metrics: snapshotAndReset(), smsOff: process.env.SMS_SENDER !== 'winsms' });
+  // the counters belong to the first round: reading them resets them
+  const alerts = await runDetectors({ q, now, cfg, only, found, metrics: only.includes(CHAIN) ? null : snapshotAndReset(), smsOff: process.env.SMS_SENDER !== 'winsms' });
   lastTickAt = Date.now();
   for (const a of alerts) {
     // counts only: the logger whitelist would drop anything else anyway
     (a.class === 'net-health' ? log.error : log.warn)('monitor_alert', { name: a.detector, kind: a.class, count: 1 });
     if (a.class === 'net-health') await openIncident(q, a, now);
-    if (EVIDENCE_TRIGGERS.has(a.detector)) await openEvidencePack(q, a.detector, now);
+    if (EVIDENCE_TRIGGERS.has(a.detector)) await openEvidencePack(q, a.detector, now, found.chainBrokenAt);
   }
   return alerts.length;
 }
@@ -51,15 +59,12 @@ async function openIncident(q: (s: string, p?: unknown[]) => Promise<{ rowCount:
 }
 
 /** AD6: one open evidence pack per trigger; carries the trigger's alert history and, for a chain break, the first broken row id. */
-async function openEvidencePack(q: (s: string, p?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }>, trigger: string, now: Date): Promise<void> {
+async function openEvidencePack(q: (s: string, p?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }>, trigger: string, now: Date, chainBrokenAt?: string | null): Promise<void> {
   const open = await q(`SELECT 1 FROM monitor.evidence_packs WHERE trigger = $1 AND status = 'open'`, [trigger]);
   if (open.rowCount) return;
   const history = (await q(`SELECT at, detector, severity, summary FROM monitor.alerts WHERE detector = $1 AND at > $2::timestamptz - interval '24 hours' ORDER BY at`, [trigger, now])).rows;
   const affected: unknown[] = [];
-  if (trigger === 'audit_chain_broken') {
-    const b = (await q('SELECT monitor.audit_chain_broken_at() AS id')).rows[0]?.id;
-    if (b != null) affected.push({ auditLogId: Number(b) }); // the row id, so the person can look — never the row
-  }
+  if (chainBrokenAt != null) affected.push({ auditLogId: Number(chainBrokenAt) }); // the row id, so the person can look — never the row
   await q(`INSERT INTO monitor.evidence_packs (opened_at, trigger, alert_history, affected_record_ids) VALUES ($1, $2, $3, $4)`, [now, trigger, JSON.stringify(history), JSON.stringify(affected)]);
   log.error('evidence_pack_opened', { name: trigger, count: 1 });
 }

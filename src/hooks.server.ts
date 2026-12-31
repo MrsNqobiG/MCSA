@@ -3,6 +3,7 @@ import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
 import { staffGate } from './lib/server/staff-gate';
+import { capped } from './lib/server/body-cap';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
@@ -138,6 +139,9 @@ export const handle: Handle = async ({ event, resolve }) => {
       }));
     }
   }
+  const small = await capped(event.request, event.url.pathname);
+  if (!small) return secure(new Response(JSON.stringify({ ok: false, reason: 'too_big', helpUrl: '/help' }), { status: 413, headers: { 'content-type': 'application/json', 'content-security-policy': PLAIN_CSP } }));
+  if (small !== event.request) (event as { request: Request }).request = small; // the same request, read
   try {
     event.locals.session = await getSession(event.cookies.get('mcsa_session'));
   } catch {

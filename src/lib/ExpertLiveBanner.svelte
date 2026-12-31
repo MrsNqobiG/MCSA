@@ -15,7 +15,7 @@
    * Plain staff voice ⟦COPY-UNREVIEWED⟧. On-screen only: no phone push (§12.3).
    */
   import { onMount } from 'svelte';
-  type Mark = { open: number; latest: string | null };
+  type Mark = { open: number; latest: string | null; entered: number };
   let { mark }: { mark: Mark } = $props();
   const WATCHDOG_MS = 20_000; // the server pings about every 5 s after each check of the queue
   let waiting = $state(false);
@@ -25,8 +25,8 @@
   let lastEvent = 0;
   let dog: ReturnType<typeof setTimeout> | null = null;
 
-  function arrived(before: Mark, now: Mark) {
-    return now.open > before.open || (!!now.latest && (!before.latest || Date.parse(now.latest) > Date.parse(before.latest)));
+  function arrived(before: Mark, now: Mark) { // the same rule as arrived() in server/queue-watch.ts
+    return now.open > before.open || (now.open > 0 && now.entered > before.entered) || (!!now.latest && (!before.latest || Date.parse(now.latest) > Date.parse(before.latest)));
   }
   function heard() {
     lastEvent = Date.now();

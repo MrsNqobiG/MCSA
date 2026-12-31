@@ -1,4 +1,5 @@
 <script>
+  import { LEAVING } from './leaving-words';
   import { play } from '$lib/look/sound.svelte.js'; // U7: the send tone plays only once the server has taken the message
   // Host for the converted mock-up: instantiates the mock-up's own logic class and feeds
   // its view-model to the transpiled markup. Backend wiring is layered on in wire.js —
@@ -17,7 +18,7 @@
   import { attemptsAtSeconds, attemptTimeoutMs, earlyTapMinutes, jitterFraction, statusAtSeconds } from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
-  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, whose } from './private-wipe.js';
+  import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, tagOf, whose } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
 import { createRequestWatch } from './request-watch.js';
   import { classifyAnswer } from './server-answer.js';
@@ -115,6 +116,14 @@ import { createRequestWatch } from './request-watch.js';
     if (r.state === 'done') return r.id || true;
     queuedNotice = r.state === 'waits' ? QUEUED_LINE : r.reason === 'signed_out' ? 'Not posted yet. You are signed out. This post is kept on this phone and goes when you sign in again.' : why;
     return null;
+  }
+  /** L967: a real professional's open days. It always ends in days or in a state the screen says out loud. @param {string} h */
+  async function loadAvailability(h) {
+    const put = (/** @type {object} */ x) => logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: x } });
+    if (!signedIn && !hinted) { put({ state: 'signin' }); return; } // no signal at the start: it is tried, and says so if it fails
+    put({ state: 'loading' });
+    const r = await api('/api/experts/' + encodeURIComponent(h) + '/availability').catch(() => null);
+    put(r?.ok && r.days?.length ? { days: r.days } : { state: r?.reason === 'signed_out' ? 'signin' : r?.reason === 'no_such_expert' ? 'gone' : 'error' });
   }
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
@@ -378,13 +387,22 @@ import { createRequestWatch } from './request-watch.js';
     // M3.6/M3.7: a session request (A24) and the on-call switch (E4)
     requestBooking: async (b) => {
       if (!signedIn) { del = 'signin'; return; }
+      if (logic.state.x_booking) return; // one at a time
+      logic.setState({ x_booking: true });
+      const ex = b.expertHandle.toLowerCase(), c = copyOverrides.additions;
       try {
-        const r = await api('/api/bookings', b);
-        bookNotice = r?.ok ? copyOverrides.additions.bookingRequested.value : r?.reason === 'slot_taken' ? copyOverrides.additions.bookingSlotTaken.value : copyOverrides.additions.bookingFailed.value;
+        // L968: only the server's own answer is an answer; without one his bookings are read before anything is said
+        const { askToBook } = await import('./phone-errands');
+        const r = await askToBook(fetch, b, unsureAsk.get(ex) ?? null);
+        if (r.unsure) unsureAsk.set(ex, r.unsure); else unsureAsk.delete(ex);
+        bookSee = !!r.see;
+        bookNotice = r.say ?? (r.ok ? c.bookingRequested.value : r.reason === 'slot_taken' ? c.bookingSlotTaken.value : r.reason === 'other_date' ? c.bookingDaysChanged.value : c.bookingFailed.value);
         // L611: the calendar is read again, so a time just taken (by him or another man) shows off
-        api('/api/experts/' + encodeURIComponent(b.expertHandle) + '/availability').then((a) => { if (a?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [b.expertHandle]: { days: a.days } }, bookTime: null }); }).catch(() => {});
+        logic.setState({ x_pick: { ...logic.state.x_pick, at: null } }); // the day stays, the time is asked again
+        loadAvailability(b.expertHandle);
       }
-      catch { bookNotice = copyOverrides.additions.bookingFailed.value; }
+      catch { bookSee = false; bookNotice = c.bookingFailed.value; } // that part of the app could not be fetched, so nothing was sent
+      finally { logic.setState({ x_booking: false }); }
     },
     // L607 (W6): A18's switches per room, and what another man chose to show on his profile (A15)
     loadRoomPrefs: (/** @type {string} */ roomId) => {
@@ -423,7 +441,7 @@ import { createRequestWatch } from './request-watch.js';
       else location.assign('/messages/' + r.thread);
     },
     // L611 (A24): a real expert's next five days and which times are off
-    loadAvailability: (/** @type {string} */ h) => { api('/api/experts/' + encodeURIComponent(h) + '/availability').then((r) => { if (r?.ok) logic.setState({ x_avail: { ...(logic.state.x_avail ?? {}), [h]: { days: r.days } } }); }).catch(() => {}); },
+    loadAvailability: (/** @type {string} */ h) => loadAvailability(h),
     // L608 (W7): a sticker on a real post, and his recently used ones
     loadRecentStickers: () => { api('/api/stickers').then((r) => { if (r?.ok) logic.setState({ x_recentStickers: r.recent }); }).catch(() => {}); },
     sendSticker: async (/** @type {string} */ postId, /** @type {string} */ category, /** @type {number} */ number) => {
@@ -436,7 +454,7 @@ import { createRequestWatch } from './request-watch.js';
           infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.stickerSent.value; // L623: an honest success state (Feaster audit point 4, 7 Nov)
           return;
         }
-        infoTitle = 'Stickers'; infoNotice = r?.reason === 'experts_never' ? copyOverrides.additions.stickersStaff.value : copyOverrides.additions.bookingFailed.value;
+        infoTitle = r?.reason === 'leaving' ? 'Help is open' : 'Stickers'; infoNotice = r?.reason === 'leaving' ? LEAVING : r?.reason === 'experts_never' ? copyOverrides.additions.stickersStaff.value : copyOverrides.additions.bookingFailed.value;
       } catch { infoTitle = 'Stickers'; infoNotice = copyOverrides.additions.bookingFailed.value; }
     },
     markNotificationsRead: () => { api('/api/notifications', {}).catch(() => {}); },
@@ -582,11 +600,12 @@ import { createRequestWatch } from './request-watch.js';
         else if (x && on) void loadSaved();
       } catch { infoTitle = 'Saved'; infoNotice = copyOverrides.additions.saveFailed.value; } finally { savingNow.delete(postId); }
     },
-    react: (postId, kind, on) => (reacting++, api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); return r; }).catch(() => {}).finally(() => { reacts++; if (!--reacting && late) { late = false; void loadFeed(); } })), // L603: returns the save, so a rally can re-read its count after it
+    react: (postId, kind, on) => (reacting++, api('/api/posts/' + encodeURIComponent(postId) + '/react', { kind, on }).then((r) => { if (r?.ok && on) play('react'); if (r?.reason === 'leaving') { infoTitle = 'Help is open'; infoNotice = LEAVING; } return r; }).catch(() => {}).finally(() => { reacts++; if (!--reacting && late) { late = false; void loadFeed(); } })), // L603: returns the save, so a rally can re-read its count after it
     setMembership: async (roomId, member) => {
       let res = null;
       try {
         res = await api(member ? '/api/rooms/join' : '/api/rooms/leave', { roomId });
+        if (res?.reason === 'leaving') { infoTitle = 'Help is open'; infoNotice = LEAVING; return; } // L837
         if (!res?.ok) throw 0;
         // L628 (MJ-04): on a JOIN, show the room's rules sheet once (who holds it, the rules, the pins)
         logic.setState({ x_myRooms: res.rooms, ...(member ? { x_rulesSheetFor: roomId } : { x_rulesSheetFor: null }) });
@@ -629,6 +648,7 @@ import { createRequestWatch } from './request-watch.js';
   let offHelp;
   const onHelp = () => !!(v.is?.help || v.is?.crisis);
   $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; untrack(() => { if (logic.state.x_heavy) logic.setState({ x_heavy: false }); }); } }); // MJ-03: the heavy-day part belongs to that one visit
+  const takeToHelp = () => untrack(() => { del = null; infoNotice = ''; v.goHelp(); }); // L1000: the page takes him there itself, so what was open goes, as when he presses HELP
   const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
   const asking = () => ['sending', 'queued'].includes(logic.state.x_ticket);
   /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
@@ -683,7 +703,6 @@ import { createRequestWatch } from './request-watch.js';
     const off = !gone && !out && leavingNow && left && !owes('w'); // stopped, here or by another tab that has told him so
     leavingNow = '';
     if (gone && !out && (asking() || helpRequester.unanswered())) { // the page keeps trying, then leaves (outElsewhere). F305: also for one the phone does not keep
-      told = true;
       infoTitle = 'Log out'; infoNotice = 'This phone is cleared. Your request for a person has not gone yet. Please use a number now.'; outElsewhere = true; goingOut = false; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
       return;
     }
@@ -791,18 +810,34 @@ import { createRequestWatch } from './request-watch.js';
   const LAST_TRY_MS = (/** @type {number} */ (attemptsAtSeconds.at(-1)) * (1 + jitterFraction)) * 1000 + attemptTimeoutMs;
   // F305: a request the phone could not keep ('notSaved') has only this page, so the page waits for it as well, off HELP too. The last try takes him to
   // the numbers once, with "Not sent" there; it is never called off, and goes if signal comes while he is on HELP. One whose kept copy the log-out took
-  // (taken) is told on HELP at once, and the page leaves with him, as before; not where "has not gone yet" was just said (told).
+  // (taken) is told on HELP at once; F306 (operator, 27 Dec 2026: "Yes, let it wait"): then it is waited for in the same way. ⟦CLINICIAN-UNSIGNED⟧
   let outElsewhere = $state(false), lastWord = $state(false), told = false, askedThen = false, tellBy = 0;
+  // F306: somebody else has signed in on this phone meanwhile. Nothing of his is shown to them: the numbers, then this page goes. His request still goes
+  // from HELP, and never as theirs.
+  let elseHere = $state(false);
+  /** his own short hash; null: not worked out yet, and then anybody named here counts as somebody else @type {string | null} */
+  let hisTag = $state(null);
+  /** asked anew each time the screen changes: a sign-in in another tab leaves its cookie some moments before anything tells this page */
+  const notHim = () => { const w = whose(), now = cookieMan() ?? w.men[w.now]; return !!now && now !== hisTag; };
+  $effect(() => {
+    if (!outElsewhere) { elseHere = false; return; }
+    const look = () => { if (hisTag !== null && !elseHere && notHim()) elseHere = true; };
+    void (myHandle ? tagOf(myHandle).catch(() => '') : Promise.resolve('')).then((tag) => { hisTag = tag; look(); });
+    addEventListener('storage', look); addEventListener('pageshow', look); document.addEventListener('visibilitychange', look);
+    return () => { removeEventListener('storage', look); removeEventListener('pageshow', look); document.removeEventListener('visibilitychange', look); };
+  });
   $effect(() => {
     if (!outElsewhere || codes || goingOut) return;
     const help = onHelp(); void v;
+    if (elseHere || (hisTag !== null && notHim())) { if (help) askedThen = false; else if (askedThen || asking() || (!lastWord && helpRequester.unanswered())) { askedThen = false; lastWord = true; takeToHelp(); } else location.replace('/'); return; }
     if (asking()) { askedThen = true; lastWord = false; tellBy ||= Date.now() + LAST_TRY_MS; const t = setTimeout(dropTicket, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); }
-    if (!lastWord && helpRequester.unanswered() && (told || !helpRequester.taken())) {
+    if (!lastWord && helpRequester.unanswered()) {
+      if (help) told = true; else if (helpRequester.taken() && !told) { told = true; takeToHelp(); return; }
       askedThen = true; tellBy ||= Date.now() + LAST_TRY_MS;
       const t = setTimeout(() => { if (onHelp()) askedThen = false; lastWord = true; }, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); // on HELP he has read it already
     }
-    tellBy = 0; // F261: settled. One he makes later gets its own time
-    if (askedThen) { askedThen = false; if (!help) { untrack(() => { infoNotice = ''; v.goHelp(); }); return; } }
+    tellBy = 0; told = false; // F261: settled. One he makes later gets its own time
+    if (askedThen) { askedThen = false; if (!help) { takeToHelp(); return; } }
     if (!help) location.replace('/');
   });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
@@ -849,7 +884,9 @@ import { createRequestWatch } from './request-watch.js';
     } catch { if (n === roomReads[roomId] && !Array.isArray(logic.state.x_roomPosts?.[roomId])) logic.setState({ x_roomPosts: { ...(logic.state.x_roomPosts ?? {}), [roomId]: 'failed' } }); } // F10: said, with Try again; what he already has stays
   }
 
-  let bookNotice = $state('');
+  let bookNotice = $state(''), bookSee = $state(false);
+  /** L968: the request to each professional that never got a clear answer; in memory only @type {Map<string, any>} */
+  const unsureAsk = new Map();
   let infoNotice = $state(''); // L607: one plain line about a switch
   let infoTitle = $state('Room settings');
   // U9: A17's list, with its state shown on screen (never a silent blank)
@@ -1143,7 +1180,7 @@ import { createRequestWatch } from './request-watch.js';
   <a class="nojs-help" href="/help">I need help now</a>
 </noscript>
 
-<main class="phone" data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
+<main class="phone" style:visibility={outElsewhere && !codes && !v.is?.help && !v.is?.crisis && (elseHere || notHim()) ? 'hidden' : undefined} data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>
   <div class="sr-only" aria-live="polite" aria-atomic="true">{announce}</div>
   <!-- E1 (accessibility addendum v3.4, 23 Sep): the help route is the FIRST focusable element on
        every screen — one Tab, one switch activation, from anywhere. Invisible until it has focus
@@ -1195,22 +1232,22 @@ import { createRequestWatch } from './request-watch.js';
   {#if queuedNotice && !v.is?.help && !v.is?.crisis}
     <!-- G1: he always knows whether what he just chose reached us. #30: never on top of the numbers or A7; it waits until he leaves them -->
     <div class="panel" data-host-screen="queued">
-      <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
+      <div class="head" role="status"><h1>{queuedNotice.startsWith('If you need help now') ? 'Help is open' : queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
         <button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button></div>
     </div>
   {/if}
 
-  {#if bookNotice}
+  {#if bookNotice && !onHelp()}
     <!-- M3.6: the design ends A24 without a confirmation; this is the one line he gets -->
     <div class="panel" data-host-screen="booking">
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>
-      <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button></div>
+      <div class="foot"><button class="primary" onclick={() => { bookNotice = ''; }}>Sharp</button>{#if bookSee}<a class="secondary" href="/bookings" data-sveltekit-reload>See my bookings</a>{/if}</div>
     </div>
   {/if}
 
-  {#if infoNotice}
+  {#if infoNotice && !onHelp()}
     <!-- L607: a switch that is not a setting, or a saved one that needs a word -->
     <div class="panel" data-host-screen="info">
       <div class="head" role="status"><h1>{infoTitle}</h1><p>{infoNotice}</p></div>
@@ -1278,7 +1315,7 @@ import { createRequestWatch } from './request-watch.js';
     </div>
   {/if}
 
-  {#if feelings}
+  {#if feelings && !onHelp()}
     <!-- L709 (s11(2)(b)): the feelings consent confirmation. Withdraw = one honest confirmation (what it stops, what it
          keeps, help always works). Grant = EXPLICIT: the A2 sentence itself (v.feelingsSentence, bound from the A2 tick,
          never retyped), a tick, then a button that does nothing until it is ticked. -->

@@ -19,7 +19,8 @@ RUN mkdir -p /data-empty
 # ENTRYPOINT is cleared and node named by its absolute path, so a release or ssh command (fly.toml, docs/DEPLOY.md)
 # runs exactly what it says. Runs as the image's built-in non-root user 65532.
 FROM gcr.io/distroless/nodejs22-debian13:nonroot@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533
-ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0 BODY_SIZE_LIMIT=1048576
+# BODY_SIZE_LIMIT is 6 MB for one thing only, a professional's paper (5 MB, experts.ts); body-cap.ts holds everything else at 1 MB
+ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0 BODY_SIZE_LIMIT=6291456
 WORKDIR /app
 COPY --from=build --chown=65532:65532 /data-empty /data
 COPY --from=build --chown=65532:65532 /app/build ./build

@@ -347,3 +347,8 @@ Limits first, then what you changed (with the path list for my yes), then your c
 - **Deleting an account, two cases the 6 and 8 Dec answers left open** (asked by the supervisor session, answered "Yes, both" to two recommendations): (A) a man's yes to a professional's check-in is kept without his name when he deletes his account; other check-in items and automatic tickets go with him. (B) That yes does not set off the Tier 1 alerts, because a professional had already looked at his situation; its ordinary alert repeats until someone claims it, with the wait ⟦CLINICIAN-UNSIGNED⟧. Every other request with no severity is still urgent (8 Dec). A yes to build, not to merge.
 - **Order of the professionals' urgent list**, asked "In which order should professionals see urgent requests?", answer, word for word: "Longest waiting first". Tier 1 stays on top. Replaces "newest first" of 6 and 8 Dec; "Pages, never hidden" stands. Already built this way on main.
 - **Told to the operator, not asked:** "do both" for an "I'm not safe" while the sign-in lookup fails (30 Nov, 1 Dec) is treated as standing. The operator was invited to object.
+
+## 26 Dec 2026: private messages while an account deletion is planned
+- **Asked directly in the helper builder's session:** "Should private messages keep working, both ways, for a man whose deletion is planned?" Answer, word for word: **"Keep, both ways"**.
+- **RELAYED by the supervisor session, asked there the same day:** "May the other man reply to someone whose account deletion is planned?", with the recommendation "until the account is gone". Answer, word for word: **"Yes, let him reply"**.
+- Both are a yes to build, not to merge. Built as L836.

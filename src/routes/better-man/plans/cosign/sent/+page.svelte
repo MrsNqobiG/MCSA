@@ -7,6 +7,7 @@
   import LookPage from '$lib/look/LookPage.svelte';
   import { planIdOf, cosignState } from '$lib/plans.js';
   import { loadPlans, type PlanRow } from '$lib/plans-client';
+  import { endedForOwner } from '$lib/share-ended';
 
   let { data, form } = $props();
   const id = $derived(planIdOf(page.url.searchParams.get('plan')));
@@ -56,6 +57,9 @@
       <button type="submit" class="lk-btn ghost wide">Cancel request</button>
     </form>
     <p class="meta">Both delete the copy he has. Your Plan carries on.</p>
+  {:else if cs.state === 'gone'}
+    <p>{endedForOwner('plan')}</p>
+    <a class="lk-btn wide" href="/better-man/plans/cosign/choose?plan={row.id}">Ask someone to co-sign</a>
   {:else}
     <p>There is an answer.</p>
     <a class="lk-btn wide" href="/better-man/plans/cosign/answer?plan={row.id}">See the answer</a>

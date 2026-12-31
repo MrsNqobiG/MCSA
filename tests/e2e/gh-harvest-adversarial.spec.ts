@@ -25,8 +25,9 @@ const axe320 = async (page: Page) => {
 test('a verified expert typing the address is refused by the server, page and data endpoint', async ({ page }) => {
   expect(await signInAsSyntheticExpert(page)).toBeTruthy();
   expect((await page.goto('/moderate/decisions?why=curious'))?.status()).toBe(403);
-  const raw = await (await page.request.get('/moderate/decisions/__data.json?why=curious')).text();
-  expect(raw).not.toContain('decidedAt');
+  const data = await page.request.get('/moderate/decisions/__data.json?why=curious');
+  expect(data.status()).toBe(403);
+  expect(Object.keys(await data.json())).toEqual(['message']); // L822: nothing but the refusal
 });
 
 test('receipts: two men, each sees only his own; no address parameter can name the other', async ({ browser }) => {

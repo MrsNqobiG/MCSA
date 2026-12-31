@@ -4956,6 +4956,7 @@ MODE: additive UI (new `src/lib/evidence-check.js`, `src/routes/admin/security/v
 **ADVISOR REVIEW (20 Nov) — corrections made before the tip was cited:**
 - **L368 e2e was wrong (correctness):** `tests/e2e/admin-decrypt.spec.ts` asserted the ticket was handed back after a refused *second* read. But the expert had already read it once on that claim ("first contact"), so the L368 mid-contact guard correctly KEEPS his claim. Assertions corrected: the claim stays his (`status 'claimed'`, `claimed_by` = him), and the body does not say "gone back to the queue". The hand-back-to-queue path (held before any read) stays covered by `tests/tier1/held-handback.test.ts`.
 - **Stale wording:** `tools/verify-evidence.mjs` header and the ASVS map said "without the app / no dependency"; now that the tool shares `src/lib/evidence-check.js`, both say "no npm dependency; shares one rule module; still runs with no server or database".
+
 - **Author email:** L370 re-committed under 131915232+MrsNqobiG@users.noreply.github.com to match L365–L369 (the branch already mixes earlier emails).
 GUARD: `tests/unit/evidence-check.test.ts`; `tests/e2e/admin-evidence-ui.spec.ts`; `tests/tier1/held-handback.test.ts`
 
@@ -6420,7 +6421,7 @@ GUARD: `tests/unit/install-browser.test.ts` (failed first; in CI it uses a real 
 
 ## L778 — first mutation scores for the audit log, consent, care messages and reports, and tests for what got through (25 Dec 2026)
 **Limits first:** the app's code was right and is unchanged; only tests were missing. The scores were taken before the new tests, so each baseline is the measured number. `reports` was measured in four line ranges: in one piece it was cut off at a two-hour limit. There each run stopped at the first failing test, which cannot change a score. These six are not in the weekly CI job; `reports` in one piece, one bug at a time, would pass its four-hour limit.
-- **Scores:** `audit` **61.1%** (11 of 18), `chain-check` **83.9%** (52 of 62), `consent-wording` **62.5%** (30 of 48), `crisis-consent` **75%** (36 of 48), `care` **82.1%** (211 of 257), `reports` **98.4%** (305 of 310).
+- **Scores:** `audit` **61.1%** (11 of 18), `chain-check` **83.9%** (52 of 62), `consent-wording` **62.5%** (30 of 48), `crisis-consent` **75%** (36 of 48), `care` **82.1%** (211 of 257), `reports` **98.4%** (305 of 310) (**not valid**, L789).
 - **DEFECT (tests):** bugs like these passed every test: an audit entry lost without a word or a count; "Check the chain" counting entries it never looked at, or running with no time limit; "I'm not safe" answered wrongly when the consent store fails; the words of four consents saved empty, or under the wrong purpose if a screen changed; a care reply saved after the claim went to someone else; two copies of one reply arriving together; a report about a broken address ending in a fault.
 - **Fix:** four new test files. The 98 bugs that got through were planted again: the new tests catch 88 (`audit` 7 of 7, `chain-check` 10 of 10, `crisis-consent` 12 of 12, `consent-wording` 16 of 18, `care` 39 of 46, `reports` 4 of 5).
 - **Still not caught:** the other 10 look harmless on reading: a default that is refused anyway, a ref written in capitals before it is scrambled, an extra look that finds nothing.
@@ -8394,6 +8395,8 @@ GUARD: `tests/e2e/log-out-two-men.spec.ts`, `tests/unit/deletion-remembered.test
 - **Shown:** with the real lists every browser's tests are in exactly one part (Chromium 1,490, Firefox and mobile-chrome 1,468, WebKit and mobile-safari 1,459). The report's own steps, taken out of the workflow and run here, pass on the whole and fail on each of the fifteen parts when it is gone.
 GUARD: `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`, `scripts/audit/e2e-signups.mjs`
 
+
+
 ## L842 — a log-out test took an emptied store for one left behind (Firefox, 26 Dec 2026)
 **Limits first:** Firefox itself was not run here. The cause was shown in Chromium with Firefox's name, which turns on the same code in the app; that CI's two failures were this is read from that.
 - FINDING: on `a430b16e` two tests in `slow-log-out.spec.ts` found `mcsa-queue` on the phone after a log-out. A page left while that store was still opening makes the app empty it instead of deleting it (L795). The tests leave the home page that early. 4 of 24 runs here, and 3 of 24 on `14b7c091`, so it is not new. In all 7 the store held no item, only the "emptied" mark and sometimes a new unused key.
@@ -8589,6 +8592,211 @@ GUARD: `tests/e2e/crisis-path.spec.ts` — after each tap it waits for the numbe
 - **New:** `tests/tier1/deletion-covers.test.ts` — every id column in the database must go with the account, be emptied, be removed by the deletion job, or be listed with the reason it may stay. Nothing is missing today. Two made-up tables, one with no link and one whose link would stop the deletion, both made it fail.
 - **OPEN, for the operator, a clinician and a lawyer (not changed):** an account with an open help request is held, never deleted, and that is on purpose (`config/retention.v0.json`). But nothing can close a request on main, and on `gemini/crisis-review-fixes` closing is switched off until a clinician signs it. So a man who once asked for help and later deletes his account is held for good. The goodbye page says "or later if a help request is still open"; the Delete button and its panel say only "Gone in 30 days".
 
+## L786 — CI's last gate names every step that must succeed, instead of counting to 55 (25 Dec 2026)
+**Limits first:** not yet run on GitHub. Tried here on main's own saved results (93bd23e7, a green run) and on made-up ones.
+- DEFECT: the gate asked for at least 55 green steps and a full run has 56, so one step could go missing unseen; two steps removed on purpose would have failed with no name.
+- `scripts/audit/ci-outcomes.mjs` now asks for each step by name: a list kept in that file (14 in the main job, 5 in drills, 1 in scorecard, 3 in every browser part), and every other step in `ci.yml` whose failure is held back. Taking a step out of CI means taking it out of the list too. The old check for any "failure", "cancelled", "skipped" or "missing" line stays as well.
+GUARD: `tests/unit/ci-outcomes.test.ts`
+
+## L788 — a server stop now waits for message and challenge notices, and tests wait for the notice, not for 150 ms (25 Dec 2026)
+**Limits first:** the lost notice was found by reading the code and shown by a test, not seen in use. The message itself was never at risk, only the line that tells him of it. A server that is killed outright, with no signal, can still lose one.
+- **What was seen:** pull request 122, run 51860496397, `tests/tier1/crews.test.ts:82`: a man on the wait list had one notice, not two. The app answers first and sends the notice just after; the test looked after a fixed 150 ms.
+- **DEFECT (tests):** with every notice held back 400 ms, 9 tests in 4 files (`crews`, `notices`, `rally`, `room-prefs`) failed this way, and one more (leaving a crew is silent) once the first ones waited properly. They now wait until the work itself is done (`workDone` in `src/lib/server/shutdown.ts`), so a "he is told nothing" check is also certain. The same 400 ms fails none of them now.
+- **DEFECT (app), found here:** a clean stop waits for work already begun (F42), but not for the notice of a new message or of a challenge. A restart at that moment left him untold. Both are now waited for, like the other notices.
+GUARD: `tests/unit/shutdown.test.ts` (failed first), `tests/tier1/crews.test.ts`
+
+## L791 — a moderator is told when more reports are open than his page shows (25 Dec 2026)
+**Limits first:** found while checking a test tool, not seen in use. The page still shows 50 at a time, with no "next" button: he sees the rest by deciding the first ones. The other seven lists on that page say only that they are full, not how many wait. The list of crews a man can be moved to (100) and the rooms he holds (50) still stop without a word. The new lines are unreviewed copy.
+- **DEFECT:** `/moderate` shows the oldest 50 open reports and said nothing of any others. The staff summary's count stopped at 200, whatever the real number.
+- **The same fault** in seven more lists there (new crews, moves, crews nobody holds, Fireside requests, rally requests, rally words, second looks): each stopped at 50 or 100 in silence. A full one now says so.
+- **Fix:** the page says "Showing the oldest 50 of 73 open reports. Decide some of these to see the rest." The summary now counts every open report, and no longer reads their words to do it.
+- **DEFECT (test):** `tests/e2e/ai-assist.spec.ts` looked for its reported post by its first 40 letters, the same in every run, so a second run on one database found the first run's post and waited three minutes for a button that was used. It now looks for the whole text.
+GUARD: `tests/tier1/reports-edges.test.ts` (failed first), `tests/unit/moderate-more-reports.test.ts` (failed first), `tests/e2e/ai-assist.spec.ts` (run twice on one database)
+
+## L794 — a new expert can no longer be pushed off the list by old declines; the distress queue says when more are waiting (25 Dec 2026)
+**Limits first:** found by reading, not seen in use. Both pages still show 50 at a time, with no "next" button. An expert's own claimed tickets still stop at 20 without a word (`/expert`; the open queue there has pages and a true total). The new lines are unreviewed copy.
+- **DEFECT:** `/verify` lists the 50 oldest applications, and a declined man stays on that list. After 50 declines no new expert could ever appear on it.
+- **DEFECT:** the same page wrote "resubmitted after a decline" beside a man who had not applied again. One who does is simply waiting.
+- **DEFECT:** `/review`, the distress queue, showed the oldest 50 and said nothing of any others.
+- **Fix:** those still waiting come first on `/verify`, and a declined man is called "declined, has not applied again". Both pages say how many there are in all when they show fewer. Nothing about who may see or decide is changed.
+GUARD: `tests/tier1/experts.test.ts`, `tests/tier1/own-post.test.ts`, `tests/unit/staff-lists-say-more.test.ts` (all failed first)
+
+## L787 — first mutation score for the audit queue, and tests for what got through (25 Dec 2026)
+**Limits first:** the app's code was right and is unchanged; only tests were missing. The queue was measured as rewritten in F156. It is not in the weekly CI job. The failures are made at the connection, not by stopping a real database.
+- **Score:** **73%** (119 of 163) with the tests that were there, **94.5%** (154 of 163) with the new ones (corrected in L789: **93.9%**, 153 of 163). This closes the "OPEN" in L778.
+- **DEFECT (tests):** bugs like these passed every test: a store that fails half-way through a replay, and every entry still waiting thrown away; a failure reported as fine; lost and replayed entries not counted, so no alert; a whole line that is not an entry taken for one; "saved" said when the disk had refused.
+- **Fix:** one new file, 12 tests, on the real database and real files.
+- **Still not caught:** 9. Eight look harmless on reading: the default file name, a last line break that reading ignores, and guards for cases that change nothing. One is a narrow race: the queue file taken by another server between two looks at it.
+GUARD: `tests/tier1/audit-queue-edges.test.ts`
+
+## L820 — Two free scanners, and crisis-page tests on Safari's engine and on Android (26 Dec 2026)
+**Limits first:** none of the four jobs has run on GitHub yet, and no merge waits for any of them. Semgrep was run here in full; OSV-Scanner started here but this machine may not reach OSV.dev, so it has scanned nothing yet. The Android and macOS jobs cannot run here at all. GitHub offers the Android, macOS and weekly runs only once these files are on main. The hash of the Android emulator action comes from the earlier branch and could not be checked again from here.
+- **Operator, 7 and 8 Dec, word for word:** "yes to them all"; macOS "manual only"; "Android nightly". Free tools only.
+- `scans.yml`: Semgrep with our own ten rules (help has no limiter, help is never behind consent, consent is read before health data is written, no raw HTML), and OSV-Scanner over every package. On each pull request, on main and every Wednesday. Every tool is pinned by hash.
+- `android-nightly.yml`: Chrome on an Android emulator opens /help with and without a network; every crisis line must be on the screen. `safari-manual.yml`: the crisis-path tests on macOS, started by hand.
+- **What Semgrep found on main:** five hits in three files, none a fault. The map's own mark on a check-in writes no feeling and has its own yes; the count of men who checked in today and the "Send a test" button are not on the way to help. The rules now say so by name, and a test proves that a feeling written next to the map's mark is still caught.
+
+## L818 — An overloaded server never turns away a post, a check-in or a sign-in (26 Dec 2026)
+**Limits first:** how many of these a strained server can really take is not measured; no load run was made. While the server is that busy, a moderator who signs in may still find `/moderate` turned away: the 21 Dec "Send to review queue" answer is not built here. Joining and recovery codes can still be turned away.
+- **Operator, 20 Dec, word for word as recorded on `kb/vault`:** "Never shed posts", "Exempt sign-in routes". The record says posts are treated "like check-ins"; on main check-ins were turned away too, so both are covered here.
+- **DEFECT:** above 1 second of delay, POST `/api/posts`, POST `/api/checkin`, `/signin`, `/mfa` and passkey sign-in got "busy". His words or his mood can be the first sign that he is in danger, and nobody can take a request who can't sign in. The word on check-ins never being shed stood only on a branch that never merged.
+- **Now:** never turned away, by exact path. Reading and reacting to posts, setting up a passkey and look-alike paths still are. Sign-in keeps its own limit on tries.
+- GUARD: `tests/unit/load-shed.test.ts`
+
+## L822 — One rule in front of every staff area, and a record of who was turned away (26 Dec 2026)
+**Limits first:** the page's English words are the build's own (COPY-UNREVIEWED), and no other language has been supplied, so the page names them as missing. The overall limit of 3,000 an hour is a proposal, not measured on real traffic. The per-address limit is off until `ADDRESS_HEADER` is set. A hard crash loses the counts not yet written. Each server counts for itself. The second-factor step stays with the pages: a page that forgot its own check would still be closed to the wrong role, but not to an admin who has no second factor yet.
+- **DEFECT (a gap, not a leak):** each staff page checked for itself, so one that forgot would have been open. The hook now asks `staff-gate.ts` once, before any page runs (operator, 26 Nov: "Yes, all staff areas"). No page changed. `/help` and the crisis routes leave the gate at its first line.
+- **It decides without a database, a count or a log.** With the log store down a verified expert still gets in and a member is still refused; tested on the real database.
+- **Found while building:** an admin sets up his own phone alerts at `/expert/alerts`, inside the experts' area. A gate by area alone would have locked him out. The test that compares the gate with the pages found it, and that page is now listed on its own.
+- **When the sign-in check itself fails** the answer is "we could not check your sign-in", with help first and "Try again". Before, a professional on call was told he did not have the role. If he was sending something, it says that was not saved.
+- **A pending expert** refused inside the experts' area is told why, and his link goes to his waiting page.
+- **Checked against the full build before any join** (`build/pro-supervision` 64b94ab5): it has four pages for people still waiting to be verified (`/expert/agreement`, `check`, `notice`, `tour`) and a new `/staff` area of 12 pages. The first four would have been shut to the people they are for, and the test did not see it. The gate now has a list for such pages, and the test names every one that is missing from it.
+- **Two more, found in review:** `/staff/ended` (someone whose role was taken away asks for a second look there) and `/staff/join/[code]` (a member invited as a moderator, perhaps signed out). A third list holds pages that check for themselves. The test had missed both because it only looked inside areas the gate already knew; it now looks inside any area with a staff page.
+- **The record** (operator, 26 and 30 Nov): signed-in people only: who, which page, reading or sending. Never the address typed. The first 30 an hour one by one, then "more are being counted" at once, then the number when the hour ends. Past 300 from one address or 3,000 in all, counted. Staff skip those two limits, so a flood of free accounts cannot hide a member of staff.
+- **It never takes the crisis record's room:** one write at a time, and when the store is down an entry becomes a count in memory, never a line in the crisis path's waiting file.
+- **The security console** shows refused tries by everyone, members included (operator, 30 Nov: "Yes, watch member attempts"). Nobody is paged for it.
+- **Two browser tests brought up to date:** `moderate-decisions` expected the old answer of the page's data request (200 with the refusal inside) and failed. Both tests that ask for it as the wrong person now want a real 403 holding one message and nothing else, also for the man who made the report. Run in Chromium; Firefox and Safari have not run them.
+- GUARD: `tests/unit/staff-gate.test.ts`, `tests/tier1/staff-refusals.test.ts`, `tests/e2e/staff-refusals.spec.ts`
+
+## L789 — every planted-bug run starts from a clean database; some scores were too high (25 Dec 2026)
+**Limits first:** the app is unchanged. Making the database anew costs about a second a run. The changed weekly job has not run on GitHub. Not all scores are measured again yet: the list below says which.
+- **DEFECT (tool):** `tools/mutation-run.mjs` used one database for a whole measurement, and the tests' own leftovers piled up in it. One round of the `reports` tests leaves 19 open reports and the list shows 50, so from about the fourth round a test failed by itself, and every bug after that counted as caught.
+- **Fix:** each run of the tests gets a new copy of the seeded database and an empty audit queue. If a copy cannot be made there is no score at all, instead of a "caught". `--lines` measures part of a long file. The weekly job uses a database named as a test one, because the tool now refuses any other.
+- **Measured again, clean:** `audit` **100%** (18 of 18) and `chain-check` **100%** (62 of 62), with the tests L778 added; `checkin` **93.2%** (55 of 59); `audit-queue` **93.9%** (153 of 163), not 94.5%: the tenth bug that gets through changes nothing on reading. `consent-wording` **95.8%** (46 of 48) and `crisis-consent` **100%** (48 of 48). On 26 Dec: `mutes` **100%** (39 of 39), `crypto` **90.6%** (96 of 106, unchanged), `moderation-assist` **99.1%** (111 of 112, with L763's tests) and `talk` **70.9%** (217 of 306, its first score; 89 got through).
+- **`reports` was not 98.4%:** on clean databases it is **84.0%** (258 of 307, 26 Dec), measured before the tests of L797 and L798. `care` **97.3%** (249 of 256, 26 Dec, with the tests L778 added; the 7 that get through change nothing on reading). `auth` **95.7%** (110 of 115, 26 Dec) and `identity` **95.8%** (276 of 288, 26 Dec): the 17 that get through change nothing a man or an attacker would see, on reading. `triage`: see L799. **No score yet:** `dm`.
+GUARD: `tests/unit/mutation-worker.test.ts` (a run never sees what the one before left; no copy, no score; the weekly job names a test database)
+
+## L796 — tests for what "Can we talk?" says, word for word (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. The baseline stays at the number measured before these tests (**70.9%**, L789): the whole file has not been measured again with them. The 89 bugs that got through were planted again one by one, against the new file alone.
+- **DEFECT (tests):** bugs like these passed every test: a blocked man told something other than a man who asks for a name nobody has; a notice marked read by the man who sent it; a yes that fails half-way and says nothing; the wrong man named, or no id kept, in the audit log; his own copy (s23) coming back empty.
+- **Fix:** one new file, 13 tests, on the real database. It catches 79 of the 89.
+- **Still not caught:** 10, all harmless on reading: a default name for an account that is always there, a word that is only compared with "id", and checks that a later line makes again.
+GUARD: `tests/tier1/talk-edges.test.ts`
+
+## L797 — tests for how a report is filed (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. This is lines 1 to 110 of `reports.ts`: 149 of 177 planted bugs caught on clean databases, before these tests. The rest is L798.
+- **DEFECT (tests):** bugs like these passed every test: a report that could not be saved answered as sent; two copies of one report when it is sent twice at once; a sample post shown to the moderators as a real one; the room a report came from dropped; a decision taken with an empty or over-long note.
+- **Fix:** nine more tests in the same file, on the real database, with men of their own. The 28 bugs that got through were planted again one by one, against that file alone: 24 are caught.
+- **Still not caught:** 4, all harmless on reading: two change only the name of the lock (one lock for everyone is slower, not wrong), and two change a default ruling that is refused either way.
+GUARD: `tests/tier1/reports-edges.test.ts`
+
+## L798 — tests for what a moderator's decision does, and the decision log (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. Lines 111 to 193 of `reports.ts`: 109 of 130 planted bugs caught before these tests. The baseline is the whole file before L797 and L798 (**84.0%**); it has not been measured again with them.
+- **DEFECT (tests):** bugs like these passed every test: a post the moderator chose to KEEP taken down anyway, and its author sent a notice, when a rule had been picked first; a decision written to the audit log with no name and no report id; a decision that could not be saved answered as made; an author told about a sample post; "next page" offered when there is none.
+- **Fix:** four more tests in the same file, on the real database. The 21 bugs that got through were planted again one by one, against that file alone: 20 are caught.
+- **Still not caught:** 1, harmless on reading: a notice sent to nobody, which the notice code refuses and logs.
+GUARD: `tests/tier1/reports-edges.test.ts`
+
+## L799 — tests for the crisis request's own records, and a list that left three test files out (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. The new `triage` score is not in yet: on clean databases it was 203 of 288 (70.5%), which is too low, because the tool did not run three test files that cover this code.
+- **DEFECT (tool):** the list of tests for `triage` left out `request-status`, `shared-phone-help` and `run-once`. 53 of the 85 missed bugs are in the functions the first two cover.
+- **DEFECT (tests):** bugs like these passed every test on that list: the audit log not naming who raised, sent out or returned a request; the words "it was returned" lost for the expert whose claim lapsed; a repeat of a top-tier request told it was not sent out; the wait on the phone dropped before the human saw it; no warning, or a false one, when requests go back to the queue.
+- **Fix:** the three files are on the list, with one new file, 9 tests, on the real database. The 32 bugs outside those 53 were planted again one by one, against the new file alone: all 32 are caught.
+GUARD: `tests/tier1/triage-edges.test.ts`
+
+## L800 — tests for how direct messages are earned, and who counts as staff (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. This is lines 1 to 60 of `dm.ts`: 89 of 123 planted bugs caught on clean databases, before these tests. Lines 121 to 180: 40 of 49. The rest of the file is still being measured, so `dm` has no score yet.
+- **DEFECT (tests):** bugs like these passed every test: a moderator, an admin or a verified expert made to earn messages like a new man, or an expert still waiting for checks let straight in; an admin able to start a conversation; an expert not yet checked shown as a checked one in his inbox; four of the five marks on the way to messages wrong, or missing.
+- **Fix:** one new file, 6 tests, on the real database. The 43 bugs that got through were planted again one by one, against that file alone: 42 are caught. It and `talk-edges` are now on the tool's list for `dm`.
+- **Still not caught:** 1, harmless on reading: it matters only if an account's age equals the limit to the microsecond.
+GUARD: `tests/tier1/dm-edges.test.ts`
+
+## L802 — staff second step: a whole passkey sign-in tested on the server, and the edges of the code (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. The old scores (`passkeys` **40.9%**, `mfa` **61.5%**, 2 Oct) are from before these tests and before clean databases (L789); the new ones are not measured yet. The passkey device here is software with real signatures, not a real phone or key: trying one stays a job for a person.
+- **DEFECT (tests):** every server test for passkeys stopped before the signature, with a made-up key; only one browser test went the whole way. So nothing on the server side checked that a passkey is refused without a fingerprint or screen lock, from another site, with a changed signature, or when its counter goes back. For the code, nothing checked how long the half-way token lasts, how old a code may be, a code typed with spaces, or that a code used twice is named so in the audit log.
+- **Fix:** two new files, 15 tests, on the real database, no new dependency. All passed the first time.
+- **OPEN:** measure both again on clean databases, then raise their baselines.
+GUARD: `tests/tier1/passkeys-ceremony.test.ts`, `tests/tier1/mfa-edges.test.ts`
+
+## L803 — every kind of account at every staff door (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. This checks the one function every staff page asks, not that each page asks it: `scripts/audit/staff-authz.mjs` does that. `authz` now scores **100%** (56 of 56) against this file alone (2 Oct: 83.9%).
+- **DEFECT (tests):** no test named what a refused person is told (403), or tried an expert who was declined, a man who was an expert once, or a moderator or an admin at another role's door.
+- **Fix:** one table, written by hand: eight kinds of account, three doors, with and without a second step. 19 bugs planted by hand, all caught.
+GUARD: `tests/unit/staff-doors.test.ts`
+
+## L804 — every half-done sign-off, and the pre-sort's edges (26 Dec 2026)
+**Limits first:** the app was right and is unchanged; only tests were missing. Nothing here signs, judges or repeats a clinical word or a legal basis: every name, reference and word list in the tests is made up. The clinical rules and the AI file are still unsigned.
+- **DEFECT (tests):** bugs like these passed every test in the tool's list: a signature with a blank name or registration number (four parts, none tried on its own); a refusal that does not say why, or which legal reference is missing; a phone's curly apostrophe no longer matching the word list; the mark that a legal question is open never set, or always set.
+- **Fix:** two new files, 18 tests, no database needed. Of the 7 pre-sort bugs its own unit tests missed, 6 are caught; the other changes nothing (both sides turn to capitals together). Three unit files that test the pre-sort were not on the tool's list either; now they are.
+- **Scores, planted against the unit tests alone:** `clinical-signature` **100%** (96 of 96; 72 before), `ai-governance` **100%** (46 of 46; 39 before), `lexicon` **96.6%** (28 of 29). They are the new baselines (2 Oct: 75, 78, 84): the tool runs the same tests and more, so it cannot score lower.
+- **OPEN:** `decrypt-guard`, the limit on opening clinical records, is now on the tool's list; it has no score yet.
+GUARD: `tests/unit/sign-off-edges.test.ts`, `tests/unit/presort-edges.test.ts`
+
+## L807 — part of the messages code could not be measured, and what its tests still missed (26 Dec 2026)
+**Limits first:** tests and tools only; the app is unchanged. `dm.ts` lines 61 to 120 and 301 to 346, and the clinical records guard, still have no score. Lines 241 to 300: 96 of 103 caught. The seven missed were all in changing a message to nothing or to too many letters; planted again by hand, the new tests catch all seven. Of the 11 planted bugs missed in lines 181 to 240 (70 of 81 caught), nine only matter if a man's account is missing from his own conversation, which the database does not allow; the new tests catch the other two.
+- DEFECT: a test in `dm.test.ts` read the text of `dm.ts`. The bug-planting tool rewrites that text, so on lines 61 to 120 the test failed before the first bug was planted and the tool gave no score. `guard-blind.test.ts` had the same kind of test for the clinical records guard.
+GUARD: `tests/unit/source-checks.test.ts` — both checks are here now, word for word, and run with every unit run; a third fails if a test on the tool's list reads the text of the file being measured.
+- **New tests** (`tests/tier1/dm-edges.test.ts`, 5): "earlier messages" shows only when there are some; a broken message id, or another man's, changes nothing; the longest message and one letter more; the last message allowed in an hour and the next; he cannot block himself. Five bugs planted by hand, one for each rule except the message ids, plus a broken place to read from: all five caught.
+- **OPEN:** the alerts to on-call professionals (`alert-outbox`) and the push sender (`staff-push`) are now on the tool's list; neither has a score yet.
+
+## L808 — tests for what the staff alert sender does when a push service fails (26 Dec 2026)
+**Limits first:** tests only; the app is unchanged and no fault was found in the sender. The push service is a stand-in: no real phone was used. `staff-push` still has no measured score.
+- **What was untested:** nine bugs planted by hand in `staff-push.ts` all got past `staff-push.test.ts`: a failing service never tried again, a failure count that never clears, a pause that does not start again, "too many requests" not counted, a phone dropped for good on any refusal, a man's reply replacing a waiting "someone needs help", a phone added again still marked dropped, a backup listed as on call, and someone leaving still listed.
+- **New** (`tests/tier1/staff-push-edges.test.ts`, 6 tests): all nine are caught.
+- **OPEN, small:** the admin's list of staff who cannot be reached stops at 100 and puts "on call" last, so with more than 100 unreachable people the on-call ones would be cut first. Not changed here.
+
+## L810 — tests for the rate limiter that could not fail, or were missing (26 Dec 2026)
+**Limits first:** tests only; no fault was found in the limiter and the app is unchanged. Thirteen bugs planted by hand, not a measured score. One needed a store answered by hand to be caught, at the exact moment a save fails while others wait.
+- DEFECT: the test that a silent store never builds a queue sent forty attempts for one person. One person never has more than one question open, so the test passed with the limit taken out.
+GUARD: `tests/tier1/shared-limits-edges.test.ts` — the same with forty different people; it fails when the limit is taken out.
+- **Also new there:** a limit of one still allows one; a check that breaks is not counted as a wrong guess; refused attempts are not counted; a late success gives nothing back to the next window; with no room left to count, other people's help requests never make his look like a flood. Seven of the thirteen planted bugs got past the older tests; these catch all seven.
+
+## L814 — OPEN: four limits can be passed by asking several times at the same moment (26 Dec 2026)
+**Nothing is changed yet.** Found by reading the code; no test shows it yet.
+- REVIEW-FOUND: opening a conversation (5 a day), sending a message (40 an hour), asking for a rally (3 a day) and asking for a Fireside (3 open) each count first and save in a separate step. Requests sent at the same moment can all pass the count, up to the route's own limit (30 an hour, 60 an hour, 30 an hour, 5 a day).
+- **To do, once the message and rally branches are in main:** one small fix that counts and saves in one turn per man, the way "Can we talk?" does in `src/lib/server/talk.ts`, with a same-moment test for each of the four.
+
+## L816 — Operator answers that never reached main, listed (26 Dec 2026)
+**Limits first:** a list only, read by eye and by search; nothing was fixed or run. `docs/plan/operator-answers-not-on-main-2026-12-26.md` compares every operator file on every branch, and the vault's, with main f873c290. The ones that matter most: a help request still sending is stopped by a log-out ("Let it complete"), a failed sign-in lookup sends nothing ("do both"), deleting an account also deletes the offline crisis card until the next page he opens with signal ("Yes, deletion keeps it"), and his grootman still reads his goals during the 30 days ("Stop sharing at once").
+
+## L824 — the last untested corners of staff passkeys (26 Dec 2026)
+**Limits first:** tests only; the app is unchanged and no fault was found. The key is a pretend device in software; no real phone or security key was used. The new strength score for `passkeys` is not measured yet.
+- **New tests** (4, added to the L802 file): a second key keeps the day someone first had a second step, and a key that has already counted starts from there; a refused sign-in opens no session and does not mark the key as used; a question asked for enrolling cannot be used to sign in, and asking again replaces only one's own question of the same kind; a question that ran out is refused for enrolling too, and is cleared at the next ask.
+GUARD: `tests/tier1/passkeys-ceremony.test.ts`
+
+## L875 — tests for the on-call alerts when something goes wrong (26 Dec 2026)
+**Limits first:** tests only; the app is unchanged and no fault was found in it. The push and SMS services are stand-ins; no real phone was alerted. `alert-outbox` still has no measured score.
+- **What was untested:** 17 bugs planted by hand in `alert-outbox.ts`; `alert-outbox.test.ts` caught 1. Among the 16 it let through: one person's failing push stopping everyone's alerts, alerts never cancelled after a claim (the test with that name never had one waiting), an SMS that got through ticking off a push that did not, and a reminder hiding how long an alert has been stuck.
+- **New tests** (`tests/tier1/alert-outbox-edges.test.ts`, 10) catch all 17.
+GUARD: `tests/tier1/alert-outbox-edges.test.ts`
+
+## L828 — tests for the database rules behind a help request (26 Dec 2026)
+**Limits first:** tests only; the app is unchanged and no fault was found in it. The strength scores never saw this: the tool plants bugs in the code, not inside a database question, and most of triage's rules are there. Planted by hand, 30 of them; other modules' database questions have not been tried this way.
+- **What the older tests let through:** a closed request could be claimed again; a claim below the top tier could have run out; "a professional was alerted" could rest on an alert from an earlier round; a held expert could not give a request back if he had made contact on an earlier claim; "held out" could be said of a claim that simply ran out.
+- **New tests** (7 in the L799 file) catch those five, and the nine about the sweep and the returned list as well.
+GUARD: `tests/tier1/triage-edges.test.ts`
+
+## L821 — Sign-up can be closed while only made-up data is allowed, and the Render file is prepared (26 Dec 2026)
+**Limits first:** nothing has been created on Render, and the file has never been tried there. The free plan sleeps after 15 minutes without a visitor: nobody on call is alerted and no request moves on while it sleeps, so it is not fit for real men. Per-address limits see one address for everyone. Marked in the file: whether Render's internal database address accepts an encrypted connection. The operator has not seen the words "Joining is closed on this demo. The help button still works."
+- **Operator, 8 Dec:** `DATA_MODE=synthetic` "Add it"; "Confirm Frankfurt"; "the free one"; "Basic 'alive' check"; "Prepare the setup first".
+- **DATA_MODE:** unset or `live`, joining works as before. Any other value, a typing mistake included, closes it, at the page's request and again where the account is made. Help, requests and signing in never read it.
+- **`tools/start.mjs`:** the free plan has no step before a deploy and our image has no shell, so one script runs the migrations and store logins, then the server in the same process. The server is not given the owner's login, which can read every store.
+- **Changed from the earlier branch's file:** its start command needed a shell, which main's image no longer has. It also named an address header. Tried here with that header missing: joining answered an error (500), while the help page and "I'm not safe" still worked. Undoing a deletion and the phone's failure reports read the address the same way. So none is named until Render's own is known.
+- GUARD: `tests/tier1/data-mode.test.ts`, `tests/unit/render-blueprint.test.ts`
+
+## L792 — The log-out checks ask the stores themselves, and wait until log-out has ended (25 Dec 2026)
+**Limits first:** tests only, the app is unchanged. Run in Chromium here; Firefox and Safari have not run it. Why the delete was slow in Firefox in CI is not known. In that failure the page was still Settings, so the check looked before log-out had ended; that fits a slow delete, it does not prove it.
+- **DEFECT:** `tests/e2e/week-checkins.spec.ts` (run 51860494798, firefox 2/3) read the browser's list of stores while log-out was still running. A browser lists a store until its delete has finished (F206), so the failure could not tell "being deleted" from "left behind".
+- **Fix:** `tests/e2e/store-gone.ts` opens each of a store's places: the open waits for a running delete, then finds nothing, or finds the store and says what is in it. The week and shared-phone log-out checks use it after the page has reached "/", and the week check then opens the app again and finds nothing owed. Joined with L793 (26 Dec): its own one-store helper gave way to this one, and the messages log-out check uses it too.
+- **New check:** two men each keep a week on one phone; one logs out, his week goes and the other man's stays.
+- **26 Dec, from L842:** in Firefox a store that a page left still opening is emptied, not deleted. The check lets a store off only with the app's own "emptied" mark and nothing else in any table. Until F276 is in, the queue alone may also have an unused key beside the mark. One shared helper should then replace this one and the one in `slow-log-out.spec.ts`.
+GUARD: `tests/e2e/left.spec.ts` (a store left behind is found; a delete not yet finished is waited for; moved there by L884), `tests/e2e/week-checkins.spec.ts`
+
+## L881 — a "nothing is left on this phone" check says what stayed (26 Dec 2026)
+**Limits first:** run in Chromium only; Firefox and Safari run it in CI. Tests only, no app code.
+- `leftOf()` now gives how many records and which key names are in each store it finds, not only the store's name. The checks that compared names were changed with it, so none passes just because the text is longer.
+- FINDING: `log-out-help-closed.spec.ts` asked that no journal was left, but nobody had written one, so it could not fail. He now writes an entry first.
+- `shared-phone.spec.ts` now asks that the other man's journal still holds an entry, not only that a store with its name is there.
+- With the journal's delete switched off both tests fail, and name what stayed ("mcsa-journal: entries 1, keys 2 (k, mark)").
+GUARD: `tests/e2e/left.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, `tests/e2e/shared-phone.spec.ts`
+
+## L884 — one check for "nothing is left after a log-out", not two (27 Dec 2026)
+**Limits first:** tests only; the app is not changed. Run in Chromium only: Firefox, where the difference between the two mattered, and WebKit still have to be run.
+- L792's `tests/e2e/store-gone.ts` and the log-out fix's `tests/e2e/left.ts` asked the same question with two rules. `store-gone.ts` is gone. Its tests for messages, the shared phone and the check-in week now ask `leftOf()`.
+- Its own cases moved to `tests/e2e/left.spec.ts`: a record beside the "emptied" mark, a key without the mark, another key beside it, and a delete that has not finished. Two men's weeks on one phone stay tested.
+- `left.spec.ts` now finds the queue's line by its name, not by its place in the list, so a new case can go anywhere.
+GUARD: `tests/e2e/left.spec.ts`
+
 ## L883 — "I'm not <name>" after a log-out in another tab, and after the queue delivered it first (26 Dec 2026)
 **Limits first:** for batch 1. Shown with unit tests; the real pages were run in Chromium only.
 - FINDING (the merge queue rehearsal, L882 on `claude/queue-rehearsal`): on batch 1 as joined, a man logged out by another tab who then pressed "I'm not <name>" got a new copy of the request kept on the cleared phone, and was told it was saved. Git showed no clash. The rehearsal's fix is taken over: once logged out elsewhere, nothing is kept again and he is never told it is.
@@ -8622,7 +8830,19 @@ GUARD: `scripts/audit/type-ratchet.mjs`, `tests/unit/unknown-names.test.ts`
 - **DEFECT (test):** 15 waits in `post-offline` and `protect-offline` (F80, F83, L776) waited on his first Home for the answer to `/api/dm/receipts`. F287 gives the phone its marker before `/api/me`, so the app knows who he is from that answer and never asks again. Each side passed alone; joined, every one of those tests ran into its 2-minute limit.
 - **FIX:** 13 of them wait until the phone itself keeps something as his: his copy of Home, read with the phone's own key, and the store is never made by looking.
 - **G81 is stricter:** its two tests press while a slow phone is still working out whose it is. They wait only for `/api/me`, and now fail if that work was over by the time he pressed. The report one runs again with another man's copy of Home still on the phone. Each checks that what he did is kept as his, is still there when the work is done, and goes as his.
+- Joined with L850 (27 Dec 2026): one reader of a store on the phone, `kept-on-phone.ts`, not two. A store that is only half made is read as empty, as L888's was, and a real error still stops the test.
 GUARD: `tests/e2e/protect-offline.spec.ts`, `tests/e2e/post-offline.spec.ts`
+
+## L850 — eleven browser tests now wait for the thing itself, not for a guessed time (26 Dec 2026)
+**Limits first:** tests only; no app code changed. None of the eleven was caught failing in CI: this was found by cutting the waits, not from a red run. The slowed runs were in Chromium only, and the slowdown was made up, not measured on a real phone. The journal test failed with its waits cut to zero, but its old version still passed on the slowed app. The other fixed waits in `tests/e2e` were not changed: 407 of 420 tests passed with 139 waits cut to zero, which does not prove those waits are fine; 24 waits inside loops were not tried.
+- FINDING: with those 139 waits at zero (main `f873c290`, Chromium), 13 tests failed. Two of them need the app's own time to pass (`signed-out-help:212`, `today-card:21`) and stay as they are.
+- **FIX:** drafts (`post-offline`, `journal`) are read back on the phone with its own key, so the test leaves only when the exact words are kept (`tests/e2e/kept-on-phone.ts`). `home-real` and `review-pr5-a` wait until the phone has noted who is signed in; `consent-session-race` and `protect-offline` until the request has gone; `interaction-latency` until the browser has reported the tap. The waits that give a second request time to show stay. No check was taken away, and the 200 ms budget is unchanged.
+- FINDING: `post-offline` "another man on this phone" could pass without the draft ever having been kept. It now waits for it.
+- FINDING: `post-offline` "refused while he writes" answered a request that might not have been sent yet; the post then hung.
+- **Shown:** on an app slowed on purpose, the old versions of ten of the eleven failed and the new versions of all eleven passed.
+- NOT FIXED, for the app: an unfinished post is written to the phone half a second after his last change, and I found nothing that writes it when the page closes, so words typed just before he leaves can be lost. A "did not go through" notice comes back once if he leaves within moments of closing it.
+- Joined with F81 and F89 (27 Dec 2026): in `post-offline.spec.ts` both sides stand. For "refused while he writes" F89's own wait is used, since it does the same; no wait or check of either side was dropped.
+GUARD: `tests/e2e/kept-on-phone.ts`, `tests/e2e/post-offline.spec.ts`, `tests/e2e/journal.spec.ts`, `tests/e2e/home-real.spec.ts`, `tests/e2e/review-pr5-a.spec.ts`, `tests/e2e/consent-session-race.spec.ts`, `tests/e2e/protect-offline.spec.ts`, `tests/e2e/interaction-latency.spec.ts`
 
 ## L889 — the two "no signal" test helpers were slow enough to make tests skip, and one let a held request through after the cut (27 Dec 2026)
 **Limits first:** tests only, no app code. The 20 files that use the two helpers ran here in Chromium; Firefox and WebKit, which the helpers were built for, not yet.
@@ -8701,6 +8921,8 @@ GUARD: `tests/e2e/today-card.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, 
 - The Block page asks who is here at every press. A name MCSA itself gave this page can still be used once the signal goes, as long as nobody logged out and he is still the man here.
 GUARD: `tests/e2e/who-is-here.spec.ts`
 
+
+
 ### G102 — The first visit is 7 kB lighter (25 Dec 2026)
 - **Limits first:** measured on the build output and in Chromium here, not on a real phone. The room is for work that is waiting: the limit stays 140 kB (operator, 23 Dec).
 - **Why:** the Crisis builder measured 138.4 kB once ten approved PRs are in, and the first page, Home, Rooms and the rally would have gone over the limit.
@@ -8723,6 +8945,8 @@ GUARD: `.size-limit.cjs` (already runs in CI; now also in the checks before a ba
 - **Now:** the Chromium part that has this file runs it first, with one worker, and then its other files. If it is over the limit the others still run, and the part fails.
 - **It can't quietly drop out:** the report job fails if the speed test did not run by itself, ran beside others, ran twice, or is gone from Chromium's list. Its figures are copied out before the second run empties the folder. Its sign-ups are still counted, in the same database.
 GUARD: `tests/unit/ci-speed-alone.test.ts`, `tests/unit/e2e-parts.test.ts`, `scripts/audit/e2e-parts.mjs`
+
+
 - *Brought forward from batch 3 into batch 1 as this one commit (cherry-pick of 5182df72): its branch holds the rest of batch 3 too.*
 
 ### L892 — The busy-machine time of the tap to the help numbers is written down on every run (27 Dec 2026)
@@ -8759,6 +8983,61 @@ GUARD: `tests/e2e/post-offline.spec.ts`, `tests/unit/private-store-place.test.ts
 - F299 was measured with the G81 test as it stood, its 5 seconds unchanged: `post-offline.spec.ts` five times over, 70 of 70.
 - **Then G81 asks for more:** the post must be on the phone while the phone is still working out whose it is. No wait changed.
 GUARD: `tests/e2e/post-offline.spec.ts`
+
+## L817 — The operator's missing answers are copied to main's file (26 Dec 2026)
+**Limits first:** a record only; no code changed, and copying an answer does not mean it is built. The session copying them did not see the operator type them: they come from other branches and from `kb/vault`, word for word, with their source named. `operator/OPERATOR_ANSWERS_2026-11-08.md` now holds the 22 Nov to 26 Dec answers that main lacked. Answers that a later one replaced are left out or carry a note. December decisions that newer branches already record for themselves are not copied, so they are not in two places.
+
+### L1090 — Builders' notes no longer travel to his phone inside the settings files (27 Dec 2026)
+**Limits first:**
+- It touches the crisis path's imports (`help-request.js`, `wire.js`, `MockupApp.svelte`: which values they take, not what they do) and is not merged. The operator allowed this one change by name.
+- The gain on Home's first visit is small, about 1 kB, because L727, F40 and G39 had already taken most notes out. The rest of what a config file weighs there is words he reads, or word lists.
+- `help-safety` still comes to Home whole: the page for an error shows some of its words, and they are all words he reads. Splitting the config file would be needed, and config files were not to change.
+- Two lines whose key says "status" are read by men and stay on the phone: `better-man-more` `manPowerTerms.legalStatus` and `onboarding` `on07.youthStatus`.
+- Bare marks shorter than 20 characters are not looked for by the new test: the same mark stands in many files, so finding one proves nothing.
+- How it was checked that nobody reads the others: every note was taken out in a throwaway copy and the type checker run with and without. It named three reads: the two lines above and one unit test, which reads the whole file. A read through an untyped object would not show there; the browser tests are the second check.
+- **Now:** the files in Home's first visit are imported by the names used (`gbv`, `lexicon.v2`, `triage`, `crisis-retry`), as `roomsNeverNamed` already was. Notes that sit inside a value he needs, and notes in the files other pages use, are named one by one in the two lists that already did this (`tools/vite/client-copy.mjs`, `tools/vite/client-notes.mjs`). No new dependency or plugin; no config file changed, so no signature hash moved. The server, the unit tests and the audits still read the whole files.
+- size-limit, gzip: Home's first visit 136.78 to 135.76 kB (limit 140); everything saved on his phone 481.73 to 475.08 kB (limit 520); styles and the help card unchanged.
+- Per config file, as the phone gets it, gzip kB, measured by itself (the whole build shrinks by less, since files are packed together):
+
+| File | Before | After |
+|---|---|---|
+| `triage.v0` | 0.29 | 0.05 |
+| `crisis-retry.v0` | 0.25 | 0.12 |
+| `lexicon.v2` | 0.81 | 0.55 |
+| `gbv.v0` | 1.06 | 0.69 |
+| `better-man-tools.v0` | 4.02 | 3.45 |
+| `better-man-more.v0` | 2.01 | 1.64 |
+| `crews-community.v0` | 2.30 | 2.20 |
+| `firesides-challenges.v0` | 0.85 | 0.62 |
+| `majita-part2.v0` | 0.78 | 0.59 |
+| `majita.v0` | 0.70 | 0.52 |
+| `onboarding-part2.v0` | 2.50 | 2.25 |
+| `onboarding.v0` | 3.66 | 3.40 |
+| `posts-rally-wins.v0` | 1.73 | 1.54 |
+| `profile-settings.v0` | 0.86 | 0.51 |
+| `settings-account.v0` | 0.95 | 0.80 |
+| `ask-expert-screens.v0` | 1.43 | 1.13 |
+| `avatar-flow.v0` | 1.22 | 1.02 |
+| `better-man-core.v0` | 1.51 | 1.21 |
+| `booking-followups.v0` | 0.79 | 0.58 |
+| `bookings-flow.v0` | 1.54 | 1.24 |
+| `brotherhood-map.v0` | 0.70 | 0.38 |
+| `firesides.v0` | 1.94 | 1.56 |
+| `goals.v0` | 1.18 | 1.00 |
+| `grootman.v0` | 0.79 | 0.49 |
+| `i18n.v0` | 0.75 | 0.24 |
+| `journal.v0` | 0.60 | 0.43 |
+| `man-power.v0` | 1.42 | 1.12 |
+| `messages-safety.v0` | 1.26 | 0.99 |
+| `moderation.v0` | 0.58 | 0.41 |
+| `partners.v0` | 1.13 | 0.80 |
+| `plans.v0` | 1.23 | 0.94 |
+| `system-resilience.v0` | 1.40 | 1.16 |
+| `tools.v0` | 1.53 | 1.06 |
+| `walls.v0` | 0.43 | 0.31 |
+| `week-checkins.v0` | 0.73 | 0.64 |
+- **Joined with batches 1 and 2 (27 Dec 2026):** their newer code asked for whole files again. The help card's three lines, the look at where a request is, and the help offer beside reply boxes now take their values by name too. `helpFirstCard.status` is left out of the phone's copy. `n23.lineNote` and `n23.smsNote` sound like notes but stand on `/help/write`, so they stay, and the test names them as words he reads.
+GUARD: `tests/unit/first-visit-notes.test.ts` (reads the built files of the first visit, and of every page, and names the config file, the note and the script), `tests/unit/client-copy.test.ts`, `tests/unit/client-notes.test.ts`
 
 ### L895 — Two tests looked too early, one of them because of L893 (27 Dec 2026)
 **Limits first.** Tests only, no app change. Shown in Chromium by slowing things on purpose; WebKit and mobile Safari, where the first one failed, are not on this machine and run on the pull request.

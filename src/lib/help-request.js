@@ -1,4 +1,4 @@
-import cfg from '../../config/crisis-retry.v0.json';
+import { attemptsAtSeconds, attemptTimeoutMs, jitterFraction } from '../../config/crisis-retry.v0.json';
 import { newClientRef } from './client-ref.js';
 import { classifyAnswer } from './server-answer.js';
 
@@ -20,7 +20,7 @@ const TICKET = '/api/crisis/tickets';
  * @param {{
  *   enqueue: (path: string, body: any) => Promise<void>,
  *   removeQueued: (pred: (path: string, body: any) => boolean) => Promise<void>,
- *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | '') => void,
+ *   setState: (state: 'sending' | 'sent' | 'sentNoName' | 'sentNoReply' | 'sentOnly' | 'queued' | 'notSaved' | 'signedOut' | '') => void,
  *   pageHandle?: () => string,
  *   whoIsHere?: () => string,
  *   askNow?: () => void,
@@ -36,7 +36,7 @@ export function createHelpRequester(deps) {
     if (run !== cur || run.done) return;
     clearTimeout(run.timer);
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
+    const t = setTimeout(() => ctrl.abort(), attemptTimeoutMs);
     run.busy = true;
     let outcome = 'retry', line;
     // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
@@ -66,13 +66,13 @@ export function createHelpRequester(deps) {
     }
     run.attempt++;
     deps.setState(run.kept ? 'queued' : 'notSaved');
-    if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
+    if (run.attempt < attemptsAtSeconds.length) schedule(run);
     else finish(run); // A is spent; B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
 
   function schedule(run) {
-    const base = cfg.attemptsAtSeconds[run.attempt] - cfg.attemptsAtSeconds[run.attempt - 1];
-    const jitter = base * cfg.jitterFraction * (Math.random() * 2 - 1);
+    const base = attemptsAtSeconds[run.attempt] - attemptsAtSeconds[run.attempt - 1];
+    const jitter = base * jitterFraction * (Math.random() * 2 - 1);
     run.timer = setTimeout(() => attempt(run), Math.max(0, (base + jitter) * 1000));
   }
 
@@ -147,12 +147,22 @@ export function createHelpRequester(deps) {
       return true;
     },
     /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without
-     *  a name, is the one that counts: if its attempts were spent, it is tried once more.
+     *  a name, is the one that counts: if its attempts were spent, it is tried once more. True = it was this page's request.
      *  @param {string | undefined} ref */
     notHisSession(ref) {
-      if (!cur || cur.ref !== ref) return;
+      if (!cur || cur.ref !== ref) return false;
+      if (cur.kept && !cur.over) deps.setState('signedOut'); // F304: the copy is gone: never "saved" from here on
       cur.kept = false;
       if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
+      return true;
+    },
+    /** F300: the kept copy was not taken because nobody is signed in now. It stays on the phone. Pressed on this page: the live request,
+     *  which goes without a name, is tried once more if its attempts were spent. True = it was this page's request.
+     *  @param {string | undefined} ref */
+    sessionOver(ref) {
+      if (!cur || cur.ref !== ref) return false;
+      if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
+      return true;
     },
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
      *  One already on its way is left alone, so this never makes a second request. */

@@ -133,6 +133,6 @@ describe.skipIf(!HAVE_DB)('N20 and N21: whose request, and where it is (Tier 1)'
     expect((await ask(b, r.ref)).status).toBe(404);
     expect((await ask(null, r.ref)).status).toBe(401);
     expect((await ask(a, 'not-a-uuid')).status).toBe(400);
-    expect(Object.keys((await ask(a, r.ref)).body).sort()).toEqual(['ok', 'state']); // no id, no name, no time
+    expect(Object.keys((await ask(a, r.ref)).body).sort()).toEqual(['helpUrl', 'ok', 'state']); // no id, no name, no time
   });
 });

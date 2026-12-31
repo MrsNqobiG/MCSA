@@ -196,14 +196,15 @@ const clearTab = () => { sessionStorage.clear(); if (stuck.size) sessionStorage.
 /** F135: he has asked to log out. Who is leaving is written down first, so the clearing below knows whose records go even if the app is
  *  closed in between. '' is a page opened with no signal: then the phone's own note
  *  of who is here says it. '' is kept only where the phone can't say either. A clearing begun earlier keeps its list; this one has not begun.
- *  @param {string} handle @returns {Promise<boolean>} false: this phone could not keep it (its storage is full or blocked) */
-export async function leavingMan(handle) {
+ *  @param {string} handle @param {string} named who his name cookie said he is, read before the log-out takes it away: a second try must not take him for the last man (F321)
+ *  @returns {Promise<boolean>} false: this phone could not keep it (its storage is full or blocked) */
+export async function leavingMan(handle, named) {
   let tag = handle ? await tagOf(handle).catch(() => '') : '';
   try {
     // a slow phone may not have written down yet whose records these are, and may still do so after this: who is leaving is kept all the same
     let w = null;
     try { w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); } catch { /* unreadable: nobody's */ }
-    tag ||= cookieMan() ?? (w?.men?.[w.now] || '');
+    tag ||= named || (w?.men?.[w.now] || '');
     localStorage.setItem(WHOSE, JSON.stringify({ now: 0, men: [], used: [], ...w, out: tag }));
     localStorage.removeItem(BEGUN); localStorage.setItem(OUT, 'ow');
     return JSON.parse(localStorage.getItem(WHOSE) ?? '{}').out === tag;
@@ -276,6 +277,7 @@ export function beginClearing(everything = false, ended = false) {
     for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && k !== WHOSE && !keep.includes(k)) localStorage.removeItem(k);
     if (back) localStorage.setItem(WHOSE, back); else localStorage.removeItem(WHOSE);
     localStorage.setItem(BEGUN, '1');
+    if (ended && location.pathname === '/') { thisPage.man = null; dispatchEvent(new Event('mcsa:cleared')); } // F315: nobody's page from here: a later check must not take whoever is joining for the man who left. Only here: his journal, opened from this page before the answer, is still sent away (moved)
     if (ended) localStorage.setItem(OUT, 'w'); // last: closed before this, it is done again and his request still stays
     clearTab();
     return true;

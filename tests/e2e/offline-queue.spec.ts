@@ -229,8 +229,10 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
     const other = 'oq_' + Math.random().toString(36).slice(2, 10);
     expect((await call(page, '/api/auth/signup', { handle: other, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).status).toBe(200);
     await page.locator('[data-action="m.pickAndClose"]').nth(2).click();
-    await expect(page.locator(NOTICE)).toContainText('someone else is signed in');
-    await page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' }).click();
+    const closed = page.locator('[data-host-screen="next-man"]'); // F329: the page is closed, and stays until he has read that nothing was saved
+    await expect(closed).toContainText('Somebody else has signed in on this phone. If you pressed something just now, it may not have been saved.');
+    await page.waitForTimeout(1500);
+    await closed.getByRole('button', { name: 'Help' }).click();
     await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
     expect((await me(page)).checkedInToday).toBe(false);
     await open(page, '?screen=home');

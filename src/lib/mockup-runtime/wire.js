@@ -222,6 +222,8 @@ export function wire(logic, host) {
 
     // routing card: the mock-up's words by default; GBV wording gets the GBV card
     const hit = presortWith({ categories }, s.text ?? '');
+    // F329: the same list, for words he has just sent or still has in a box (a post, a private message, a room)
+    v.heavy = (/** @type {string} */ said = [s.text, s.dmText, ...Object.values(s.x_roomText ?? {})].join('\n')) => presortWith({ categories }, said).categories.length > 0;
     const gbvHit = hit.categories.some((c) => c.startsWith('gbv_'));
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;

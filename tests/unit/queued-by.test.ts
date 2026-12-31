@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { STOPS } from '../../src/lib/next-man.js';
 import { HELP_ROUTES, OTHER_MAN, otherMan, queuedByMismatch } from '../../src/lib/server/queued-by';
 
 /** L94 — the server's half of "a queued write is never sent under another man's name" (pre-mortem B3). */
@@ -36,8 +37,9 @@ describe('otherMan', () => {
       .map((f) => '/' + path.dirname(f).slice('src/routes/'.length));
     expect(found).toContain('/api/crisis/tickets'); for (const f of found) expect(HELP_ROUTES as readonly string[], f).toContain(f);
   });
+  it('the page stops one press only, the one the server cannot refuse: every other press goes through, help above all', () => { expect(STOPS).toEqual(['[data-action="logOutNow"]']); });
   it('only the check itself reads whose page it is: no log, no route', () => {
-    expect(files('src').filter((f) => /\.(ts|js|svelte)$/.test(f) && fs.readFileSync(f, 'utf8').includes('x-page-man')).sort()).toEqual(['src/hooks.server.ts', 'src/lib/MockupApp.svelte']);
+    expect(files('src').filter((f) => /\.(ts|js|svelte)$/.test(f) && fs.readFileSync(f, 'utf8').includes('x-page-man')).sort()).toEqual(['src/hooks.server.ts', 'src/lib/MockupApp.svelte', 'src/lib/phone-errands.ts']);
     expect(fs.readFileSync('src/hooks.server.ts', 'utf8').split('x-page-man').length - 1, 'read once').toBe(1);
   });
 });

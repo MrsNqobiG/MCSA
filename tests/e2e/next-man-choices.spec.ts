@@ -158,7 +158,8 @@ test('the app kept whole: a consent to keep feelings that the first man ticked i
   await context.clearCookies({ name: 'mcsa_session' }); const next = await context.newPage(); await signUp(next); await next.close();
   await keptWhole(page); await page.waitForTimeout(800); expect(await page.locator('[data-action="toggleFeelingsTick"]:checked').count()).toBe(0);
   let sent = 0; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/consent')) sent++; });
-  const give = page.locator('[data-action="confirmGrantFeelings"]'); await expect(give).toBeDisabled(); await give.click({ force: true }); await page.waitForTimeout(800); expect(sent, 'a press sends no consent').toBe(0);
+  // F329: the page itself is closed for him now, so there is no such button at all
+  await expect(page.locator('[data-action="confirmGrantFeelings"]')).toHaveCount(0); await page.waitForTimeout(800); expect(sent, 'a press sends no consent').toBe(0);
 });
 
 test.describe('another man, no signal, a page the browser kept whole', () => {

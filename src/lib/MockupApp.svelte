@@ -109,6 +109,7 @@ import { createRequestWatch } from './request-watch.js';
     const m = await import('./post-store').catch(() => null);
     const r = await m?.share(fetch, post, myHandle, logic.state.posts.find((/** @type {any} */ p) => p.id === id)?.room ?? '', () => !!logic.state.text.trim());
     if (!r || r.state === 'unkept') { if (signedIn) return sendPost(post); queuedNotice = NOT_SENT_LINE; return false; }
+    if (r.reason === 'other_man') nextMan(true, v.heavy(post.body));
     const why = r.message ?? (r.reason === 'signed_out' ? 'Not posted. You are signed out. Your words are still here. Sign in and try again.' : r.reason === 'gone' ? 'Not posted from this page. Your words are still here. If you share them again, they are posted once.' : 'Not posted. Your words are still here. Try again in a moment.');
     if (r.state === 'refused') { if (r.reason === 'gone') lostPosts.set(key, ref); queuedNotice = why; return false; }
     if (r.state === 'waits' && r.row) { m?.showSaved(logic, id, r.row); queuedNotice = QUEUED_LINE; void m?.showWaiting(logic).catch(() => {}); return null; } // F299: said as soon as it is true
@@ -126,7 +127,7 @@ import { createRequestWatch } from './request-watch.js';
       const res = await fetch(path, body === undefined ? { signal: ctrl.signal } : {
         method: 'POST', headers: { 'content-type': 'application/json', ...(myHandle && { 'x-page-man': encodeURIComponent(myHandle) }) }, body: JSON.stringify(body), signal: ctrl.signal
       });
-      if (res.headers.has('x-other-man')) nextMan();
+      if (res.headers.has('x-other-man')) nextMan(true, v.heavy(/** @type {any} */ (body)?.body ?? ''));
       return await res.json();
     } finally {
       clearTimeout(t);
@@ -190,6 +191,7 @@ import { createRequestWatch } from './request-watch.js';
       if (outcome === 'sent') { signedOutHere = false; return json; }
       if (outcome === 'refused') {
         refused?.(json?.reason); // F46: the caller may need to know which no it was
+        if (res.status === 409) nextMan(true);
         queuedNotice = res.status === 409 ? OTHER_LINE : REFUSED_LINE;
         if (path === '/api/checkin') logic.setState({ checkedIn: false, ...(res.status === 409 && v.is?.help ? { x_ticket: 'signedOut' } : {}) });
         return null;
@@ -267,7 +269,7 @@ import { createRequestWatch } from './request-watch.js';
     removeQueued: removeWhere,
     pageHandle: () => myHandle, // F41: whose page this is
     whoIsHere: () => { const w = whose(); return cookieMan() ?? w.men[w.now] ?? ''; }, // F307: a short hash, never a name
-    setState: (st) => { logic.setState({ x_ticket: st, x_where: null }); if (st === 'sent') watch.start(helpRequester.ref()); else watch.stop(); holdLogOut(); },
+    setState: (st) => { logic.setState({ x_ticket: st, x_where: null }); refused = false; if (st === 'sent') watch.start(helpRequester.ref()); else watch.stop(); holdLogOut(); },
     // L133: the server says his switch is off — the phone's copy was stale. Take the server's word, then ask him in the moment.
     askNow: () => logic.setState({ consents: (logic.state.consents ?? []).map((/** @type {boolean} */ c, /** @type {number} */ i) => (i === 1 ? false : c)), x_askNow: 'asking' })
   });
@@ -820,11 +822,13 @@ import { createRequestWatch } from './request-watch.js';
   // (taken) is told on HELP at once, and the page leaves with him, as before; not where "has not gone yet" was just said (told).
   /** F329: another man has signed in on this phone since: nothing of the first man's stays readable or can be pressed. HELP, a request on its way and new
    *  recovery codes stay; then the page opens again, for whoever is here now. */
-  let other = $state(false);
+  let other = $state(false), refused = $state(false); // refused: something he pressed may have been stopped: then he is told, and MCSA opens when he says so
   const covered = $derived(other && !codes && !goingOut && !onHelp());
-  function nextMan() {
+  function nextMan(/** @type {boolean} */ pressed, heavy = false) {
     if (!signedIn && !hinted) return false; // "This phone is cleared": nothing of his is on it, and Try again must still end his sign-in
     if (goingOut) { other = outElsewhere = true; return false; } // his own log-out runs to its end first; stopped, the cover comes
+    if (heavy && !onHelp()) v.goHelp(); // refused as another man's, but the help he would have been shown still comes, and comes first
+    refused = (pressed && (heavy || !onHelp())) || (other && refused); // not for a press on HELP: what he asks for there does go
     if (other) return;
     other = outElsewhere = true; del = rep = feelings = null; infoNotice = bookNotice = queuedNotice = announce = '';
     logic.setState({ overlay: null, x_unasked: false, x_where: null, x_heavy: null });
@@ -847,7 +851,7 @@ import { createRequestWatch } from './request-watch.js';
     }
     tellBy = 0; // F261: settled. One he makes later gets its own time
     if (askedThen) { askedThen = false; if (!help) { untrack(() => { infoNotice = ''; v.goHelp(); }); return; } }
-    if (!help) { if (other) void openAnew(); else location.replace('/'); }
+    if (!help) { if (other) { if (!refused) void openAnew(); } else location.replace('/'); }
   });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
   async function loadOlder() {
@@ -953,7 +957,7 @@ import { createRequestWatch } from './request-watch.js';
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !credKind) return;
-    notice = await import('./phone-errands').then((m) => m.attachPaper(credKind, file)).catch(() => 'Could not reach us. Try again — the help button still works.');
+    notice = await import('./phone-errands').then((m) => m.attachPaper(credKind, file, myHandle)).catch(() => 'Could not reach us. Try again — the help button still works.');
     if (!notice) await loadExpertStatus();
   }
 
@@ -1032,7 +1036,7 @@ import { createRequestWatch } from './request-watch.js';
       const useHint = (/** @type {boolean} */ yes) => {
         if (check !== failedChecks || !sessionFailed || signedIn) return;
         hinted = yes;
-        if (hinted) { watchMan('', nextMan); sayStopped(true); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
+        if (hinted) { watchMan('', nextMan, () => v.heavy()); sayStopped(true); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
         askAboutEarlyTap();
       };
       if (inTime === null) hint.then(useHint).catch(() => {});
@@ -1078,7 +1082,7 @@ import { createRequestWatch } from './request-watch.js';
       if (!myHandle) logic.setState({ posts: logic.state.posts.filter((/** @type {any} */ p) => !p.kept) }); // F31: his real ones come now
       if (myHandle && myHandle.toLowerCase() !== String(me.handle ?? '').toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
       myHandle = me.handle ?? '';
-      watchMan(myHandle, nextMan);
+      watchMan(myHandle, nextMan, () => v.heavy());
       hintWrite = rememberSignedIn(myHandle).catch(() => {}); // a tag of his handle on this phone, never the handle or the session
       // L66: his switches are restored AT ONCE — the A7 "I'm not safe" button reads the Crisis-features
       // switch to decide whether to raise a ticket, and nothing may delay that (a G1 flush placed
@@ -1144,7 +1148,7 @@ import { createRequestWatch } from './request-watch.js';
         if (myHandle && myHandle.toLowerCase() !== handle.trim().toLowerCase()) { sync.cancelAll(); refusedKinds.clear(); } // review: never another man's "Sent."
         myHandle = handle.trim(); // L309: his request can be kept as his from this page on, as after a fresh open
         beginClearing(); // a log-out that was stopped is another man's now
-        hintWrite = rememberSignedIn(myHandle).catch(() => {}); watchMan(myHandle, nextMan);
+        hintWrite = rememberSignedIn(myHandle).catch(() => {}); watchMan(myHandle, nextMan, () => v.heavy());
         codes = res.recoveryCodes;
         owe(owes('w') ? 'w' : ''); // F42: this sign-in is new; no log-out is owed. Stores the last man left are still being deleted, by name (L795)
         void flushQueue(); // F43: what another man left on this phone goes, unsent (offline-queue.js)
@@ -1222,7 +1226,7 @@ import { createRequestWatch } from './request-watch.js';
   {#if covered}
     <!-- F329: words ⟦COPY-UNREVIEWED⟧ -->
     <div class="panel" data-host-screen="next-man">
-      <div class="head" role="status"><h1>This page is closed.</h1><p>Somebody else has signed in on this phone. MCSA opens again as soon as it can.</p></div>
+      <div class="head" role="status"><h1>This page is closed.</h1><p>Somebody else has signed in on this phone. {refused ? 'If you pressed something just now, it may not have been saved.' : 'MCSA opens again as soon as it can.'}</p></div>
       <div class="foot"><button class="primary" data-action="goHelp" form="help-now" onclick={() => v.goHelp()}>Help</button><button class="ghost" onclick={() => { opening = false; void openAnew(); }}>Open MCSA</button></div>
     </div>
   {:else}

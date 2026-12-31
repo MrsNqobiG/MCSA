@@ -18,6 +18,8 @@ async function signUp(page: Page) {
 const covered = (page: Page) => page.locator('[data-host-screen="next-man"]');
 const screen = (page: Page) => page.locator('.phone').getAttribute('data-screen');
 const keptWhole = (page: Page) => page.evaluate(() => { window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); });
+/** a press of his was stopped or refused: he is told, and MCSA opens for the next man when he says so */
+async function told(page: Page) { await expect(covered(page)).toContainText('it may not have been saved'); await page.waitForTimeout(700); await covered(page).getByRole('button', { name: 'Open MCSA' }).click(); await page.waitForURL((u) => u.pathname === '/' && !u.search); }
 const WORDS = 'WORDS OF THE FIRST MAN', NOTICE = 'NOTICE OF THE FIRST MAN';
 /** the first man, with something real of his on every screen */
 async function first(page: Page) {
@@ -60,13 +62,68 @@ for (const [at, sel] of Object.entries(PRESS)) test(`the phone can't tell who is
   let status = 0; page.on('response', (r) => { if (r.request().method() === 'POST') status ||= r.status(); });
   await page.locator(sel).first().click(); await expect.poll(() => status).toBe(409); expect(await stored(h2)).toEqual(was);
   expect((await db(`SELECT count(*)::int n FROM operational.notifications n JOIN operational.accounts a ON a.id = n.account_id WHERE a.handle = $1 AND n.read_at IS NULL AND n.text = 'HIS OWN'`, [h2]))[0].n).toBe(1);
-  await page.waitForURL((u) => u.pathname === '/' && !u.search); await page.goto('/?screen=profile'); await expect(page.locator('.phone')).toContainText(h2, { ignoreCase: true });
+  await told(page); await page.goto('/?screen=profile'); await expect(page.locator('.phone')).toContainText(h2, { ignoreCase: true });
 });
 
-test('the first press itself, before anything else has told the page: it does nothing, and the page is closed', async ({ page, context }) => {
-  await first(page); await open(page, 'roomSettings'); await page.evaluate(() => { for (const t of ['storage', 'focus']) window.addEventListener(t, (e) => e.stopImmediatePropagation(), true); });
-  const h2 = name(); await context.clearCookies({ name: 'mcsa_session' }); expect((await context.request.post('/api/auth/signup', { data: account(h2), headers: { origin: new URL(page.url()).origin } })).ok()).toBe(true);
-  const sent: string[] = []; page.on('request', (r) => { if (r.method() === 'POST') sent.push(r.url()); }); await page.locator('[data-action="rs.toggle"]').first().click(); await page.waitForURL((u) => u.pathname === '/' && !u.search); expect(sent).toEqual([]);
+/** nothing has told the page of the other man: the next press is the first sign */
+const quiet = (page: Page) => page.evaluate(() => { for (const t of ['storage', 'focus', 'visibilitychange', 'pageshow']) window.addEventListener(t, (e) => e.stopImmediatePropagation(), true); });
+async function unheard(page: Page, context: BrowserContext) { await quiet(page); const h = name(); await context.clearCookies({ name: 'mcsa_session' });
+  expect((await context.request.post('/api/auth/signup', { data: account(h), headers: { origin: new URL(page.url()).origin } })).ok()).toBe(true); await expect(covered(page)).toHaveCount(0); return h; }
+/** every way to help a man can see on a screen */
+const WAYS = '[form="help-now"]:visible, a[href^="/help"]:visible';
+test('a press as the first sign: the server refuses what it would save, nothing lands on the next man, and he is told', async ({ page, context }) => {
+  await first(page); await open(page, 'roomSettings'); const h2 = await unheard(page, context), was = await stored(h2);
+  const got = page.waitForResponse((r) => r.url().endsWith('/api/rooms/prefs') && r.request().method() === 'POST'); await page.locator('[data-action="rs.toggle"]').first().click(); expect((await got).status()).toBe(409); expect(await stored(h2)).toEqual(was); await told(page);
+});
+test('"Log out" on the first man\'s page as the first sign: the next man stays signed in', async ({ page, context }) => {
+  await first(page); await open(page, 'settings'); await page.locator('[data-action="logOut"]').first().click(); const yes = page.locator('[data-action="logOutNow"]'); await expect(yes).toBeVisible(); const h2 = await unheard(page, context);
+  await yes.click(); await told(page); await page.goto('/?screen=profile'); await expect(page.locator('.phone')).toContainText(h2, { ignoreCase: true });
+});
+
+// The press itself is the first sign of the other man, and it is a press for help. Supervisor, 31 Dec: with and without signal
+const helpUp = async (page: Page) => { await expect(page.locator(NUMBERS).first()).toBeVisible({ timeout: 4000 }); await page.waitForTimeout(1500); await expect(page.locator(NUMBERS).first()).toBeVisible(); await expect(covered(page)).toHaveCount(0); };
+for (const signal of [true, false]) test.describe(signal ? 'help as the first press, with signal' : 'help as the first press, no signal', () => {
+  const cut = async (context: BrowserContext) => { if (!signal) await context.setOffline(true); };
+  for (const at of [...Object.keys(MARKS), 'composer', 'directory', 'map', 'rally', 'settings', 'popia', 'experts', 'search', 'avatar']) test(`every way to help on ${at}`, async ({ page, context }) => {
+    for (let i = 0, n = 1; i < n; i++) { // each one as its own first press
+      await context.setOffline(false); await context.clearCookies(); await first(page); await open(page, at); n = await page.locator(WAYS).count(); expect(n, 'there is a way to help on it').toBeGreaterThan(0); await unheard(page, context); await cut(context);
+      const way = page.locator(WAYS).nth(i), link = (await way.getAttribute('href')) !== null;
+      // a link to /help is a page of its own; with no signal and no copy on the phone the browser can't open it, so there only the press is looked at
+      if (link && !signal) await page.evaluate(() => { window.addEventListener('click', (e) => { document.title = e.defaultPrevented ? 'STOPPED' : 'WENT'; e.preventDefault(); }); });
+      await way.focus(); await page.keyboard.press('Enter'); if (link && !signal) await expect(page).toHaveTitle('WENT'); else await helpUp(page);
+    }
+  });
+
+  test('every number and message link on HELP and on A7, and a help button nobody has listed', async ({ page, context }) => {
+    await first(page); await open(page, 'help'); await unheard(page, context); await cut(context);
+    // recorded after the page's own listeners, then stopped, so that the browser does not leave for a phone app
+    await page.evaluate(() => { const w = window as any; w.went = []; window.addEventListener('click', (e) => { const a = (e.target as Element).closest('a, [data-new-help]'); if (a) { w.went.push([a.getAttribute('href'), e.defaultPrevented]); e.preventDefault(); } }); });
+    const links = page.locator('a[href^="tel:"]:visible, a[href^="sms:"]:visible, a[href^="https://wa.me"]:visible'), n = await links.count(); expect(n).toBeGreaterThan(3); for (let i = 0; i < n; i++) await links.nth(i).click();
+    const went = await page.evaluate(() => (window as any).went); expect(went).toHaveLength(n); expect(went.filter((w: any) => w[1])).toEqual([]); await helpUp(page);
+  });
+  test('a new help control that no list names works as the first press', async ({ page, context }) => {
+    await first(page); await open(page, 'profile'); await page.evaluate(() => { const b = document.createElement('button'); b.textContent = 'New help'; b.setAttribute('style', 'position:fixed;top:0;left:0;z-index:9999'); b.onclick = () => { document.title = 'IT WORKED'; }; document.body.append(b); });
+    await unheard(page, context); await cut(context); await page.getByRole('button', { name: 'New help' }).click(); await expect(page).toHaveTitle('IT WORKED');
+  });
+  test('the heaviest face: the numbers at once, and nothing saved as the next man\'s', async ({ page, context }) => {
+    await first(page); await page.goto('/?screen=home&overlay=checkin'); await page.waitForTimeout(1200); const h2 = await unheard(page, context), was = await stored(h2); await cut(context);
+    await page.locator('[data-action="m.pickAndClose"]').first().click(); await helpUp(page); await context.setOffline(false); await page.waitForTimeout(800); expect(await stored(h2)).toEqual(was); await expect(page.locator(NUMBERS).first()).toBeVisible();
+    expect((await (await context.request.get('/api/me')).json()).checkedInToday).toBe(false);
+  });
+  for (const where of ['composer', 'room']) test(`heavy words sent from the ${where}: never the next man's, and the help comes, before "not saved"`, async ({ page, context }) => {
+    await first(page); await open(page, where); const SAID = 'I want to kill myself';
+    if (where === 'room') await page.locator('.compose input').fill(SAID); else { await page.locator('textarea').first().fill(SAID); await page.locator('[data-action="r.pick"]').first().click(); }
+    const h2 = await unheard(page, context), was = await stored(h2); await cut(context); await page.locator(where === 'room' ? '[data-action="sendRoomMsg"]' : '[data-action="share"]').click(); await helpUp(page);
+    await context.setOffline(false); await page.waitForTimeout(1000); expect(await stored(h2)).toEqual(was); await expect(page.locator(NUMBERS).first()).toBeVisible();
+    await page.locator('[data-action="back"]').first().click(); await expect(covered(page)).toContainText('it may not have been saved'); await expect(page.locator('body')).not.toContainText(SAID);
+  });
+  for (const how of ['twice', 'Enter', 'Space']) for (const at of ['help', 'crisis']) test(`"I'm not safe" on ${at}, pressed with ${how === 'twice' ? 'a double tap' : how}: one request, no name`, async ({ page, context }) => {
+    const h1 = await first(page); await open(page, at); const h = await unheard(page, context), refs = new Set<string>(); page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) refs.add(r.postDataJSON().clientRef); }); await cut(context);
+    const b = page.locator(at === 'help' ? '[data-host="help-not-safe"] button' : '[data-action="crisisNotSafe"]').first(); if (how === 'twice') await b.dblclick(); else { await b.focus(); await page.keyboard.press(how); }
+    await expect(page.locator(NUMBERS).first()).toBeVisible(); const line = page.locator('[data-host="ticket-status"]'); if (!signal) { await expect(line).toContainText('not sent yet'); await context.setOffline(false); await page.evaluate(() => window.dispatchEvent(new Event('online'))); }
+    await expect(line).toContainText('without your name', { timeout: 40_000 }); await page.waitForTimeout(1500); expect(refs.size, 'one request').toBe(1); const all = (await page.locator('.phone').innerText()).toLowerCase(); for (const n of [h1, h]) expect(all).not.toContain(n);
+    const ids = (await db('SELECT id::text FROM operational.accounts WHERE handle = ANY($1)', [[h1, h]])).map((r) => r.id), rows = await db('SELECT to_jsonb(t)::text t FROM clinical.crisis_tickets t WHERE to_jsonb(t)::text LIKE $1', ['%' + [...refs][0] + '%']); expect(rows).toHaveLength(1); for (const id of ids) expect(rows[0].t).not.toContain(id);
+  });
 });
 
 test('HELP comes first: the numbers stay where they are, the first man is not named there, and after HELP it opens for the next man', async ({ page, context }) => {
@@ -121,7 +178,7 @@ test('a request that waits goes once when signal is back: without a name, not as
 for (const who of ['the next man', 'the same man']) test(`words he typed in a room and sent when his sign-in had ended: ${who} afterwards`, async ({ page, context }) => {
   const h1 = await first(page), TYPED = 'TYPED BY THE FIRST MAN'; await open(page, 'room'); await page.locator('.compose input').fill(TYPED);
   if (who === 'the next man') {
-    const h2 = await unseen(page, context); const got = page.waitForResponse((r) => r.url().endsWith('/api/posts') && r.request().method() === 'POST'); await page.locator('[data-action="sendRoomMsg"]').click(); expect((await got).status()).toBe(409); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+    const h2 = await unseen(page, context); const got = page.waitForResponse((r) => r.url().endsWith('/api/posts') && r.request().method() === 'POST'); await page.locator('[data-action="sendRoomMsg"]').click(); expect((await got).status()).toBe(409); await told(page);
     expect((await stored(h2))[0].posts).toBe(0); await open(page, 'room'); await expect(page.locator('.compose input')).toHaveValue(''); await page.goto('/?screen=composer'); await page.waitForTimeout(1000); expect(await page.content()).not.toContain(TYPED); expect(await page.locator('textarea').first().inputValue()).not.toContain(TYPED);
   } else {
     await context.clearCookies({ name: 'mcsa_session' }); const two = await context.newPage(); await two.goto('/signin'); await two.locator('input[name=handle]').fill(h1.toUpperCase()); await two.locator('input[name=passphrase]').fill('correct horse battery'); await Promise.all([two.waitForURL((u) => u.pathname !== '/signin'), two.locator('form button', { hasText: 'Sign in' }).click()]); await two.goto('/?screen=home'); await two.waitForTimeout(1000); await two.close();
@@ -131,7 +188,7 @@ for (const who of ['the next man', 'the same man']) test(`words he typed in a ro
 
 test('choosing a picture on the first man\'s page is not saved as the next man\'s', async ({ page, context }) => {
   await first(page); await page.goto('/?screen=avatar'); await page.locator('#describe-text').fill('dreads and a beard'); await page.getByRole('button', { name: 'Find my avatar' }).click(); await page.locator('input[name=avatar]').first().check();
-  const h2 = await unseen(page, context), was = await stored(h2), got = page.waitForResponse((r) => r.url().endsWith('/api/profile/avatar')); await page.getByRole('button', { name: "That's me" }).click(); expect((await got).status()).toBe(409); expect(await stored(h2)).toEqual(was); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  const h2 = await unseen(page, context), was = await stored(h2), got = page.waitForResponse((r) => r.url().endsWith('/api/profile/avatar')); await page.getByRole('button', { name: "That's me" }).click(); expect((await got).status()).toBe(409); expect(await stored(h2)).toEqual(was); await told(page);
 });
 
 test.describe('with the copy of the app this phone keeps', () => {

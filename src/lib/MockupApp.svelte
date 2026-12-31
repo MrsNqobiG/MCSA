@@ -829,9 +829,11 @@ import { createRequestWatch } from './request-watch.js';
     other = outElsewhere = true; del = rep = feelings = null; infoNotice = bookNotice = queuedNotice = announce = '';
     logic.setState({ overlay: null, x_unasked: false, x_where: null, x_heavy: null });
   }
+  let opening = false; // one load, not a second that cuts off the first
   async function openAnew() { // with no signal and no copy of the app on the phone a load would end on the browser's error page: then the cover stays
+    if (opening) return; opening = true;
     if (navigator.serviceWorker?.controller || await api('/api/health').then(() => true, () => false)) location.replace('/');
-    else addEventListener('online', openAnew, { once: true });
+    else { opening = false; addEventListener('online', openAnew, { once: true }); }
   }
   let outElsewhere = $state(false), lastWord = $state(false), told = false, askedThen = false, tellBy = 0;
   $effect(() => {
@@ -1221,7 +1223,7 @@ import { createRequestWatch } from './request-watch.js';
     <!-- F329: words ⟦COPY-UNREVIEWED⟧ -->
     <div class="panel" data-host-screen="next-man">
       <div class="head" role="status"><h1>This page is closed.</h1><p>Somebody else has signed in on this phone. MCSA opens again as soon as it can.</p></div>
-      <div class="foot"><button class="primary" data-action="goHelp" form="help-now" onclick={() => v.goHelp()}>Help</button><button class="ghost" onclick={openAnew}>Open MCSA</button></div>
+      <div class="foot"><button class="primary" data-action="goHelp" form="help-now" onclick={() => v.goHelp()}>Help</button><button class="ghost" onclick={() => { opening = false; void openAnew(); }}>Open MCSA</button></div>
     </div>
   {:else}
   {#if v.showJoinPill && !del && !rep}

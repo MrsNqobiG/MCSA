@@ -21,7 +21,8 @@
     <label>Who<select name="who" required><option value="">Pick one</option>{#each data.who as w (w)}<option selected={k?.who === w}>{w}</option>{/each}</select></label>
     <label>Your words<textarea name="words" rows="4" required maxlength={data.most.words}>{k?.words ?? ''}</textarea></label>
     <label>Award name (if it is one)<input name="award" maxlength={data.most.award} value={k?.award ?? ''} /></label><button>Send</button></form>{/if}
-  {#if data.sent.length}<h2>Sent lately</h2><ul class="rows">{#each data.sent as t (t.id)}<li><b>To {t.to}{t.award ? `: ${t.award}` : ''}</b><span class="say">{t.words}</span><span>{t.by ?? 'Somebody who has left'}, {FMT_DAY.format(new Date(t.at))}</span></li>{/each}</ul>{/if}
+  {#if data.sent.length}<h2>Sent lately</h2><ul class="rows">{#each data.sent as t (t.id)}<li id="t-{t.id}"><b>To {t.to}{t.award ? `: ${t.award}` : ''}</b><span class="say">{t.words}</span><span>{t.by ?? 'Somebody who has left'}, {FMT_DAY.format(new Date(t.at))}</span></li>{/each}</ul>
+    {#if data.next}<a class="back" href="/admin/thanks?pages={data.next}#t-{data.sent.at(-1)?.id}">Show older ones</a>{/if}{/if}
   <a class="back" href="/admin">Admin home</a>
 </main>
 

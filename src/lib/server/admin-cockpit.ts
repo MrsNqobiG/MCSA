@@ -5,7 +5,7 @@ import { sessionsWaiting } from './booking-followups';
 import { breakGlassWaiting } from './break-glass';
 import { fundWaiting } from './brothers-fund';
 import { contactWaiting } from './contact';
-import { goodbyes } from './goodbye';
+import { goodbyesWaiting } from './goodbye';
 import { menWithoutGrootman } from './grootman-break';
 import { menWaiting } from './grootman-match';
 import { grootLooksWaiting } from './grootman-look';
@@ -58,7 +58,7 @@ const COUNTS = {
   men: menWaiting,
   resting: menWithoutGrootman,
   grootLooks: async () => (await grootLooksWaiting()) + (await warningLooksWaiting()),
-  goodbyes: async () => (await goodbyes()).length
+  goodbyes: () => goodbyesWaiting()
 } satisfies Record<string, () => Promise<number>>;
 export type Waits = Record<keyof typeof COUNTS | 'holds', number | null>;
 /** `holds` is the page's own: only staff pages may read the decryption monitor (tests/tier1/decrypt-guard.test.ts) */

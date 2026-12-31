@@ -1,8 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
+import { cut, pagesOf } from '$lib/server/http';
 import { requireStaff, isPendingExpert } from '$lib/server/authz';
-import { myTalks, propose, withdraw } from '$lib/server/pro-talks';
+import { myTalks, propose, TALKS_PAGE, withdraw } from '$lib/server/pro-talks';
 import { NO } from '$lib/talk-says';
 
 // plain page: the app's own code is not loaded here
@@ -11,8 +12,8 @@ const expert = (locals: App.Locals) => requireStaff(locals, ['expert'], 'verifie
 /** PR-39 (F246). */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' }); if (isPendingExpert(locals.session)) throw redirect(303, '/?screen=pro3');
-  const me = expert(locals), did = url.searchParams.get('did');
-  try { return { did, down: false, talks: await myTalks(me) }; } catch { return { did, down: true, talks: [] }; }
+  const me = expert(locals), did = url.searchParams.get('did'), pages = pagesOf(url);
+  try { const { rows, next } = cut(await myTalks(me, TALKS_PAGE * pages + 1), pages, TALKS_PAGE); return { did, pages, next, down: false, talks: rows }; } catch { return { did, pages, next: null, down: true, talks: [] }; }
 };
 const line = (min: number, max: number, say: string) => z.string(say).trim().min(min, say).max(max, say), yesNo = (say: string) => z.enum(['yes', 'no'], say).transform((v) => v === 'yes');
 const Talk = z.object({

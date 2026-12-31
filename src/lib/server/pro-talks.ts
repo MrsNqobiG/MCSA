@@ -24,7 +24,8 @@ const FROM = 'operational.pro_talks t JOIN operational.accounts a ON a.id = t.au
 type Row = Omit<Talk, 'from' | 'kind'> & { from: Date; kind: keyof typeof KINDS };
 const shape = (r: Row): Talk => ({ ...r, from: r.from.toISOString(), kind: KINDS[r.kind] });
 
-export async function myTalks(me: Me): Promise<Talk[]> { must(me, 'expert'); return (await op().query(`SELECT ${COLS} FROM ${FROM} WHERE t.author_id = $1 ORDER BY t.captured_at DESC LIMIT 100`, [me.accountId])).rows.map(shape); }
+export const TALKS_PAGE = 20;
+export async function myTalks(me: Me, most = TALKS_PAGE): Promise<Talk[]> { must(me, 'expert'); return (await op().query(`SELECT ${COLS} FROM ${FROM} WHERE t.author_id = $1 ORDER BY t.captured_at DESC, t.id LIMIT $2`, [me.accountId, most])).rows.map(shape); }
 export async function propose(me: Me, t: TalkIn): Promise<{ ok: true } | { ok: false; reason: No }> {
   must(me, 'expert'); if ([t.title, t.about, t.wordsPlan].some(leadsOut)) return { ok: false, reason: 'leads_out' }; if (t.from.getTime() <= Date.now()) return { ok: false, reason: 'past' };
   const r = (await op().query(`INSERT INTO operational.pro_talks (author_id, title, about, starts_at, minutes, kind, words_plan, questions, may_record) SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9 WHERE (SELECT count(*) FROM operational.pro_talks WHERE author_id = $1 AND status = 'proposed') < ${MOST_WAITING} RETURNING id`,
@@ -38,7 +39,7 @@ export async function withdraw(me: Me, id: string, why: string): Promise<{ ok: t
   const done = await callOff(w, 'e.talk_id = $2 AND EXISTS (SELECT 1 FROM operational.pro_talks t WHERE t.id = e.talk_id AND t.author_id = $3)', [id, me.accountId]); if (!done.length) return { ok: false, reason: 'gone' };
   await auditEvent(me.accountId, 'talk.called_off', { talk: id }); return { ok: true, off: true };
 }
-export async function talksToPlan(me: Me): Promise<Talk[]> { must(me, 'admin'); return (await op().query(`SELECT ${COLS} FROM ${FROM} WHERE t.status = 'proposed' AND ${GOOD} ORDER BY t.updated_at LIMIT 100`)).rows.map(shape); }
+export async function talksToPlan(me: Me, most = TALKS_PAGE): Promise<Talk[]> { must(me, 'admin'); return (await op().query(`SELECT ${COLS} FROM ${FROM} WHERE t.status = 'proposed' AND ${GOOD} ORDER BY t.updated_at, t.id LIMIT $1`, [most])).rows.map(shape); }
 export const talksWaiting = async (): Promise<number> => (await op().query(`SELECT count(*)::int AS n FROM ${FROM} WHERE t.status = 'proposed' AND ${GOOD}`)).rows[0].n;
 /** The talk becomes an event, once: two admins at the same moment make one. */
 export async function schedule(me: Me, id: string, from: Date, join: string): Promise<{ ok: true; event: string } | { ok: false; reason: No }> {

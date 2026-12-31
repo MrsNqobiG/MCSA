@@ -12,3 +12,5 @@ export function setSessionCookie(cookies: Cookies, sessionId: string, handle: st
 
 /** F487: how much of a long list he has opened. Each "Show older" asks for one page more, and gets it with all before it, so nothing moves or shows twice. */
 export const pagesOf = (url: URL): number => Math.min(Math.max(Math.trunc(Number(url.searchParams.get('pages'))) || 1, 1), 100);
+/** F506: the rows to show, and the page to ask for next if there are more. Read one row more than `pages * size`. */
+export const cut = <T>(rows: T[], pages: number, size: number): { rows: T[]; next: number | null } => ({ rows: rows.slice(0, pages * size), next: rows.length > pages * size && pages < 100 ? pages + 1 : null });

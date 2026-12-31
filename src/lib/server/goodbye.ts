@@ -38,10 +38,12 @@ export async function answerGoodbye(ticket: string, words: string): Promise<bool
   return r.rowCount === 1;
 }
 
-export async function goodbyes(): Promise<{ id: string; words: string; month: string }[]> {
+export const GOODBYES_PAGE = 50;
+export const goodbyesWaiting = async (): Promise<number> => (await getPool('operational').query('SELECT count(*)::int AS n FROM operational.goodbye_answers WHERE body IS NOT NULL')).rows[0].n;
+export async function goodbyes(most = GOODBYES_PAGE): Promise<{ id: string; words: string; month: string }[]> {
   return (await getPool('operational').query(
     `SELECT id, body AS words, to_char(captured_at AT TIME ZONE 'Africa/Johannesburg', 'FMMonth YYYY') AS month
-       FROM operational.goodbye_answers WHERE body IS NOT NULL ORDER BY captured_at DESC, id LIMIT 100`)).rows;
+       FROM operational.goodbye_answers WHERE body IS NOT NULL ORDER BY captured_at DESC, id LIMIT $1`, [most])).rows;
 }
 
 export async function removeGoodbye(adminId: string, id: string): Promise<boolean> {

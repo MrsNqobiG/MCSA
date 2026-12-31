@@ -5,6 +5,7 @@
   import { WHEN } from '$lib/sa-time';
   import { TALK } from '$lib/talk-says';
   let { data, form } = $props();
+  const act = (what: string) => (data.pages > 1 ? `?pages=${data.pages}&/${what}` : `?/${what}`); // a no keeps the longer list open (F494)
   const typed = $derived((form && 'typed' in form ? form.typed : {}) as Record<string, string>);
   const DID: Record<string, string> = { sent: 'Sent. An admin gives it a time.', back: 'Taken back. The talk is gone.', off: 'Called off. The men who said they were coming, or sent a question, are told.' };
 </script>
@@ -22,18 +23,19 @@
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{:else if data.did && DID[data.did]}<p class="box" role="status">{DID[data.did]}</p>{/if}
   <p>Offer a talk to all men. An admin sets the time and the page where men join, and it shows under Events.</p>
   {#if data.down}<p class="box" role="alert">Your talks could not be loaded. Open this page again in a moment.</p>
-  {:else if data.talks.length}<ul class="rows">{#each data.talks as t (t.id)}<li data-talk={t.title}>
+  {:else if data.talks.length}<ul class="rows">{#each data.talks as t (t.id)}<li id="t-{t.id}" data-talk={t.title}>
       {#if t.event}<a href="/events/on/{t.event}">{t.title}</a>{:else}<b>{t.title}</b>{/if}
       <span>{TALK[t.state]}. {WHEN.format(new Date(t.from))}, {t.minutes} minutes.</span>
       {#if t.event && t.questions && t.state !== 'off'}<a href="/expert/talks/{t.event}">Questions for {t.title}</a>{/if}
       {#if t.note}<span>“{t.note}”</span>{/if}
-      {#if t.state === 'proposed' || t.state === 'returned'}<form method="POST" action="?/back"><input type="hidden" name="id" value={t.id} /><button class="ghost">Take back {t.title}</button></form>
-      {:else if t.state === 'scheduled' || t.state === 'live'}<details><summary>Call it off</summary><form method="POST" action="?/back" class="fields"><input type="hidden" name="id" value={t.id} /><label>Why (the men read this)<input name="why" required minlength="3" maxlength="200" /></label><button>Call off {t.title}</button></form></details>{/if}
+      {#if t.state === 'proposed' || t.state === 'returned'}<form method="POST" action={act('back')}><input type="hidden" name="id" value={t.id} /><button class="ghost">Take back {t.title}</button></form>
+      {:else if t.state === 'scheduled' || t.state === 'live'}<details><summary>Call it off</summary><form method="POST" action={act('back')} class="fields"><input type="hidden" name="id" value={t.id} /><label>Why (the men read this)<input name="why" required minlength="3" maxlength="200" /></label><button>Call off {t.title}</button></form></details>{/if}
     </li>{/each}</ul>
+    {#if data.next}<a class="back" href="/expert/talks?pages={data.next}#t-{data.talks.at(-1)?.id}">Show older ones</a>{/if}
   {:else}<p>No talks yet.</p>{/if}
 
   <h2>Offer a talk</h2>
-  <form method="POST" action="?/propose" class="fields">
+  <form method="POST" action={act('propose')} class="fields">
     <label>Name<input name="title" required maxlength="80" value={typed.title ?? ''} /></label>
     <label>What it is about<textarea name="about" required maxlength="800" rows="5" value={typed.about ?? ''}></textarea></label>
     <label>Day and time (South African time)<input type="datetime-local" name="from" required value={typed.from ?? ''} /></label>

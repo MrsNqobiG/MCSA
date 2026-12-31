@@ -4,6 +4,7 @@
   import PlainForms from '$lib/PlainForms.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   let { data, form } = $props();
+  const act = (what: string) => (data.pages > 1 ? `?pages=${data.pages}&/${what}` : `?/${what}`); // a no keeps the longer list open (F494)
 </script>
 
 <svelte:head><title>What men said when they left · Men's Conference SA</title></svelte:head>
@@ -17,10 +18,10 @@
   {#if form?.message}<p role="status">{form.message}</p>{/if}
   {#if data.answers.length}
     <ul>{#each data.answers as a, i (a.id)}
-      <li><p class="words">{a.words}</p><p class="lk-meta">{a.month}</p>
-        <form method="POST" action="?/remove"><input type="hidden" name="id" value={a.id}><button class="lk-btn ghost" aria-label="Remove answer {i + 1}">Remove</button></form></li>
+      <li id="g-{a.id}"><p class="words">{a.words}</p><p class="lk-meta">{a.month}</p>
+        <form method="POST" action={act('remove')}><input type="hidden" name="id" value={a.id}><button class="lk-btn ghost" aria-label="Remove answer {i + 1}">Remove</button></form></li>
     {/each}</ul>
-    {#if data.answers.length === 100}<p>These are 100 answers. Remove some to see the rest.</p>{/if}
+    {#if data.next}<a class="back" href="/admin/goodbyes?pages={data.next}#g-{data.answers.at(-1)?.id}">Show older ones</a>{/if}
   {:else}<p>No answers yet.</p>{/if}
   <p><a class="back" href="/admin">Admin home</a></p>
 </main>

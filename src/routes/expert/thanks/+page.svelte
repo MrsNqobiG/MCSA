@@ -15,7 +15,8 @@
   {#if !g}<p class="box" role="alert">This could not be loaded. Open the page again in a moment.</p>
   {:else}
     <h2>From the team</h2>
-    {#if g.thanks.length}<ul class="rows">{#each g.thanks as t (t.id)}<li>{#if t.award}<b>{t.award}</b>{/if}<span class="say">{t.words}</span><span>{t.by ?? 'Somebody who has left'}, {FMT_DAY.format(new Date(t.at))}</span></li>{/each}</ul>
+    {#if g.thanks.length}<ul class="rows">{#each g.thanks as t (t.id)}<li id="t-{t.id}">{#if t.award}<b>{t.award}</b>{/if}<span class="say">{t.words}</span><span>{t.by ?? 'Somebody who has left'}, {FMT_DAY.format(new Date(t.at))}</span></li>{/each}</ul>
+      {#if data.next}<a class="back" href="/expert/thanks?pages={data.next}#t-{g.thanks.at(-1)?.id}">Show older ones</a>{/if}
     {:else}<p>Nothing here yet. When an admin thanks you, you read it here.</p>{/if}
     <h2>Your own numbers</h2>
     {#if g.months.when}<p>This month so far: {held(g.months.now)}. Your fullest month: {held(g.months.most)}, in {month(g.months.when)}.</p><p>More is not better, and nobody compares these. If it is too much, <a href="/expert/pause">take a break</a>.</p>

@@ -1,13 +1,14 @@
+import { QUEUE } from '../../src/lib/private-wipe.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browserStore, connections, hold, NEVER } from '../helpers/browser-store';
 
 /** L949 (eleventh gate): the phone's own store may open late, fail, or never answer. Nothing waits for it for ever, and nothing that was given up lands later. */
-let stuck = false;
+let stuck = false, store: ReturnType<typeof browserStore>;
 let q: typeof import('../../src/lib/offline-queue.js');
 const HELP = '/api/crisis/tickets', MAN = 'made_up_man';
 beforeEach(async () => {
   vi.resetModules(); hold.before = () => undefined; hold.step = () => undefined;
-  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} }); vi.stubGlobal('indexedDB', browserStore());
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} }); store = browserStore(); vi.stubGlobal('indexedDB', store);
   q = await import('../../src/lib/offline-queue.js'); await q.keptByPath(); await q.forgetSignedIn();
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); hold.step = () => undefined; });
@@ -19,6 +20,7 @@ const clock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'D
 /** what has become of it, without waiting for it */
 const watch = (p: Promise<unknown>) => { const w = { is: 'waiting' as unknown }; p.then((v) => { w.is = v; }, (e: Error) => { w.is = e.message; }); return w; };
 const deaf = (what: string, answer: Promise<unknown> = NEVER) => { stuck = false; hold.step = (w) => { if (w !== what) return undefined; stuck = true; return answer; }; };
+const fails = (why: string) => { const p = Promise.reject(new Error(why)); p.catch(() => {}); return p; };
 /** until the store has been asked for that step: sealing a copy takes as long as it takes */
 const asked = async () => { for (let i = 0; i < 5000 && !stuck; i++) await new Promise((ok) => setImmediate(ok)); expect(stuck).toBe(true); };
 
@@ -75,6 +77,36 @@ describe('keeping, marking and deleting', () => {
   it('the list of stores never comes: what is kept is "not known", never "nothing"', async () => {
     await press('one'); deaf('databases'); clock(); const w = watch(q.keptByPath()), v = watch(q.keptHelpAges()); await pass(5250); expect([w.is, v.is]).toEqual(['the store did not answer', 'the store did not answer']);
     hold.step = () => undefined; vi.useRealTimers(); expect(await q.keptByPath()).toEqual({ [HELP]: 1 });
+  });
+});
+describe('a store that is not whole, or fails (F163, F276)', () => {
+  const none = () => store.seen(QUEUE);
+  it.each([[[]], [['items']], [['keys']]])('with only the tables %j: reading takes it for empty and changes nothing; keeping mends it in the next version', async (tables) => {
+    store.left(QUEUE, tables); expect(await q.keptByPath()).toEqual({}); expect(none()).toEqual({ version: 1, tables });
+    await press('one'); expect(none()).toEqual({ version: 2, tables: ['items', 'keys'] }); expect(await q.keptByPath()).toEqual({ [HELP]: 1 }); expect(connections.open).toBe(0);
+  });
+  it('it can\'t be mended, or not in a second: whoever asked hears that at once, and no connection is left', async () => {
+    store.left(QUEUE, []); deaf('mend', fails('no room')); await expect(press('one')).rejects.toThrow('no room'); expect(connections.open).toBe(0);
+    let go = () => {}; deaf('mend', new Promise<void>((ok) => { go = ok; })); clock(); const w = watch(press('one')); await asked(); await pass(750); expect(w.is).toBe('waiting'); await pass(500); expect(w.is).toBe('the store did not answer');
+    go(); await turns(); expect(connections.open).toBe(0);
+  });
+  it('where the browser can\'t say which stores there are, looking makes none', async () => {
+    store = browserStore(); vi.stubGlobal('indexedDB', store); deaf('databases', fails('not allowed')); await q.keptByPath().catch(() => {}); await q.signedInHint(); expect(none()).toBeUndefined(); expect(connections.open).toBe(0);
+  });
+  it('a store that opens too late for whoever only looked is closed again', async () => {
+    await press('one'); let go = () => {}; deaf('open', new Promise<void>((ok) => { go = ok; })); clock(); const w = watch(q.keptByPath()); await pass(5250); expect(w.is).toBe('the store did not answer'); go(); await turns(); expect(connections.open).toBe(0);
+  });
+  it.each(['open', 'getAll'])('"%s" fails: that is told at once, not after five seconds, and never as "nothing is kept"', async (what) => {
+    await press('one'); deaf(what, fails('broken')); await expect(q.keptByPath()).rejects.toThrow('broken');
+  });
+  it('emptied by another tab (a log-out) while his request was being written: it is not put into the emptied store', async () => {
+    await press('one'); let once = true; hold.before = (_n, mode) => { if (mode !== 'readwrite' || !once) return undefined; once = false; store.write(QUEUE, 'keys', 'emptied', 'another tab'); return Promise.resolve(); };
+    await expect(press('two')).rejects.toThrow('emptied meanwhile'); hold.before = () => undefined; expect(await q.keptByPath()).toEqual({ [HELP]: 1 });
+  });
+  it('two at once on a phone with no key yet: the first key wins, and both can be read; no key can be taken out of the browser', async () => {
+    const made = vi.spyOn(crypto.subtle, 'generateKey'); await Promise.all([press('one'), press('two')]);
+    const went: unknown[] = []; await q.flush(async (_p, b) => { went.push(b.clientRef); return 'sent'; }, MAN); expect(went.sort()).toEqual(['one', 'two']);
+    expect(made.mock.calls.length).toBeGreaterThan(1); expect(made.mock.calls.map((c) => c[1])).toEqual(made.mock.calls.map(() => false)); made.mockRestore();
   });
 });
 describe('what a kept request says of an answer that was no yes of his', () => {

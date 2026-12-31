@@ -15,6 +15,7 @@ async function never(page: Page, mark: string) {
   });
   return () => asked;
 }
+const you = (page: Page) => page.locator('[data-action="tb.go"]', { hasText: 'You' }).click();
 async function joined(page: Page) {
   await page.goto('/help');
   expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, 'wl_' + Math.random().toString(36).slice(2, 10))).toBe(200);
@@ -33,6 +34,7 @@ test('Profile cannot come: he still gets to Settings, and logs out', async ({ pa
   await joined(page); const asked = await never(page, LATER.profile);
   await page.goto('/?screen=home'); await page.locator('[data-action="tb.go"]', { hasText: 'You' }).click();
   await expect(page.getByRole('alert')).toContainText('We could not get this page'); expect(asked()).toBeGreaterThan(0);
+  for (const name of ['Back', 'Settings', 'Try again']) await expect(page.locator('.wait').getByRole('button', { name })).toBeVisible();
   await page.locator('.wait').getByRole('button', { name: 'Settings' }).click(); await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
   await expect.poll(() => page.evaluate(async () => (await fetch('/api/me').then((r) => r.json()).catch(() => ({}))).handle ?? null), { timeout: 15_000 }).toBeNull();
 });
@@ -46,4 +48,21 @@ test('Profile cannot come: Help is there, and the numbers', async ({ page }) => 
 test('only Profile offers Settings there: Learn does not', async ({ page }) => {
   await never(page, LATER.learn); await page.goto('/?screen=learn');
   await expect(page.getByRole('alert')).toContainText('We could not get this page'); await expect(page.locator('.wait').getByRole('button', { name: 'Settings' })).toHaveCount(0);
+});
+
+/** the same log-out, reached by way of Profile and by way of the page that waits for it */
+for (const [way, panel] of [['Profile', true], ['the waiting page', true], ['Profile', false], ['the waiting page', false]] as const) test(`no signal at all: from ${way} he logs out, ${panel ? 'with the log-out page on his phone' : 'and the log-out page can not come either'}: the phone is cleared, and his sign-in is still to be ended`, async ({ page }) => {
+  test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); test.setTimeout(60_000); await joined(page); await page.goto('/?screen=home'); await page.waitForLoadState('networkidle');
+  if (panel) { // fetched once from Settings, opened straight from its address; then back to Home on the same page
+    await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click(); await page.getByRole('button', { name: 'Stay' }).click();
+    await page.locator('.phone [data-action="back"]').first().click(); await expect(page.locator('.phone[data-screen="home"]')).toBeVisible();
+  }
+  if (way === 'Profile') { await you(page); await expect(page.locator('[data-screen-label="A14 Profile"]')).toBeVisible(); }
+  await page.context().route('**/*', (r) => r.abort('internetdisconnected')); page.on('dialog', (d) => d.accept());
+  if (way !== 'Profile') { await you(page); await page.locator('.wait').getByRole('button', { name: 'Settings' }).click(); } else await page.locator('[data-action="goSettings"]').first().click();
+  await page.locator('[data-action="logOut"]').click(); if (panel) await page.locator('[data-action="logOutNow"]').click();
+  await expect(page.locator('body')).toContainText(/This phone is cleared/, { timeout: 15_000 });
+  expect(await page.evaluate(() => localStorage.getItem('mcsa.out.v1')), 'the next open with signal ends his sign-in').toBe('o');
+  // signal again: the next open ends it
+  await page.context().unroute('**/*'); await page.goto('/'); await expect.poll(async () => (await (await page.request.get('/api/me')).json()).signedIn ?? false, { timeout: 15_000 }).toBe(false);
 });

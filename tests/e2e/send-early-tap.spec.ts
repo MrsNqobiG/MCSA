@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { asVerifiedPro } from './made-up-pro';
 
 /**
  * G67: on a slow phone the page can be read and typed in before the app has started. A tap on Send in that time did
@@ -35,6 +36,7 @@ const LATER = [
 ];
 for (const l of LATER) {
   test(`${l.name}: no message box or button is there before it works`, async ({ page }) => {
+    if (l.name === 'session') await asVerifiedPro(page); // F330: only a verified professional has one
     let release = () => {};
     const started = new Promise<void>((r) => { release = r; });
     await page.route('**/_app/**/*.js', async (route) => { await started; await route.continue(); });

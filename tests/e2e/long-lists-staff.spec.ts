@@ -47,3 +47,18 @@ test('every row of six staff lists can be reached', async ({ page: pro, browser,
     await db.query('DELETE FROM operational.pro_talks WHERE title LIKE $1', [`Talk ${w} %`]); await db.query('DELETE FROM operational.staff_thanks WHERE words LIKE $1', [`Thanks ${w} %`]); await db.end(); await boss.context().close();
   }
 });
+
+test('lessons (F507): a new one to publish is there however many are live, and every one can be reached', async ({ page: pro, browser, baseURL }) => {
+  test.setTimeout(180_000); const boss = await (await browser.newContext({ ignoreHTTPSErrors: true, baseURL })).newPage(); for (const p of [pro, boss]) await small(p);
+  const me = await signInAsSyntheticExpert(pro); test.skip(!me || !process.env.PG_URL_OWNER || !(await signInAsSyntheticAdmin(boss)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const w = letters(), last = `Lesson ${w} zz`;
+  try {
+    await db.query(`INSERT INTO operational.pro_lessons (author_id, title, body, sources, status, signed_at, live_at, updated_at) SELECT a.id, 'Lesson ' || $2 || CASE i WHEN 51 THEN ' zz' WHEN 0 THEN ' new' ELSE ' n' || chr(96 + i / 26 + 1) || chr(97 + i % 26) END, repeat('Made-up words. ', 40), 'Made-up source', CASE i WHEN 0 THEN 'approved' ELSE 'live' END, now(), CASE WHEN i > 0 THEN timestamptz '2001-06-01' END, timestamptz '2001-06-01' - (i || ' days')::interval FROM operational.accounts a, generate_series(0, 51) i WHERE a.handle = $1`, [me, w]);
+    const row = (p: Page, words: string) => p.locator('li[id^="l-"]').filter({ hasText: words });
+    await boss.goto('/admin/lessons'); await expect(row(boss, `Lesson ${w} new`)).toBeVisible(); await expect(row(boss, last)).toHaveCount(0);
+    for (let n = 1; n < 20 && !(await row(boss, last).count()); n++) { await boss.getByRole('link', { name: 'Show older ones' }).click(); await boss.waitForURL(new RegExp(`pages=${n + 1}#l-`)); }
+    await clean(boss); await row(boss, last).getByRole('link', { name: `Take down ${last}` }).click(); await expect(boss.getByRole('heading', { level: 1 })).toBeVisible(); await expect(boss.locator('main')).toContainText(last);
+    await pro.goto('/expert/lessons'); const his = row(pro, `Lesson ${w}`); await expect(his).toHaveCount(50); await expect(row(pro, last)).toHaveCount(0); const at = await his.nth(49).getAttribute('id');
+    await pro.getByRole('link', { name: 'Show older ones' }).click(); await expect(row(pro, last)).toHaveCount(1); await expect(pro.locator(`[id="${at}"]`)).toBeInViewport(); await expect(his).toHaveCount(52); await clean(pro);
+  } finally { await db.query('DELETE FROM operational.pro_lessons WHERE title LIKE $1', [`Lesson ${w} %`]); await db.end(); await boss.context().close(); }
+});

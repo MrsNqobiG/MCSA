@@ -11,7 +11,7 @@
 import { getPool } from './db';
 import { isStaff, isPendingExpert, needsMfaEnrolment } from './authz';
 import { onCallState } from './bookings';
-import { openReportsWithSubjects } from './reports';
+import { openReportCount } from './reports';
 import { openRallyRequests, wordsInReview } from './rally';
 import { roomHealth, type RoomHealth } from './room-health';
 
@@ -59,8 +59,8 @@ export async function staffSummary(s: Session): Promise<StaffSummary | null> {
     out.verify = { pending: n(await op.query(
       `SELECT count(*)::int AS n FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
         WHERE a.role = 'expert' AND a.expert_status = 'pending' AND p.submitted_at IS NOT NULL`)) };
-    const [reports, rallies, words, rooms] = await Promise.all([openReportsWithSubjects(1000), openRallyRequests(), wordsInReview(), roomHealth().catch(() => null)]); // review U10: D1 failing never takes D2's counts with it
-    out.moderate = { reports: reports.items.length, rallies: rallies.length, words: words.length, rooms }; // U10: D1, counts per room only
+    const [reports, rallies, words, rooms] = await Promise.all([openReportCount(), openRallyRequests(), wordsInReview(), roomHealth().catch(() => null)]); // review U10: D1 failing never takes D2's counts with it
+    out.moderate = { reports, rallies: rallies.length, words: words.length, rooms }; // U10: D1, counts per room only
   }
   if (isStaff(s, ['moderator', 'expert', 'admin'])) {
     out.review = { open: n(await cl.query(`SELECT count(*)::int AS n FROM clinical.review_items WHERE queue = 'distress' AND status = 'open'`)) };

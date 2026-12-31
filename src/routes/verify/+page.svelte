@@ -28,10 +28,11 @@
     </form>
   {:else}
     {#if data.items.length === 0}<p class="empty">Nobody waiting.</p>{/if}
+    {#if data.total > data.items.length}<p>Showing {data.items.length} of {data.total}. Those still waiting come first, then those declined before.</p>{/if}
     <ul class="items">
     {#each data.items as item (item.accountId)}
       <li class="item">
-        <h2>{item.handle}{item.status === 'declined' ? ' (resubmitted after a decline)' : ''}</h2>
+        <h2>{item.handle}{item.status === 'declined' ? ' (declined, has not applied again)' : ''}</h2>
         <p class="meta">Submitted {item.submittedAt ? new Date(item.submittedAt).toLocaleString() : '—'}</p>
         <p class="body">{item.profession} · {item.years} years · {item.languages.join(', ') || 'no languages listed'}</p>
         {#if !item.hasRegistration}

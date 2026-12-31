@@ -1,0 +1,65 @@
+name: safari-manual
+# L820. NOT a check any merge waits for. (operator, 8 Dec: macOS WebKit "manual only"): the crisis-path tests on WebKit ON macOS (closer to Safari than
+# Linux WebKit). Manual run only, as the operator chose: free while the
+# repository is public, but macOS minutes would cost money if it became private. workflow_dispatch appears in the Actions UI only once this file is on the default branch (main).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safari-manual-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # => bash -eo pipefail
+
+# synthetic values only, as in ci.yml
+env:
+  CI: 'true'
+  AGE_POLICY: 18_PLUS
+  CLINICAL_RULES_MODE: demo
+  AI_MODE: synthetic
+  AI_PROVIDER: fake
+  SESSION_SECRET: ci-session-secret-32-chars-minimum-x
+  CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
+  PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa
+  PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa
+  PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa
+  PG_URL_ANALYTICS: postgres://mcsa_an:ci-an-pass@localhost:5432/mcsa
+  PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa
+  PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
+  PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
+  SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
+  SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+  ALERT_SENDER: fake
+  RATE_LIMIT_MULTIPLIER: '10'
+
+jobs:
+  crisis-path-macos-webkit:
+    runs-on: macos-15 # a fixed image, not macos-latest
+    timeout-minutes: 20 # ~10 min expected; macOS minutes are 10x
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - name: postgres 16 (no service containers on macOS)
+        run: |
+          brew install postgresql@16
+          PG="$(brew --prefix postgresql@16)/bin"; echo "$PG" >> "$GITHUB_PATH"
+          "$PG/postgres" --version
+          "$PG/initdb" -D "$RUNNER_TEMP/pg" -U postgres --auth=trust > /dev/null
+          "$PG/pg_ctl" -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -o "-p 5432" -w start
+          "$PG/psql" -U postgres -c "CREATE ROLE mcsa_owner LOGIN SUPERUSER PASSWORD 'ci-owner-pass'" -c "CREATE DATABASE mcsa OWNER mcsa_owner"
+      - run: npm install -g npm@11.21.3 && npm ci
+      - run: npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build
+      - name: crisis path on WebKit (desktop and mobile Safari profiles)
+        run: |
+          node tools/install-browser.mjs webkit
+          npx playwright test tests/e2e/crisis-path.spec.ts --project=webkit --project=mobile-safari 2>&1 | tee e2e.log
+          node scripts/audit/e2e-skips.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: safari-manual, path: 'e2e.log', retention-days: 14 }

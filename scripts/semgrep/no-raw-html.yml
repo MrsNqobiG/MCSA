@@ -1,0 +1,33 @@
+rules:
+  - id: mcsa-no-raw-html-dom
+    message: >-
+      User text is rendered as text always (CLAUDE.md §4); any raw-HTML rendering path is a build failure.
+      Use textContent or Svelte's normal {expression} binding.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["/src/"]
+    pattern-either:
+      # (semgrep reads `a += b` as `a = a + b`, so these two also catch += ; the fixture keeps both forms)
+      - pattern: $E.innerHTML = $V
+      - pattern: $E.outerHTML = $V
+      - pattern: $E.srcdoc = $V
+      - pattern: $E.insertAdjacentHTML(...)
+      - pattern: $E.setHTMLUnsafe(...)
+      - pattern: $E.createContextualFragment(...)
+      - pattern: document.write(...)
+      - pattern: document.writeln(...)
+      # L903g (gate minor 25): the same sinks by setAttribute or through Object.assign (computed el['innerHTML']: own file)
+      - pattern: $E.setAttribute('srcdoc', ...)
+      - pattern: $E.setAttribute('innerHTML', ...)
+      - pattern: 'Object.assign($E, {..., innerHTML: $V, ...})'
+      - pattern: 'Object.assign($E, {..., outerHTML: $V, ...})'
+  - id: mcsa-no-raw-html-svelte
+    message: >-
+      {@html} (any spacing; Svelte allows whitespace, a newline too, after the brace) renders raw HTML; user text is
+      rendered as text always (CLAUDE.md §4). Remove it.
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ["/src/**/*.svelte"]
+    pattern-regex: '\{\s*@html\b'

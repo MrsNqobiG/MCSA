@@ -73,8 +73,13 @@ export async function openReports(limit = 50): Promise<OpenReport[]> {
   return (await openReportsWithSubjects(limit)).items;
 }
 
-/** L350: the same list, plus the account ids of the men whose post or profile is shown (for his access log only; never sent to a page). */
-export async function openReportsWithSubjects(limit = 50): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[] }> {
+/** L791: every open report, however many the list shows. */
+export async function openReportCount(): Promise<number> {
+  return (await getPool('operational').query(`SELECT count(*)::int AS n FROM operational.reports WHERE status = 'open'`)).rows[0].n;
+}
+
+/** L350: the same list, plus how many are open in all and the account ids of the men whose post or profile is shown (for his access log only; never sent to a page). */
+export async function openReportsWithSubjects(limit = 50): Promise<{ items: OpenReport[]; subjects: string[]; reporters: string[]; total: number }> {
   const op = getPool('operational');
   const { rows } = await op.query(
     `SELECT r.id, r.created_at, r.target_kind, r.target_ref, r.room_id, r.reason, r.is_demo_target,
@@ -88,12 +93,13 @@ export async function openReportsWithSubjects(limit = 50): Promise<{ items: Open
       WHERE r.status = 'open' ORDER BY r.created_at LIMIT $1`,
     [Math.min(limit, 200)]
   );
+  const total = await openReportCount();
   const items = rows.map((r: Record<string, any>) => ({
     id: r.id, createdAt: (r.created_at as Date).toISOString(), kind: r.target_kind, ref: r.target_ref, roomId: r.room_id,
     reason: r.reason, isDemo: r.is_demo_target, target: r.post_body != null ? { body: r.post_body, handle: r.post_handle, before: r.before } : null
   }));
   const ids = (k: string) => rows.map((r: Record<string, any>) => r[k] as string | null).filter((x): x is string => !!x);
-  return { items, subjects: ids('subject'), reporters: ids('reporter') }; // the reporter's own words (the reason) are on the screen too
+  return { items, subjects: ids('subject'), reporters: ids('reporter'), total }; // the reporter's own words (the reason) are on the screen too
 }
 
 /** A moderator's decision. 'removed' on a post hides it from every feed and room — the ONLY writer of posts.hidden. */

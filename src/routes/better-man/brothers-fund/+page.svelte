@@ -26,6 +26,9 @@
     return "We can't open what you wrote, so nobody can answer it now. The fault is ours. " + (again ? "The words may open again. If you don't want to wait, you can take it back and ask again." : "The words may open again, so leave it here if you can. If you take it back, you can't send a new one now.");
   };
   const waiting = $derived(data.asks.some((a) => a.open)), stuck = $derived(data.asks.some((a) => a.open && a.lost)); // stuck: the line beside that request says what he can do, and nothing here may say otherwise
+  const canAsk = $derived(data.hasMoney && data.canWrite && !waiting), canName = $derived(data.hasMoney && data.canWrite && data.brothers.length > 0);
+  /** L942: words of his that no form on this page holds any more, after "Not sent": shown to him, never dropped */
+  const kept = $derived([canAsk ? '' : mine, canName ? '' : his].filter((w) => w.trim()).join('\n\n'));
   const send: SubmitFunction = ({ cancel, action, formData }) => {
     if (busy) { cancel(); return; }
     busy = true; lost = false;
@@ -33,8 +36,10 @@
       if (result.type === 'success' && action.search === '?/ask' && !formData.has('brother')) carryHelp(String(formData.get('note') ?? '')); // F237: his form goes; the offer stays
       if (result.type === 'error') lost = true;
       // a refusal means this page may be out of date; after "no answer" it stays, so the same try again counts once
-      else await update({ reset: result.type === 'success', refreshAll: result.type !== 'failure' || result.status !== 503 });
-      if (result.type === 'success' && action.search === '?/ask') { if (formData.has('brother')) { his = ''; brother = ''; } else mine = ''; }
+      else {
+        if (result.type === 'success' && action.search === '?/ask') { if (formData.has('brother')) { his = ''; brother = ''; } else mine = ''; } // first: they went, so they are not "kept"
+        await update({ reset: result.type === 'success', refreshAll: result.type !== 'failure' || result.status !== 503 });
+      }
       busy = false; await tick(); document.getElementById('fund-said')?.focus();
     };
   };
@@ -91,16 +96,17 @@
 
     {#if !data.hasMoney}
       <p class="notice" role="note">{copy.empty}</p>
-    {:else}
-      {#if stuck}<HeavyOffer/>{:else if !waiting && !data.canWrite}
-        <!-- L942: no key on this server. Neither his words nor a yes could be stored, so nothing here invites him to try. ⟦COPY-UNREVIEWED⟧ -->
-        <p class="notice" role="note">Nobody can ask the fund now. The fault is on our side.</p>
-        {#if form && 'note' in form && form.note}<p>What you wrote:</p><p class="wrote">{form.note}</p>{/if}
-        <HeavyOffer text={mine || his} verb="send"/>
-      {:else}<section aria-labelledby="ask-h">
+    {:else if !data.canWrite}
+      <!-- L942: no key on this server. Neither his words nor a yes could be stored, so nothing here invites him to try. ⟦COPY-UNREVIEWED⟧ -->
+      <p class="notice" role="note">Nobody can ask the fund now. The fault is on our side.</p>
+    {/if}
+    {#if kept}<p>What you wrote:</p><p class="wrote">{kept}</p>{/if}
+    {#if kept || !canAsk}<HeavyOffer text={kept} verb={null}/>{/if}
+    {#if data.hasMoney}
+      {#if waiting && !stuck && !data.canWrite}<p>Your request is with staff.</p>
+      {:else if canAsk || (waiting && !stuck)}<section aria-labelledby="ask-h">
         <h2 id="ask-h">Ask for yourself</h2>
         {#if waiting}<p>Your request is with staff. You can ask again after they answer.</p>
-          <HeavyOffer/>
         {:else}
           <form method="POST" action="?/ask" class="ask" use:enhance={send}>
             {@render what('What do you need?')}
@@ -112,7 +118,7 @@
           </form>
         {/if}
       </section>{/if}
-      {#if data.brothers.length && data.canWrite}
+      {#if canName}
         <section aria-labelledby="name-h">
           <h2 id="name-h">Name a brother</h2>
           <form method="POST" action="?/ask" class="ask" use:enhance={send}>

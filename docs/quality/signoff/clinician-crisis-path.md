@@ -67,7 +67,7 @@ A fault on our side (a lost or wrong key, a damaged value) can leave a man's wor
 
 **The heaviest face twice in a day.** Each tap puts its own request on the queue, also while an earlier one still waits or after a professional took it. So a professional may see two requests from one man, and nothing he says again is missed. Is that right?
 
-**Should he be told at once?** If the professional can't open a care message, the man is not alerted. He finds out only if he looks: on his messages (line 3), under "Who has seen your record" (lines 19 and 20), or in his own file (lines 4, 9 and 18). Should he be told, and in what words? The same question holds for words sent with a request, which the app does not send today but the server accepts.
+**Should he be told at once?** If the professional can't open a care message, the man is not alerted. He finds out only if he looks: on his messages (line 3), in his own file (lines 4, 9 and 18), or under "Who has seen your record" (lines 19 and 20), and there only when none of his own messages open. If some open and some don't, that page says only that his help request was read, to respond to it. Should that line say that a part could not be read? Should he be told, and in what words? The same question holds for words sent with a request, which the app does not send today but the server accepts.
 
 ### The word list, version 2 (25 Dec): 47 new English terms for suicide and self-harm, none read by a clinician yet
 

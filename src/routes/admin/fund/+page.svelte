@@ -52,23 +52,24 @@
   <h2 id="asks-h">Waiting for an answer</h2>
   {#if data.requests.length === 0}<p>Nobody is waiting.</p>
   {:else}
+    {#if !data.canAnswer}<p class="notice" role="note">This server has no field key, so no answer can be saved now. The key has to be put back first: ask whoever runs the server.</p>{/if}<!-- L942 ⟦COPY-UNREVIEWED⟧ -->
     <ul aria-labelledby="asks-h">
       {#each data.requests as r (r.id)}
         <li>
           <h3>{r.named ? `${r.from} named ${r.named}` : `${r.from} asked for himself`}</h3>
           <p class="meta">{r.what === 'ticket' ? 'A ticket' : 'A course'}{' · '}<time datetime={r.at}>{r.at.slice(0, 10)}</time></p>
           {#if r.note}<p class="note">{r.note}</p>{/if}
-          {#if r.lost}<p><b>You can't fund this one now: nobody can read what he wrote.</b> The key may only be missing, so ask whoever runs the server first. {r.named ? "If the words are gone for good, only the man who asked can take this back, and he can ask again only while there is money in the fund. His own page tells him so. A no from here would reach nobody." : `If the words are gone for good, tell him so with "Not this time", say the fault is ours, and ${data.balance > 0 ? 'ask him to ask again' : 'say that he can ask again once there is money in the fund'}.`}</p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
-          {#if !(r.lost && r.named)}
+          {#if r.lost}<p><b>You can't fund this one now: nobody can read what he wrote.</b> The key may only be missing, so ask whoever runs the server first. {r.named ? "If the words are gone for good, only the man who asked can take this back, and he can ask again only while there is money in the fund. His own page tells him so. A no from here would reach nobody." : !data.canAnswer ? '' : `If the words are gone for good, tell him so with "Not this time", say the fault is ours, and ${data.balance > 0 ? 'ask him to ask again' : 'say that he can ask again once there is money in the fund'}.`}</p>{/if}<!-- ⟦COPY-UNREVIEWED⟧ -->
+          {#if !(r.lost && r.named) && (data.canAnswer || r.named)}
           <form method="POST" action="?/decide" use:enhance={send}>
             <input type="hidden" name="id" value={r.id} />
-            <label for="a-{r.id}">What {r.named ?? r.from} should know</label>
+            {#if data.canAnswer}<label for="a-{r.id}">What {r.named ?? r.from} should know</label>
             <textarea id="a-{r.id}" name="answer" rows="2" maxlength="300" bind:value={words[r.id]}></textarea>
-            <p class="meta">{r.named ? `Needed for a yes only. A no reaches nobody. Don't write that somebody named him.` : 'He sees these words with your answer, not your name.'}</p>
-            {#if !r.lost}<label for="r-{r.id}">Cost in whole rands, for a yes</label>
+            <p class="meta">{r.named ? `Needed for a yes only. A no reaches nobody. Don't write that somebody named him.` : 'He sees these words with your answer, not your name.'}</p>{:else}<p class="meta">A no reaches nobody, so it needs no words.</p>{/if}
+            {#if !r.lost && data.canAnswer}<label for="r-{r.id}">Cost in whole rands, for a yes</label>
             <input id="r-{r.id}" name="rand" inputmode="numeric" autocomplete="off" />{/if}
             <div class="row">
-              {#if !r.lost}<button type="submit" name="outcome" value="funded" class="lk-btn" disabled={busy}>Fund it</button>{/if}
+              {#if !r.lost && data.canAnswer}<button type="submit" name="outcome" value="funded" class="lk-btn" disabled={busy}>Fund it</button>{/if}
               <button type="submit" name="outcome" value="declined" class="lk-btn ghost" disabled={busy}>Not this time</button>
             </div>
           </form>{/if}

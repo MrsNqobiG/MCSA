@@ -37,5 +37,25 @@ describe.skipIf(!HAVE_DB)('the store logins (Tier 1)', () => {
   it('a login that an earlier mistake gave a second store loses it', async () => {
     await owner.query(`GRANT mcsa_cl_role TO ${OF_ONE}_operational`); const r = await run(set('synthB')); expect([r.code, r.out.includes(`took mcsa_cl_role from ${OF_ONE}_operational`)]).toEqual([0, true]); expect(await holds()).toEqual(right);
   });
+  it('a second store given by somebody else, which this owner may not take away: said, and no password is changed', async () => {
+    const small = `${OF_ONE}_small`, all = Object.values(STORES).join(', '), login = `${OF_ONE}_operational`;
+    await owner.query(`CREATE ROLE ${small} LOGIN CREATEROLE PASSWORD 'synthS'`); await owner.query(`GRANT ${all} TO ${small} WITH ADMIN OPTION`); await owner.query(`GRANT mcsa_cl_role TO ${login}`);
+    try {
+      const r = await run({ ...set('synthC'), PG_URL_OWNER: url(small, 'synthS') }, '--set-passwords'); expect(r.code).toBe(1); expect(r.out).toMatch(new RegExp(`${login} still holds mcsa_cl_role, given by \\S+`)); expect(r.out).toContain('No password was changed'); expect(r.out).not.toContain('took '); expect(r.out).not.toContain('provisioning complete');
+      expect([await lets(set('synthB').PG_URL_CLINICAL), (await holds())[login]]).toEqual([true, ['mcsa_cl_role', 'mcsa_op_role']]);
+      // the owner who may: taken away also when somebody else gave it
+      await owner.query(`REVOKE mcsa_cl_role FROM ${login}`); await owner.query(`SET ROLE ${small}`); await owner.query(`GRANT mcsa_cl_role TO ${login}`); await owner.query('RESET ROLE');
+      const w = await run(set('synthB')); expect([w.code, w.out.includes(`took mcsa_cl_role from ${login}`)], w.out).toEqual([0, true]); expect((await holds())[login]).toEqual(['mcsa_op_role']);
+    } finally { await owner.query('RESET ROLE'); await owner.query(`DROP OWNED BY ${small}`); await owner.query(`DROP ROLE ${small}`); }
+  });
+  it('an address that can not be read is named and never printed: it holds a password', async () => {
+    for (const [over, name, args] of [[{ PG_URL_OWNER: 'postgres://o:synth/X@localhost:5432/x' }, 'PG_URL_OWNER', ['--roles-only']], [{ PG_URL_AUDIT: 'postgres://o:synth/X@localhost:5432/x' }, 'PG_URL_AUDIT', []], [{ PG_URL_AUDIT: 'postgres://o:synth%ZZ@localhost:5432/x' }, 'PG_URL_AUDIT', ['--set-passwords']]] as const) {
+      const r = await run(set('synthB', over), ...args); expect(r.code).toBe(1); expect(r.out).toContain(`${name}: not a valid address`); expect(r.out).not.toContain('synth');
+    }
+  });
+  it('a login that nobody can check is not called one with another password', async () => {
+    await owner.query(`ALTER ROLE ${OF_ONE}_audit CONNECTION LIMIT 0`);
+    try { const r = await run(set('synthB')); expect(r.code).toBe(1); expect(r.out).toContain('PG_URL_AUDIT (53300): could not check'); expect(r.out).not.toMatch(/another password|--set-passwords|synth/); } finally { await owner.query(`ALTER ROLE ${OF_ONE}_audit CONNECTION LIMIT -1`); }
+  });
   it('--roles-only makes no login and asks for no store address', async () => { const before = await holds(), r = await run({}, '--roles-only'); expect(r.code).toBe(0); for (const role of Object.values(STORES)) expect(r.out).toContain(role); expect(r.out).toContain('restore now'); expect(await holds()).toEqual(before); });
 });

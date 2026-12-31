@@ -85,10 +85,10 @@ describe('what the documents say about changing the encryption key is true', () 
   it('L942: the lawyer reads every line in which a man is told that his words are lost', () => {
     const page = read('docs/quality/signoff/lawyer-lost-words.md');
     // every piece of text under src that says so, by what it says: one that is on neither list fails, so a new line has to be placed
-    const SAYS = /can't open (what|this one now)|not be opened|cannot be opened|could not be read|lost (these words|what you wrote|for good)|could not keep them|may open again|not open your|not read your words|One or more messages/;
+    const SAYS = /can't open (what|this one now)|not be opened|cannot be opened|could not be read|lost (these words|what you wrote|for good)|could not keep them|could not be saved|could not keep it either|Not saved: the fault|may open again|not open your|not read your words|One or more messages/;
     const NOT_HIS: Record<string, string> = {
       'lib/offline-fallback.ts': 'the help card, no words of his', 'lib/server/field-reseal.ts': 'the key tool, read by the person who runs it', 'lib/server/care.ts': 'shown to the professional only, on the clinician\'s sheet (line 11)',
-      'routes/expert/+page.server.ts': 'the professional', 'routes/expert/alerts/Body.svelte': 'the professional, his own number', 'routes/expert/care/[id]/Body.svelte': 'the professional', 'routes/verify/+page.server.ts': 'the admin', 'routes/admin/security/verify/+page.svelte': 'the admin, a file he brings himself',
+      'routes/expert/+page.server.ts': 'the professional', 'routes/expert/alerts/Body.svelte': 'the professional, his own number', 'routes/expert/alerts/+page.server.ts: That could not be saved. The fault is on our side. Tell an admin, and keep the on-call queue open: no alert may reach you.': 'the professional, his own phone', 'routes/expert/care/[id]/Body.svelte': 'the professional', 'routes/verify/+page.server.ts': 'the admin', 'routes/admin/security/verify/+page.svelte': 'the admin, a file he brings himself',
       'routes/goals/+page.svelte: could not be opened on this phone.': 'kept on his phone only, never with us', 'routes/journal/+page.svelte': 'kept on his phone only, never with us',
       'lib/server/crypto.ts: field could not be opened': 'an error for the program', 'lib/server/crypto.ts: These words cannot be opened. The fault is on our side, and it is recorded. Nothing was changed.': 'staff, when they try to answer'
     };
@@ -126,8 +126,18 @@ describe('what the documents say about changing the encryption key is true', () 
   it('L942: a new index on the audit log is never built without a time limit: every line written there waits for it, "I\'m not safe" included', () => {
     // the ones that ran everywhere before this rule
     const late = fs.readdirSync('db/migrations').filter((f) => f >= '0196').filter((f) => /CREATE (UNIQUE )?INDEX (?!CONCURRENTLY)[^;]* ON audit\.log/.test(read('db/migrations/' + f))); expect(late).toContain('0196_reseal_run_index.sql');
-    for (const f of late) { const sql = read('db/migrations/' + f), at = sql.search(/^CREATE/m); for (const limit of ['lock_timeout', 'statement_timeout']) { const i = sql.search(new RegExp(`^SET LOCAL ${limit} = '2s';`, 'm')); expect(i, `${f} ${limit}`).toBeGreaterThan(-1); expect(i).toBeLessThan(at); } }
+    for (const f of late) {
+      const sql = read('db/migrations/' + f), at = sql.search(/^CREATE/m), ms = (limit: string) => { const m = new RegExp(`^SET LOCAL ${limit} = '(\\d+)(ms|s)';`, 'm').exec(sql); expect(m, `${f} ${limit}`).not.toBeNull(); expect(m!.index).toBeLessThan(at); return Number(m![1]) * (m![2] === 's' ? 1000 : 1); };
+      // one file is one transaction: the log stays shut from the first statement on it to the end, so it is the sum that counts, and nothing that is not about the log may come after that
+      const made = sql.slice(sql.search(/^CREATE [^;]* ON audit\.log/m)).split(';').map((x) => x.trim()).filter((x) => x && !/^(--.*\s*)+$/.test(x)); for (const x of made) expect(x, f).toMatch(/ON audit\.log/);
+      expect(ms('statement_timeout') * made.length, f).toBeLessThanOrEqual(2000); expect(ms('lock_timeout'), f).toBeLessThanOrEqual(2000);
+    }
   });
+  it('L942: a migration that must have a crisis table for itself gives up waiting for it: every "I\'m not safe" waits behind it', () => {
+    const late = fs.readdirSync('db/migrations').filter((f) => f >= '0196').map((f) => [f, read('db/migrations/' + f).replace(/--.*$/gm, '')] as const).filter(([, sql]) => /(CREATE TRIGGER[^;]* ON|ALTER TABLE|CREATE (UNIQUE )?INDEX (?!CONCURRENTLY)[^;]* ON|DROP TRIGGER[^;]* ON) (clinical|audit)\./.test(sql));
+    expect(late.map(([f]) => f)).toContain('0224_checkin_hint_never.sql'); for (const [f, sql] of late) expect(sql.trimStart(), f).toMatch(/^SET LOCAL lock_timeout = '(2s|[1-9]\d{0,2}ms)';/);
+  });
+  it('L942: the word taken away by 0225 can be put back, and the file says how and why not', () => { expect(read('db/migrations/0225_checkin_hint_out.sql')).toMatch(/^-- Rollback: UPDATE clinical\.ticket_events SET meta = meta \|\| '\{"hint":"heavy"\}'/m); });
   it('L942: what he reads beside his fund request, and on the download page, is on the clinician\'s sheet in full', () => {
     const sheet = read('docs/quality/signoff/clinician-crisis-path.md'), fund = read('src/routes/better-man/brothers-fund/+page.svelte').match(/const whyLost[\s\S]*?\n  \};/)![0];
     const parts = [...fund.matchAll(/'([^']{12,})'|"([^"]{12,})"/g)].map((m) => (m[1] ?? m[2]).trim()); expect(parts).toHaveLength(6); const [gone, a, b, now, c, d] = parts;

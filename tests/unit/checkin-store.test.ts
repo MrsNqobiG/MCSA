@@ -57,6 +57,15 @@ describe('storing a check-in', () => {
     f.q.mockClear(); f.insert.mockRejectedValue(new Error('down')); await expect(checkin.storeCheckin('me', heavy, undefined, REF)).rejects.toThrow('down');
     expect([steps(), f.release.mock.calls.length, f.raised.mock.calls.length], 'half of it is taken back').toEqual([['BEGIN', 'ROLLBACK'], 2, 1]);
   });
+  it('L942: the audit store hangs: what is stored stands, and his answer comes after a second and a half, with or without a key', async () => {
+    const never = () => new Promise<never>(() => {});
+    vi.useFakeTimers(); try {
+      for (const [hangs, key, answer] of [[f.raised, false, { ok: false, reason: 'request_kept' }], [f.audit, true, { ok: true }], [f.raised, true, { ok: true }]] as const) {
+        f.raised.mockResolvedValue(undefined); f.audit.mockResolvedValue(undefined); hangs.mockImplementation(never); if (key) f.seal.mockReturnValue(Buffer.from('sealed')); else f.seal.mockImplementation(() => { throw new Error('no key'); });
+        let came: unknown = null; const r = checkin.storeCheckin('me', heavy, undefined, REF).then((x) => { came = x; }); await vi.advanceTimersByTimeAsync(1499); expect([came, steps().at(-1)]).toEqual([null, 'COMMIT']); await vi.advanceTimersByTimeAsync(1); await r; expect(came).toEqual(answer);
+      }
+    } finally { vi.useRealTimers(); }
+  });
   it('no field key, a face that raises none: said by name, so his phone keeps it and sends what is behind it; the monitor hears of it', async () => {
     f.seal.mockImplementation(() => { throw new Error('no key'); }); const { snapshotAndReset } = await import('../../src/lib/server/metrics'); snapshotAndReset();
     expect(await checkin.storeCheckin('me', other, undefined, REF)).toEqual({ ok: false, reason: 'not_kept' });

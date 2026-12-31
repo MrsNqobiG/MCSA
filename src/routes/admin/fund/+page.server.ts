@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import { NOT_READ, NotReadable } from '$lib/server/crypto';
+import { canSeal, NOT_READ, NotReadable } from '$lib/server/crypto';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
 import { decideFund, enterMoney, fundDesk } from '$lib/server/brothers-fund';
@@ -10,7 +10,7 @@ import { decideFund, enterMoney, fundDesk } from '$lib/server/brothers-fund';
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   const me = requireStaff(locals, ['admin'], 'admin role');
   setHeaders({ 'cache-control': 'no-store' });
-  return { ...(await fundDesk(me)), ref: randomUUID() };
+  return { ...(await fundDesk(me)), ref: randomUUID(), canAnswer: canSeal() };
 };
 
 const Money = z.object({ ref: z.uuid(), rand: z.coerce.number().int().min(-1_000_000).max(1_000_000).refine((n) => n !== 0) });
@@ -19,6 +19,7 @@ const Decide = z.discriminatedUnion('outcome', [
   z.object({ id: z.uuid(), outcome: z.literal('declined'), rand: z.unknown().optional(), answer: z.string().max(300) })
 ]);
 const DOWN = "MCSA didn't answer, so we can't say if that was saved. Trying again from here is safe: the same entry counts once.";
+const NO_KEY = 'This server has no field key, so no answer can be saved. Nothing changed. The key has to be put back first.'; // L942 ⟦COPY-UNREVIEWED⟧
 export const actions: Actions = {
   money: async ({ locals, request }) => {
     const me = requireStaff(locals, ['admin'], 'admin role');
@@ -39,7 +40,7 @@ export const actions: Actions = {
     try {
       const r = await decideFund(me.accountId, p.data.id, p.data);
       if (r.ok) return { bad: false, message: 'Saved.' };
-      return fail(409, { ...kept, message: { not_enough: 'The fund does not have that much. Nothing changed.', needs_words: 'Write a reason he can read. Nothing changed.', not_found: 'This one was already decided, or he took it back.' }[r.reason] });
+      return fail(409, { ...kept, message: { not_enough: 'The fund does not have that much. Nothing changed.', no_key: NO_KEY, needs_words: 'Write a reason he can read. Nothing changed.', not_found: 'This one was already decided, or he took it back.' }[r.reason] });
     } catch (e) { return e instanceof NotReadable ? fail(409, { ...kept, message: NOT_READ }) : fail(503, { ...kept, message: DOWN }); }
   }
 };

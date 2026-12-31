@@ -112,7 +112,11 @@ export function releaseEnv(): Env {
   if (same.length) throw new Error(`REFUSING TO START: ${same.join(', ')}: the same database login. Each store needs one of its own, and none may be the owner's`);
   // the right address can't be known here, only one that can't be right: with it every form a man sends is refused
   const origin = process.env.ORIGIN;
-  if (origin && !(origin.startsWith('http') && URL.canParse(origin) && new URL(origin).origin === origin)) throw new Error('REFUSING TO START: ORIGIN: must be the public address alone, like https://example.org, with no path and no slash at the end');
+  if (origin && !(URL.canParse(origin) && new URL(origin).origin === origin && /^(https:|http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|$))/.test(origin))) throw new Error('REFUSING TO START: ORIGIN: must be the public address alone, like https://example.org, with no path and no slash at the end (http:// only for this machine itself)');
+  // the examples in .env.example are on the internet: what is sealed under that key, or signed with that word, anybody can open. Only the key that is written with: one that is only read with must stay until the re-seal has run
+  const writes = e.FIELD_KEYS ? parseFieldKeys(e.FIELD_KEYS).get(Number(e.FIELD_ACTIVE_KEY_ID))?.toString('hex') : e.CLINICAL_FIELD_KEY;
+  if (writes && /^(..)\1*$/.test(writes)) throw new Error('REFUSING TO START: FIELD_KEYS: the key in use is the example, not a secret. Make one (docs/DEPLOY.md)');
+  if (/^change-me/i.test(e.SESSION_SECRET)) throw new Error('REFUSING TO START: SESSION_SECRET: this is the example, not a secret. Make one (docs/DEPLOY.md)');
   if (!e.CLINICAL_FIELD_KEY && !e.FIELD_KEYS && (e.PG_URL_CLINICAL || e.PG_URL_OPERATIONAL)) throw new Error('REFUSING TO START: FIELD_KEYS: a server with a database needs a field key: without one no words can be stored or read');
   return e;
 }

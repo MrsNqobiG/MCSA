@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
+import { randomUUID } from 'node:crypto';
 import cfg from '../../config/monitor.v0.json';
 // @ts-expect-error plain JS core
 import { runDetectors } from '../../src/lib/server/monitor-core.js';
@@ -64,6 +65,21 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('audit store failure is loud (LF1)', () =
     try { res = await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe' }, (r) => { if (r.broadcast) alerted = Date.now() - t0; }); waited = Date.now() - t0; } finally { await owner.query('ROLLBACK'); }
     expect(alerted).toBeGreaterThan(-1); expect(alerted).toBeLessThan(1000); expect(waited).toBeGreaterThan(1000); expect(waited).toBeLessThan(3000);
     await expect.poll(async () => (await owner.query(`SELECT count(*)::int AS n FROM audit.log WHERE meta->>'ticketId' = $1`, [res!.ticketId])).rows[0].n).toBe(2);
+  });
+
+  it('L942: he says Yes in the moment and the log is shut: the request is stored and the alert started at once, whatever the line about his Yes waits for', async () => {
+    const id = await import('../../src/lib/server/identity'), { ticketIdentity } = await import('../../src/lib/server/crisis-consent');
+    const me = await id.signUp({ handle: 'AF_' + randomUUID().slice(0, 8), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }); if (!me.ok) throw new Error('sign-up failed');
+    const { POST } = await import('../../src/routes/api/crisis/tickets/+server'), ref = randomUUID(), body = { source: 'help', hint: 'not_safe', consented: true, askedNow: true, clientRef: ref };
+    await owner.query('BEGIN'); await owner.query('LOCK TABLE audit.log IN SHARE MODE'); const t0 = Date.now(); let there = -1, answered = -1, status = 0;
+    try {
+      const sent = Promise.resolve(POST({ request: new Request('http://localhost/api/crisis/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), locals: { session: { accountId: me.accountId, handle: 'x', role: 'member' } }, getClientAddress: () => '198.51.100.' + (1 + Math.floor(Math.random() * 250)), url: new URL('http://localhost/api/crisis/tickets') } as never)).then((r) => { status = r.status; answered = Date.now() - t0; });
+      while (there < 0 && Date.now() - t0 < 6000) { if ((await clinical.query('SELECT 1 FROM clinical.crisis_tickets WHERE client_ref = $1 AND raised_by = $2', [ref, me.accountId])).rowCount) there = Date.now() - t0; else await new Promise((r) => setTimeout(r, 25)); }
+      await sent;
+    } finally { await owner.query('ROLLBACK'); }
+    expect([status, there >= 0]).toEqual([200, true]); expect(there).toBeLessThan(1000); expect(answered).toBeLessThan(3000);
+    await expect.poll(async () => (await owner.query(`SELECT event_type FROM audit.log WHERE actor = $1 ORDER BY 1`, [me.accountId])).rows.map((r) => r.event_type)).toEqual(expect.arrayContaining(['consent.changed', 'ticket.created']));
+    expect(await ticketIdentity({ accountId: me.accountId, consented: true, askedNow: false })).toMatchObject({ ok: false }); // still only that one Yes
   });
 
   it('a quiet window fires nothing', async () => {

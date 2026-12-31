@@ -209,7 +209,7 @@ export async function recordProgress(ticketId: string, expertId: string, kind: P
     [ticketId, expertId, JSON.stringify({ kind }), claimLeaseSeconds()]
   );
   if (rows.length) {
-    await auditEvent(expertId, 'ticket.progress', { ticketId });
+    await waitAtMost(auditEvent(expertId, 'ticket.progress', { ticketId }), 300); // his reply to the man is stored after this
     return { ok: true };
   }
   const lapsed = await clinical.query(

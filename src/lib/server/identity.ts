@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
+import { finishing } from './shutdown';
 import { createSession, MAX_PASSPHRASE } from './auth';
 import { ACK_PURPOSES, SWITCH_PURPOSES, ONCE_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
 
@@ -163,7 +164,7 @@ export async function recordOnceConsent(accountId: string, purpose: 'crisis_requ
      ON CONFLICT (account_id, purpose, derived_from) WHERE purpose = 'crisis_request_once' AND derived_from IS NOT NULL DO NOTHING`,
     [accountId, purpose, word.version, at.toISOString(), ref]
   );
-  if (rowCount) await auditEvent(accountId, 'consent.changed', { purpose, granted: true, once: true });
+  if (rowCount) void finishing(auditEvent(accountId, 'consent.changed', { purpose, granted: true, once: true })); // never waited for: his request is stored, and the team alerted, only after this returns (L942)
   return Boolean(rowCount);
 }
 

@@ -125,7 +125,7 @@ describe.skipIf(!HAVE_DB)('recovery and the one-time yes (Tier 1)', () => {
     const ref = randomUUID();
     expect(await id.recordOnceConsent(me.accountId, 'crisis_request_once', ref, null)).toBe(true);
     expect(await id.recordOnceConsent(me.accountId, 'crisis_request_once', ref, null)).toBe(false);
-    expect(await me.trail()).toEqual([{ event_type: 'consent.changed', meta: { purpose: 'crisis_request_once', granted: true, once: true } }]);
+    await expect.poll(() => me.trail()).toEqual([{ event_type: 'consent.changed', meta: { purpose: 'crisis_request_once', granted: true, once: true } }]); // written after, never waited for
   });
 
   it('no record means no consent, and his avatar is saved as he made it', async () => {

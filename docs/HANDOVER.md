@@ -103,10 +103,10 @@ An unsupplied string shows English and the language is visibly marked incomplete
 `SESSION_SECRET`: set the new value in the environment and restart. **This signs nobody out:** a session is a random number kept in the database. It starts the rate-limit counts again, and the staff references (`S-…`) in security records no longer match the older ones. To end every session, for example after a stolen one, delete the rows of `operational.sessions`; the help path needs no session. The field-encryption keys (`CLINICAL_FIELD_KEY`, `FIELD_KEYS`): **never just replace one** — every check-in and help request is encrypted under it. Follow `docs/runbooks/field-key-rotation.md`: a new key is added, stored values are moved with `tools/rekey-fields.mjs`, and only then can the old key leave the servers. Not rehearsed on a real host yet. Database passwords: change the `PG_URL_*` values and run:
 
 ```bash
-npm run provision:db
+npm run provision:db -- --set-passwords
 ```
 
-It re-applies each store user's password from its URL. On Fly, the same values go in with `fly secrets set` (`# operator`), and the release command re-provisions on deploy. Such a change may restart the servers at once, with passwords the database does not have yet ⟦not tried on a host⟧: look for a way to stage the values first. **Change database passwords in a release of their own, never together with a field key:** a release that stops on a key has not set the new passwords.
+It re-applies each store user's password from its URL. Without `--set-passwords` it refuses to change the password of a login that is there, and says so; with it, the new password counts for every database on that server. On Fly, the same values go in with `fly secrets set` (`# operator`), and the release command re-provisions on deploy. Such a change may restart the servers at once, with passwords the database does not have yet ⟦not tried on a host⟧: look for a way to stage the values first. **Change database passwords in a release of their own, never together with a field key:** a release that stops on a key has not set the new passwords.
 
 ## 6. Run the fault-injection, load and game-day suites
 

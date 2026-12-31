@@ -101,7 +101,7 @@ export async function closeThread(ticketId: string, accountId: string): Promise<
   if (!hasThread(t) || t.raised_by !== accountId) return false;
   if (await isClosed(ticketId)) return true;
   await getPool('clinical').query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'thread_closed')`, [ticketId]);
-  await auditEvent(accountId, 'clinical.care_closed', { ticketId });
+  await waitAtMost(auditEvent(accountId, 'clinical.care_closed', { ticketId }), SHORT);
   return true;
 }
 
@@ -121,8 +121,14 @@ export function repeatRef(ref: string, ticketId: string, senderId: string, text:
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
+/** Lines in the log beside the main one of a page. Each button of /care waits for the log 1.5 s for storing and this for showing the page, about 2 s in all, however slow that store is (L942) */
+const SHORT = 300;
+/** What can't be answered in this time counts as not known. The work itself goes on */
+const within = <T>(work: Promise<T>, ms: number, otherwise: T): Promise<T> => { let t: ReturnType<typeof setTimeout>; return Promise.race([work.catch(() => otherwise), new Promise<T>((ok) => { t = setTimeout(() => ok(otherwise), ms); })]).finally(() => clearTimeout(t)); };
+/** a second try: half of the 1.5 s for reading what the log has, also where no connection is free, and half for writing */
+const HALF = 750;
 /** Which of the steps after storing the audit log holds for this message: that it was posted, and that the professional was told of it. */
-const stepsDone = async (actor: string, messageId: string, since: Date) => (await getPool('audit').query({ query_timeout: 1500, // his second try never waits longer for the log
+const stepsDone = async (actor: string, messageId: string, since: Date) => (await getPool('audit').query({ query_timeout: HALF,
   text: `SELECT event_type FROM audit.log WHERE event_type IN ('clinical.care_posted', 'clinical.care_told') AND actor = $1 AND at >= $2::timestamptz - interval '1 minute' AND meta->>'messageId' = $3`, values: [actor, since, messageId] } as pg.QueryConfig)).rows.map((r) => r.event_type as string);
 
 export type PostResult = { ok: true; messageId: string } | { ok: false; reason: string };
@@ -142,9 +148,9 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   if (!role) return { ok: false, reason: 'not_participant' };
   const cl = getPool('clinical');
   /** once the message is stored: what is not done yet. Each step has a line of its own, written after it, so a stop between them leaves only that one to do again */
-  const after = (messageId: string, done: string[] = []) => waitAtMost(Promise.all([
+  const after = (messageId: string, done: string[] = [], ms?: number) => waitAtMost(Promise.all([
     done.includes('clinical.care_posted') ? null : auditEvent(input.senderId, 'clinical.care_posted', { ticketId: input.ticketId, role, messageId }),
-    tellHim(messageId, done)]));
+    tellHim(messageId, done)]), ms);
   /** the professional holding his request is told there is a message; with no live claim the alert ladder is already running. Never behind the audit log: that store may hang */
   const tellHim = async (messageId: string, done: string[]) => {
     if (role === 'member' && !done.includes('clinical.care_told') && t.claimed_by && participantRole(t, t.claimed_by) === 'expert') {
@@ -155,7 +161,7 @@ export async function postCareMessage(input: { ticketId: string; senderId: strin
   };
   /** L942: this message is stored already, by an earlier try or by one at the same moment, which may have failed or stopped after storing. What the log does not hold is done now. A log that can't be read never fails his retry, it only tells the professional once more */
   const again = async (m: { id: string; created_at: Date }): Promise<PostResult> => {
-    await after(m.id, await stepsDone(input.senderId, m.id, m.created_at).catch(() => []));
+    await after(m.id, await within(stepsDone(input.senderId, m.id, m.created_at), HALF, []), HALF);
     return { ok: true, messageId: m.id };
   };
   const ref = input.clientRef && UUID.test(input.clientRef) ? repeatRef(input.clientRef, input.ticketId, input.senderId, text) : null;
@@ -228,6 +234,7 @@ export async function readCareThread(input: { ticketId: string; readerId: string
   const messages: CareMessage[] = rows.map((r) => {
     return { role: r.sender_role, at: r.created_at, ...openOrLost(PURPOSE, r.id, r.body_enc) };
   });
-  await auditEvent(input.readerId, 'clinical.care_read', { ticketId: input.ticketId, role, count: messages.length, reason: reason.slice(0, 200) });
+  const read = auditEvent(input.readerId, 'clinical.care_read', { ticketId: input.ticketId, role, count: messages.length, reason: reason.slice(0, 200) });
+  if (role === 'expert') await read; else await waitAtMost(read, SHORT); // a professional's read is written down before he sees it; a man reading his own page is not held by it
   return { ok: true, messages };
 }

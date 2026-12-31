@@ -16,6 +16,7 @@ import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import pg from 'pg';
+import { address, letsIn, loginExists } from './db-logins.mjs';
 
 const STORES = [['OPERATIONAL', 'mcsa_op', 'op'], ['CLINICAL', 'mcsa_cl', 'cl'], ['ANALYTICS', 'mcsa_an', 'an'], ['AUDIT', 'mcsa_au', 'au'], ['CHANNEL', 'mcsa_ch', 'ch'], ['MONITOR', 'mcsa_mon', 'mon']];
 /** @param {string} user @param {string} secret @param {string} db */
@@ -117,6 +118,19 @@ function run(envFile, env, script, capture) {
   return r;
 }
 
+/** L942: a store login belongs to the whole server. One that is there with another password would stop the reset half-way, after the old demo was dropped. @param {Record<string, string>} vars @param {string} envFile @param {pg.Client} admin */
+async function loginsFit(vars, envFile, admin) {
+  const no = [];
+  for (const name of Object.keys(vars).filter((k) => k.startsWith('PG_URL_') && k !== 'PG_URL_OWNER')) {
+    const a = address(name, vars[name]);
+    if (!(await loginExists(admin, a.user))) continue;
+    const u = new URL(a.url); u.pathname = '/postgres'; // the demo database may not be there yet
+    const answer = await letsIn(u.toString());
+    if (answer !== 'yes') no.push(`${name} (${answer})`);
+  }
+  if (no.length) throw new Error(`REFUSED: ${no.join(', ')}: this login is on the server and does not get in with the password in ${envFile}. The demo database was not touched. If no other database here uses these logins, set their passwords first: node --env-file=${envFile} tools/provision-db.mjs --set-passwords`);
+}
+
 async function main() {
   const db = assertDemoName(arg('--db', 'mcsa_demo'));
   const envFile = arg('--env', '.env.demo');
@@ -130,6 +144,7 @@ async function main() {
     const admin = new pg.Client({ connectionString: url('mcsa_owner', 'owner', 'postgres') });
     await admin.connect();
     try {
+      await loginsFit(vars, envFile, admin); // before the old demo is gone
       await admin.query(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
       await admin.query(`CREATE DATABASE ${db} OWNER mcsa_owner`);
     } finally { await admin.end(); }

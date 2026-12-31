@@ -117,6 +117,10 @@ describe('L942: a build from before the demo database', () => {
       for (const [has, text] of [[false, 'A=1\nPG_URL_OWNER=postgres://u:p@localhost:1/mcsa_demo_unit_nobody\n'], [true, 'FIELD_WRITE_FORMAT=mcs2\nPG_URL_OWNER=postgres://u:p@localhost:1/mcsa_demo_unit_nobody\n']] as const) {
         fs.writeFileSync(old, text); const r = reset(); expect(r.stderr).toContain('tools/migrate.mjs failed'); expect(r.stdout, 'never a real database').toContain('SYNTH stand-in'); expect(r.stdout.includes('added FIELD_WRITE_FORMAT=mcs2 to other.env: run npm run build')).toBe(!has); expect(fs.readFileSync(old, 'utf8')).toBe(has ? text : text + 'FIELD_WRITE_FORMAT=mcs2\n');
       }
+      // a store login that is on the server and does not get in: refused before the old demo is dropped
+      fs.writeFileSync(down, `const C = require(${JSON.stringify(path.resolve('node_modules/pg'))}).Client.prototype; C.end = () => Promise.resolve(); C.connect = function () { return this.user === 'mcsa_op' ? Promise.reject(Object.assign(new Error('x'), { code: '28P01' })) : Promise.resolve(); }; C.query = (q) => { if (!q.includes('pg_roles')) process.stdout.write('RAN ' + q + '\\n'); return Promise.resolve({ rowCount: 1 }); };`);
+      fs.writeFileSync(old, 'A=1\nPG_URL_OWNER=postgres://u:p@localhost:1/mcsa_demo_unit_nobody\nPG_URL_CLINICAL=postgres://mcsa_cl:SECRET@localhost:1/mcsa_demo_unit_nobody\nPG_URL_OPERATIONAL=postgres://mcsa_op:SECRET@localhost:1/mcsa_demo_unit_nobody\n');
+      const no = reset(); expect([no.status, no.stdout.includes('RAN')]).toEqual([1, false]); expect(no.stderr).toContain('REFUSED: PG_URL_OPERATIONAL (other password)'); expect(no.stderr).toContain('node --env-file=other.env tools/provision-db.mjs --set-passwords'); expect(no.stderr).not.toContain('SECRET');
       // no demo file yet: one is written, for this database
       fs.rmSync(old); expect(reset().stdout).toContain('wrote other.env'); expect(fs.readFileSync(old, 'utf8')).toMatch(/^PG_URL_OWNER=\S+\/mcsa_demo_unit_nobody$/m);
       // a reset adds the setting to a file from before it, once

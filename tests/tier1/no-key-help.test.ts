@@ -189,6 +189,20 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
       noKey(); expect(await rings(), 'without it').toEqual([false, 0]);
     } finally { noKey(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); await op.query(`DELETE FROM operational.staff_alert_devices WHERE account_id = $1`, [expert]); }
   });
+  it('the fund desk: an answer that needs words is refused by name and nothing changes; a no that nobody hears needs none, and is kept', async () => {
+    const { decideFund } = await import('../../src/lib/server/brothers-fund'), { actions } = await import('../../src/routes/admin/fund/+page.server'), rows: string[] = [];
+    const ask = async (nominee: string | null) => { const id = (await op.query(`INSERT INTO operational.fund_requests (asker_id, nominee_id, what) VALUES ($1, $2, 'ticket') RETURNING id`, [man, nominee])).rows[0].id as string; rows.push(id); return id; };
+    const now = async (id: string) => (await op.query('SELECT outcome, answer_enc FROM operational.fund_requests WHERE id = $1', [id])).rows[0], money = async () => (await op.query('SELECT coalesce(sum(rand), 0)::int AS n FROM operational.fund_money')).rows[0].n as number;
+    const put = (await op.query(`INSERT INTO operational.fund_money (rand, entered_by) VALUES (500, $1) RETURNING id`, [expert])).rows[0].id, before = await money();
+    try {
+      const own = await ask(null), named = await ask(heldOne);
+      for (const id of [own, named]) expect(await decideFund(expert, id, { outcome: 'funded', rand: 5, answer: 'SYNTH' })).toEqual({ ok: false, reason: 'no_key' });
+      const body = new FormData(); for (const [k, v] of [['id', own], ['outcome', 'declined'], ['answer', 'SYNTH']]) body.set(k, v);
+      expect(await (actions.decide as unknown as (e: unknown) => Promise<unknown>)({ request: new Request('http://x/', { method: 'POST', body }), locals: { session: { id: 's', accountId: expert, handle: 'a', role: 'admin', mfaEnrolled: true } } })).toMatchObject({ status: 409, data: { bad: true, answer: 'SYNTH', message: 'This server has no field key, so no answer can be saved. Nothing changed. The key has to be put back first.' } });
+      expect([await now(own), await now(named), await money()]).toEqual([{ outcome: null, answer_enc: null }, { outcome: null, answer_enc: null }, before]);
+      expect(await decideFund(expert, named, { outcome: 'declined', answer: '' })).toEqual({ ok: true }); expect(await now(named)).toEqual({ outcome: 'declined', answer_enc: null });
+    } finally { const o = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await o.connect(); await o.query('DELETE FROM operational.fund_requests WHERE id = ANY($1::uuid[])', [rows]); await o.query('DELETE FROM operational.fund_money WHERE id = $1', [put]); await o.end(); }
+  });
   it('the release refuses it, and the key check says there is no key', async () => {
     const { releaseEnv } = await import('../../src/lib/server/env'), { keyProblems } = await import('../../src/lib/server/field-reseal');
     expect(() => releaseEnv()).toThrow('REFUSING TO START');

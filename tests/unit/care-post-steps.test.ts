@@ -8,7 +8,8 @@ vi.mock('../../src/lib/server/audit', () => ({ auditEvent: f.audit }));
 vi.mock('../../src/lib/server/triage', () => ({ recordProgress: f.progress }));
 vi.mock('../../src/lib/server/staff-push', () => ({ pushTo: f.push }));
 vi.mock('../../src/lib/server/log', () => ({ log: { warn: f.warn, info: vi.fn(), error: vi.fn() } }));
-const { postCareMessage, OUR_SIDE } = await import('../../src/lib/server/care');
+const { postCareMessage, readCareThread, closeThread, OUR_SIDE } = await import('../../src/lib/server/care');
+const never = () => new Promise<never>(() => {});
 const T = crypto.randomUUID(), REF = crypto.randomUUID(), PRIOR = crypto.randomUUID(), AT = new Date('2026-12-31T08:00:00Z');
 let row: Record<string, any>, prior: object[], stored: boolean, last: string, tell: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -38,7 +39,7 @@ describe('a second try of the same message', () => {
   it('no number, or one that is none: nothing is looked up and none is stored', async () => { for (const clientRef of [undefined, '', 'abc']) { expect(await post({ clientRef })).toMatchObject({ ok: true }); expect(stores().at(-1)![1][5]).toBeNull(); } expect(looks()).toEqual([]); });
   it('stored, logged and told before: the first one is the answer, and nobody is told twice', async () => {
     prior = [{ id: PRIOR, created_at: AT }]; f.posted.mockResolvedValue({ rows: [POSTED, TOLD] }); expect(await post()).toEqual({ ok: true, messageId: PRIOR }); expect(looks()[0][1]).toEqual([expect.any(String), T]);
-    expect(f.posted.mock.calls[0]).toEqual([{ query_timeout: 1500, text: expect.stringContaining("event_type IN ('clinical.care_posted', 'clinical.care_told')"), values: ['him', AT, PRIOR] }]); expect([tell.mock.calls.length, f.audit.mock.calls.length, stores().length]).toEqual([0, 0, 0]);
+    expect(f.posted.mock.calls[0]).toEqual([{ query_timeout: 750, text: expect.stringContaining("event_type IN ('clinical.care_posted', 'clinical.care_told')"), values: ['him', AT, PRIOR] }]); expect([tell.mock.calls.length, f.audit.mock.calls.length, stores().length]).toEqual([0, 0, 0]);
   });
   it('stored before, never logged, or the log can\'t be read: the steps after it are done now, for that first one', async () => {
     prior = [{ id: PRIOR, created_at: AT }]; expect(await post()).toEqual({ ok: true, messageId: PRIOR }); f.posted.mockRejectedValue(new Error('x')); expect(await post()).toEqual({ ok: true, messageId: PRIOR });
@@ -63,6 +64,21 @@ describe('the audit store hangs', () => {
       await vi.advanceTimersByTimeAsync(0); expect([tell.mock.calls.length, came]).toEqual([1, false]); await vi.advanceTimersByTimeAsync(1500); expect(came).toBe(true); expect(await r).toMatchObject({ ok: true }); free(); await vi.advanceTimersByTimeAsync(0); expect(lines()).toEqual(['clinical.care_posted', 'clinical.care_told']);
     } finally { vi.useRealTimers(); }
   });
+});
+describe('the audit store hangs, on the rest of his page', () => {
+  const after = async (work: Promise<unknown>, ms: number) => { let came = false; void work.then(() => { came = true; }); await vi.advanceTimersByTimeAsync(ms - 1); const early = came; await vi.advanceTimersByTimeAsync(1); return [early, came]; };
+  beforeEach(() => { vi.useFakeTimers(); f.audit.mockImplementation(never); return () => { vi.useRealTimers(); }; });
+  it('a second try: the professional is told before the second is out, and his answer comes by a second and a half, though the log neither answers nor lets anybody in', async () => {
+    prior = [{ id: PRIOR, created_at: AT }]; f.posted.mockImplementation(never); let came = false; const r = post().then((x) => { came = true; return x; });
+    await vi.advanceTimersByTimeAsync(749); expect(tell).not.toHaveBeenCalled(); await vi.advanceTimersByTimeAsync(1); expect(tell).toHaveBeenCalledTimes(1); await vi.advanceTimersByTimeAsync(749); expect(came).toBe(false); await vi.advanceTimersByTimeAsync(1); expect(await r).toEqual({ ok: true, messageId: PRIOR });
+  });
+  it('the log answers late with a fault: nothing is left unhandled', async () => {
+    prior = [{ id: PRIOR, created_at: AT }]; f.posted.mockImplementation(() => new Promise((_, no) => { setTimeout(() => no(new Error('late')), 5000); })); const r = post(); await vi.advanceTimersByTimeAsync(6000); expect(await r).toEqual({ ok: true, messageId: PRIOR });
+  });
+  it('he reads his messages, or stops them: at most a third of a second for the line', async () => {
+    expect(await after(readCareThread({ ticketId: T, readerId: 'him', reason: 'own' }), 300)).toEqual([false, true]); expect(await after(closeThread(T, 'him'), 300)).toEqual([false, true]); expect(lines()).toEqual(['clinical.care_read', 'clinical.care_closed']);
+  });
+  it('a professional sees his words only once it is written down', async () => { expect(await after(readCareThread({ ticketId: T, readerId: 'pro', reason: 'respond' }), 60_000)).toEqual([false, false]); });
 });
 describe('refused, and nothing is stored, logged or told', () => {
   const nothing = () => expect([stores().length, f.audit.mock.calls.length, tell.mock.calls.length, f.seal.mock.calls.length]).toEqual([0, 0, 0, 0]);

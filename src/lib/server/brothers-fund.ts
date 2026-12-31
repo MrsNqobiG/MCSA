@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import cfg from '../../../config/better-man-more.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
-import { goneForGood, mustOpen, openOrLost, openOrSay, seal, wouldOpen } from './crypto';
+import { canSeal, goneForGood, mustOpen, openOrLost, openOrSay, seal, wouldOpen } from './crypto';
 import { notify, lines } from './notifications';
 import { recordStaffRead } from './staff-read';
 import { whoCanIThank } from './shoutouts';
@@ -122,7 +122,7 @@ export async function enterMoney(admin: string, rand: number, ref: string): Prom
 }
 
 /** One answer only, by a person; a yes takes its cost from the balance in the same step. */
-export async function decideFund(admin: string, id: string, d: { outcome: 'funded'; rand: number; answer: string } | { outcome: 'declined'; answer: string }): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'not_enough' | 'needs_words' }> {
+export async function decideFund(admin: string, id: string, d: { outcome: 'funded'; rand: number; answer: string } | { outcome: 'declined'; answer: string }): Promise<{ ok: true } | { ok: false; reason: 'not_found' | 'not_enough' | 'needs_words' | 'no_key' }> {
   const res = await withMoney(async (c, have) => {
     const cost = d.outcome === 'funded' ? d.rand : 0;
     if (cost > have) return 'not_enough' as const;
@@ -133,6 +133,7 @@ export async function decideFund(admin: string, id: string, d: { outcome: 'funde
     if (about.note_enc && (d.outcome === 'funded' || about.nominee_id)) mustOpen('fund.request.note', about.id, about.note_enc);
     const heard = d.outcome === 'funded' || !about.nominee_id; // nobody hears of a no to a man who was named: no words are asked for or kept
     if (heard && !d.answer.trim()) return 'needs_words' as const;
+    if (heard && !canSeal()) return 'no_key' as const; // L942: certain that nothing was saved, and that trying again can't help
     const r = (await c.query(
       `UPDATE operational.fund_requests SET outcome = $2, answer_enc = $3, decided_by = $4, decided_at = now()
         WHERE id = $1 AND outcome IS NULL RETURNING asker_id, nominee_id`, [id, d.outcome, heard ? seal('fund.request.answer', id.toLowerCase(), d.answer) : null, admin])).rows[0];

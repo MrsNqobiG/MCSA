@@ -139,6 +139,8 @@ test('signed out mid-retry: no further attempt goes, and nothing is left on the 
   await expect.poll(() => bodies.length).toBeGreaterThanOrEqual(1);
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
   await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  // F338 (operator: "One more try first"): it is tried once more, he reads that it has not gone, and only his own second press leaves it unsent
+  await page.getByRole('button', { name: 'Log out: my request will not be sent' }).click({ timeout: 30_000 });
   await page.waitForURL((u) => u.pathname === '/' && !u.search);
   const before = bodies.length;
   await advance(page, 420);

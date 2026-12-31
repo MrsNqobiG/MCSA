@@ -2,6 +2,7 @@ import pg from 'pg';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
+import { homeIsDone } from './left';
 
 /**
  * L826: "I'm not safe right now" pressed before the app's code is running (F63), while the last man's queue is still being deleted (L795).
@@ -146,7 +147,7 @@ test.describe('Firefox keeps a store open to a page that has gone (L795)', () =>
   test.use({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0' }); // the note is made for Firefox only; this checks the note, not Firefox itself
   const left = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('mcsa.leftopen.v1') ?? '[]') as string[]);
   for (const beside of [false, true]) test(`an early press that leaves ${beside ? 'the note beside the queue' : 'the queue'} still opening writes it down, and the app reads it`, async ({ page }) => {
-    const a = name(); await make(page, a); await settle(page, '/?screen=home'); await named(page);
+    const a = name(); await make(page, a); await settle(page, '/?screen=home'); await named(page); await homeIsDone(page);
     const store = beside ? 'mcsa-queue~1' : 'mcsa-queue';
     await page.evaluate((owed) => { sessionStorage.clear(); if (owed) localStorage.setItem('mcsa.left.mcsa-queue', 'x'); }, beside);
     await pressEarly(page); expect(await left(page), 'answered: crossed off').toEqual([]);

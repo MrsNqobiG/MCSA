@@ -1,6 +1,7 @@
 import { stickersAt } from './stickers';
 import cfg from '../../../config/one-post.v0.json';
 import walls from '../../../config/walls.v0.json';
+import { eachInTurn } from './run-once';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { notMuted, POST_FROM as FROM, POST_VISIBLE as VISIBLE } from './post-access';
@@ -192,7 +193,7 @@ export async function wipeDeletedPosts(): Promise<number> {
       WHERE p.deleted_at IS NOT NULL AND p.wiped_at IS NULL AND NOT p.presort_due AND NOT (p.id = ANY($1::uuid[])) AND NOT ${REPORT_OPEN}
       ORDER BY p.deleted_at LIMIT 500`, [held]);
   let n = 0;
-  for (const { id } of rows) if (await wipe(id)) n++;
+  await eachInTurn(rows, async ({ id }) => { if (await wipe(id)) n++; });
   return n;
 }
 
@@ -230,6 +231,6 @@ export async function retryPresort(): Promise<number> {
     `SELECT p.id, p.account_id, p.body AS live, concat_ws(E'\n', p.body, (SELECT string_agg(e.old_body, E'\n') FROM operational.post_edits e WHERE e.post_id = p.id)) AS words
        FROM operational.posts p WHERE p.presort_due AND p.wiped_at IS NULL AND GREATEST(p.created_at, p.edited_at) < now() - interval '30 seconds'
       ORDER BY p.created_at LIMIT 100`);
-  for (const r of rows) await presortForReview(r.account_id, r.id, r.words, r.live);
+  await eachInTurn(rows, (r) => presortForReview(r.account_id, r.id, r.words, r.live)); // one that fails never keeps the posts after it from the pre-sort
   return rows.length;
 }

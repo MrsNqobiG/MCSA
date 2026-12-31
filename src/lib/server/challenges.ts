@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import cfg from '../../../config/man-power.v0.json';
 import notifCfg from '../../../config/notifications.v0.json';
+import { eachInTurn } from './run-once';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { lines, notify, notifyRoom } from './notifications';
@@ -44,7 +45,7 @@ const answer = async <T extends object>(work: () => Promise<T>): Promise<Result<
 export async function settle(now = new Date()): Promise<number> {
   const due = (await getPool('operational').query(`SELECT id FROM operational.fireside_challenges WHERE outcome IS NULL AND ends_at <= $1 ORDER BY ends_at LIMIT 50`, [now])).rows;
   let n = 0;
-  for (const { id } of due) {
+  await eachInTurn(due, async ({ id }) => {
     const told = await tx(async (q) => {
       const c = (await q.query(`SELECT from_room, to_room, ends_at FROM operational.fireside_challenges WHERE id = $1 AND outcome IS NULL FOR UPDATE SKIP LOCKED`, [id])).rows[0];
       if (!c) return null;
@@ -63,10 +64,10 @@ export async function settle(now = new Date()): Promise<number> {
       // not a man who switched off "Notify me" for either Fireside
       return (await q.query(`SELECT DISTINCT p.account_id FROM operational.challenge_parts p WHERE p.challenge_id = $1 AND NOT EXISTS (SELECT 1 FROM operational.room_prefs s WHERE s.account_id = p.account_id AND s.room_id IN ($2, $3) AND NOT s.notify)`, [id, c.from_room, c.to_room])).rows.map((r) => r.account_id as string);
     });
-    if (!told) continue;
+    if (!told) return;
     n++;
     for (const man of told) await notify(man, 'Rooms', lines.challengeDone(), id, 'challenge_part');
-  }
+  });
   return n;
 }
 

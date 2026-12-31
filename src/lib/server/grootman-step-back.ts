@@ -1,4 +1,5 @@
 import cfg from '../../../config/grootman.v0.json';
+import { eachInTurn } from './run-once';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
@@ -60,22 +61,23 @@ export async function stayAfterAll(grootmanId: string): Promise<void> {
 export async function finishStepBacks(): Promise<number> {
   const op = getPool('operational');
   // F462: he asked for his account to be deleted and the second step never came through
-  for (const { id } of (await op.query(`SELECT a.id FROM operational.accounts a WHERE a.deletion_requested_at IS NOT NULL AND NOT ${stepsBack('a.id')}
-    AND EXISTS (SELECT 1 FROM operational.mentorship m WHERE m.grootman_id = a.id AND m.status = 'active') LIMIT 100`)).rows) await stepBack(id, 'deletion');
-  const due = (await op.query('SELECT grootman_id FROM operational.grootman_step_backs WHERE done_at IS NULL AND takes_effect_at <= now() LIMIT 100')).rows as { grootman_id: string }[];
+  const leaving = (await op.query(`SELECT a.id FROM operational.accounts a WHERE a.deletion_requested_at IS NOT NULL AND NOT ${stepsBack('a.id')}
+    AND EXISTS (SELECT 1 FROM operational.mentorship m WHERE m.grootman_id = a.id AND m.status = 'active') LIMIT 100`)).rows as { id: string }[];
   let done = 0;
-  for (const { grootman_id: g } of due) {
+  const due = (await op.query('SELECT grootman_id FROM operational.grootman_step_backs WHERE done_at IS NULL AND takes_effect_at <= now() LIMIT 100')).rows as { grootman_id: string }[];
+  const finish = async ({ grootman_id: g }: { grootman_id: string }) => {
     // one statement: an undo that lands first leaves no row to finish, so nothing ends
     const r = await op.query(
       `WITH now_done AS (UPDATE operational.grootman_step_backs SET done_at = now() WHERE grootman_id = $1 AND done_at IS NULL AND takes_effect_at <= now() RETURNING grootman_id),
             over AS (UPDATE operational.mentorship m SET status = 'ended' FROM now_done d WHERE m.grootman_id = d.grootman_id AND m.status = 'active' RETURNING m.member_id),
             rest AS (UPDATE operational.grootman_breaks b SET ended_at = now() FROM now_done d WHERE b.grootman_id = d.grootman_id AND b.ended_at IS NULL)
        SELECT a.handle, (SELECT array_agg(member_id) FROM over) AS men FROM now_done d JOIN operational.accounts a ON a.id = d.grootman_id`, [g]);
-    if (!r.rowCount) continue;
+    if (!r.rowCount) return;
     done++;
     // from nobody: a mute must not hide that it is over
     for (const m of (r.rows[0].men ?? []) as string[]) void notify(m, 'Mentions', lines.grootStepped(r.rows[0].handle), null, 'grootStepped').catch(() => {});
-  }
+  };
+  await eachInTurn([() => eachInTurn(leaving, (x) => stepBack(x.id, 'deletion')), () => eachInTurn(due, finish)], (part) => part());
   return done;
 }
 

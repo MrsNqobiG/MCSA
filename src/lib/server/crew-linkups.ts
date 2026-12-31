@@ -1,4 +1,5 @@
 import cfg from '../../../config/linkups.v0.json';
+import { eachInTurn } from './run-once';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { isCrewId, isIn } from './crews';
@@ -88,11 +89,11 @@ export async function tellOff(one: string | null = null): Promise<number> {
     `UPDATE operational.crew_linkups l SET off_at = now() FROM operational.posts p JOIN operational.accounts a ON a.id = p.account_id
       WHERE p.id = l.post_id AND ($1::uuid IS NULL OR p.id = $1) AND l.off_at IS NULL AND l.starts_at > now()
         AND (p.deleted_at IS NOT NULL OR a.deletion_requested_at IS NOT NULL OR (p.hidden AND NOT ${WAITING}) OR NOT (${ON})) RETURNING l.post_id, l.starts_at, p.deleted_at IS NULL AS may_return`, [one])).rows as { post_id: string; starts_at: Date; may_return: boolean }[];
-  for (const g of gone) {
+  await eachInTurn(gone, async (g) => {
     for (const m of (await op.query(g.may_return ? `UPDATE operational.crew_linkup_coming SET told_off_at = now() WHERE post_id = $1 AND told_off_at IS NULL RETURNING account_id`
       : `DELETE FROM operational.crew_linkup_coming WHERE post_id = $1 RETURNING account_id`, [g.post_id])).rows) await notify(m.account_id, 'System', lines.linkupOff(WEEKDAY_WHEN.format(g.starts_at)), null, 'linkup_off');
     await auditEvent('system', 'crew.linkup_off', { postId: g.post_id });
-  }
+  });
   return gone.length;
 }
 /** F463: a second look put it back (F457). The men who were told it is off hear once that it is on, if they can see it, and are asked afresh. */

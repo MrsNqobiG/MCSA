@@ -112,7 +112,7 @@ test('what the last man left is really gone once the delete can finish (this mus
   await expect(page.locator('main')).not.toContainText('Words of the first man');
   // no store left has his words' tables under a place that is not the next man's
   const his = await page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1')!); return w.now ? 'mcsa-journal~' + w.now : 'mcsa-journal'; });
-  expect((await leftOf(page, /^mcsa-journal/)).filter((n) => n !== his)).toEqual([]);
+  expect((await leftOf(page, /^mcsa-journal/)).filter((n) => !n.startsWith(his + ':'))).toEqual([]);
 });
 
 test('nothing owed: "I\'m not safe" is kept, and still there at the next open (the check the two above rest on)', async ({ page }) => {

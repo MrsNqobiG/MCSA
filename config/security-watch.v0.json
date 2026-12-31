@@ -3,11 +3,11 @@
   "_status": "PROPOSAL — tuned on synthetic traffic only (tests/unit/security-anomaly.test.ts), never on real data. Every number here is a starting point for the security reviewer, not a finding.",
   "_note": "S1 (Amendment 01 §4b, approved by the operator 10 Nov). Series are per staff reference and per kind, in fixed buckets. A flag is a FLAG: a person reads it on /admin/security; only the fixed rules of S5 act.",
   "bucketSeconds": 300,
-  "flagWithinMinutes": { "_why": "§4b: each attack type is flagged within a set time. A burst is flagged at once; a slow ramp is, by design, only visible over time.", "bulk_decrypt": 10, "credential_stuffing": 10, "export_burst": 10, "tripwire": 10, "slow_decrypt_ramp": 60 },
+  "flagWithinMinutes": { "_why": "§4b: each attack type is flagged within a set time. A burst is flagged at once; a slow ramp is, by design, only visible over time.", "bulk_decrypt": 10, "credential_stuffing": 10, "export_burst": 10, "tripwire": 10, "slow_decrypt_ramp": 60, "staff_refused": 10 },
   "falseAlarmBudgetPerDay": 1,
   "ewma": { "lambda": 0.2, "sigma": 4, "minSamples": 24, "floor": 6 },
   "cusum": { "k": 3, "h": 10, "minSamples": 24, "floorMean": 0.5, "floorSd": 1.5 },
-  "ceilingPerBucket": { "login": 20, "login_failed": 8, "decrypt": 12, "export": 5, "tripwire": 0 },
+  "ceilingPerBucket": { "login": 20, "login_failed": 8, "decrypt": 12, "export": 5, "tripwire": 0, "staff_refused": 10 },
   "group": { "_why": "S3: episodes join when their pattern distance is under the threshold. Proposal, tuned on synthetic attackers only.", "episodeBuckets": 12, "threshold": 1, "weights": { "kind": 10, "speed": 1, "rhythm": 2, "hours": 0.15 } },
   "iforest": { "_why": "S2: a hand-written isolation forest over per-hour sessions. Learned model, synthetic: trained and tuned on synthetic days only. It flags; it never acts.", "trees": 100, "sample": 256, "threshold": 0.9, "falseAlarmBudgetPerDay": 1, "nightHoursUtc": [18, 4] },
   "kinds": {
@@ -15,9 +15,10 @@
     "login_failed": ["auth.mfa_failed", "bad_code", "auth.recovery_failed", "unknown_credential"],
     "decrypt": ["clinical.decrypt", "question.decrypt"],
     "export": ["credential.viewed", "evidence.exported"],
-    "tripwire": ["tripwire.hit"]
+    "tripwire": ["tripwire.hit"],
+    "staff_refused": ["staff.area_refused"]
   },
-  "_staffOnly": "Only events by STAFF accounts (expert, moderator, admin) are watched. A man's own sign-ins and his own data download are never watched (review fix, 10 Nov; Amendment 01 §4d).",
+  "_staffOnly": "Only events by STAFF accounts (expert, moderator, admin) are watched. A man's own sign-ins and his own data download are never watched (review fix, 10 Nov; Amendment 01 §4d). One exception (operator, 30 Nov: \"Yes, watch member attempts\"): being turned away from a staff page is watched for everyone.",
   "notMeasured": {
     "requests per route": "Request counts live only in the process's metrics, not in a store the watcher reads. Listed, not faked.",
     "tripwire hits": "No tripwires exist yet (Data Self-Defence D5 not built). The series is ready; it stays empty until D5."

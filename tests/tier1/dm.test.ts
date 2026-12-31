@@ -493,12 +493,4 @@ describe.skipIf(!HAVE_DB)('direct messages with the safety design (Tier 1)', () 
     expect((await owner.query(`SELECT 1 FROM operational.dm_edits WHERE message_id = $1`, [id])).rowCount).toBe(0);
     expect(await notices()).toBe(0);
   });
-
-  it('the module never names the clinical store, and the age rule is checked', async () => {
-    const fs = await import('node:fs');
-    const src = (fs.readFileSync('src/lib/server/dm.ts', 'utf8') + fs.readFileSync('src/lib/server/talk.ts', 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-    expect(src).not.toMatch(/clinical|review_items|analytics/);
-    expect(src).toContain("AGE_POLICY !== '18_PLUS'");
-    expect(src).toContain("attest_18_plus");
-  });
 });

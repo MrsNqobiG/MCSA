@@ -257,8 +257,8 @@ describe('the phone’s storage does not answer', () => {
     expect(p.refs).toHaveLength(1); expect(p.states.at(-1)).toBe('sent');
     await vi.advanceTimersByTimeAsync(400_000); expect(p.refs).toHaveLength(1);
   }, [ok]));
-  it('it never answers and there is no signal: he is told it is not kept, and it goes when signal is back', () => after(async (p) => {
-    void p.r.start(); await vi.advanceTimersByTimeAsync(350); expect(p.states.at(-1)).toBe('notSaved');
+  it('it never answers and there is no signal: he is told it has not gone, never that it can not be kept, and it goes when signal is back', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350); expect(p.states.at(-1)).toBe('notYet');
     await vi.advanceTimersByTimeAsync(6500); expect(p.states.at(-1)).toBe('sent'); expect(new Set(p.refs).size).toBe(1);
   }, [() => html(502), ok]));
   it('it answers late, after the request went: the copy is taken away again, and nothing goes twice', () => after(async (p) => {
@@ -266,7 +266,7 @@ describe('the phone’s storage does not answer', () => {
     expect(p.kept).toEqual([]); expect(p.removed).toEqual([p.refs[0]]); expect(p.states.at(-1)).toBe('sent');
   }, [ok]));
   it('it answers late and the request has not gone: it is kept, and he is told so', () => after(async (p) => {
-    void p.r.start(); await vi.advanceTimersByTimeAsync(350); expect(p.states.at(-1)).toBe('notSaved'); await p.land();
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350); expect(p.states.at(-1)).toBe('notYet'); await p.land();
     expect(p.states.at(-1)).toBe('queued'); expect(p.kept).toEqual([p.refs[0]]);
   }, []));
   it('it answers while the request is on its way: kept, and taken away when the answer comes', () => after(async (p) => {
@@ -277,8 +277,14 @@ describe('the phone’s storage does not answer', () => {
     void p.r.start(); await vi.advanceTimersByTimeAsync(350); p.r.cancel(); await p.land();
     expect(p.kept).toEqual([]);
   }, []));
-  it('it says no late: nothing changes', () => after(async (p) => {
-    void p.r.start(); await vi.advanceTimersByTimeAsync(350); await p.give(); expect(p.states.at(-1)).toBe('notSaved');
+  it('it says no late: only then is he told it could not be kept', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350); expect(p.states).not.toContain('notSaved'); await p.give(); expect(p.states.at(-1)).toBe('notSaved');
+  }, []));
+  it('its tries are spent and the phone still has not answered: "not sent yet" stays, whatever comes later is said', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(400_000); expect(p.states.at(-1)).toBe('notYet'); expect(p.states).not.toContain('notSaved'); await p.land(); expect(p.states.at(-1)).toBe('queued');
+  }, []));
+  it('another tab logs him out before the phone has answered: it is not kept any more, and he is told so', () => after(async (p) => {
+    void p.r.start(); await vi.advanceTimersByTimeAsync(350); p.r.keptIsGone(); expect(p.states.at(-1)).toBe('notSaved'); expect(p.r.taken()).toBe(true); await p.land(); expect(p.kept).toEqual([]); expect(p.states.at(-1)).toBe('notSaved');
   }, []));
   it('the check: when it answers at once, he waits for nothing', () => after(async (p) => {
     void p.r.start(); await p.land(); expect(p.refs).toHaveLength(1); expect(p.states.at(-1)).toBe('sent');

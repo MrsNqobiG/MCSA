@@ -35,6 +35,7 @@ const ALLOWED_ALERT_KEYS = new Set([
   'stuck', 'ageBucket', 'oldestBucket', // L945: how long requests had waited on phones, in steps; counts
   'blindDetectors', // L945: names of our own detectors that could not run
   'monitorTickFailures', // L945: rounds of the monitor itself that failed, a count
+  'pressesNotNoted', // L949: second presses that could not be written on their request, a count
   'sweepFailures', 'deletionSweepFailures', 'auditDrainFailures', 'roomBootstrapFailures', 'dbConnectionsDropped', 'limiterLocalFallbacks', 'rateBucketPurgeFailures', 'sessionLookupFailures', 'sessionAnswerFailures', 'signOutFailures', 'detectorFailures', 'decryptGuardBlind', 'expertQueueFailures', 'expertPagePartFailures', // LF2 + L62 + L95/L96 + L352: background fail-open counts
   'shedDecorative', 'shedFeedReactions', 'shedEverythingElse', 'eventLoopLagMs', // AD2: shed counts per tier + measured lag
   'hardCeilingHit', 'hardCeiling' // AD4: the human-set absolute limit, and whether it was what fired

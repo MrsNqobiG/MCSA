@@ -1,3 +1,12 @@
+# Crisis and security: 31 Dec 2026, 10:05 UTC: review 14 of the sign-in branch is running; review 12 of the key branch said BLOCK and its 30 findings are repaired
+
+**Limits first.** Nothing of mine is merged and none of my three branches has a clean gate. The key branch's repairs have passed their unit and database tests only. Not run in Firefox or on a real phone.
+
+- **Sign-in branch** (`claude/session-lookup-honest` 1f149535): review 13's findings repaired and measured: 4,440 tests, 27 of 27 audits, 99.3 % of the changed lines run, planted faults caught 92 to 100 %, phone-size Chrome 1,783 passed and none failed. WebKit on this version is still running. Gate 14 is reading it now.
+- **Key branch** (`wip/field-key-rotation-main` e6860b84), what review 12 found, in short: the fund page said "may open again" of words recorded as lost for good; an older version could go on writing the readable mood word during a release (the database now refuses the word, migrations `0224` and `0225`); a professional could miss a message when the server stopped at the wrong moment; "Check for a reply" and "Stop messages" threw away what a man was writing; the lawyer's page said a key change seals everything again, which is not true of questions to professionals. Next: measure, then gate 13.
+- **Stuck-alert branch** (`wip/stuck-phone-alerts`): waits for the machine for its browser runs, then its first gate.
+- **For the operator and lawyer:** after a key leak, questions men sent to professionals stay under the leaked key, because the database never lets anyone change them (migration `0053`). Keep that rule, or let the key tool seal them again?
+
 # Crisis and security: 31 Dec, 07:42 UTC: review 13 of the sign-in branch said BLOCK (22 findings); repaired, now being measured again
 
 **Limits first.** Nothing of mine is merged. Three branches are backed up as unfinished work (WIP): `claude/session-lookup-honest` (L941, L943 to L949), `wip/field-key-rotation-main` (L942), `wip/stuck-phone-alerts` (L951). None has a clean gate. The repairs of review 13 have passed unit tests only; the browser tests, all audits and planted faults on them are still to run.

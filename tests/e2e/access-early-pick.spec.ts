@@ -18,3 +18,15 @@ test('a size, a switch and dark, picked before the code arrives, are kept and wo
   await page.unroute(JS); await page.reload();
   await expect(big).toBeChecked(); await expect(contrast).toBeChecked(); await expect(dark).toBeChecked(); await expect(page.getByRole('switch', { name: /Shorter lines/ })).toBeChecked();
 });
+
+// F27 on this page: the last button he tapped before the code came is done when it runs. L1332 said it was lost; this shows it is not
+test('a quick set tapped before the code arrives is put on when it does, and kept', async ({ page }) => {
+  let go!: () => void; const held = new Promise<void>((r) => { go = r; }), JS = '**/_app/immutable/**/*.js';
+  await page.route(JS, async (route) => { await held; await route.continue(); });
+  await page.goto('/access', { waitUntil: 'commit' });
+  const chip = page.getByRole('button', { name: 'Biggest text, strongest contrast' }), html = page.locator('html');
+  await chip.click(); expect(await html.getAttribute('data-access-text')).toBeNull();
+  go(); await expect(html).toHaveAttribute('data-access-text', '2'); await expect(html).toHaveAttribute('data-access-contrast', 'high');
+  await expect(page.getByRole('radio', { name: 'Biggest (double)' })).toBeChecked();
+  await page.unroute(JS); await page.reload(); await expect(html).toHaveAttribute('data-access-text', '2');
+});

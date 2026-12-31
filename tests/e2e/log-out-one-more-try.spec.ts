@@ -208,3 +208,16 @@ test('the check: nothing is waiting, and one press logs him out as before', asyn
   await page.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 15_000 });
   expect(await signedIn(page)).toBe(false);
 });
+
+for (const shared of [false, true]) test(`it goes while he reads the log-out page${shared ? ', and another man has signed in meanwhile' : ''}: the page no longer says that nobody has seen it, and he hears that it arrived before he is logged out`, async ({ page, context }) => {
+  const handle = await asked(page);
+  if (shared) { await context.clearCookies(); const other = await context.newPage(); await other.goto('/help'); expect(await post(other, '/api/auth/signup', { handle: name(), passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] })).toBeLessThan(300); }
+  await page.locator('[data-action="goSettings"]').first().click(); await page.locator('[data-action="logOut"]').click();
+  await expect(panel(page)).toContainText('Nobody has seen it');
+  await page.unroute(TICKETS); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => { dispatchEvent(new Event('online')); })]);
+  await expect(panel(page)).not.toContainText('Nobody has seen it'); await expect(panel(page)).not.toContainText("hasn't been sent yet");
+  await page.locator('[data-action="logOutNow"]').click();
+  await expect(panel(page)).toContainText('Your request reached the on-call team', { timeout: 10_000 }); if (shared) await expect(panel(page)).toContainText('without your name');
+  expect(await tickets(handle)).toBe(shared ? 0 : 1);
+  await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 15_000 });
+});

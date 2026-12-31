@@ -173,6 +173,9 @@ describe.skipIf(!HAVE_DB)('words that do not open (Tier 1)', () => {
       const { exportData } = await import('../../src/lib/server/rights'); snapshotAndReset();
       const f = await exportData(expert);
       expect([f.entriesWeCouldNotOpen, f.entriesLostForGood, f.notice.startsWith('Entries that are lost for good: 1. Each says that it could not be opened where it stands.'), f.notice.includes('NOT COMPLETE'), f.notice.includes('This is everything')]).toEqual([0, 1, true, false, false]);
+      const two = (await cl.query(`INSERT INTO clinical.checkins (account_ref, mood_enc, source) VALUES ($1, $2, 'app') RETURNING id`, [expert, randomBytes(60)])).rows[0].id;
+      try { const g = await exportData(expert); expect([g.entriesWeCouldNotOpen, g.entriesLostForGood, g.notice.includes('NOT COMPLETE'), g.notice.includes('This is everything')], 'one of each').toEqual([1, 1, true, false]); } finally { await cl.query('DELETE FROM clinical.checkins WHERE id = $1', [two]); snapshotAndReset(); }
+      expect((await au.query(`SELECT meta FROM audit.log WHERE actor = $1 AND event_type = 'subject.access_export' ORDER BY id DESC LIMIT 2`, [expert])).rows.map((r) => r.meta.notOpened), 'both kinds are counted in the log').toEqual([2, 1]);
       expect([crypto.canOpen('clinical.checkin.mood', id, b), snapshotAndReset().failOpen.field_unreadable ?? 0]).toEqual([false, 0]);
       expect([crypto.canOpen('clinical.checkin.mood', id, randomBytes(60)), snapshotAndReset().failOpen.field_unreadable], 'one nobody recorded still is').toEqual([false, 1]);
     } finally { crypto.LOST_FOR_GOOD.values.pop(); await cl.query('DELETE FROM clinical.checkins WHERE id = $1', [id]); await op.query('DELETE FROM operational.contact_notes WHERE id = $1', [note]); }

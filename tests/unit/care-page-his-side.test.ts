@@ -27,7 +27,7 @@ describe('he opens his messages', () => {
   });
   it('L942: he asked if there is a reply: told, either way; and not when his messages could not be read', async () => {
     const pro = (n: number) => m.read.mockResolvedValue({ ok: true, messages: [{ role: 'member' }, ...Array(n).fill({ role: 'expert' })] });
-    for (const [now, seen, says] of [[1, '1', 'none'], [2, '1', 'new'], [0, '0', 'none'], [2, null, ''], [2, 'x', ''], [2, '', '']] as const) { pro(now); expect(await open(session, `?t=${A}${seen === null ? '' : '&seen=' + seen}`), `${now}/${seen}`).toMatchObject({ looked: says }); }
+    for (const [now, seen, says] of [[1, '1', 'none'], [2, '1', 'new'], [0, '0', 'none'], [2, null, ''], [12, '10', 'new'], [2, 'x', ''], [2, '1x', ''], [2, 'x1', ''], [2, '', '']] as const) { pro(now); expect(await open(session, `?t=${A}${seen === null ? '' : '&seen=' + seen}`), `${now}/${seen}`).toMatchObject({ looked: says }); }
     pro(1); expect(await open(session, `?t=${B}&seen=1`), 'he stopped them: nobody can write, so "no reply yet" would be wrong').toMatchObject({ thread: { closed: true }, looked: '' });
     pro(2); expect(await open(session, `?t=${B}&seen=1`), 'a reply that came before he stopped them is still said').toMatchObject({ thread: { closed: true }, looked: 'new' });
     m.read.mockResolvedValue({ ok: false }); expect(await open(session, '?seen=0')).toMatchObject({ down: true, looked: '' });

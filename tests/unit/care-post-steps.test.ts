@@ -10,11 +10,11 @@ vi.mock('../../src/lib/server/staff-push', () => ({ pushTo: f.push }));
 vi.mock('../../src/lib/server/log', () => ({ log: { warn: f.warn, info: vi.fn(), error: vi.fn() } }));
 const { postCareMessage, OUR_SIDE } = await import('../../src/lib/server/care');
 const T = crypto.randomUUID(), REF = crypto.randomUUID(), PRIOR = crypto.randomUUID(), AT = new Date('2026-12-31T08:00:00Z');
-let row: Record<string, unknown>, prior: object[], stored: boolean, tell: ReturnType<typeof vi.fn>;
+let row: Record<string, any>, prior: object[], stored: boolean, last: string, tell: ReturnType<typeof vi.fn>;
 beforeEach(() => {
-  vi.resetAllMocks(); prior = []; stored = true; tell = vi.fn(async () => {}); row = { raised_by: 'him', claimed_by: 'pro', status: 'claimed', severity_tier: 1, lease_until: null, claimed_at: AT, created_meta: { source: 'help', hint: 'not_safe' } };
+  vi.resetAllMocks(); prior = []; stored = true; last = ''; tell = vi.fn(async () => {}); row = { raised_by: 'him', claimed_by: 'pro', status: 'claimed', severity_tier: 1, lease_until: null, claimed_at: AT, created_meta: { source: 'help', hint: 'not_safe' } };
   f.seal.mockReturnValue('sealed'); f.progress.mockResolvedValue({ ok: true }); f.posted.mockResolvedValue({ rows: [] });
-  f.q.mockImplementation(async (sql: string) => ({ rows: sql.includes('FROM clinical.crisis_tickets') ? [row] : sql.startsWith('SELECT id, created_at') ? (stored || !stores().length ? prior : [{ id: 'won', created_at: AT }]) : sql.startsWith('WITH m') ? (stored ? [{ id: 'new' }] : []) : [] }));
+  f.q.mockImplementation(async (sql: string) => ({ rows: sql.includes('FROM clinical.crisis_tickets') ? (row ? [row] : []) : sql.startsWith('SELECT kind') ? (last ? [{ kind: last }] : []) : sql.startsWith('SELECT id, created_at') ? (stored || !stores().length ? prior : [{ id: 'won', created_at: AT }]) : sql.startsWith('WITH m') ? (stored ? [{ id: 'new' }] : []) : [] }));
 });
 const post = (o: object = {}) => postCareMessage({ ticketId: T, senderId: 'him', text: ' made up ', clientRef: REF, ...o } as never, tell as never);
 const stores = () => f.q.mock.calls.filter(([s]) => s.startsWith('WITH m')), looks = () => f.q.mock.calls.filter(([s]) => s.startsWith('SELECT id, created_at'));
@@ -54,6 +54,16 @@ describe('a second try of the same message', () => {
     stored = false; expect(await post()).toEqual({ ok: true, messageId: 'won' }); expect(looks().map((c) => c[1])).toEqual([looks()[0][1], looks()[0][1]]); expect(f.posted.mock.calls[0][1]).toEqual(['him', AT, 'won']);
     expect([tell.mock.calls.length, f.audit.mock.calls.map((c) => c[2].messageId)]).toEqual([1, ['won', 'won']]);
     f.q.mockClear(); f.audit.mockClear(); f.posted.mockResolvedValue({ rows: [POSTED, TOLD] }); expect(await post()).toEqual({ ok: true, messageId: 'won' }); expect([tell.mock.calls.length, lines()], 'the other one did it all').toEqual([1, []]);
+  });
+});
+describe('refused, and nothing is stored, logged or told', () => {
+  const nothing = () => expect([stores().length, f.audit.mock.calls.length, tell.mock.calls.length, f.seal.mock.calls.length]).toEqual([0, 0, 0, 0]);
+  it('over 2000 letters: refused whole, never cut; exactly 2000 goes', async () => { expect(await post({ text: 'x'.repeat(2001) })).toEqual({ ok: false, reason: 'too_long' }); nothing(); expect(f.q).not.toHaveBeenCalled(); expect(await post({ text: 'x'.repeat(2000) })).toMatchObject({ ok: true }); });
+  it('no such request, or one that has no thread', async () => { const was = row; for (const r of [undefined as never, { ...was, raised_by: null }, { ...was, severity_tier: 2 }, { ...was, created_meta: { source: 'checkin', hint: 'heavy' } }]) { row = r; expect(await post()).toEqual({ ok: false, reason: 'no_thread' }); } nothing(); });
+  it('somebody who is neither the man nor the professional who holds it', async () => { expect(await post({ senderId: 'other' })).toEqual({ ok: false, reason: 'not_participant' }); nothing(); });
+  it('he stopped the messages: the professional can\'t write; his own message opens them again, with that same message', async () => {
+    last = 'thread_closed'; expect(await post({ senderId: 'pro' })).toEqual({ ok: false, reason: 'closed' }); nothing(); expect(f.progress).not.toHaveBeenCalled(); expect(await post()).toMatchObject({ ok: true }); expect(stores()[0][1][6]).toBe(true);
+    last = 'thread_reopened'; expect(await post({ senderId: 'pro' })).toMatchObject({ ok: true }); expect(stores()[1][1][6]).toBe(false);
   });
 });
 describe('the professional', () => {

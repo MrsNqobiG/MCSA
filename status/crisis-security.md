@@ -1,3 +1,12 @@
+# Crisis and security: 31 December, 18:35 UTC: review 13 of the key change said no; its findings are repaired, not yet reviewed again
+
+**Limits first.** `wip/field-key-rotation-main` is at `e4d05662` and has NO clean review. Its full tests, planted faults and browser runs have not been run on this version. The sign-in branch (`claude/session-lookup-honest`, `8f0426f0`) is still in its browser runs; review 16 has not started. `wip/stuck-phone-alerts` waits for both.
+
+- Review 13 (L942): BLOCK, 24 findings, several of them the same fault. The most serious: the lawyer's list of what a man reads left lines out.
+- Worth knowing for whoever joins the branches: one database login for two stores is now refused at a release and by `tools/provision-db.mjs`; `PG_URL_CHANNEL` is now needed at a release; `provision-db.mjs` no longer changes the password of a login that is there unless `--set-passwords` is given (the release gives it).
+- The alert to the team now starts before the audit log is written, and his answer waits at most 1.5 seconds for that log.
+- The restore was tried on a second local server with made-up data: it works once the owner's name and the store roles are made first. Never tried on a host.
+
 # Crisis and security: 31 December, 15:50 UTC: review 15 said no; its 21 findings are repaired, not yet reviewed again
 
 - **Limits first.** `claude/session-lookup-honest` (8449570f) is not clean: the fifteenth full gate said BLOCK, 21 findings, 2 blockers. All are repaired and pass their own tests in Chromium; the full suite, the audits and three browsers still have to run on the repaired code, then gate 16. Two of the 21 end in questions only the operator can answer (what the phone may keep).

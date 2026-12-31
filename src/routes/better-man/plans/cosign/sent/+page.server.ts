@@ -22,7 +22,7 @@ export const actions: Actions = {
     try {
       const { accountId } = locals.session, { shareId } = parsed.data;
       ok = (await takeBackAsk(accountId, shareId)) || (await stopSharing(accountId, shareId)); }
-    catch { return fail(503, { message: 'The request was not cancelled. Try again.' }); }
+    catch { return fail(503, { message: "We can't tell if the request was cancelled. The fault is on our side. Look at your Plan, and try again if it is still there." }); } // ⟦COPY-UNREVIEWED⟧
     if (!ok) return fail(404, { message: 'That request was not found.' });
     const plan = planIdOf(url.searchParams.get('plan'));
     throw redirect(303, plan === null ? '/better-man/plans' : url.searchParams.get('then') === 'choose' ? `/better-man/plans/cosign/choose?plan=${plan}` : `/better-man/plans/${plan}`);

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { measuredBy } from '../../tools/monitoring-sources.mjs';
+import { measuredBy, SOURCES } from '../../tools/monitoring-sources.mjs';
 import { DETECTOR_NAMES } from '../../src/lib/server/monitor-core.js';
 
 /** docs/demo/monitoring-report.md is quoted to judges. It has to be the tool's own words, about the code and the settings of today, and to name what it did not test. */
@@ -8,6 +8,10 @@ const read = (f: string) => readFileSync(f, 'utf8'), report = read('docs/demo/mo
 it('it measured the detectors, the settings and the faults as they are now, on a commit that can be found', () => {
   expect(report, 'run node tools/fault-inject.mjs on a disposable database again, and commit what it writes').toContain(`\`${measuredBy(process.cwd())}\``);
   expect(report).toMatch(/^Measured \d{4}-\d\d-\d\d · (in CI|on a developer machine, not in CI), on top of commit `[0-9a-f]{7}`/m);
+});
+it('what the detectors take from another file of ours is counted as part of what was measured', () => {
+  const taken = [...read('src/lib/server/monitor-core.js').matchAll(/^import .* from '(\.[^']+)';/gm)].map((m) => new URL(m[1], 'file:///src/lib/server/').pathname.slice(1));
+  expect(taken).toContain('src/lib/help-queue-age.js'); expect(taken.filter((f) => !SOURCES.includes(f))).toEqual([]);
 });
 it('each detector it lists either has a fault of its own there or is named as having none; the ones with false positives as their only evidence are named too', () => {
   const measured = DETECTOR_NAMES.filter((d) => report.includes(`| \`${d}\` |`)), faults = report.slice(report.indexOf('| Injected fault'), report.indexOf('Time-to-detect')), limits = report.split('\n').find((l) => l.includes('have no injected fault of their own'))!;

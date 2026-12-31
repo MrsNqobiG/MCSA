@@ -160,7 +160,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
  *           loadSaved: () => void, setSaved: (postId: string, on: boolean) => void,
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
- *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void,
+ *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void, tryAgain?: () => boolean,
  *           whenSessionKnown: (fn: () => void) => void,
  *           hintedOffline?: () => boolean, loadFeed: () => void,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
@@ -870,9 +870,12 @@ export function wire(logic, host) {
       // N20: whose name the request on this page carries. A second press while one is still going is the same request
       // (help-request.js), so what he already said about the name stands.
       const raise = (/** @type {{ askedNow?: true, notHim?: true } | undefined} */ opts, /** @type {boolean} */ unasked) => {
-        if (!host.requestOpen?.()) logic.setState({ x_off: Boolean(opts?.notHim), x_unasked: unasked });
+        if (!host.requestOpen?.()) logic.setState({ x_off: Boolean(opts?.notHim), x_unasked: unasked, x_pressed: true });
         if (opts) host.raiseTicket('not_safe', opts); else host.raiseTicket('not_safe');
       };
+      // nobody is signed in, and he presses again on a page that has asked or told him something about a request: it goes at once, without a name (operator, 23 Dec), never
+      // met with a line about an earlier one. A question is left only where the press came before the answer (x_askNow 'gone', MockupApp.svelte)
+      const nameless = () => { logic.setState({ x_askNow: '' }); if (!host.tryAgain?.()) raise({ notHim: true }, false); };
       v.crisisNotSafe = () => {
         host.pressed?.(); // whatever question about an older request is open, this is a new one
         if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
@@ -880,16 +883,16 @@ export function wire(logic, host) {
           // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
           if (!host.signedIn()) {
-            if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking' });
+            if (host.hintedOffline?.()) logic.setState({ x_askNow: 'asking', x_pressed: true });
             else if (host.requestOpen?.()) return;
-            else if (host.noAnswer?.()) logic.setState({ x_ticket: 'notTried' }); // we could not check who is here, and the phone knows nobody: nothing goes, so he is told
-            // he had pressed before we knew that nobody is signed in, or a check-in could not go as his: this press is asked about, never met with an old "not sent"
-            else if (logic.state.x_askNow === 'gone' || logic.state.x_ticket === 'signedOut') logic.setState({ x_ticket: '', x_askNow: 'gone' });
+            else if (host.noAnswer?.()) logic.setState({ x_ticket: 'notTried', x_pressed: true }); // we could not check who is here, and the phone knows nobody: nothing goes, so he is told
+            else if (logic.state.x_pressed || logic.state.x_askNow || logic.state.x_ticket) nameless(); // not a visitor's first press: that one gets the numbers only
             return;
           }
           const c = logic.state.consents;
           if (Array.isArray(c) && c[1]) { logic.setState({ x_askNow: '' }); raise(undefined, true); } // an older one's question is not about this press
-          else logic.setState({ x_askNow: host.outElsewhere?.() ? 'gone' : 'asking' }); // logged out in another tab: it can't go as his
+          else if (host.outElsewhere?.()) nameless(); // logged out in another tab: nobody is signed in here
+          else logic.setState({ x_askNow: 'asking', x_pressed: true });
         });
       };
       // L305 (operator, 10 Nov): the same "I'm not safe right now" under the numbers on HELP, so a man who reached help from

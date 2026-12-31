@@ -4,7 +4,7 @@ type Box = { rows: Map<unknown, unknown>; next: number; keyPath?: string; auto?:
 type Store = { boxes: Map<string, Box>; version: number };
 /** holds a transaction back until something else is done, so the bad moment is made on purpose */
 export const hold: { before: (names: string[], mode: string) => Promise<unknown> | undefined; step: (what: string) => Promise<unknown> | undefined } = { before: () => undefined, step: () => undefined };
-/** step: makes one kind of step (databases, open, mend (open with a version), get, getAll, count, add, put, delete) wait for this; a promise that never settles is a store that never answers, one that fails is a step that fails */
+/** step: makes one kind of step (databases, open, mend (open with a version), get, getAll, count, add, put, delete, commit (what was written is really kept)) wait for this; a promise that never settles is a store that never answers, one that fails is a step that fails */
 export const NEVER = new Promise<never>(() => {});
 /** how many connections are open now */
 export const connections = { open: 0 };
@@ -24,18 +24,21 @@ export function browserStore() {
       const go = async () => {
         await held; if (!held) await Promise.all(ahead);
         for (let quiet = 0; quiet < 3; ) { const next = asks.shift(); if (next) { quiet = 0; await next(); if (!open) return; } else quiet++; await new Promise((ok) => setImmediate(ok)); } // over once nothing more is asked of it
-        close();
+        try { if (before.size) await hold.step('commit'); } catch (e) { undo(e); return; }
+        if (!open) return; close(); tx.oncomplete?.();
       };
       const close = () => { if (!open) return; open = false; asks.length = 0; const i = running.indexOf(me); if (i >= 0) running.splice(i, 1); end(); };
+      /** each table as it was before this transaction wrote to it */
+      const before = new Map<Box, Map<unknown, unknown>>(), undo = (e: unknown) => { if (!open) return; for (const [b, rows] of before) b.rows = rows; close(); tx.error = e; queueMicrotask(() => tx.onabort?.()); };
       if (!held) running.push(me);
-      void go();
-      const tx = { abort: () => { if (!open) throw new Error('InvalidStateError'); close(); }, objectStore: (n: string) => {
-        const b = boxes.get(n)!, ask = (what: string, f: () => unknown) => { if (!open) throw new Error('TransactionInactiveError'); const { r, tell } = request(); r.transaction = tx; asks.push(async () => { const slow = hold.step(what); try { if (mode === 'readonly' && ['add', 'put', 'delete'].includes(what)) throw new Error('ReadOnlyError'); if (slow) { await slow; if (!open) return; } r.result = f(); tell('success'); } catch (e) { r.error = e; tell('error'); } }); return r; };
+      const tx: { error?: unknown; oncomplete?: () => void; onabort?: () => void; abort: () => void; objectStore: (n: string) => Record<string, (...a: any[]) => Req> } = { abort: () => { if (!open) throw new Error('InvalidStateError'); undo(null); }, objectStore: (n: string) => {
+        const b = boxes.get(n)!, ask = (what: string, f: () => unknown) => { if (!open) throw new Error('TransactionInactiveError'); const { r, tell } = request(); r.transaction = tx; asks.push(async () => { const slow = hold.step(what); try { if (mode === 'readonly' && ['add', 'put', 'delete'].includes(what)) throw new Error('ReadOnlyError'); if (slow) { await slow; if (!open) return; } if (['add', 'put', 'delete'].includes(what) && !before.has(b)) before.set(b, new Map(b.rows)); r.result = f(); tell('success'); } catch (e) { r.error = e; tell('error'); undo(e); } }); return r; };
         return {
           get: (k: unknown) => ask('get', () => b.rows.get(k)), getAll: () => ask('getAll', () => [...b.rows.values()]), count: () => ask('count', () => b.rows.size), delete: (k: unknown) => ask('delete', () => void b.rows.delete(k)), put: (v: unknown, k?: unknown) => ask('put', () => void b.rows.set(b.keyPath ? (v as Record<string, unknown>)[b.keyPath] : k, v)),
           add: (v: object, k?: unknown) => ask('add', () => { if (b.keyPath) { if (!b.auto) throw new Error('DataError'); const id = b.next++; b.rows.set(id, { ...v, [b.keyPath]: id }); return id; } if (b.rows.has(k)) throw new Error('ConstraintError'); b.rows.set(k, v); return k; })
         };
       } };
+      void go();
       return tx;
     }
   }; };

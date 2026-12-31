@@ -34,9 +34,16 @@ test('a member books a verified expert; the expert confirms and goes on call', a
   expect(shownDay).toMatch(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2}$/);
   await dayBtn.click();
   await page.getByRole('button', { name: '10:00' }).click();
+  // the answer comes late, while he is on the numbers: the "Session" panel never stands in front of them, and is there once he leaves
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
+  await page.route('**/api/bookings', async (r) => { if (r.request().method() !== 'POST') return r.continue(); const a = await r.fetch(); await held; await r.fulfill({ response: a }); });
   const sent = page.waitForResponse((r) => r.url().endsWith('/api/bookings') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Confirm session' }).click();
-  expect((await sent).status()).toBe(200);
+  const help = page.locator('[data-action="tb.go"]:visible', { hasText: /help/i }); for (let i = 0; i < 4 && !(await help.count()); i++) await page.locator('[data-action="back"]:visible').first().click();
+  await help.first().click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); go();
+  expect((await sent).status()).toBe(200); await page.waitForTimeout(500);
+  const panel = page.locator('[data-host-screen="booking"]'); await expect(panel).toHaveCount(0); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await page.locator('[data-action="back"]:visible').first().click(); await expect(panel).toBeVisible();
   const mine = await (await page.request.get('/api/bookings')).json();
   expect(mine.bookings[0]).toMatchObject({ expertHandle, mode: 'Text', day: shownDay, time: '10:00', status: 'requested' }); // the day he saw is the day booked
 

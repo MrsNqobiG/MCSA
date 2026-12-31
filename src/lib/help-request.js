@@ -43,6 +43,7 @@ const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameS
  *   whoIsHere?: () => string,
  *   askNow?: (kept: { clientRef: string | undefined, tappedAt: number | undefined, kept: boolean, unsure?: boolean, crossed?: boolean }) => void,
  *   yeses?: () => number,
+ *   notDeleted?: (ref: string | undefined) => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
@@ -50,6 +51,8 @@ export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
   /** @type {{ ref: string | undefined, tappedAt: number | undefined, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean, page?: string, by?: string, yesAt?: number, answeredAt?: number, ended?: boolean, late?: boolean, saving?: Promise<void>, wordingVersion?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } | null} */
   let cur = null;
+  /** the ones he said no to: a copy that is written after that goes again @type {Set<string | undefined>} */
+  const refused = new Set();
   /** what goes with every try, live or kept */
   const marks = (run) => ({ source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true, ...(run.wordingVersion ? { wordingVersion: run.wordingVersion } : {}) } : {}) });
 
@@ -124,6 +127,7 @@ export function createHelpRequester(deps) {
     const marked = run.notHim;
     await keep(run);
     if (run.gone || run.ended) { await unkeep(run); return; }
+    if (refused.has(run.ref)) { if (await unkeep(run).catch(() => -1) === -1) deps.notDeleted?.(run.ref); return; }
     if (run.notHim && !marked) return; // he has said meanwhile that it isn't him: notHim() takes this copy out, and keeps a marked one
     run.kept = true;
     if (run.late && run === cur && !run.over && !run.busy) deps.setState(lineOf(run)); // he had read that it isn't saved
@@ -139,6 +143,9 @@ export function createHelpRequester(deps) {
     deps.setState('sending');
     return run;
   }
+
+  /** its tries were spent, and it has no answer: once more */
+  const again = () => { if (cur && cur.done && !cur.over) { cur.done = false; void attempt(cur); } };
 
   /** the words of the question he said yes to; never waited for longer than a moment, and never a reason not to send */
   const wording = () => Promise.race([Promise.resolve().then(() => deps.version?.()).catch(() => undefined), new Promise((ok) => setTimeout(() => ok(undefined), 200))]);
@@ -190,11 +197,13 @@ export function createHelpRequester(deps) {
     /** MCSA wanted his yes for the request of this page, and he has given it: the same request, with new tries. It counts as sending from here on, so a
      *  press meanwhile is this same one.
      *  @param {{ clientRef?: string, tappedAt: number | undefined, askedNow?: boolean, notHim?: boolean, yesAt?: number, answeredAt?: number, wordingVersion?: string }} b
-     *  @param {() => Promise<{ kept: boolean, wordingVersion?: string }>} ready writes his answer into the copy on the phone; kept: there is one */
+     *  @param {() => Promise<{ kept: boolean, wordingVersion?: string, later?: Promise<boolean> }>} ready writes his answer into the copy on the phone; kept: there is one, as far as is known. later: the
+     *  phone was slow, and says it after all */
     async again(b, ready) {
-      const run = begin({ ref: b.clientRef, tappedAt: b.tappedAt, askedNow: b.askedNow === true, notHim: b.notHim === true, yesAt: b.yesAt, answeredAt: b.answeredAt });
+      const run = /** @type {any} */ (begin({ ref: b.clientRef, tappedAt: b.tappedAt, askedNow: b.askedNow === true, notHim: b.notHim === true, yesAt: b.yesAt, answeredAt: b.answeredAt }));
       const is = await ready();
       run.kept = is.kept && !run.gone; run.wordingVersion = is.wordingVersion;
+      is.later?.then((yes) => { if (yes) { if (run === cur && !run.gone && !run.over && !run.kept) { run.kept = true; if (!run.busy) deps.setState(lineOf(run)); } } else this.copyGone(run.ref); }, () => {}); // given up: nothing new is known
       await attempt(run);
     },
     /** The kept copy was tried and no answer came: it may have arrived, so this page doesn't say "not sent". @param {string | undefined} ref */
@@ -222,7 +231,7 @@ export function createHelpRequester(deps) {
      *  @param {string | undefined} ref @param {any} [body] the copy that was answered @returns {'other' | 'going' | 'mine'} */
     noYes(ref, body) {
       if (!cur || cur.ref !== ref) return 'other';
-      if ((cur.notHim && !cur.over) || (cur.askedNow && !body?.askedNow)) return 'going';
+      if ((cur.notHim && !cur.over) || (cur.askedNow && !body?.askedNow)) { again(); return 'going'; }
       cur.over = true;
       finish(cur);
       deps.setState('');
@@ -235,7 +244,7 @@ export function createHelpRequester(deps) {
       if (!cur || cur.ref !== ref || (cur.over && !cur.told)) return false; // answered, and by a no: this page sends it no more, so the older one's line tells him
       if (cur.kept && !cur.over) deps.setState(endOf(cur)); // F304: the copy is gone: never "saved" from here on
       cur.kept = false;
-      if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
+      again();
       return true;
     },
     /** F300: the kept copy was not taken because nobody is signed in now. It stays on the phone. Pressed on this page: the live request,
@@ -243,7 +252,7 @@ export function createHelpRequester(deps) {
      *  @param {string | undefined} ref */
     sessionOver(ref) {
       if (!cur || cur.ref !== ref || (cur.over && !cur.told)) return false;
-      if (cur.done && !cur.over) { cur.done = false; void attempt(cur); }
+      again();
       return true;
     },
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
@@ -267,6 +276,26 @@ export function createHelpRequester(deps) {
       run.taken = true;
       if (run.done) window.addEventListener('online', run.onOnline);
       if (!run.busy) deps.setState(lineOf(run));
+    },
+    /** the reference of this page's request, where the phone keeps a copy of it that has no answer yet */
+    keptRef: () => (cur?.kept && !cur.over ? cur.ref : undefined),
+    /** The phone was read, and that copy is not there: another tab sent it, or the phone lost it. Nobody told this page, so it goes from here, and again when
+     *  signal is back. Sent before, it is still one request: MCSA knows it by its reference. @param {string | undefined} ref */
+    copyGone(ref) {
+      const run = cur;
+      if (!run || run.ref !== ref || !run.kept || run.over) return;
+      run.kept = false;
+      window.addEventListener('online', run.onOnline); // finish() may have taken it away
+      void this.goNow();
+    },
+    /** He said no to this one: a copy still being written is not left on the phone. @param {string | undefined} ref */
+    refused(ref) { refused.add(ref); },
+    /** Nobody is signed in, and he presses once more. The request of moments ago, if MCSA has not answered it, is this same one, and is tried now.
+     *  @returns {boolean} false: there is none, so his press is a new request */
+    tryAgain() {
+      if (!cur || cur.over || (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60) return false;
+      void this.goNow();
+      return true;
     },
     /** Sign-out, deletion, wipe: nothing more is sent. @returns {'sentNamed' | 'sentOnly' | 'notSure' | 'signedOut'} what is true of it then */
     cancel() {

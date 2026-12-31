@@ -35,6 +35,10 @@ const NOT_IN_FILE: Record<string, string> = {
   lockdown_unlocks: 'which admins agreed to open it again: about the service',
   'clinical.alert_outbox': 'which on-call professional was alerted about a help request: about the request'
 };
+/** the same → the words of the notice that tell him so */
+const NAMED_AS: Record<string, string> = { sessions: 'the keys to your open sign-ins', 'clinical.alert_outbox': 'which professionals were alerted' };
+/** nothing to tell him: about the service, or the same facts again, or gone within minutes */
+const NOT_HIS = ['webauthn_challenges', 'shoutout_sends', 'rating_groups', 'lockdowns', 'lockdown_unlocks'];
 /** a link that is emptied when he goes (SET NULL), column by column → the part of the file it is in */
 const EMPTIED_IN_FILE: Record<string, string> = {
   'crews.requested_by': 'crews', 'crew_goals.set_by': 'crews', 'crew_huddles.opener_id': 'crews', 'crew_huddles.closed_by': 'crews',
@@ -127,10 +131,20 @@ describe.skipIf(!HAVE_DB)('his file holds everything (L805, Tier 1)', () => {
     const file = await rights.exportData(a.accountId), theirs = file.helpRequests as unknown as Record<string, unknown>[];
     expect(theirs.map((r) => r.why)).toEqual(['You pressed "I\'m not safe right now".', 'You said that somebody else is in danger.', 'You chose the heaviest face in a check-in.']); expect(theirs[0]).toMatchObject({ waitedOnYourPhone: '7200 seconds', youSaidYesToSendingIt: expect.any(String), source: 'help', status: expect.any(String) });
     expect(JSON.stringify(file)).not.toMatch(/never-in-his-file|floodGroup|severity|"tier"/);
-    for (const said of ['how urgent our rules marked it', 'which professional took it and when', 'one of many from the same connection', 'keys to your open sign-ins']) expect(file.notice).toContain(said);
+    for (const said of ['how urgent our rules marked it', 'its status and the list called accessLog show', 'which professional took it', 'one of many from the same connection', 'newest 500 entries', 'your two-step secret', 'the address that phone alerts go to', ...Object.values(NAMED_AS)]) expect(file.notice).toContain(said);
+    expect(Object.keys(NAMED_AS).filter((t) => !(t in NOT_IN_FILE))).toEqual([]); expect(Object.keys(NOT_IN_FILE).filter((t) => !(t in NAMED_AS) && !NOT_HIS.includes(t)), 'left out of the file: the notice names it, or it is not about him').toEqual([]);
     expect(file.notice).not.toMatch(/everything/i);
     await owner.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [a.accountId]);
   });
+  it('what the notice says of a request that was taken is what the file shows: the status and the list of events, never who; and that list stops at the newest 500', async () => {
+    const a = await man(), pro = await man(), triage = await import('../../src/lib/server/triage'), t = await triage.raiseTicket({ source: 'help', raisedBy: a.accountId, hint: 'not_safe', meta: {} }), { auditEvent } = await import('../../src/lib/server/audit');
+    const ticketId = (await owner.query(`SELECT id FROM clinical.crisis_tickets WHERE raised_by = $1`, [a.accountId])).rows[0].id as string; expect(t).toBeTruthy();
+    expect(await triage.claimTicket(ticketId, pro.accountId)).toBe(true);
+    const file = await rights.exportData(a.accountId), events = file.accessLog.map((e) => e.event_type); expect(file.helpRequests[0].status).toBe('claimed');
+    expect(events.filter((e) => /claim|broadcast/.test(e)).length, events.join()).toBeGreaterThan(0); expect(JSON.stringify(file)).not.toContain(pro.accountId);
+    for (let i = 0; i < 510; i += 30) await Promise.all(Array.from({ length: 30 }, () => auditEvent(a.accountId, 'subject.access_export', {})));
+    expect((await rights.exportData(a.accountId)).accessLog).toHaveLength(500); await owner.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [a.accountId]);
+  }, 60_000);
   it('a professional gets the name of the document they uploaded, never where it is kept', async () => {
     const a = await man();
     await owner.query(`INSERT INTO operational.expert_profiles (account_id, profession, years_band) VALUES ($1, 'Counsellor', '1-3')`, [a.accountId]);

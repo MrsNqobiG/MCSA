@@ -221,3 +221,10 @@ The supervisor's session is archived: nobody reads or merges batches until the o
 - **Batch 4 = draft PR 174**, `gemini/batch-4` a97adc06. The supervisor has read it: nothing blocking. Help speed on this version is being measured (scratch latb4.txt).
 - **I do not press merge any more:** a merge through the connected account puts a personal address on main's commit. The supervisor says the operator chose that it presses merge from the no-reply account. When 174 is green, send it: commit, check counts, osv packages, commits since a97adc06.
 - If PR 169 lands first: join main, run everything again, send the new commit.
+
+## 31 Dec 2026, evening UTC: RUNNING
+- Batch 3 is in main (1a59cd86). Main has not moved since.
+- Batch 4 = PR 174, head a97adc06: 20 checks green, only osv red. Waiting for the operator's yes to L1006 (`ws` update, gemini/tool-ws e7732d59, one commit on top). On a yes: push to gemini/batch-4, update the PR text, 20 checks, read the osv log, tell the supervisor. The SUPERVISOR presses merge, from the no-reply account.
+- gemini/checks-stricter fc9f1bc2 (on main 1a59cd86), L1007 to L1015: stricter checks only. Full local run started on this head. Firefox: helper 1. No PR; for main only with the operator's own yes.
+- After batch 4 AND checks-stricter are both in main: `src/lib/settings-account.js` and `settings-privacy.js` go (L1014); the config files stay. New counts: type-baseline `hiddenAny` 10, may only go down. Next free log number L1016.
+- A worktree with symlinked node_modules gives a false red in dead-code: use `cp -al` of a real node_modules.

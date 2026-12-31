@@ -41,8 +41,8 @@ Why: a phone can keep a whole page alive and show it again on Back. None of the 
 | C1 | iPhone and Android | As the first man, open "Share with my grootman" on My goals and tick the consent. Do not send. Open Help, log out from Settings, sign in as the second man, then press Back until My goals shows. | Only the second man's goals or none. The consent is not ticked. |
 | C2 | iPhone and Android | The same with "Who'll back this Plan?" | As C1. No name the first man picked. |
 | C3 | iPhone and Android | The same with a new link-up (the venue tick), a new Plan (the theme) and the Brothers' Fund (what he needs, which brother). | Nothing the first man ticked or picked. |
-| C4 | iPhone and Android | Signed out. Join, tick the three boxes on the notice, change a switch, then go to another website in the same tab. Press Back until MCSA shows. | The notice, with no box ticked. After ticking again, the switches as the app sets them. |
-| C5 | iPhone and Android | As C4, but press HELP before leaving for the other website. | The help numbers are still up. Leaving HELP shows the notice with no box ticked. |
+| C4 | iPhone and Android | Signed out. Join, tick the three boxes on the notice, change a switch, then go to another website in the same tab. Press Back until MCSA shows. | The choice between member and professional. On the notice no box is ticked; after ticking again, the switches as the app sets them. |
+| C5 | iPhone and Android | As C4, but press HELP before leaving for the other website. | The help numbers are still up. Leaving HELP shows the choice between member and professional, and the notice after it has no box ticked. |
 
 ## Results table
 

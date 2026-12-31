@@ -1095,18 +1095,18 @@ import { createRequestWatch } from './request-watch.js';
     signup_closed: 'Joining is closed on this demo. The help button still works.' // L821
   };
 
-  /** F328: the consents of a man who has not joined yet are only on this page. When the browser kept the page and somebody comes Back to it with nobody
-   *  signed in, he may be another man: joining starts from its beginning. Nothing is loaded, HELP and a waiting request stay as they are, and an account
-   *  that is being made (busy) is left to finish first. */
-  const { popia, consents, pro } = logic.state;
+  /** F328: the consents of a man who has not joined yet, and whether he joins as a member or a professional, are only on this page. When the browser kept
+   *  the page and somebody comes Back to it with nobody signed in, he may be another man: joining starts from its beginning, the choice between the two.
+   *  Nothing is loaded, HELP and a waiting request stay as they are, and an account that is being made (busy) is left to finish first. */
+  const { popia, consents, pro, verif } = logic.state;
   let begin = false;
   function joinAfresh() {
     if (signedIn || codes) return;
     if (busy) { begin = true; return; }
     join = null; handle = passphrase = error = '';
-    const gone = (/** @type {string} */ s) => s === 'consent' || s === 'pro1';
-    logic.setState({ popia, consents, pro, hist: logic.state.hist.filter((/** @type {string} */ s) => !gone(s)) });
-    if (gone(logic.state.screen)) logic.go('popia', { hist: [] });
+    const part = ['role', 'popia', 'consent', 'pro1', 'pro2', 'pro3'], at = logic.state.hist.findIndex((/** @type {string} */ s) => part.includes(s)), here = part.includes(logic.state.screen);
+    const hist = at < 0 ? logic.state.hist : logic.state.hist.slice(0, at);
+    logic.setState({ popia, consents, pro, verif, role: 'member', consentFor: 'member', ...(here ? { screen: 'role', hist } : at < 0 ? {} : { hist: [...hist, 'role'] }) });
   }
   async function submitJoin(e) {
     e.preventDefault();

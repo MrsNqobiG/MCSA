@@ -16,21 +16,26 @@ async function join(page: Page, handle: string) {
   await page.locator('[data-action="popiaContinue"]').click(); await page.locator('[data-action="goAvatar"]').click();
   const sheet = page.locator('[data-host-screen="join"]'); await sheet.locator('input').first().fill(handle); await sheet.locator('input[type=password]').fill('correct horse battery'); return sheet;
 }
+/** from the role screen to the notice in this same page. (The member's way goes by /welcome/story, a page of its own, which starts everything anew;
+ *  the professional's stays here, so it shows what is left in this page) */
+const onceMore = async (page: Page) => { await page.locator('[data-action="goPopiaPro"]').click(); await expect(page.locator('[role=checkbox]').first()).toBeVisible(); };
+/** the member's way, as he would go */
+const asMember = async (page: Page) => { await page.goto('/?screen=popia'); await expect(page.locator('[role=checkbox]').first()).toBeEnabled(); };
 const name = () => 'jn_' + randomBytes(5).toString('hex');
 
 for (const signal of [true, false]) test(`the notice${signal ? '' : ', no signal'}: his three ticks are gone, and Continue does nothing until the next man ticks them`, async ({ page, context }) => {
   await tickAll(page); if (!signal) await context.setOffline(true); await keptWhole(page); await page.waitForTimeout(500);
-  expect(await screen(page)).toBe('popia'); expect(await on(page)).toBe('000');
+  expect(await screen(page)).toBe('role'); await onceMore(page); expect(await on(page)).toBe('000');
   await page.locator('[data-action="popiaContinue"]').click({ force: true }); await page.waitForTimeout(300); expect(await screen(page)).toBe('popia');
   await expect(page.locator('a[href^="/help"]').first()).toBeAttached();
 });
 
-test('the switches: back on the notice, and what the next man sends is his own', async ({ page }) => {
+test('the switches: back at the start, and what the next man sends is his own', async ({ page }) => {
   test.skip(!(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN');
   let sent: any = null; page.on('request', (r) => { if (r.url().endsWith('/api/auth/signup')) sent = r.postDataJSON(); });
   await tickAll(page); await page.locator('[data-action="popiaContinue"]').click(); const own = await on(page);
   await page.locator('[role=switch]').nth(0).click(); await page.locator('[role=switch]').nth(3).click(); expect(await on(page)).not.toBe(own);
-  await keptWhole(page); await page.waitForTimeout(500); expect(await screen(page)).toBe('popia'); expect(await on(page)).toBe('000');
+  await keptWhole(page); await page.waitForTimeout(500); expect(await screen(page)).toBe('role'); await asMember(page); expect(await on(page)).toBe('000');
   for (const b of await page.locator('[role=checkbox]').all()) await b.click(); await page.locator('[data-action="popiaContinue"]').click(); expect(await on(page), 'the switches as the app sets them').toBe(own);
   await page.locator('[role=switch]').nth(1).click(); await page.locator('[data-action="goAvatar"]').click(); const sheet = page.locator('[data-host-screen="join"]');
   await sheet.locator('input').first().fill(name()); await sheet.locator('input[type=password]').fill('correct horse battery'); await sheet.locator('input[type=password]').press('Enter');
@@ -46,7 +51,7 @@ test('the switches: back on the notice, and what the next man sends is his own',
 
 test('the join sheet: what the first man was joining with is gone, his handle and passphrase too', async ({ page }) => {
   await tickAll(page); const his = name(); await join(page, his); await keptWhole(page); await page.waitForTimeout(500);
-  await expect(page.locator('[data-host-screen="join"]')).toHaveCount(0); expect(await screen(page)).toBe('popia'); expect(await on(page)).toBe('000');
+  await expect(page.locator('[data-host-screen="join"]')).toHaveCount(0); expect(await screen(page)).toBe('role'); await asMember(page); expect(await on(page)).toBe('000');
   for (const b of await page.locator('[role=checkbox]').all()) await b.click(); await page.locator('[data-action="popiaContinue"]').click(); await page.locator('[data-action="goAvatar"]').click();
   const sheet = page.locator('[data-host-screen="join"]'); expect(await sheet.locator('input').first().inputValue()).toBe(''); expect(await sheet.locator('input[type=password]').inputValue()).toBe('');
 });
@@ -67,7 +72,7 @@ test('HELP comes first: the numbers stay up, and joining is empty when he leaves
   await page.getByRole('button', { name: 'Help — talk to someone now' }).click(); await expect(page.locator(NUMBERS).first()).toBeVisible(); expect(await screen(page)).toBe('help');
   const at = await page.locator(NUMBERS).first().boundingBox(); await keptWhole(page); await page.waitForTimeout(500);
   expect(await screen(page)).toBe('help'); expect(await page.locator(NUMBERS).first().boundingBox()).toEqual(at);
-  await page.locator('[data-action="back"]').first().click(); await page.waitForTimeout(500); expect(await screen(page)).toBe('popia'); expect(await on(page)).toBe('000');
+  await page.locator('[data-action="back"]').first().click(); await page.waitForTimeout(500); expect(await screen(page)).toBe('role'); await onceMore(page); expect(await on(page)).toBe('000');
 });
 
 test('a request that waits is not touched: the same one, once, and HELP stays', async ({ page, context }) => {
@@ -85,7 +90,44 @@ for (const how of ['goes through', 'fails']) test(`an account that is being made
   let go = () => {}, posts = 0; const held = new Promise<void>((ok) => { go = ok; }); await page.route('**/api/auth/signup', async (r) => { posts++; await held; await (how === 'fails' ? r.abort() : r.continue()); });
   await tickAll(page); const sheet = await join(page, name()); await sheet.locator('input[type=password]').press('Enter'); await expect.poll(() => posts).toBe(1);
   await keptWhole(page); await page.waitForTimeout(500); await expect(sheet, 'nothing is taken from under it').toBeVisible(); go();
-  if (how === 'fails') { await expect(sheet).toHaveCount(0); expect(await screen(page)).toBe('popia'); expect(await on(page)).toBe('000'); }
+  if (how === 'fails') { await expect(sheet).toHaveCount(0); expect(await screen(page)).toBe('role'); await onceMore(page); expect(await on(page)).toBe('000'); }
   else await expect(page.locator('[data-host-screen="codes"]')).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(1000); expect(posts, 'one account').toBe(1);
+});
+
+/** the first man goes the professional's way; as far as the notice, or with his work and his registration number filled in */
+async function asPro(page: Page, filled: boolean) {
+  await page.goto('/?screen=role'); await page.waitForTimeout(800); await onceMore(page); for (const b of await page.locator('[role=checkbox]').all()) await b.click();
+  if (!filled) return;
+  await page.locator('[data-action="popiaContinue"]').click(); expect(await screen(page)).toBe('pro1');
+  await page.locator('[data-action="pf.pick"]').first().click(); await page.locator('[data-action="y.pick"]').first().click(); await page.locator('#proReg').fill('REG FIRST MAN');
+}
+const pressed = (page: Page) => page.locator('[data-action="pf.pick"][aria-pressed=true], [data-action="y.pick"][aria-pressed=true]').count();
+for (const filled of [false, true]) for (const help of [false, true]) test(`the professional's way, ${filled ? 'his work filled in' : 'only the notice'}${help ? ', then HELP' : ''}: the next man starts at the choice between member and professional`, async ({ page }) => {
+  await asPro(page, filled); // the form itself has no visible help button (its help link is a page of its own): one step Back is the notice, which has one
+  if (help) { if (filled) await page.locator('[data-action="back"]').click(); await page.getByRole('button', { name: /^Help — talk to someone now$|just show me the help numbers$/ }).first().click(); await expect(page.locator(NUMBERS).first()).toBeVisible(); }
+  await keptWhole(page); await page.waitForTimeout(500);
+  if (help) { expect(await screen(page)).toBe('help'); await page.locator('[data-action="back"]').first().click(); await page.waitForTimeout(400); }
+  expect(await screen(page)).toBe('role'); await expect(page.locator('[data-action="goPopiaMember"]')).toBeVisible(); await expect(page.locator('[data-action="goPopiaPro"]')).toBeVisible();
+  // chosen anew, nothing of the first man's is in it, and Back is the choice again
+  await onceMore(page); expect(await on(page)).toBe('000'); for (const b of await page.locator('[role=checkbox]').all()) await b.click(); await page.locator('[data-action="popiaContinue"]').click();
+  expect(await screen(page)).toBe('pro1'); expect(await pressed(page)).toBe(0); expect(await page.locator('#proReg').inputValue()).toBe('');
+  await page.locator('[data-action="back"]').click(); await page.waitForTimeout(300); expect(await screen(page)).toBe('popia');
+});
+
+test('a professional who went on without his years, to the papers: the next man starts at the choice, and the number is gone', async ({ page }) => {
+  await asPro(page, false); await page.locator('[data-action="popiaContinue"]').click(); await page.locator('#proReg').fill('REG FIRST MAN'); await page.locator('[data-action="goPro2"]').click(); await page.waitForTimeout(300); expect(await screen(page)).toBe('pro2');
+  await keptWhole(page); await page.waitForTimeout(500); expect(await screen(page)).toBe('role');
+  await onceMore(page); for (const b of await page.locator('[role=checkbox]').all()) await b.click(); await page.locator('[data-action="popiaContinue"]').click(); expect(await page.locator('#proReg').inputValue()).toBe('');
+});
+
+test('after a professional\'s start the next man joins as a member, and the database says member', async ({ page }) => {
+  test.skip(!process.env.PG_URL_OWNER || !(await (await page.request.get('/api/health')).json()).accounts, 'NO DATABASE — this test DID NOT RUN');
+  let sent: any = null; page.on('request', (r) => { if (r.url().endsWith('/api/auth/signup')) sent = r.postDataJSON(); });
+  await asPro(page, true); await keptWhole(page); await page.waitForTimeout(500); expect(await screen(page)).toBe('role');
+  await page.locator('[data-action="goPopiaMember"]').click(); await page.waitForURL('**/welcome/story'); await page.locator('[data-action="on28.skip"]').click(); await page.waitForURL('**/?screen=popia'); await expect(page.locator('[role=checkbox]').first()).toBeEnabled();
+  expect(await on(page)).toBe('000'); await expect(page.locator('[data-action="popiaContinue"]')).toHaveText('I agree — take me in');
+  for (const b of await page.locator('[role=checkbox]').all()) await b.click(); const sheet = await join(page, name()); await sheet.locator('input[type=password]').press('Enter'); await expect(page.locator('[data-host-screen="codes"]')).toBeVisible({ timeout: 15_000 });
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const { rows } = await db.query('SELECT role FROM operational.accounts WHERE handle = $1', [sent.handle]); await db.end();
+  expect(sent.role).toBe('member'); expect(rows).toEqual([{ role: 'member' }]);
 });

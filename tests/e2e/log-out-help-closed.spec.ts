@@ -71,6 +71,28 @@ test('the app is closed the moment he presses it, before it is kept: the log-out
   await stopped(next);
 });
 
+/** the phone's storage doesn't answer when his request is written: never, or after a while */
+const slowKeeping = (page: Page, ms: number | null) => page.addInitScript((ms) => {
+  const real = SubtleCrypto.prototype.encrypt; // the last step before it is written; HELP is up by then, so this is his request
+  SubtleCrypto.prototype.encrypt = async function (...a) { if (location.search.includes('settings') || location.search.includes('help')) await new Promise((ok) => { if (ms !== null) setTimeout(ok, ms); }); return real.apply(this, a); };
+}, ms);
+for (const after of [0, 1000, 10_000]) test(`his phone's storage never answers, and the app is closed ${after ? after / 1000 + ' s' : 'the moment'} after he pressed it: the log-out is off, and he is told`, async ({ page, context }) => {
+  await slowKeeping(page, null); const go = await askedDuring(page, { keep: false }); go(); await page.waitForTimeout(after);
+  expect(await owed(page)).toBe('s'); if (after) { await expect(page.locator('.phone')).toContainText('Not sent yet'); await expect(page.locator('.phone')).not.toContainText(/could not keep it|saved on this phone/i); }
+  await context.route('**/api/**', (r) => r.abort()); const next = await reopen(page, context); await stopped(next); expect(await owed(next)).toBeNull();
+  await next.unroute('**/api/**').catch(() => {}); await context.unroute('**/api/**'); await open(next, 'settings'); await next.waitForLoadState('networkidle'); // he can always finish it with one more press
+  await next.locator('[data-action="logOut"]').click(); await next.locator('[data-action="logOutNow"]').click(); await next.waitForURL((u) => u.pathname === '/' && !u.search, { timeout: 30_000 }); await expect.poll(() => owed(next), { timeout: 15_000 }).toBeNull(); expect((await next.request.get('/api/me')).ok() && (await (await next.request.get('/api/me')).json()).signedIn).toBeFalsy();
+});
+for (const then of ['the app is closed on HELP', 'he leaves HELP before it']) test(`his phone keeps his request two seconds late, when ${then}: it is there, it goes once, and no log-out clears it silently`, async ({ page, context }) => {
+  await slowKeeping(page, 2000); const handle = name(), go = await askedDuring(page, { keep: false, handle }); go(); const ref = new Set<string>(); context.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets')) ref.add(r.postDataJSON().clientRef); });
+  if (then.startsWith('he')) { await page.waitForTimeout(600); await goHome(page); await stopped(page); await expect.poll(() => waiting(page), { timeout: 8000 }).toBe(1); }
+  else { await expect.poll(() => waiting(page), { timeout: 8000 }).toBe(1); expect(await owed(page)).toBe('s'); await expect(page.locator('.phone')).toContainText('not sent yet'); }
+  await context.route('**/api/**', (r) => r.abort()); const next = await reopen(page, context); expect(await waiting(next)).toBe(1); if (!then.startsWith('he')) await stopped(next);
+  await context.unroute('**/api/**'); const sent = next.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok(), { timeout: 20_000 }); await next.evaluate(() => window.dispatchEvent(new Event('online'))); await sent; await expect.poll(() => waiting(next)).toBe(0); await next.waitForTimeout(1500);
+  expect(ref.size, 'one request').toBe(1); const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
+  try { expect((await db.query('SELECT 1 FROM clinical.crisis_tickets t JOIN operational.accounts a ON a.id = t.raised_by WHERE a.handle = $1', [handle])).rowCount).toBe(1); } finally { await db.end(); }
+});
+
 test('it can not be kept on this phone: the log-out goes on, as it did', async ({ page }) => {
   await page.addInitScript(() => { const real = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function (...a) { if (this.name === 'items') throw new Error('full'); return real.apply(this, a as [unknown]); }; });
   const go = await askedDuring(page, { keep: false }); go();

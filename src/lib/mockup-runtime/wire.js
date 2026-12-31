@@ -915,7 +915,7 @@ export function wire(logic, host) {
       v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.
-      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', sentNoName: 'ticketSentNoName', sentNoReply: 'ticketSentNoReply', sentOnly: 'ticketSent', queued: 'ticketQueued', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut', refused: 'ticketRefused', refusedOff: 'ticketRefusedOff' };
+      const TICKET_LINES = { sending: 'ticketSending', sent: 'ticketSent', sentNoName: 'ticketSentNoName', sentNoReply: 'ticketSentNoReply', sentOnly: 'ticketSent', queued: 'ticketQueued', notYet: 'ticketNotYet', notSaved: 'ticketNotSaved', signedOut: 'ticketSignedOut', refused: 'ticketRefused', refusedOff: 'ticketRefusedOff' };
       const key = TICKET_LINES[/** @type {keyof typeof TICKET_LINES} */ (s.x_ticket)];
       // N21: once it is sent as his, the line follows what the server says about it, and nothing else
       const WHERE = { alerted: 'ticketAlerted', taken: 'ticketTaken', nobody_yet: 'ticketNobodyYet', closed: 'ticketClosed' };
@@ -926,7 +926,7 @@ export function wire(logic, host) {
       v.ticketDemo = s.x_demo && key && s.x_ticket !== 'signedOut' ? askCopy.ticketDemo.value : ''; // X-29
       v.ticketLink = s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
       v.helpMore = s.screen === 'help' ? {
-        sentAs: s.x_unasked && me && ['sending', 'queued', 'sent'].includes(s.x_ticket) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,
+        sentAs: s.x_unasked && me && ['sending', 'queued', 'notYet', 'sent'].includes(s.x_ticket) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,
         again: s.x_ticket === 'sent' ? askCopy.lookAgain.value : '',
         looked: where ? askCopy.lookedAt.value.replace('{time}', new Date(where.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : '',
         write: askCopy.writeInstead.value,

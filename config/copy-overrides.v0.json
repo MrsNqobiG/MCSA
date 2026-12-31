@@ -178,6 +178,10 @@
       "value": "Your saved request for help was not sent: Crisis features is switched off. The numbers above work now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F335): the line under the numbers, above the question, when a request kept on this phone was refused because his Crisis features switch is off. Never promises contact."
     },
+    "ticketNotYet": {
+      "value": "Not sent yet: no connection. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F334): the line under the numbers after \"I'm not safe\" while his phone has not said if it can keep the request. It says neither \"saved\" nor \"could not keep it\". Never promises contact."
+    },
     "ticketNotSaved": {
       "value": "Not sent: no connection, and this phone could not keep it. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."

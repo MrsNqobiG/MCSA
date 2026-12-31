@@ -29,7 +29,7 @@ test('he asks for help, writes, is answered, closes the messages, and writes aga
   expect(await he.evaluate((sel) => { const n = document.querySelector(sel)!, t = document.querySelector('textarea')!; return Boolean(n.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING); }, NUMBERS)).toBe(true);
   await expect(he.getByRole('link', { name: 'Go to my messages' })).toHaveAttribute('href', '#messages');
   await he.getByLabel('Write a message').fill('synthetic: I am at home');
-  await submitForm(he, he.getByRole('button', { name: 'Send' }));
+  await he.getByRole('button', { name: 'Send' }).click();
   await expect(he.getByText('synthetic: I am at home')).toBeVisible();
   await expect(he.locator('main')).not.toContainText(/seen by|read by/i);
 
@@ -44,9 +44,9 @@ test('he asks for help, writes, is answered, closes the messages, and writes aga
   await submitForm(ex, ex.getByRole('button', { name: 'Send' }));
   await expect(ex.getByText('synthetic: I am here with you')).toBeVisible();
 
-  await submitForm(he, he.getByRole('button', { name: 'Check for a reply' }));
+  await he.getByRole('button', { name: 'Check for a reply' }).click();
   await expect(he.getByText('synthetic: I am here with you')).toBeVisible();
-  await submitForm(he, he.getByRole('button', { name: 'Stop messages' }));
+  await he.getByRole('button', { name: 'Stop messages' }).click();
   await expect(he.getByText('You stopped these messages.')).toBeVisible();
 
   await ex.getByLabel('Write to him').fill('synthetic: hello again');
@@ -55,7 +55,7 @@ test('he asks for help, writes, is answered, closes the messages, and writes aga
   await expect(ex.getByLabel('Write to him'), 'his words are not lost').toHaveValue('synthetic: hello again');
 
   await he.getByLabel('Write a message').fill('synthetic: I changed my mind');
-  await submitForm(he, he.getByRole('button', { name: 'Send' }));
+  await he.getByRole('button', { name: 'Send' }).click();
   await expect(he.getByText('You stopped these messages.')).toHaveCount(0);
   await he.goto('/?screen=settings');
   await expect(he.locator('a[href="/care"]'), 'the way back to it, in Settings').toBeVisible();

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import fs from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { oldestReport } from '../helpers/oldest-report';
 
 /**
  * L350 (post-demo prompt, workstream 6 item 1; screens N33 "Access log" and Pro spec C14 "the access log lists
@@ -9,7 +10,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
  * purpose in plain words, and the time. Never the reader's account or handle, never the typed reason (it can
  * hold clinical words), never another man. Written before the implementation. Real database.
  */
-const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT);
+const HAVE_DB = Boolean(process.env.PG_URL_OPERATIONAL && process.env.PG_URL_CLINICAL && process.env.PG_URL_AUDIT && process.env.PG_URL_OWNER);
 if (!HAVE_DB) console.error('TIER-1 access-log SKIPPED: database not configured. Not closable on a skip.');
 
 const ACKS = [true, true, true];
@@ -178,6 +179,12 @@ describe.skipIf(!HAVE_DB)('who has seen my record (Tier 1)', () => {
     if (!p.ok) throw new Error('post failed');
     expect((await reports.fileReport(reporter.accountId, { kind: 'post', ref: p.postId, reason: 'synthetic' })).ok).toBe(true);
     expect((await reports.fileReport(reporter.accountId, { kind: 'member', ref: target.handle.toUpperCase(), reason: 'synthetic' })).ok).toBe(true);
+    const owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER });
+    await owner.connect();
+    try {
+      await owner.query(`UPDATE operational.accounts SET created_at = 'epoch' WHERE id = $1`, [target.accountId]); // a report older than his account is never counted as his
+      for (const ref of [p.postId, target.handle]) await oldestReport(owner, ref);
+    } finally { await owner.end(); }
     const r = await reports.openReportsWithSubjects(200);
     expect(r.subjects).toEqual(expect.arrayContaining([author.accountId, target.accountId]));
     expect(r.reporters).toContain(reporter.accountId);

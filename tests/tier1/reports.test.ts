@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
+import { oldestReport } from '../helpers/oldest-report';
 
 /**
  * M6 — the report control and the ENFORCEMENT queue, written first. Two queues, one rule:
@@ -23,9 +24,6 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     if (!res.ok) throw new Error('signup failed');
     return { ...res, handle };
   };
-
-  /** The list shows the oldest first, 50 at most. His report becomes the oldest one waiting, so it is there however many others a used database holds. */
-  const oldest = (ref: string) => owner.query(`UPDATE operational.reports SET created_at = (SELECT min(created_at) FROM operational.reports) - interval '1 second' WHERE target_ref = $1`, [ref]);
 
   beforeAll(async () => {
     id = await import('../../src/lib/server/identity');
@@ -87,7 +85,7 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'synthetic post that will be removed' });
     if (!p.ok) throw new Error('post failed');
     await reports.fileReport(reporter.accountId, { kind: 'post', ref: p.postId, roomId: 'father' });
-    await oldest(p.postId);
+    await oldestReport(owner, p.postId);
     const open = await reports.openReports();
     const item = open.find((r) => r.ref === p.postId)!;
     expect(item).toBeTruthy();
@@ -112,7 +110,7 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'synthetic post that stays' });
     if (!p.ok) throw new Error('post failed');
     await reports.fileReport(reporter.accountId, { kind: 'post', ref: p.postId });
-    await oldest(p.postId);
+    await oldestReport(owner, p.postId);
     const item = (await reports.openReports()).find((r) => r.ref === p.postId)!;
     expect(item).toBeTruthy();
     const mod = (await op.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0];

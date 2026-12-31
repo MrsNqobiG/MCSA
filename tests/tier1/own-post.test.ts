@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { oldestReport } from '../helpers/oldest-report';
 
 /**
  * F1 (N8, MJ-10..MJ-13): one post with its replies, and what its author may do with it. Written first. Real database.
@@ -266,6 +267,7 @@ describe.skipIf(!HAVE_DB)('a post, its replies, and its author (N8, MJ-10..13)',
       const p = await write(a, { body: 'the rude version' });
       await reports.fileReport(b.accountId, { kind: 'post', ref: p, roomId: 'father', reason: 'rude' });
       await one.editPost(a.accountId, p, 'the polite version');
+      await oldestReport(owner, p);
       const item = (await reports.openReports(200)).find((r) => r.ref === p)!;
       expect(item.target).toMatchObject({ body: 'the polite version', before: ['the rude version'] });
     });

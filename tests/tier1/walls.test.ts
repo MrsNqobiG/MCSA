@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { oldestReport } from '../helpers/oldest-report';
 import cfg from '../../config/walls.v0.json';
 
 /**
@@ -254,6 +255,7 @@ describe.skipIf(!HAVE_DB)('wins, questions and shoutouts (F2)', () => {
       await shout.removeShoutout(g.accountId, s.id);
       expect(await shout.myShoutouts(m.accountId)).toEqual([]);
       const report = await q1(`SELECT id FROM operational.reports WHERE target_kind = 'shoutout' AND target_ref = $1`, [s.id]);
+      await oldestReport(owner, s.id);
       const listed = JSON.stringify(await reports.openReports());
       expect(listed).toContain('words to report');
       const mod = { accountId: (await join()).accountId, role: 'moderator' };

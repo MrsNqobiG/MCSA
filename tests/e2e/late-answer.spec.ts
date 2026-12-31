@@ -39,13 +39,13 @@ const ticketPosts = (page: Page) => {
 
 for (const late of [false, true]) test(`the phone gave up, and MCSA ${late ? 'does the first try only after the second' : 'had done the first try'}: he reads that it was sent, and it is one request`, async ({ page }) => {
   await page.clock.install(); await joinWithCrisisConsent(page); await openCrisis(page);
-  let n = 0, first!: () => Promise<unknown>; const looks: string[] = [];
+  let n = 0, first!: () => Promise<{ status(): number }>; const looks: string[] = [];
   await page.route('**' + TICKET, async (route) => { if (n++) return route.continue(); const send = () => page.request.post(route.request().url(), { headers: { origin: new URL(page.url()).origin }, data: route.request().postDataJSON() }); first = send; if (!late) expect((await send()).status()).toBe(200); }); // the phone never hears it
   await page.route('**' + TICKET + '/status', async (r) => { looks.push(r.request().postDataJSON().ref); await r.continue(); });
   const bodies = ticketPosts(page); await page.locator('[data-action="crisisNotSafe"]').click(); await expect.poll(() => n).toBe(1);
   await advance(page, 13); await expect(page.locator(STATUS)).toContainText('not sent yet', { ignoreCase: true }); expect(await count(bodies[0].clientRef)).toBe(late ? 0 : 1);
   await advance(page, 30, () => n > 1); await expect(page.locator(STATUS)).toContainText('Sent to the on-call team', { timeout: 10_000 });
-  if (late) expect((await first()).toString()).toBeTruthy();
+  if (late) expect((await first()).status()).toBe(200);
   await advance(page, 40); expect(new Set(bodies.map((b) => b.clientRef)).size).toBe(1); expect(bodies).toHaveLength(2); expect(await count(bodies[0].clientRef), 'one request').toBe(1);
   await expect.poll(() => looks.length).toBeGreaterThan(0); expect(new Set(looks)).toEqual(new Set([bodies[0].clientRef]));
 });

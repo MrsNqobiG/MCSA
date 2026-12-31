@@ -131,7 +131,7 @@ describe.skipIf(!HAVE_DB)('the audit queue when things go wrong (L787)', () => {
     expect(await types(actor)).toEqual(['test.good']);
     expect(fs.readFileSync(QUEUE + '.damaged', 'utf8')).toBe(bad.join('\n') + '\n');
     expect(counts().lost - lost).toBe(6);
-    expect(error.mock.calls).toEqual(bad.map(() => ['audit_queue_entry_set_aside', { why: 'damaged' }]));
+    expect(error.mock.calls).toEqual(bad.map(() => ['audit_queue_entry_set_aside', { kind: 'damaged' }]));
   });
 
   it('an entry the store refuses is kept word for word, counted, and logged without its words', async () => {
@@ -141,7 +141,7 @@ describe.skipIf(!HAVE_DB)('the audit queue when things go wrong (L787)', () => {
     expect(await queue.drainAuditQueue()).toEqual({ replayed: 0, failed: 0, remaining: 0 });
     expect(fs.readFileSync(QUEUE + '.damaged', 'utf8')).toBe(line + '\n');
     expect(counts().lost - lost).toBe(1);
-    expect(error.mock.calls).toEqual([['audit_queue_entry_set_aside', { why: 'refused' }]]);
+    expect(error.mock.calls).toEqual([['audit_queue_entry_set_aside', { kind: 'refused' }]]);
   });
 
   it('entries from the old code have no queueId: they are written, beside ones that do, with no made-up id', async () => {

@@ -39,7 +39,7 @@ export function getPool(store: Store): pg.Pool {
   // already discards that client and opens a new one on the next query — so: log the store and
   // the code (never a query, parameter or row), count it for the monitor, and carry on.
   const dropped = (err: Error & { code?: string }) => {
-    log.error('db_connection_dropped', { store, code: err.code ?? 'unknown' });
+    log.error('db_connection_dropped', { store, kind: err.code ?? 'unknown' });
     recordFailOpen('db_connection_dropped');
   };
   pool.on('error', dropped);

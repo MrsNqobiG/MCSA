@@ -57,7 +57,7 @@ function takeOff(n: number): void {
 function setAside(line: string, why: 'damaged' | 'refused'): void {
   fs.appendFileSync(DAMAGED_PATH(), line + '\n');
   auditQueueCount('lost');
-  log.error('audit_queue_entry_set_aside', { why }); // never the entry
+  log.error('audit_queue_entry_set_aside', { kind: why }); // never the entry
 }
 
 /** Append one event. Returns false (and counts a LOST event) only if the disk itself refused. */

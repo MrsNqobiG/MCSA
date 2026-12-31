@@ -4,6 +4,7 @@
  *  - only src/lib/server/log.ts may touch `console` or process.stdout/stderr;
  *  - the logger is called directly, as log.info|warn|error('an_event', { … }): the text is one plain snake_case string,
  *    never built from data, and the fields are written out there and then;
+ *  - every field is one the logger keeps: it drops any other, and the reason would be missing when somebody needs it;
  *  - no field takes a value whose name says content (body, message, note …; the list is CONTENT below).
  * L1007. It cannot know what a harmless name holds: `reason: x` passes. log.ts is the second line: it writes only
  * numbers, booleans and short codes without spaces.
@@ -14,6 +15,7 @@ import ts from 'typescript';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', '..');
 const LOGGER = 'src/lib/server/log.ts';
+const KEPT = new Set((/ALLOWED_FIELDS = new Set\(\[([\s\S]*?)\]\)/.exec(fs.readFileSync(path.join(ROOT, LOGGER), 'utf8'))?.[1] ?? '').match(/\w+/g));
 const CONTENT = new Set(['body', 'text', 'content', 'message', 'messages', 'note', 'notes', 'word', 'words', 'reply', 'comment', 'comments',
   'description', 'title', 'draft', 'answer', 'answers', 'mood', 'checkin', 'passphrase', 'password', 'secret', 'token', 'cookie', 'cookies', 'header', 'headers',
   'authorization', 'stack', 'email', 'phone', 'username']);
@@ -49,6 +51,7 @@ function read(rel, code, firstLine = 1) {
     if (!ts.isObjectLiteralExpression(fields)) return bad(n, 'write the log fields out here, so they can be read');
     for (const p of fields.properties) {
       if (!(ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) || !ts.isIdentifier(p.name)) { bad(p, 'write each log field out as name: value'); continue; }
+      if (!KEPT.has(p.name.text)) bad(p, `the logger drops the field "${p.name.text}": use one of ${[...KEPT].join(', ')}`);
       const look = (v) => {
         if ((ts.isIdentifier(v) || ts.isStringLiteral(v)) && !(ts.isStringLiteral(v) && !ts.isElementAccessExpression(v.parent))) {
           const hit = words(v.text).find((w) => CONTENT.has(w));

@@ -745,11 +745,11 @@ import { createRequestWatch } from './request-watch.js';
     }
   }
   /** F337, F338: one more try for a request for a person that has not gone. A phone with no signal may not get this file: then nothing says that nothing waits */
-  async function tryHelp() {
+  async function tryHelp(told = false) {
     const m = await import('./one-more-try.svelte');
     refusedKinds.delete('/api/crisis/tickets');
     return m.oneMoreTry({ open: () => helpRequester.unanswered(), line: () => logic.state.x_ticket ?? '', no: () => refusedKinds.has('/api/crisis/tickets'),
-      again: () => Promise.all([helpRequester.unanswered() && helpRequester.goNow(), flushQueue()]) });
+      again: () => Promise.all([helpRequester.unanswered() && helpRequester.goNow(), flushQueue()]) }, told);
   }
   function stay() { del = null; setTimeout(() => /** @type {HTMLElement | null} */ (document.querySelector('[data-action="logOut"]'))?.focus()); }
 
@@ -1306,7 +1306,7 @@ import { createRequestWatch } from './request-watch.js';
 
   {#if del}
     <div class="panel" data-host-screen="delete-{del}">
-      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} off={async () => { await offHelpNow(); if (signedIn) itStopped(); }} {tryHelp} />
+      {#if del === 'logout'}<Out who={myHandle} {half} out={logOut} {stay} off={async () => { await offHelpNow(); if (signedIn) itStopped(); }} {tryHelp} line={(v, logic.state.x_ticket ?? '')} />
       {:else if del !== 'signin'}<Leave now={del} line={notice} {busy} {tryHelp} press={(/** @type {string} */ p) => leaving(true, undefined, p)} again={() => leaving(false)} close={() => { del = null; notice = ''; }} />
       {:else}
         <div class="head">

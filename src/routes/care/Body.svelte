@@ -28,8 +28,8 @@
     {/if}
     {#if data.messages.some((m) => m.lost)}<p class="box" role="alert">One or more messages could not be opened. Please use a number above now.</p>{/if}<!-- ⟦CLINICIAN-UNSIGNED⟧ -->
     {#if data.thread?.closed}<p class="box"><b>You stopped these messages.</b> Nobody from MCSA can write to you here. The on-call team can still see that you asked for help.{data.canWrite ? ' To start again, write a message.' : ''}</p>{/if}
-    <!-- L942: what "Check for a reply" found. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
-    {#if data.looked === 'none'}<p class="box" role="status">No new reply yet. If you need someone now, please use a number above.</p>{:else if data.looked === 'new'}<p class="box" role="status">There is a new reply below.</p>{/if}
+    <!-- L942: what "Check for a reply" found, or what came while he was writing. It stays true when the same address is loaded again. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+    {#if data.looked === 'none' && !form}<p class="box" role="status">No new reply yet. If you need someone now, please use a number above.</p>{:else if data.looked === 'new'}<p class="box" role="status">There is a reply below that was not on this page before you pressed the button.</p>{/if}
   </div>
 
   {#if !data.signedIn}
@@ -44,7 +44,7 @@
         {#each data.messages as m}<li><h3>{m.role === 'member' ? 'You' : 'On-call professional'}, {when(m.at)}</h3><p class={m.lost ? '' : 'msg'}>{m.text}</p></li>{/each}
       </ul>
     {:else if !data.down && data.canWrite}<p>No messages yet. You can write first.</p>{/if}
-    {#if data.canWrite}<form method="POST" action="?/send&t={data.thread.id}#messages" class="fields">
+    {#if data.canWrite}<form method="POST" action="?/send&t={data.thread.id}{data.down ? '' : `&seen=${fromTeam}`}#messages" class="fields">
       <input type="hidden" name="id" value={data.thread.id} /><input type="hidden" name="ref" value={form?.ref || data.ref} />
       <label>Write a message<textarea name="text" rows="4" maxlength="2000" required>{form?.text ?? ''}</textarea></label>
       <button>Send</button>

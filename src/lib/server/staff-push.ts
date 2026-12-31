@@ -145,7 +145,7 @@ export async function unreachable(): Promise<{ handle: string; why: 'on call' | 
     `SELECT a.id, a.handle, CASE WHEN a.role = $1 THEN 'escalation' WHEN o.is_backup THEN 'backup' ELSE 'on call' END AS why
        FROM operational.accounts a LEFT JOIN operational.on_call o ON o.account_id = a.id
       WHERE a.deletion_requested_at IS NULL AND (a.role = $1 OR (o.active AND a.role = 'expert' AND a.expert_status = 'verified'))
-      ORDER BY 2, 1`, [cfg.escalationRole]);
+      ORDER BY why, a.handle`, [cfg.escalationRole]);
   const phones = (await getPool('operational').query(`SELECT account_id, endpoint_hash, sub_enc FROM operational.staff_alert_devices WHERE gone_at IS NULL AND account_id = ANY($1::uuid[])`, [rows.map((r) => r.id)])).rows;
   const reached = new Set(phones.filter((d) => opens(d)).map((d) => d.account_id));
   return rows.filter((r) => !reached.has(r.id)).slice(0, 100).map(({ handle, why }) => ({ handle, why }));

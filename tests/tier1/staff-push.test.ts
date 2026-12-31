@@ -124,6 +124,12 @@ describe.skipIf(!HAVE_DB)('staff push alerts (Tier 1)', () => {
     await say(t, 'opened'); expect(await facts()).toEqual([true, false, false]); // the old alert's token
   });
 
+  it('the list of who no alert can reach is grouped by what they are there for, then by name', async () => {
+    const ids: string[] = [], tag = randomBytes(4).toString('hex');
+    for (const [name, backup] of [['a', false], ['b', true], ['c', false]] as const) { const x = await expert(); ids.push(x); await owner.query(`UPDATE operational.accounts SET handle = $2 WHERE id = $1`, [x, `${tag}_${name}`]); await owner.query(`INSERT INTO operational.on_call (account_id, is_backup, active) VALUES ($1, $2, true)`, [x, backup]); }
+    const all = await push.unreachable(); expect(all.filter((u) => u.handle.startsWith(tag)).map((u) => u.handle.at(-1))).toEqual(['b', 'a', 'c']); expect(all.map((u) => u.why)).toEqual(all.map((u) => u.why).sort());
+    await owner.query(`DELETE FROM operational.on_call WHERE account_id = ANY($1::uuid[])`, [ids]);
+  });
   it('a phone the service has dropped is marked, never called again, and its owner counts as unreachable', async () => {
     const id = await expert();
     await owner.query(`INSERT INTO operational.on_call (account_id, is_backup, active) VALUES ($1, false, true)`, [id]);

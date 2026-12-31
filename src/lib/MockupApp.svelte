@@ -163,8 +163,9 @@ import { createRequestWatch } from './request-watch.js';
     if (onList.delete(ref) && !onList.size) { if (queuedNotice.startsWith(ON_LIST_LINE)) queuedNotice = OURS_LINE; if (logic.state.x_heavyTold === 'request') logic.setState({ x_heavyTold: false }); }
   }
   /** our server answered, and could not take it: what is up may not go on speaking of signal */
-  const ours = () => { ourFault = true; if ([QUEUED_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = OURS_LINE; };
+  const ours = () => { ourFault = keptForUs = true; if ([QUEUED_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = OURS_LINE; };
   let ourFault = $state(false); // the last answer about a check-in kept here: our server can't store it now, so its line does not speak of signal
+  let keptForUs = false; // one of those kept here was: it is tried each time he opens Home, whatever a later one met
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
   const SIGNED_OUT_LINE = "Not sent: you're signed out. Saved on this phone; it goes when you sign in here again.";
@@ -230,7 +231,7 @@ import { createRequestWatch } from './request-watch.js';
     } catch {
       try {
         await enqueue(path, body, myHandle);
-        if (path === '/api/checkin') { ourFault = line === KEPT_LINE || line === OURS_LINE; }
+        if (path === '/api/checkin') { ourFault = line === KEPT_LINE || line === OURS_LINE; keptForUs ||= ourFault; }
         if (listed) sayOnList(String(body.clientRef)); else queuedNotice = line;
         if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }, line === KEPT_LINE || line === OURS_LINE); // O4 loop 2
       } catch {
@@ -325,7 +326,7 @@ import { createRequestWatch } from './request-watch.js';
   /** @type {Promise<{ sent: number, left: number }> | null} O4: one flush at a time; a second caller joins the running one */
   let flushRun = null;
   /** L942: a fault on our side never makes the browser say "online", so a kept check-in is tried when he comes back to the app and each time he opens Home, as its line says. Not counted among the timed tries. */
-  function tryOurs() { if (ourFault && signedIn) void flushQueue().then((r) => { if (!r.left) return sync.drain(); }); }
+  function tryOurs() { if (keptForUs && signedIn) void flushQueue().then((r) => { if (!r.left) return sync.drain(); }); }
   const homeUp = $derived(v.screenId === 'home'); // once per visit: `v` is rebuilt at every change
   $effect(() => { if (homeUp) untrack(tryOurs); });
   /** L165: settles once every older kept move of a switch he has just moved is removed (local IndexedDB only) */
@@ -340,10 +341,10 @@ import { createRequestWatch } from './request-watch.js';
         const r = await flush(sendQueued, myHandle); // L94: only his own items
         if (r.sent && !r.left && [...WAITING, ON_LIST_LINE + KEPT_LINE].includes(queuedNotice)) queuedNotice = '';
         if (r.sent) signedOutHere = false;
-        if (!r.left) ourFault = false;
-        else if (ourFault) { const kept = await keptByPath().catch(() => null); if (kept && !kept['/api/checkin'] && !kept['?']) ourFault = false; } // what waits is no check-in: another tab sent it
+        if (!r.left) ourFault = keptForUs = false;
+        else if (keptForUs) { const kept = await keptByPath().catch(() => null); if (kept && !kept['/api/checkin'] && !kept['?']) ourFault = keptForUs = false; } // what waits is no check-in: another tab sent it
         // one kept by an earlier page: this page has no tries of its own for it yet
-        if (ourFault && !Object.entries(syncStates).some(([k, s]) => isCheckin(k) && (s === 'waiting' || s === 'sending'))) sync.add({ key: `/api/checkin:${++syncSeq}`, path: '/api/checkin' }, true);
+        if (keptForUs && !Object.entries(syncStates).some(([k, s]) => isCheckin(k) && (s === 'waiting' || s === 'sending'))) sync.add({ key: `/api/checkin:${++syncSeq}`, path: '/api/checkin' }, true);
         return r;
       } catch { return { sent: 0, left: 0 }; }
     })().finally(() => { flushRun = null; });

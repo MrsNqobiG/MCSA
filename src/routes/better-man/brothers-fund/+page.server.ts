@@ -3,17 +3,18 @@ import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { askFund, fundHasMoney, myFund, takeBackFund, whoCanIName } from '$lib/server/brothers-fund';
 import { limited } from '$lib/server/ratelimit';
+import { canSeal } from '$lib/server/crypto';
 
 /** F15 · BM-45 and BM-46. Members only. A failed read is said as such, never shown as "no requests". */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  const none = { hasMoney: false, asks: [], named: [], brothers: [] as string[] };
+  const none = { canWrite: canSeal(), hasMoney: false, asks: [], named: [], brothers: [] as string[] };
   if (!locals.session) return { state: 'signed_out' as const, ...none };
   if (locals.session.role !== 'member') return { state: 'staff' as const, ...none };
   const me = locals.session.accountId;
   try {
     const [hasMoney, mine, brothers] = await Promise.all([fundHasMoney(), myFund(me), whoCanIName(me)]);
-    return { state: 'ok' as const, hasMoney, ...mine, brothers };
+    return { ...none, state: 'ok' as const, hasMoney, ...mine, brothers };
   } catch { return { state: 'failed' as const, ...none }; }
 };
 

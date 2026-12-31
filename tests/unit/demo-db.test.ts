@@ -107,18 +107,18 @@ describe('L942: a build from before the demo database', () => {
       const old = path.join(dir, 'other.env'), down = path.join(dir, 'down.cjs');
       // no database in this test: a real one of that name would be dropped
       fs.writeFileSync(down, `require(${JSON.stringify(path.resolve('node_modules/pg'))}).Client.prototype.connect = () => Promise.reject(new Error('SYNTH no database'));`);
-      const reset = () => spawnSync(process.execPath, ['--require', down, tool('demo-db.mjs'), '--env', 'other.env', '--reset'], { cwd: dir, encoding: 'utf8', timeout: 20_000, env: { PATH: process.env.PATH } });
-      for (const [points, says] of [['mcsa_test', 'REFUSED: other.env points at another database'], ['mcsa_demo', 'SYNTH no database']]) {
+      const reset = () => spawnSync(process.execPath, ['--require', down, tool('demo-db.mjs'), '--env', 'other.env', '--db', 'mcsa_demo_unit_nobody', '--reset'], { cwd: dir, encoding: 'utf8', timeout: 20_000, env: { PATH: process.env.PATH } });
+      for (const [points, says] of [['mcsa_test', 'REFUSED: other.env points at another database'], ['mcsa_demo_unit_nobody', 'SYNTH no database']]) {
         const text = `A=1\nPG_URL_OWNER=postgres://u:p@localhost:1/${points}\n`; fs.writeFileSync(old, text);
         const r = reset(); expect([r.status, r.stderr], points).toEqual([1, expect.stringContaining(says)]); expect(r.stdout, points).not.toContain('added FIELD_WRITE_FORMAT'); expect(fs.readFileSync(old, 'utf8'), points).toBe(text);
       }
       // the database is made anew (stood in for): only then does the file get the setting, and only one that lacks it; it stops at the next step, which this folder does not have
-      fs.writeFileSync(down, `const C = require(${JSON.stringify(path.resolve('node_modules/pg'))}).Client.prototype; C.connect = C.query = C.end = () => Promise.resolve();`);
-      for (const [has, text] of [[false, 'A=1\nPG_URL_OWNER=postgres://u:p@localhost:1/mcsa_demo\n'], [true, 'FIELD_WRITE_FORMAT=mcs2\nPG_URL_OWNER=postgres://u:p@localhost:1/mcsa_demo\n']] as const) {
-        fs.writeFileSync(old, text); const r = reset(); expect(r.stderr).toContain('tools/migrate.mjs failed'); expect(r.stdout.includes('added FIELD_WRITE_FORMAT=mcs2 to other.env: run npm run build')).toBe(!has); expect(fs.readFileSync(old, 'utf8')).toBe(has ? text : text + 'FIELD_WRITE_FORMAT=mcs2\n');
+      fs.writeFileSync(down, `const C = require(${JSON.stringify(path.resolve('node_modules/pg'))}).Client.prototype; C.query = C.end = () => Promise.resolve(); C.connect = () => { process.stdout.write('SYNTH stand-in\\n'); return Promise.resolve(); };`);
+      for (const [has, text] of [[false, 'A=1\nPG_URL_OWNER=postgres://u:p@localhost:1/mcsa_demo_unit_nobody\n'], [true, 'FIELD_WRITE_FORMAT=mcs2\nPG_URL_OWNER=postgres://u:p@localhost:1/mcsa_demo_unit_nobody\n']] as const) {
+        fs.writeFileSync(old, text); const r = reset(); expect(r.stderr).toContain('tools/migrate.mjs failed'); expect(r.stdout, 'never a real database').toContain('SYNTH stand-in'); expect(r.stdout.includes('added FIELD_WRITE_FORMAT=mcs2 to other.env: run npm run build')).toBe(!has); expect(fs.readFileSync(old, 'utf8')).toBe(has ? text : text + 'FIELD_WRITE_FORMAT=mcs2\n');
       }
       // no demo file yet: one is written, for this database
-      fs.rmSync(old); expect(reset().stdout).toContain('wrote other.env'); expect(fs.readFileSync(old, 'utf8')).toMatch(/^PG_URL_OWNER=\S+\/mcsa_demo$/m);
+      fs.rmSync(old); expect(reset().stdout).toContain('wrote other.env'); expect(fs.readFileSync(old, 'utf8')).toMatch(/^PG_URL_OWNER=\S+\/mcsa_demo_unit_nobody$/m);
       // a reset adds the setting to a file from before it, once
       fs.writeFileSync(path.join(dir, 'old.env'), 'A=1\n'); expect([addWriteFormat(path.join(dir, 'old.env')), addWriteFormat(path.join(dir, 'old.env')), fs.readFileSync(path.join(dir, 'old.env'), 'utf8')]).toEqual([true, false, 'A=1\nFIELD_WRITE_FORMAT=mcs2\n']);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }

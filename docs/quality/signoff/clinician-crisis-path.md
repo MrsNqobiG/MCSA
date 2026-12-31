@@ -36,7 +36,7 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 
 Decide each value, in writing, with the date.
 
-### When words can't be opened (27 Dec, L942): twenty-one lines, none read by a clinician yet
+### When words can't be opened (27 Dec, L942): twenty-three lines, none read by a clinician yet
 
 A fault on our side (a lost or wrong key, a damaged value) can leave a man's words unreadable. The request itself, its tier and its time are still there. With no key on the server at all, words sent with a new request are not kept (the request is, and says so, line 7); a check-in is not kept either, but a heavy one still puts its request on the queue.
 
@@ -60,7 +60,9 @@ A fault on our side (a lost or wrong key, a damaged value) can leave a man's wor
 18. When a value could not be opened this time. The page he downloads his file from says: "It is not complete. Entries that could not be opened now: 1. The fault is on our side. Download it again later, and before you delete your account." The file itself opens with: "THIS COPY IS NOT COMPLETE. Entries that could not be opened now: 1. Each says so where it stands. The fault is on our side. Ask for your file again later, and before you delete your account."
 19. The man, under "Who has seen your record", when a professional opened his request and the words did not open: "opened your help request, but could not read your words". The page has a link "I need help now".
 20. The man, in the same place, when only the team's own earlier replies could be read: "opened your help request. Your own words could not be read, but what the team wrote to you could".
-21. The man, on his messages, after "Check for a reply": "No new reply yet. If you need someone now, please use a number above." or "There is a new reply below."
+21. The man, on his messages, after "Check for a reply": "No new reply yet. If you need someone now, please use a number above." or, also after "Send", "There is a reply below that was not on this page before you pressed the button."
+22. The man, on the Contact page, in place of an answer to a note whose words are lost for good: "We lost these words for good, so nobody can answer them. The fault is ours. Please write it again." Nobody can tell whether that note held anything heavy. The link "I need help now" stands at the top of the page; should the line repeat it?
+23. The same man, while the words may still open later: "We can't open this one now, so nobody can answer it yet. The fault is ours. You can write it again."
 
 
 **The heaviest face twice in a day.** Each tap puts its own request on the queue, also while an earlier one still waits or after a professional took it. So a professional may see two requests from one man, and nothing he says again is missed. Is that right?

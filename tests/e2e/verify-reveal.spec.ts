@@ -59,6 +59,7 @@ test('one registration number at a time: hidden in the queue, revealed on reques
     // one press: his number, and no one else's
     await submitForm(mod, item.getByRole('button', { name: `Show registration number for ${handle}` }));
     await expect(mod.locator('li.item', { hasText: handle }).locator('.reg')).toHaveText(REG);
+    await expect(mod.locator('#verify-said'), 'and a screen reader says it').toBeFocused();
     await expect(mod.locator('.reg')).toHaveCount(1);
     expect(await mod.content(), "only that expert's number: the other stays hidden").not.toContain(REG2);
     await expect(mod.locator('li.item', { hasText: handle2 }).getByRole('button', { name: `Show registration number for ${handle2}` })).toBeVisible();

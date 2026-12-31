@@ -75,7 +75,7 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   const ticketId: string = rows[0].id;
   await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind, meta) VALUES ($1, 'created', $2)`, [
     ticketId,
-    JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(wordsNotKept ? { wordsNotKept } : {}), ...(opts.meta ?? {}) }) // #44: the hint, so a care thread opens only for his own not_safe
+    JSON.stringify({ source: opts.source, tier, ...(opts.hint && opts.source !== 'checkin' ? { hint: opts.hint } : {}), ...(wordsNotKept ? { wordsNotKept } : {}), ...(opts.meta ?? {}) }) // #44: the hint, so a care thread opens only for his own not_safe. L942: never for a check-in, where the hint is his mood, and that is stored encrypted only
   ]);
   // Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
   if (isTier1) await q.query(`INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, 'broadcast')`, [ticketId]);

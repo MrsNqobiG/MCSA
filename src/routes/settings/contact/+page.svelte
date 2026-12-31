@@ -122,8 +122,8 @@
               <p class="lk-meta">{TOPICS[n.topic]} · {when(n.at)}</p>
               <p class="words">{n.words}</p>
               {#if n.answer}<div class="answer"><p class="lk-meta">MCSA answered · {when(n.answeredAt ?? n.at)}</p><p class="words">{n.answer}</p></div>
-              {:else if n.forGood}<p>We lost these words for good, so nobody can answer them. The fault is ours. Please write it again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
-              {:else if n.lost}<p>We can't open this one now, so nobody can answer it yet. The fault is ours. You can write it again.</p><!-- ⟦COPY-UNREVIEWED⟧ -->
+              {:else if n.forGood}<p>We lost these words for good, so nobody can answer them. The fault is ours. Please write it again.</p><!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+              {:else if n.lost}<p>We can't open this one now, so nobody can answer it yet. The fault is ours. You can write it again.</p><!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
               {:else}<p class="lk-meta">Waiting for a person.</p>{/if}
               <button class="lk-btn ghost" aria-label="{sure === n.id ? 'Yes, delete it for good' : 'Delete'}: {TOPICS[n.topic]}, {when(n.at)}" onclick={() => remove(n.id)}>{sure === n.id ? 'Yes, delete it for good' : 'Delete'}</button>
             </li>

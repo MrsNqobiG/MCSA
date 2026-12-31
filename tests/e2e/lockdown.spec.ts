@@ -101,6 +101,8 @@ test('lockdown: reading stops for staff, the help path keeps working, two admins
     const glassBody = await glass.text();
     expect(glassBody).toContain('Ticket content');
     expect(glassBody).toContain('Logged as break-glass.');
+    // said where the page lands, beside his words (drawn from the answer above: a second real read is refused)
+    expect(glassBody.match(/id="queue-content"[^>]*>([\s\S]*?)<\/div>/)?.[1]).toContain('Logged as break-glass.');
     // ... and no more: a second read of it is refused
     const refused = await form(ex.request, baseURL!, '/expert?/view', { ticketId, why: 'again during lockdown (synthetic)' });
     expect(refused.status()).toBe(403);

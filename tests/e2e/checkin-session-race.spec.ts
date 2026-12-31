@@ -242,6 +242,16 @@ test('L942: it goes when Home is open, as the line says: not from another page',
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/checkin') && r.status() === 200); await page.goto('/?screen=home'); await saved;
 });
 
+for (const later of ['has no answer', 'is stored'] as const) test(`L942: one check-in is kept for a fault on our side and a later one ${later}: opening Home still sends the first`, async ({ page }) => {
+  await join(page); await page.clock.install(); let mode: 'fault' | 'later' | 'ok' = 'fault'; const stored: string[] = [], first: { ref?: string } = {};
+  await page.route('**/api/checkin', async (r) => { const ref = r.request().postDataJSON().clientRef as string; first.ref ??= ref; if (mode === 'ok' || (mode === 'later' && ref !== first.ref && later === 'is stored')) { stored.push(ref); return r.continue(); } return mode === 'later' && ref !== first.ref ? r.abort() : noKey(r); });
+  await openCheckin(page); await page.locator(MOOD).nth(2).click(); await page.locator(TOLD).getByRole('button', { name: 'Sharp' }).click(); mode = 'later';
+  await page.clock.runFor(700_000); await page.waitForTimeout(300); // past the ten minutes in which a second tap is the same check-in, and past its timed tries
+  await openCheckin(page); await page.locator(MOOD).nth(3).click(); await page.waitForTimeout(500); const close = page.locator(TOLD).getByRole('button', { name: 'Sharp' }); if (await close.isVisible()) await close.click();
+  await page.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); mode = 'ok'; expect(stored).not.toContain(first.ref);
+  await page.locator('[data-action="back"]:visible').first().click(); await expect.poll(() => stored, { timeout: 10_000 }).toContain(first.ref);
+});
+
 test('L942: sent by another tab: this one no longer says that a check-in waits', async ({ page, context }) => {
   await join(page);
   let broken = true; await context.route('**/api/checkin', (r) => (broken ? noKey(r) : r.continue()));

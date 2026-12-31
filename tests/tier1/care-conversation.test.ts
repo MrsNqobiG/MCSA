@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import pg from 'pg';
 import { randomUUID as id } from 'node:crypto';
 import monitorCfg from '../../config/monitor.v0.json';
@@ -117,6 +117,21 @@ describe.skipIf(!HAVE_DB)('the professional\'s messages page (Tier 1)', () => {
     const s = await act('reply', ex, t, 'synthetic: too late');
     expect(s.done).toBeUndefined();
     expect(s.message).toMatch(/Not sent/);
+  });
+
+  it('his message was stored and the answer was lost: sent again, it is one message, the professional is told once and it is in the log', async () => {
+    const ex = expert(), t = await ticket(ex), him = (await cl.query(`SELECT raised_by FROM clinical.crisis_tickets WHERE id = $1`, [t])).rows[0].raised_by as string, { getPool } = await import('../../src/lib/server/db'), told: string[] = [];
+    const say = (ref: string, text = 'synthetic: are you there') => care.postCareMessage({ ticketId: t, senderId: him, text, clientRef: ref }, async (who) => { told.push(who); }), posts = async () => (await au.query(`SELECT 1 FROM audit.log WHERE actor = $1 AND event_type = 'clinical.care_posted'`, [him])).rowCount;
+    const pool = getPool('clinical'), real = pool.query.bind(pool), breaks = (at: 'before' | 'after') => vi.spyOn(pool, 'query').mockImplementation((async (q: string, a: unknown[]) => { if (!/INSERT INTO clinical.care_messages/.test(q)) return real(q, a); if (at === 'after') await real(q, a); throw new Error('SYNTH no answer'); }) as never);
+    expect(await care.closeThread(t, him)).toBe(true); const shut = async () => (await care.ownThreads(him))[0].closed, ref = id(); expect(await shut()).toBe(true);
+    let spy = breaks('before'); await expect(say(ref)).rejects.toThrow('SYNTH'); spy.mockRestore(); expect([await shut(), told, await posts()], 'nothing stored, nothing opened').toEqual([true, [], 0]);
+    spy = breaks('after'); await expect(say(ref)).rejects.toThrow('SYNTH'); spy.mockRestore(); expect([await shut(), told, await posts()], 'stored, so open again; nobody told yet').toEqual([false, [], 0]);
+    for (let i = 0; i < 2; i++) expect(await say(ref)).toMatchObject({ ok: true }); expect([told, await posts()]).toEqual([[ex], 1]);
+    expect((await act('reply', ex, t, 'synthetic: I am here')).done).toMatch(/^Sent/); expect((await cl.query(`SELECT count(*)::int n FROM clinical.care_messages WHERE ticket_id = $1 AND sender_role = 'member'`, [t])).rows[0].n).toBe(1);
+    // he stopped it again since: the late second press of the old message does not open it
+    expect(await care.closeThread(t, him)).toBe(true); expect(await say(ref)).toMatchObject({ ok: true }); expect(await shut()).toBe(true);
+    // the log can't be read: his retry still ends well, and the professional is told once more
+    const log = vi.spyOn(getPool('audit'), 'query').mockRejectedValue(new Error('SYNTH down') as never); try { expect(await say(ref)).toMatchObject({ ok: true }); } finally { log.mockRestore(); } expect(told).toEqual([ex, ex]);
   });
 
   const lockdown = () => owner.query(`INSERT INTO operational.lockdowns (trigger, started_by, reason) VALUES ('admin', gen_random_uuid(), 'synthetic') RETURNING id`).then((r) => r.rows[0].id as string);

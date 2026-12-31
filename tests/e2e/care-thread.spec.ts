@@ -49,7 +49,12 @@ test('he asks for help, writes, is answered, closes the messages, and writes aga
 
   await submitForm(he, he.getByRole('button', { name: 'Check for a reply' })); // the second press with nothing new in between: asked again, not only a jump down the page
   await expect(he.getByText('synthetic: I am here with you')).toBeVisible();
-  await expect(he.locator('#messages')).toContainText('There is a new reply below.');
+  await expect(he.locator('#messages')).toContainText('There is a reply below that was not on this page before you pressed the button.');
+  await he.reload(); await expect(he.locator('#messages'), 'loaded again, nothing is called new').not.toContainText(/new reply/i);
+  // a reply that lands while he is writing is said with his own "Sent."
+  await he.getByLabel('Write a message').fill('synthetic: are you there'); await ex.getByLabel('Write to him').fill('synthetic: I am calling now'); await submitForm(ex, ex.getByRole('button', { name: 'Send' }));
+  await submitForm(he, he.getByRole('button', { name: 'Send' })); await expect(he.locator('#messages')).toContainText('Sent.'); await expect(he.locator('#messages')).toContainText('There is a reply below that was not on this page'); await expect(he.getByText('synthetic: I am calling now')).toBeVisible();
+  await he.getByLabel('Write a message').fill('synthetic: thank you'); await submitForm(he, he.getByRole('button', { name: 'Send' })); await expect(he.locator('#messages')).toContainText('Sent.'); await expect(he.locator('#messages')).not.toContainText(/There is a reply below|No new reply/);
   await submitForm(he, he.getByRole('button', { name: 'Stop messages' }));
   await expect(he.getByText('You stopped these messages.')).toBeVisible();
 

@@ -87,7 +87,7 @@ describe.skipIf(!HAVE_DB)('a server with no field key (Tier 1)', () => {
     }
     const mine = (await his()).filter((t) => !before.includes(t)); tickets.push(...mine);
     expect([mine.length, await moods()]).toEqual([1, 0]);
-    expect((await born(mine[0]))[0].meta).toMatchObject({ source: 'checkin', hint: 'heavy' });
+    expect((await born(mine[0]))[0].meta).toEqual({ source: 'checkin', tier: expect.any(Number) }); // never the mood itself, readable
     // "in the list, nobody has been alerted" is said only while that is so
     const again = () => storeCheckin(man, 'heavy', undefined, ref), asIt = (status: string) => cl.query('UPDATE clinical.crisis_tickets SET status = $2 WHERE id = $1', [mine[0], status]);
     expect(await (await import('../../src/lib/server/triage')).claimTicket(mine[0], expert)).toBe(true); expect(await again(), 'somebody has it').toEqual({ ok: false, reason: 'not_kept' });

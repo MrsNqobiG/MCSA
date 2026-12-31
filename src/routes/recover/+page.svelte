@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { owe, owes } from '$lib/log-out-owed.js';
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   // The mock-up has no recovery screen (nor a sign-in one) — this follows the same idiom as
   // the host's handle step. Copy is new → ⟦COPY-UNREVIEWED⟧.
   let { form } = $props();
+  onMount(() => document.getElementById('recover-said')?.focus()); // there from the start: a screen reader would not say it
   $effect(() => { if (form?.recovered || form?.codes) owe(owes('w') ? 'w' : ''); }); // F42: he is signed in anew here, so an older log-out has nothing left to end
 </script>
 
@@ -30,7 +32,7 @@
     <a class="primary" href="/?screen=home" data-sveltekit-reload>I've saved them — take me in</a>
   {:else if form && 'renew' in form}
     <h1>New recovery codes</h1>
-    <p class="err" role="alert">{form.message}</p>
+    <p id="recover-said" class="err" role="alert" tabindex="-1">{form.message}</p>
     {@render newCodes('primary', 'Give me five new codes')}
     <a class="quiet" href="/?screen=home" data-sveltekit-reload>Not now</a>
   {:else if form?.recovered}
@@ -50,7 +52,7 @@
   {:else}
     <h1>Get back in</h1>
     <p class="sub">Use one of the recovery codes you saved when you joined. Each one works once. We can't reset your passphrase any other way — we don't know who you are.</p>
-    {#if form?.message}<p class="err" role="alert">{form.message}</p>{/if}
+    {#if form?.message}<p id="recover-said" class="err" role="alert" tabindex="-1">{form.message}</p>{/if}
     <form method="POST" action="?/recover" class="fields">
       <label>Handle <input name="handle" defaultValue={form?.handle ?? ''} autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" required /></label>
       <label>Recovery code <input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="40" required /></label>

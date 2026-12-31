@@ -19,7 +19,8 @@
   /** F72: what he picked or typed before this code arrived stays (Safari on CI: the list went back to "Pick a brother", and the form then refused to send without a word) */
   const early = (id: string, was: string) => (typeof document === 'undefined' ? was : (document.getElementById(id) as HTMLSelectElement | HTMLTextAreaElement | null)?.value || was);
   let mine = $state(early('fund-note', back(false))), his = $state(early('fund-why', back(true))), brother = $state(early('fund-who', ''));
-  const LOST = "We can't open what you wrote, so nobody can answer it now. The fault is ours. You can take it back and ask again."; // L942 ⟦COPY-UNREVIEWED⟧
+  // L942 ⟦COPY-UNREVIEWED⟧: he is told to ask again only where he can; what he takes back is deleted, and the words may open again
+  const LOST = $derived("We can't open what you wrote, so nobody can answer it now. The fault is ours. " + (data.hasMoney && data.canWrite ? "The words may open again. If you don't want to wait, you can take it back and ask again." : "The words may open again, so leave it here if you can. If you take it back, you can't send a new one now."));
   const waiting = $derived(data.asks.some((a) => a.open));
   const send: SubmitFunction = ({ cancel, action, formData }) => {
     if (busy) { cancel(); return; }

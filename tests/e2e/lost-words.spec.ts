@@ -1,8 +1,8 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import pg from 'pg';
-import { pressInView, signInAsSyntheticExpert } from './targets';
+import { pressInView, signInAsSyntheticAdmin, signInAsSyntheticExpert } from './targets';
 
 /** L942: stored words that no longer open, on the real pages. Damaged in the database here, as after a lost key. Synthetic people and words. */
 test.use({ viewport: { width: 320, height: 640 } });
@@ -169,4 +169,19 @@ test('his messages: what the page has to say after he sends is what the jump lan
   await page.goto('/care'); await page.getByLabel('Write a message').fill('   '); await page.getByRole('button', { name: 'Send' }).click();
   await expect(page).toHaveURL(/#messages$/); await expect(page.locator('#messages')).toBeFocused(); await expect(page.locator('#messages')).toHaveText('Write something first.');
   await clean(page);
+});
+
+test('a wrong recovery code, a wrong first code of an authenticator app, and an answer to a note: each says so where the page lands', async ({ page, browser, baseURL }) => {
+  const handle = await join(page.context(), baseURL!); await page.context().clearCookies(); await page.goto('/recover');
+  await page.getByLabel('Handle').fill(handle); await page.getByLabel('Recovery code').fill('AAAA-AAAA-AAAA-AAAA'); await page.getByLabel('New passphrase').fill('synthetic new words'); await page.getByRole('button', { name: 'Change my passphrase' }).click();
+  await expect(page.locator('#recover-said')).toBeFocused(); await expect(page.locator('#recover-said')).not.toHaveText('');
+  const opts = { viewport: { width: 320, height: 640 }, ignoreHTTPSErrors: true }, [ce, ca, cm] = await Promise.all([browser.newContext(opts), browser.newContext(opts), browser.newContext(opts)]);
+  try {
+    // a professional with no second factor yet
+    const ex = await ce.newPage(); expect((await ce.request.post(baseURL! + '/api/auth/signup', { data: { handle: 'lx_' + randomBytes(5).toString('hex'), passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, false, false, false] }, headers: { origin: baseURL! } })).ok()).toBe(true);
+    await ex.goto('/mfa/enrol'); await ex.locator('input[name="code"]').fill('000000'); await ex.locator('form:has(input[name="code"]) button').click(); await expect(ex.locator('#enrol-said')).toBeFocused();
+    // the desk where notes to the team are answered
+    const man = await join(cm, baseURL!), words = 'synthetic note ' + randomBytes(4).toString('hex'), ad = await ca.newPage(); expect((await cm.request.post(baseURL! + '/api/contact', { data: { topic: 'idea', words, ref: randomUUID() }, headers: { origin: baseURL! } })).ok()).toBe(true);
+    test.skip(!(await signInAsSyntheticAdmin(ad)), 'no admin — this part DID NOT RUN'); await ad.goto('/admin/contact'); const note = ad.locator('li', { hasText: words }); await expect(note).toContainText(man); await note.getByLabel(/^Your answer to/).fill('synthetic answer'); await note.getByRole('button', { name: 'Send answer' }).click(); await expect(ad.locator('#desk-said')).toBeFocused();
+  } finally { await Promise.all([ce.close(), ca.close(), cm.close()]); }
 });

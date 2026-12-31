@@ -1080,7 +1080,7 @@ import { createRequestWatch } from './request-watch.js';
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
     document.addEventListener('visibilitychange', () => { void watch.look(); }); // N21: he is back in the app
-    window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
+    window.addEventListener('pageshow', (e) => { if (e.persisted) { joinAfresh(); if (sessionKnown) askAboutEarlyTap(); } }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
   });
@@ -1095,6 +1095,19 @@ import { createRequestWatch } from './request-watch.js';
     signup_closed: 'Joining is closed on this demo. The help button still works.' // L821
   };
 
+  /** F328: the consents of a man who has not joined yet are only on this page. When the browser kept the page and somebody comes Back to it with nobody
+   *  signed in, he may be another man: joining starts from its beginning. Nothing is loaded, HELP and a waiting request stay as they are, and an account
+   *  that is being made (busy) is left to finish first. */
+  const { popia, consents, pro } = logic.state;
+  let begin = false;
+  function joinAfresh() {
+    if (signedIn || codes) return;
+    if (busy) { begin = true; return; }
+    join = null; handle = passphrase = error = '';
+    const gone = (/** @type {string} */ s) => s === 'consent' || s === 'pro1';
+    logic.setState({ popia, consents, pro, hist: logic.state.hist.filter((/** @type {string} */ s) => !gone(s)) });
+    if (gone(logic.state.screen)) logic.go('popia', { hist: [] });
+  }
   async function submitJoin(e) {
     e.preventDefault();
     if (!join || busy) return;
@@ -1129,6 +1142,7 @@ import { createRequestWatch } from './request-watch.js';
       error = 'Could not reach us. Try again — the help button still works.';
     } finally {
       busy = false;
+      if (begin) { begin = false; joinAfresh(); }
     }
   }
 

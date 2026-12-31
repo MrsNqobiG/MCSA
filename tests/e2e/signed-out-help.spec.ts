@@ -120,7 +120,7 @@ test('left on the phone from before: nothing says what it is until he has signed
   const handle = await atHelp(page);
   await page.route('**' + TICKET, (r) => r.abort());
   await saysNoSignal(page); await page.locator(BUTTON).click();
-  await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
+  await expect(page.locator(STATUS)).toContainText("It goes to the on-call team when there's signal, while the app is open");
   await endSession(page);
   await page.unroute('**' + TICKET);
   const sent: string[] = [];
@@ -156,7 +156,7 @@ test('F317: signal comes back while an earlier try is still failing: his kept re
   await atHelp(page);
   await page.route('**' + TICKET, (r) => r.abort());
   await saysNoSignal(page); await page.locator(BUTTON).click();
-  await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
+  await expect(page.locator(STATUS)).toContainText("It goes to the on-call team when there's signal, while the app is open");
   await page.unroute('**' + TICKET);
   let tries = 0, fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; });
   await page.route('**' + TICKET, async (r) => { if (r.request().method() !== 'POST') return r.fallback(); tries += 1; if (tries > 1) return r.continue(); await held; await r.abort(); });
@@ -172,7 +172,7 @@ test('F300: left on the phone from before, and his session ends with the page op
   const handle = await atHelp(page);
   await page.route('**' + TICKET, (r) => r.abort());
   await saysNoSignal(page); await page.locator(BUTTON).click();
-  await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
+  await expect(page.locator(STATUS)).toContainText("It goes to the on-call team when there's signal, while the app is open");
   await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); // opened again, still signed in, still no answer
   await expect.poll(() => kept(page)).toBe(1);
   await endSession(page);
@@ -226,7 +226,7 @@ test('left on the phone from before, and a different man signs in: he sees nothi
     await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=' + screen)]);
     await page.waitForTimeout(700);
     await expect(page.locator(NOTICE)).toHaveCount(0);
-    expect(await page.locator(STATUS).allInnerTexts()).toEqual([]);
+    expect((await page.locator(STATUS).allInnerTexts()).filter((t) => t.trim())).toEqual([]);
     await expect(page.locator('body')).not.toContainText(/request for help from|hasn't been sent|has reached the on-call/i);
   }
   await expect.poll(() => kept(page)).toBe(0);

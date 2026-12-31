@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { NUMBERS } from './lines';
+import RETRY from '../../config/crisis-retry.v0.json' with { type: 'json' };
 import { submitForm } from './targets';
 
 /**
@@ -62,7 +63,8 @@ for (const later of [false, true]) test(`the phone knew nobody when he pressed, 
 /** He was asked and said Yes with no answer from anywhere, all its tries are spent, `wait` minutes have gone, and he presses again: he is asked once more */
 const spent = async (page: Page, wait = 0) => {
   await page.route('**' + TICKET, (r) => r.abort('internetdisconnected')); const { bodies, handle } = await asked(page, { line: 'none' }); await page.locator('[data-action="askNowYes"]').click(); await expect.poll(() => bodies.length).toBeGreaterThan(0);
-  for (let i = 0; i < 38; i++) { await page.clock.runFor(10_000); await page.waitForTimeout(25); } if (wait) { await page.clock.runFor(wait * 60_000); await page.waitForTimeout(200); }
+  // every try has gone, however slow this machine is: while one is still to come, a second press is heard by it and nothing is asked
+  for (let i = 0; i < 38 || (bodies.length < RETRY.attemptsAtSeconds.length && i < 400); i++) { await page.clock.runFor(10_000); await page.waitForTimeout(25); } expect(bodies.length).toBeGreaterThanOrEqual(RETRY.attemptsAtSeconds.length); await page.waitForTimeout(200); if (wait) { await page.clock.runFor(wait * 60_000); await page.waitForTimeout(200); }
   await page.locator('[data-action="back"]:visible').first().click(); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(ASK)).toContainText('Send this to the on-call team?'); const n = bodies.length;
   return { handle, first: bodies[0].clientRef, bodies, since: () => bodies.slice(n), answer: async (late = false) => { if (late) { await page.clock.runFor(31_000); await page.waitForTimeout(100); } await page.unroute('**' + TICKET); await page.unroute('**/api/me'); await online(page); } };
 };

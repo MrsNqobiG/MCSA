@@ -8264,6 +8264,16 @@ GUARD: `tests/e2e/just-joined-hint.spec.ts`
 **FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
 GUARD: `tests/e2e/help-tab-large-text.spec.ts`
 
+### F324 — A test left Home while Home was still opening a store (31 Dec)
+
+**Limits first:** the failure was seen once, in another session's run, and never here in 48 tries beside other browser runs. That it had this cause is not shown; the message was the same.
+
+**DEFECT (the test, also on main):** "an early press that leaves the queue still opening writes it down" left Home as soon as his name was written down. Home opens the messages store at about that moment. With that store made slow on purpose, the old test fails with that message and the new one passes. The note says `mcsa-messages` on main cd2a9c83 too. The note is true: that store was still opening. The app isn't changed.
+
+**Now:** the test waits until Home's own open is answered. What it expects is unchanged.
+
+GUARD: `tests/e2e/early-press-stuck.spec.ts` ("still opening writes it down, and the app reads it")
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)

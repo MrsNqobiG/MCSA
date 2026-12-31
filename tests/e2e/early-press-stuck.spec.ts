@@ -145,8 +145,13 @@ test('he presses while his own log-out in another tab is still going: the number
 test.describe('Firefox keeps a store open to a page that has gone (L795)', () => {
   test.use({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0' }); // the note is made for Firefox only; this checks the note, not Firefox itself
   const left = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('mcsa.leftopen.v1') ?? '[]') as string[]);
+  /** F324: Home opens the messages store by itself. A page left before that is answered truly leaves it opening, and says so. An open asked for after it is answered after it */
+  const homeIsDone = async (page: Page) => {
+    await expect.poll(() => databases(page), { timeout: 20_000 }).toContain('mcsa-messages');
+    await page.evaluate(() => new Promise<void>((ok, no) => { const r = indexedDB.open('mcsa-messages'); r.onsuccess = () => { r.result.close(); ok(); }; r.onerror = () => no(r.error); }));
+  };
   for (const beside of [false, true]) test(`an early press that leaves ${beside ? 'the note beside the queue' : 'the queue'} still opening writes it down, and the app reads it`, async ({ page }) => {
-    const a = name(); await make(page, a); await settle(page, '/?screen=home'); await named(page);
+    const a = name(); await make(page, a); await settle(page, '/?screen=home'); await named(page); await homeIsDone(page);
     const store = beside ? 'mcsa-queue~1' : 'mcsa-queue';
     await page.evaluate((owed) => { sessionStorage.clear(); if (owed) localStorage.setItem('mcsa.left.mcsa-queue', 'x'); }, beside);
     await pressEarly(page); expect(await left(page), 'answered: crossed off').toEqual([]);

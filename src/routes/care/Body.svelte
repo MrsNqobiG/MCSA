@@ -8,16 +8,30 @@
 </script>
 
 <!-- M21 ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧. Plain crisis voice. Never promises when someone will answer. -->
-<svelte:head><title>Messages</title></svelte:head>
+<svelte:head><title>Messages</title><script src="/care.js" defer></script></svelte:head>
 <HelpLink />
 <main class="plain-page">
   <h1>Messages</h1>
   {#if data.thread}<a class="back" href="#messages">Go to my messages</a>{/if}
+  <div id="numbers"></div>
   <PlainNumbersBlock heading="Need help right now? Call." showCopy={false} />
+  <!-- F333: what static/care.js says while a press is on its way, and when no answer came. Never "not sent": the phone can't know that. ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+  <div hidden>
+    <p data-say="sending">Sending…</p>
+    <p data-say="asking">One moment…</p>
+    <p data-say="slow">No answer yet. We are still trying. If you need someone now, please call a number above.</p>
+    <p data-say="send-unknown">No answer from MCSA. We can't tell if your message got through. It is still in the box. If you press Send again, the same words are not sent twice. If you need someone now, please call a number above.</p>
+    <p data-say="close-unknown">No answer from MCSA. We can't tell if the messages were stopped. You can press it again. If you need someone now, please call a number above.</p>
+    <p data-say="check-unknown">No answer from MCSA, so we can't tell if there is a reply. If you need someone now, please call a number above.</p>
+    <p data-say="other">Nothing was sent or changed. This conversation does not belong to the man who is signed in on this phone now. If you need someone now, please call a number above.</p>
+    <p data-say="checked">Your messages are up to date.</p>
+    <p data-say="numbers">Go to the numbers</p>
+  </div>
+  <div class="heard" aria-live="polite" data-care-heard></div>
   <div id="messages"></div>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if form?.done}<p class="box" role="status">{form.done}</p>{/if}
-  {#if data.down}<p class="box" role="alert">Your messages could not be loaded. Please use a number above now, and try this page again.</p>{/if}
+  {#if data.down}<p class="box" role="alert" data-down>Your messages could not be loaded. Please use a number above now, and try this page again.</p>{/if}
 
   {#if !data.signedIn}
     <p>Sign in to see your messages. The numbers above need no account.</p>

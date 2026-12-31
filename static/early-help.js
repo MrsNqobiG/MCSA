@@ -1,7 +1,7 @@
 /* F63 (operator, 23 Dec): "I'm not safe right now" pressed before the app's code is running. The browser's own form opens
    the numbers (F61). If someone was signed in on this phone, this first keeps a note of the time, so the app can ask him
    when he comes back. Until it is encrypted the press is held only in this page's memory, for at most 0.3 seconds, and the
-   numbers never wait longer than that. Nothing is sent from here. offline-queue.js takeEarlyTap() reads it. */
+   numbers never wait longer than that (a store slower than that: handOver). Nothing is sent from here. offline-queue.js takeEarlyTap() reads it. */
 (function () {
   var used = false;
   var done = function (r) { return new Promise(function (ok, no) { r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }); };
@@ -24,9 +24,13 @@
   }
   /* L826: the last man's queue is still being deleted, so nothing can be kept in it. The note goes beside it: same encryption, a key
      of its own that can't be taken out, and the short hash of the man who has signed in since. Nobody has: nothing is made. */
-  function beside() {
+  /* who signed in last on this phone, by his short hash */
+  function whose() {
     var w = JSON.parse(localStorage.getItem('mcsa.whose.v1') || 'null'), c = /(?:^|; )mcsa_named=([0-9a-f]{16})(?:;|$)/.exec(document.cookie);
-    var who = c ? c[1] : w && w.men && w.men[w.now];
+    return c ? c[1] : w && w.men && w.men[w.now];
+  }
+  function beside() {
+    var who = whose();
     if (!who || localStorage.getItem('mcsa.left.mcsa-queue~1')) return Promise.resolve();
     var iv = crypto.getRandomValues(new Uint8Array(12));
     return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']).then(function (k) {
@@ -40,6 +44,14 @@
         });
       });
     });
+  }
+  /* F274: the phone's store is slow, and this page is about to go. The app's worker outlives it, so the time and the short hash are handed
+     over; it keeps the same encrypted note as beside() once the store answers (service-worker.ts). Nothing readable is stored. */
+  function handOver() {
+    try {
+      var sw = navigator.serviceWorker && navigator.serviceWorker.controller, who = whose();
+      if (sw && who && !localStorage.getItem('mcsa.left.mcsa-queue~1')) sw.postMessage({ early: { at: Date.now(), who: who } });
+    } catch (x) { /* storage is blocked: the numbers, as before */ }
   }
   function keep() {
     if (localStorage.getItem('mcsa.left.mcsa-queue')) return beside();
@@ -69,7 +81,7 @@
     if (used || e.defaultPrevented || form.id !== 'help-now' || !b || b.getAttribute('data-action') !== 'crisisNotSafe' || !window.indexedDB || !window.crypto || !crypto.subtle) return;
     used = true;
     var go = function () { if (!gone) { gone = true; form.submit(); } };
-    setTimeout(go, 300);
+    setTimeout(function () { if (!gone) { handOver(); go(); } }, 300);
     e.preventDefault();
     try { keep().then(go, go); } catch (x) { go(); }
   });

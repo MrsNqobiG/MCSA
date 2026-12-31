@@ -1,27 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
 import { signInAsSyntheticAdmin } from './targets';
+import training from '../../config/moderator-training.v0.json' with { type: 'json' };
 
 /** L991: every staff page that has a form, found in the source (so a new page is walked too): no signal, he presses, nothing goes, his words stay, and he is told. One press per form that is on the page. */
 const ROOT = 'src/routes', walk = (d: string): string[] => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name.includes('[') ? [] : walk(path.join(d, e.name))) : e.name === '+page.svelte' && /method="POST"/i.test(fs.readFileSync(path.join(ROOT, d, e.name), 'utf8')) ? ['/' + d] : []));
 const PAGES = ['moderate', 'staff', 'admin', 'review', 'verify'].flatMap(walk);
-test('no signal on the staff pages: nothing is sent, what he typed stays, and the page says so', async ({ page }) => {
-  test.setTimeout(420_000); test.skip(!process.env.PG_URL_OWNER || !(await signInAsSyntheticAdmin(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); await page.setViewportSize({ width: 320, height: 640 });
-  // something of each kind to decide about, so the pages of the moderators have their forms open
-  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const h = 'ns_' + randomBytes(4).toString('hex'), w = [...randomBytes(8)].map((x) => String.fromCharCode(97 + (x % 26))).join(''), one = async (sql: string, v: unknown[]) => (await db.query(sql, v)).rows[0].id as string;
-  const man = await one(`INSERT INTO operational.accounts (handle, role, pass_hash) VALUES ($1, 'member', 'x') RETURNING id`, [h]), post = (body: string, parent: string | null = null, rally = false) => one(`INSERT INTO operational.posts (account_id, room_id, body, parent_id, rally_opened_at) VALUES ($1, 'father', $2, $3, CASE WHEN $4 THEN now() - interval '3 years' END) RETURNING id`, [man, body, parent, rally]);
-  const told = await post('synthetic ' + h), held = await post('synthetic held ' + h), top = await post('synthetic rally ' + h, null, true), word = await post('synthetic word ' + h, top); for (let i = 0; i < 6; i++) await post(`Join the ${w} club ${w} today and double your ${w} money in ${i} days, ask me how to start`);
-  await db.query(`UPDATE operational.posts SET created_at = now() - interval '2 years' WHERE id = $1`, [word]); await db.query('UPDATE operational.posts SET hidden = true WHERE id = $1', [held]); await db.query(`INSERT INTO operational.post_holds (post_id, kind) VALUES ($1, 'link')`, [held]);
-  await db.query(`INSERT INTO operational.bans (account_id, reason, staff_note, asked_by) SELECT $1, 'synthetic', 'synthetic', id FROM operational.accounts WHERE handle = 'Mod_demo'`, [man]); await db.query(`INSERT INTO clinical.review_items (post_ref, account_ref, queue, categories, lexicon_version) VALUES ($1, $2, 'distress', '{synthetic}', 'ns-synthetic')`, [told, man]);
-  const rep = await one(`INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, created_at) VALUES ((SELECT id FROM operational.accounts WHERE role = 'member' AND id <> $1 LIMIT 1), 'post', $2, 'father', 'synthetic', '2020-01-01') RETURNING id`, [man, top]);
-  const MUST = ['/moderate', '/moderate/bans', '/moderate/burst', '/moderate/held', '/moderate/man', '/moderate/unchecked', `/moderate/report/${rep}`], ALL = [...new Set([...PAGES, ...MUST])];
-  try {
+/** Opens each page, cuts the signal, fills in and presses every form on it, and says what went wrong. */
+async function press(page: Page, pages: string[]) {
   const sent: string[] = [], wrong: string[] = [], walked: string[] = []; page.on('requestfinished', (r) => { if (r.method() === 'POST') sent.push(new URL(r.url()).pathname); }); page.on('dialog', (d) => void d.accept());
-  for (const p of ALL) {
-    const res = await page.goto(p + '?why=synthetic', { waitUntil: 'networkidle' }); if (!res?.ok()) { wrong.push(`${p}: answers ${res?.status()}`); continue; }
+  for (const p of pages) {
+    const res = await page.goto(p + (p.includes('?') ? '&' : '?') + 'why=synthetic', { waitUntil: 'networkidle' }); if (!res?.ok()) { wrong.push(`${p}: answers ${res?.status()}`); continue; }
     await page.evaluate(() => document.querySelectorAll('main details').forEach((d) => ((d as HTMLDetailsElement).open = true))); sent.length = 0; await page.context().setOffline(true);
     const forms = page.locator('main form[method="POST" i]'), n = Math.min(await forms.count(), 12);
     for (let i = 0; i < n; i++) {
@@ -37,9 +29,68 @@ test('no signal on the staff pages: nothing is sent, what he typed stays, and th
     }
     if (sent.length) wrong.push(`${p}: sent ${sent.join()}`); await page.evaluate(() => document.querySelectorAll('main form').forEach((f) => f.remove())).catch(() => {}); await page.context().setOffline(false); // a form that waits for signal by itself (L971) must not go now
   }
-  console.log(`walked ${walked.length} forms on ${new Set(walked.map((x) => x.split(' ')[0])).size} of ${PAGES.length} pages with a form; none open on: ${PAGES.filter((p) => !walked.some((x) => x.startsWith(p + ' '))).join(' ')}`);
+  return { wrong, walked };
+}
+test('no signal on the staff pages: nothing is sent, what he typed stays, and the page says so', async ({ page }) => {
+  test.setTimeout(420_000); test.skip(!process.env.PG_URL_OWNER || !(await signInAsSyntheticAdmin(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); await page.setViewportSize({ width: 320, height: 640 });
+  // something of each kind to decide about, so the pages of the moderators have their forms open
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const h = 'ns_' + randomBytes(4).toString('hex'), w = [...randomBytes(8)].map((x) => String.fromCharCode(97 + (x % 26))).join(''), one = async (sql: string, v: unknown[]) => (await db.query(sql, v)).rows[0].id as string;
+  const man = await one(`INSERT INTO operational.accounts (handle, role, pass_hash) VALUES ($1, 'member', 'x') RETURNING id`, [h]), post = (body: string, parent: string | null = null, rally = false) => one(`INSERT INTO operational.posts (account_id, room_id, body, parent_id, rally_opened_at) VALUES ($1, 'father', $2, $3, CASE WHEN $4 THEN now() - interval '3 years' END) RETURNING id`, [man, body, parent, rally]);
+  const told = await post('synthetic ' + h), held = await post('synthetic held ' + h), top = await post('synthetic rally ' + h, null, true), word = await post('synthetic word ' + h, top); for (let i = 0; i < 6; i++) await post(`Join the ${w} club ${w} today and double your ${w} money in ${i} days, ask me how to start`);
+  await db.query(`UPDATE operational.posts SET created_at = now() - interval '2 years' WHERE id = $1`, [word]); await db.query('UPDATE operational.posts SET hidden = true WHERE id = $1', [held]); await db.query(`INSERT INTO operational.post_holds (post_id, kind) VALUES ($1, 'link')`, [held]);
+  await db.query(`INSERT INTO operational.bans (account_id, reason, staff_note, asked_by) SELECT $1, 'synthetic', 'synthetic', id FROM operational.accounts WHERE handle = 'Mod_demo'`, [man]); await db.query(`INSERT INTO clinical.review_items (post_ref, account_ref, queue, categories, lexicon_version) VALUES ($1, $2, 'distress', '{synthetic}', 'ns-synthetic')`, [told, man]);
+  const rep = await one(`INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, created_at) VALUES ((SELECT id FROM operational.accounts WHERE role = 'member' AND id <> $1 LIMIT 1), 'post', $2, 'father', 'synthetic', '2020-01-01') RETURNING id`, [man, top]);
+  const MUST = ['/moderate', '/moderate/bans', '/moderate/burst', '/moderate/held', '/moderate/man', '/moderate/unchecked', `/moderate/report/${rep}`], ALL = [...new Set([...PAGES, ...MUST])];
+  try {
+  const { wrong, walked } = await press(page, ALL);
+  console.log(`walked ${walked.length} forms on ${new Set(walked.map((x) => x.split(' ')[0])).size} of ${PAGES.length} pages with a form; nothing to press without the entries of the next test on: ${PAGES.filter((p) => !walked.some((x) => x.startsWith(p + ' '))).join(' ')}`);
   // the distress review queue is the crisis builder's page and still has no guard (tests/unit/form-sends.test.ts, THEIRS). When it gets one this fails: then take these two lines out
   expect(wrong.filter((x) => x.startsWith('/review "') && x.endsWith('the page is gone')), 'the known gap').toHaveLength(1);
   expect(wrong.filter((x) => !x.startsWith('/review "'))).toEqual([]); expect(MUST.filter((p) => !walked.some((x) => x.startsWith(p + ' '))), 'pages whose forms were not open').toEqual([]);
   } finally { await page.context().setOffline(false); await db.query(`DELETE FROM clinical.review_items WHERE lexicon_version = 'ns-synthetic' AND account_ref = $1`, [man]); await db.query('DELETE FROM operational.bans WHERE account_id = $1', [man]); await db.query('DELETE FROM operational.reports WHERE id = $1', [rep]); await db.query('DELETE FROM operational.accounts WHERE id = $1', [man]); await db.end(); }
+});
+
+test('the staff pages that open only when something waits: each is given a synthetic entry, and nothing typed there is lost without signal', async ({ page, browser, baseURL }) => {
+  test.setTimeout(420_000); test.skip(!process.env.PG_URL_OWNER || !(await signInAsSyntheticAdmin(page)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN'); await page.setViewportSize({ width: 320, height: 640 });
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const headers = { origin: baseURL! }, t = randomBytes(4).toString('hex'), one = async (sql: string, v: unknown[]) => (await db.query(sql, v)).rows[0].id as string;
+  const handle = (await (await page.request.get('/api/me')).json()).handle as string, me = await one('SELECT id FROM operational.accounts WHERE handle = $1', [handle]), mod = await one(`SELECT id FROM operational.accounts WHERE handle = 'Mod_demo'`, []);
+  const [pc, mc] = await Promise.all([0, 1].map(() => browser.newContext({ baseURL, ignoreHTTPSErrors: true, serviceWorkers: 'block', viewport: { width: 320, height: 640 } })));
+  const post = async (path: string, form: Record<string, string>) => { const r = await page.request.post(path, { headers: { ...headers, accept: 'text/html' }, form }); expect(r.ok(), `${path} ${r.status()}`).toBeTruthy(); return r.url(); }; // the app's own forms, wherever the words are kept encrypted
+  const people: string[] = [], incidents: string[] = []; let goodbye = '', quarterly = '';
+  try {
+    // a professional with a talk to plan, one who waits to be checked, and a man who wrote to the team
+    const pro = await one(`INSERT INTO operational.accounts (handle, role, pass_hash, expert_status) VALUES ($1, 'expert', 'x', 'verified') RETURNING id`, ['nsp_' + t]); people.push(pro);
+    await db.query(`INSERT INTO operational.pro_talks (author_id, title, about, starts_at, minutes, kind, words_plan, questions, may_record) VALUES ($1, $2, 'A synthetic talk', now() + interval '9 days', 60, 'audio', 'A copy', true, false)`, [pro, 'Synthetic ' + t]);
+    const p = await pc.newPage(), waits = 'nsv_' + t; await p.goto('/signin');
+    expect(await p.evaluate(async (h) => {
+      const j = (path: string, b: unknown) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+      await j('/api/auth/signup', { handle: h, passphrase: 'correct horse battery', role: 'expert', acks: [true, true, true], consents: [true, true, false, false] }); await j('/api/expert/notice', { wording: (await (await fetch('/api/expert/notice')).json()).wording });
+      return (await j('/api/expert/profile', { profession: 'Counsellor', years: '3–5', registration: 'SYNTHETIC 0000', languages: ['English'] })).status; }, waits)).toBe(200);
+    const pending = await one('SELECT id FROM operational.accounts WHERE handle = $1', [waits]); people.push(pending); await db.query(`UPDATE operational.expert_profiles SET submitted_at = '2020-01-01' WHERE account_id = $1`, [pending]);
+    expect((await mc.request.post('/api/auth/signup', { headers, data: { handle: 'nsm_' + t, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] } })).ok()).toBeTruthy(); const man = await one('SELECT id FROM operational.accounts WHERE handle = $1', ['nsm_' + t]); people.push(man);
+    const wrote = await mc.newPage(); await wrote.goto('/settings/contact'); await wrote.getByRole('radio', { name: "Something's broken" }).check(); await wrote.getByRole('textbox', { name: 'Tell us what happened' }).fill('synthetic ' + t); await wrote.getByRole('button', { name: 'Send', exact: true }).click(); await expect(wrote.locator('main li')).toContainText('Waiting for a person.');
+    // a post somebody else decided about, a goodbye, a report for the public, a pause on opening private things
+    const his = await one(`INSERT INTO operational.posts (account_id, room_id, body) VALUES ($1, 'father', $2) RETURNING id`, [man, 'synthetic ' + t]);
+    await db.query(`INSERT INTO operational.reports (reporter_account_id, target_kind, target_ref, room_id, reason, status, decided_by, decided_at, decision_note) VALUES ($1, 'post', $2, 'father', 'synthetic', 'kept', $3, now(), 'synthetic')`, [pro, his, mod]);
+    goodbye = await one(`INSERT INTO operational.goodbye_answers (body) VALUES ($1) RETURNING id`, ['synthetic ' + t]); quarterly = await one(`INSERT INTO operational.transparency_reports (quarter, figures, sent_by) VALUES ('2019-Q1', '{}', $1) RETURNING id`, [mod]);
+    await db.query(`INSERT INTO operational.staff_holds (account_id, reason, reads_in_window) VALUES ($1, 'decrypt_rate', 1)`, [pro]);
+    // three incidents: nothing decided yet, a breach nobody is told about, and one that is closed
+    const now = new Date(Date.now() + 2 * 3_600_000 - 60_000).toISOString().slice(0, 16); for (const k of ['first', 'second', 'third']) incidents.push(new URL(await post('/admin/incidents?/open', { title: `synthetic ${k} ${t}`, started: now })).searchParams.get('id')!);
+    const [first, second, third] = incidents, facts = { happened: 'synthetic', stores: 'operational', men: '', done: 'synthetic', todo: 'synthetic' };
+    for (const id of [first, second]) { await post(`/admin/incidents?id=${id}&/data`, { id, data: 'maybe' }); await post(`/admin/incidents/breach?id=${id}&/facts`, { id, box: 'facts', ...facts }); } await post(`/admin/incidents/breach?id=${second}&/decide`, { id: second, box: 'decide', say: 'breach', words: 'synthetic' });
+    await post(`/admin/incidents?id=${third}&/data`, { id: third, data: 'no' }); await post(`/admin/incidents?id=${third}&/close`, { id: third, words: 'synthetic' });
+    // his own pages: a shift planned, a shift going on with an answer in it, a practice run, all parts of the training done, a role that ended
+    await db.query(`INSERT INTO operational.rota_shifts (account_id, duty, starts_at, ends_at) VALUES ($1, 'moderator', now() + interval '1 day', now() + interval '27 hours')`, [me]); await db.query('INSERT INTO operational.staff_shifts (account_id) VALUES ($1)', [me]); await post('/staff/shift/care?/say', { how: 'heavy' });
+    await db.query('INSERT INTO operational.practice_runs (account_id, same, of_all) VALUES ($1, 1, 2)', [me]); await db.query('INSERT INTO operational.staff_training (account_id, done) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET done = $2', [me, training.parts.map((x) => x.id)]);
+    await db.query(`INSERT INTO operational.role_removals (account_id, was, reason, removed_by) VALUES ($1, 'moderator', 'synthetic', $2)`, [me, mod]);
+
+    const MUST = ['/staff/look-again?read', '/admin/goodbyes', '/admin/incidents/breach?id=' + first, '/admin/incidents/breach?id=' + second, ...incidents.map((id) => '/admin/incidents?id=' + id), '/verify', '/staff/ended', '/staff/practice', '/staff/practice?a=' + 'k'.repeat(60), '/staff/rota', '/staff/shift/care', '/staff/training', '/staff/training?part=' + training.parts[0].id, '/admin/contact', '/admin/decrypt', '/admin/talks', '/admin/transparency'];
+    const { wrong, walked } = await press(page, MUST); console.log(`walked ${walked.length} forms: ${walked.join(' | ')}`);
+    expect(wrong).toEqual([]); expect(MUST.filter((x) => !walked.some((w) => w.startsWith(x + ' "'))), 'pages whose forms were not open').toEqual([]);
+    // a break he takes is a press of its own, and nobody but a moderator on shift sees the page this way
+    await db.query(`UPDATE operational.staff_shifts SET rest_until = now() + interval '10 minutes' WHERE account_id = $1`, [me]); const rest = await press(page, ['/staff/shift/care']); expect(rest.wrong).toEqual([]); expect(rest.walked.join()).toContain("I'm back");
+  } finally {
+    await page.context().setOffline(false); await db.query('DELETE FROM operational.incidents WHERE id = ANY($1)', [incidents]); await db.query('DELETE FROM operational.goodbye_answers WHERE id::text = $1', [goodbye]); await db.query('DELETE FROM operational.transparency_reports WHERE id::text = $1', [quarterly]);
+    await db.query('DELETE FROM operational.staff_holds WHERE account_id = ANY($1)', [people]); await db.query('DELETE FROM operational.reports WHERE reporter_account_id = ANY($1)', [people]); await db.query('DELETE FROM operational.accounts WHERE id = ANY($1)', [people]); await db.query('DELETE FROM operational.staff_shifts WHERE account_id = $1', [me]); await db.end(); await Promise.all([pc, mc].map((c) => c.close()));
+  }
 });

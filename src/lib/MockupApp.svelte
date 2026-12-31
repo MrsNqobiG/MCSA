@@ -723,7 +723,7 @@ import { createRequestWatch } from './request-watch.js';
     await wipeDevice({ keepCrisisCard: true, listed: able });
     if (!able && !out) owe('o'); // there is room to write it now
     if (out) { await offHelpNow(); window.location.href = '/'; return; }
-    signedIn = hinted = outElsewhere = goingOut = false; half = true; myHandle = '';
+    signedIn = hinted = outElsewhere = other = goingOut = false; half = true; myHandle = '';
     if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
     void settleOut();
   }
@@ -821,9 +821,11 @@ import { createRequestWatch } from './request-watch.js';
   /** F329: another man has signed in on this phone since: nothing of the first man's stays readable or can be pressed. HELP, a request on its way and new
    *  recovery codes stay; then the page opens again, for whoever is here now. */
   let other = $state(false);
-  const covered = $derived(other && !codes && !onHelp());
+  const covered = $derived(other && !codes && !goingOut && !onHelp());
   function nextMan() {
-    if (other || goingOut) return;
+    if (!signedIn && !hinted) return false; // "This phone is cleared": nothing of his is on it, and Try again must still end his sign-in
+    if (goingOut) { other = outElsewhere = true; return false; } // his own log-out runs to its end first; stopped, the cover comes
+    if (other) return;
     other = outElsewhere = true; del = rep = feelings = null; infoNotice = bookNotice = queuedNotice = announce = '';
     logic.setState({ overlay: null, x_unasked: false, x_where: null, x_heavy: null });
   }

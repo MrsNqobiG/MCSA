@@ -25,6 +25,8 @@ describe.skipIf(!HAVE_DB)('reports at the edges (Tier 1)', () => {
       return res.accountId;
     };
     by = await join(); friend = await join();
+    // Q42: reports about grootmen come first in the list. The ones other test files left open would stand before his; files run one after another
+    await owner.query(`DELETE FROM operational.reports r WHERE r.status = 'open' AND r.target_kind IN ('member', 'dm') AND EXISTS (SELECT 1 FROM operational.accounts g JOIN operational.mentorship n ON n.grootman_id = g.id WHERE lower(g.handle) = lower(r.target_ref))`);
     return async () => {
       await owner.query('DELETE FROM operational.posts WHERE id = ANY($1)', [gone]);
       await owner.query('DELETE FROM operational.shoutouts WHERE id = ANY($1)', [shouts]);

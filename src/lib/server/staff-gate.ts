@@ -28,8 +28,8 @@ export const AREAS = {
 type Area = keyof typeof AREAS;
 /** Pages inside /expert that someone still waiting to be verified may use as well: his notice, his agreement, his check and the look round. */
 export const APPLICANTS: string[] = ['/expert/agreement', '/expert/check', '/expert/notice', '/expert/tour'];
-/** Pages inside a staff area that are for other people too and check for themselves who may use them: a man whose role ended, a man with a joining link, and the huddle grootmen share with staff. */
-export const OWN_CHECK: string[] = ['/staff/ended', '/staff/huddle', '/staff/join/[code]'];
+/** Pages inside a staff area that are for other people too and check for themselves who may use them: a man whose role ended or who has stepped back, a man with a joining link, and the huddle grootmen share with staff. */
+export const OWN_CHECK: string[] = ['/staff/ended', '/staff/goodbye', '/staff/huddle', '/staff/join/[code]'];
 /** Single pages open to more people than the rest of their area. */
 export const WIDER: Record<string, readonly StaffRole[]> = {
   '/expert/alerts': ['expert', 'admin'] // SG4: an admin's own phone alerts

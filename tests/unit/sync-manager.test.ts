@@ -154,4 +154,8 @@ describe('sync manager — the state machine', () => {
     m.add({ key: 'c', path: '/api/checkin' }); await m.drain(); await advance(1000); await advance(60_000);
     expect([calls, m.states(), pending(), said.includes('sent')]).toEqual([['c', 'c'], {}, 0, false]);
   });
+  it('L942: taken off the phone while it is being sent: no try is planned for it, whatever the answer; a second call joins the round that runs', async () => {
+    let answer = (_: string) => {}; const timers: unknown[] = [], m = createSyncManager({ send: () => new Promise((ok) => { answer = ok as never; }), now: () => 0, schedule: (fn) => { timers.push(fn); return () => {}; }, backoffMs: [1000] });
+    m.add({ key: 'c', path: '/api/checkin' }); const one = m.drain(); expect(m.drain()).toBe(one); m.forget('/api/checkin'); answer('retry'); await one; expect([timers.length, m.states()]).toEqual([0, {}]);
+  });
 });

@@ -41,4 +41,8 @@ describe.skipIf(!HAVE)('a crisis table that nobody can write to for a while', ()
     expect((await owner.query('SELECT count(*)::int AS n FROM clinical.crisis_tickets WHERE client_ref = ANY($1)', [refs])).rows[0].n).toBe(0);
     const user = new URL(process.env.PG_URL_CLINICAL!).username; await expect.poll(async () => (await owner.query(`SELECT count(*)::int AS n FROM pg_stat_activity WHERE usename = $1 AND datname = current_database() AND state LIKE 'idle in transaction%'`, [user])).rows[0].n).toBe(0);
   }, 30_000);
+  it('only silence closes a connection: after an ordinary refusal by the database it goes on, and there is one pool for each store', async () => {
+    const pool = getPool('clinical'); expect(getPool('clinical')).toBe(pool); const c = await pool.connect();
+    try { const pid = async () => (await c.query('SELECT pg_backend_pid() AS n')).rows[0].n, was = await pid(); await c.query('BEGIN'); await expect(c.query('SELECT synthetic_nothing')).rejects.toThrow(/does not exist/); await c.query('ROLLBACK'); expect(await pid()).toBe(was); } finally { c.release(); }
+  });
 });

@@ -1,3 +1,12 @@
+# Crisis and security: 1 January, 02:05 UTC: review 17 blocked the sign-in branch; its 25 findings are repaired, not yet measured
+
+**Limits first:** nothing new is merged or passed. The repairs are not committed yet at this minute; the full test runs and review 18 still have to come. The key-change branch is still being measured.
+
+- **Sign-in and help-request branch (L941 to L949):** review 17 said BLOCK, 25 findings, one blocker: two submission documents still said what was true before requests were kept on the phone. All 25 are repaired. Writing the tests showed two more real faults, also repaired: a press was lost when an earlier request went out just before we knew who is signed in; and one saved thing that the phone could not delete stopped everything behind it, a request for a person too.
+- **Key-change branch (L942):** Chromium: 1,681 passed, 1 failed. That one was a test that looked for the help offer in its old place; the offer is on the page. Phone-size Chrome is running, then WebKit, then review 15.
+- **For whoever owns `0058_crisis_desk.sql`** (it is on `gemini/crisis-desk`, `gemini/help-area` and the branches made from them): my migration `0237_pressed_again.sql` adds the kind `pressed_again` to `ticket_events_kind_check`, and already keeps your `reopened` and `handed_over`. If 0058 lands after mine it writes the list again without `pressed_again`, and then a second press on "I'm not safe" can't be written down. Please add `'pressed_again'` to the list in 0058 before it lands.
+- Still waiting for the operator: whether both phone-storage rules stay as built (an early press of unknown age is asked about once; the phone keeps up to 20 random references of requests he said no to). My advice: keep both.
+
 # Crisis and security: 31 December, 22:55 UTC: review 14 blocked the key-change branch; repaired, being measured again
 
 **Limits first:** nothing here is gated clean, and nothing is merged. Both branches still need a clean review and the operator's yes.

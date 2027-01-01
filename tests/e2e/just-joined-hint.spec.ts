@@ -123,7 +123,9 @@ for (const mark of ['the new mark', 'only the note this phone had before (as it 
 });
 test('he has just joined and stays on this page: a request that waits here after the last try goes when signal comes back, without opening the app again', async ({ page }) => {
   await page.clock.install(); const him = name(); await join(page, him); await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click();
-  await page.route('**/api/**', (r) => r.abort()); await page.locator('.help-badge').click(); await press(page); if (await yes(page).isVisible()) await yes(page).click(); await expect.poll(() => kept(page)).toBe(1); for (let i = 0; i < 8; i++) { await page.clock.runFor(60_000); await page.waitForTimeout(150); }
+  // each try fails before the clock goes on past its 12 seconds: one that the page gave up on first is let go by the browser once there is signal (keepalive), and arrives
+  let open = 0; const ask = (r: { url(): string }) => r.url().includes('/api/crisis/tickets'); page.on('request', (r) => { if (ask(r)) open++; }); page.on('requestfailed', (r) => { if (ask(r)) open--; });
+  await page.route('**/api/**', (r) => r.abort()); await page.locator('.help-badge').click(); await press(page); if (await yes(page).isVisible()) await yes(page).click(); await expect.poll(() => kept(page)).toBe(1); for (let i = 0; i < 48; i++) { await page.clock.runFor(10_000); await page.waitForTimeout(25); await expect.poll(() => open).toBe(0); }
   await page.unroute('**/api/**'); await page.waitForTimeout(500); expect(await under(him), 'its own tries are over').toBe(0); await page.evaluate(() => dispatchEvent(new Event('online'))); await expect.poll(() => under(him), { timeout: 8_000 }).toBe(1); await expect.poll(() => kept(page)).toBe(0);
 });
 test('the last man was being asked about his request when it turned out that he is signed out, and another man joins on this same page: nothing of that is asked or said to him', async ({ page, context }) => {

@@ -141,9 +141,13 @@ export async function sendChallenge(accountId: string, i: { from: string; to: st
   if (i.from === i.to || !C.themes.some((t) => t.id === i.theme)) return { ok: false, reason: 'bad_request' };
   await settle(now);
   const id = 'ch-' + randomBytes(5).toString('hex');
+  let again = false;
   const r = await answer(() => tx(async (q) => {
     if ((await lockRooms(q, i.from, i.to)).size !== 2) throw new No('not_found');
     if (!(await inRoom(q, accountId, i.from))) throw new No('not_allowed');
+    // L1604: the very one he sent, still waiting (his phone heard no answer and he sends it again): a yes, and its page says "Sent". Written and told once
+    const his = (await q.query(`SELECT c.id FROM operational.fireside_challenges c WHERE c.sent_by = $1 AND c.from_room = $2 AND c.to_room = $3 AND c.theme = $4 AND ${WAITING('$5')}`, [accountId, i.from, i.to, i.theme, now])).rows[0];
+    if (his) { again = true; return { id: his.id as string }; }
     if ((await q.query(`SELECT 1 FROM operational.fireside_challenges c WHERE ((c.from_room IN ($1, $2) OR c.to_room IN ($1, $2)) AND ${RUNNING('$3')}) OR (c.from_room = $1 AND ${WAITING('$3')}) LIMIT 1`, [i.from, i.to, now])).rowCount) throw new No('busy');
     if ((await q.query(`SELECT count(*)::int AS n FROM operational.fireside_challenges WHERE sent_by = $1 AND sent_at > $2`, [accountId, new Date(now.getTime() - DAY)])).rows[0].n >= C.sentPerDay) throw new No('sent_enough');
     // an invite they let go is not sent again the next day
@@ -152,7 +156,7 @@ export async function sendChallenge(accountId: string, i: { from: string; to: st
       [id, i.from, i.to, i.theme, now, new Date(now.getTime() + C.inviteDays * DAY), accountId]);
     return { id };
   }));
-  if (r.ok) { await auditEvent(accountId, 'challenge.sent', {}); void notifyRoom([i.to], lines.challengeInvite(), id, 'challenge', accountId); }
+  if (r.ok && !again) { await auditEvent(accountId, 'challenge.sent', {}); void notifyRoom([i.to], lines.challengeInvite(), id, 'challenge', accountId); }
   return r;
 }
 

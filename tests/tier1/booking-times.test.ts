@@ -76,6 +76,17 @@ describe.skipIf(!HAVE_DB)('booking times (Tier 1)', () => {
     expect(both.filter((r) => !r.ok && (r as { reason: string }).reason === 'slot_taken')).toHaveLength(1);
   });
 
+  it('L1604: the booking he already has, asked again, is a yes with the same id, also as his third; another way of meeting is not the same booking, and a cancelled one can be asked anew', async () => {
+    const m = await account('member'), ex = await account('expert'), at = (time: string, mode: 'Call' | 'Text' = 'Call') => bk.requestBooking(m.accountId, ex.handle, { mode, day: 'Tue', time });
+    const [first] = [await at('08:00'), await at('09:00'), await at('10:00')];
+    expect(first.ok).toBe(true);
+    expect(await at('08:00')).toEqual(first);
+    expect(await at('11:00')).toEqual({ ok: false, reason: 'too_many_open' });
+    await bk.cancelBooking(m.accountId, (first as { id: string }).id);
+    expect(await at('09:00', 'Text')).toEqual({ ok: false, reason: 'slot_taken' });
+    const anew = await at('08:00');
+    expect([anew.ok, (anew as { id: string }).id === (first as { id: string }).id]).toEqual([true, false]);
+  });
   it('one member cannot hold two sessions at the same moment', async () => {
     const m = await account('member'), ex1 = await account('expert'), ex2 = await account('expert');
     const slot = { mode: 'Video' as const, day: 'Tue', time: '08:00' };

@@ -61,6 +61,9 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   try {
     await client.query('BEGIN');
     await client.query(`SELECT pg_advisory_xact_lock(hashtext('booking:' || $1::text))`, [memberId]);
+    // L1604: the very booking he already has (his phone heard no answer and he asks again): it is his, so yes; written and told once
+    const his = (await client.query(`SELECT id FROM operational.bookings WHERE member_account_id = $1 AND expert_account_id = $2 AND starts_at = $3 AND mode = $4 AND status IN ('requested', 'confirmed')`, [memberId, ex.id, startsAt, slot.mode])).rows[0];
+    if (his) { await client.query('ROLLBACK'); return { ok: true, id: his.id, expertHandle: ex.handle }; }
     // F21: one nobody answered in time no longer blocks him
     const open = (await client.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n;
     if (open >= 3) { await client.query('ROLLBACK'); return { ok: false, reason: 'too_many_open' }; }

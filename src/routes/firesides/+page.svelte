@@ -8,6 +8,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import cfg from '../../../config/firesides.v0.json';
+  import { refForContent } from '$lib/client-ref.js';
 
   type F = { id: string; name: string; desc: string; rules: string[]; welcome: string };
   let list = $state<F[]>([]);
@@ -51,6 +52,7 @@
   let posts = $state<P[]>([]);
   let threadPhase = $state<'loading' | 'ready' | 'error'>('loading');
   let draft = $state('');
+  let refFor = refForContent(); // L1604: the same words sent again after no answer land once; once they went, the same words are a new message
   async function openThread(f: F) {
     open = f.id; threadPhase = 'loading';
     try {
@@ -65,8 +67,8 @@
   async function send(f: F) {
     const body = draft.trim();
     if (!body) return;
-    const r = await post('/api/posts', { roomId: f.id, body });
-    if (r.ok) { draft = ''; said = 'Sent to the Fireside.'; await openThread(f); }
+    const r = await post('/api/posts', { roomId: f.id, body, clientRef: refFor(f.id, body) });
+    if (r.ok) { refFor = refForContent(); draft = ''; said = 'Sent to the Fireside.'; await openThread(f); }
     else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : 'Not sent. Your words are still in the box.';
   }
   async function report(postId: string, roomId: string) {

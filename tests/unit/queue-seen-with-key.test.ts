@@ -126,3 +126,8 @@ it('L942 (POPIA s11(2)(b)): he takes his yes back while a round is under way: wh
   await q.flush(async (p) => { sent.push(p); if (p === HELP) await q.removeWhere((path: string) => path === CHECKIN); return 'sent'; }, 'made_up_man');
   expect(sent[0]).toBe(HELP); expect(sent).toContain('/api/consent'); expect(sent).not.toContain(CHECKIN);
 });
+it('L942: a request for help is never held back by that look: it goes also when it was taken off the phone after the round began', async () => {
+  const sent: unknown[] = []; for (const clientRef of ['made-up-1', 'made-up-2']) await q.enqueue(HELP, { clientRef, consented: true }, 'made_up_man');
+  await q.flush(async (_p, b) => { sent.push((b as { clientRef: string }).clientRef); if (sent.length === 1) await q.removeWhere((path: string) => path === HELP); return 'sent'; }, 'made_up_man');
+  expect(sent).toEqual(['made-up-1', 'made-up-2']);
+});

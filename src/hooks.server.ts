@@ -1,3 +1,4 @@
+import { photoFirst, codeGivesWay } from '$lib/server/photo-first.js';
 import { sweepGoodbyes } from '$lib/server/goodbye';
 import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook types here
 import { env } from './lib/server/env';
@@ -145,7 +146,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
 
-  const response = staffGate(event) ?? await resolve(event); // L822: the staff areas, refused before any page runs
+  const response = staffGate(event) ?? await resolve(event, photoFirst(event.url) ? { transformPageChunk: ({ html }) => codeGivesWay(html) } : undefined); // L1019; L822: the staff areas, refused before any page runs
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node
   // then reset the connection under the client — ECONNRESET instead of a 4xx. Drain it before answering.
   if (event.request.body && !event.request.bodyUsed) await event.request.arrayBuffer().catch(() => {});

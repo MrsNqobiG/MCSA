@@ -14,6 +14,7 @@
   import { roomsNeverNamed } from '../../config/notifications.v0.json';
   import { presetSrc, stockAvatar, PRESET_KEY } from './avatar-describe.js';
   import copyOverrides from '../../config/copy-overrides.v0.json';
+  import { leavePage } from './leave-page.js';
   import { owe, owes, settleOut, someoneNew, stillBy } from './log-out-owed.js';
   import { attemptsAtSeconds, attemptTimeoutMs, earlyTapMinutes, jitterFraction, statusAtSeconds } from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, loggedOutHere, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
@@ -664,6 +665,7 @@ import { createRequestWatch } from './request-watch.js';
   const onHelp = () => !!(v.is?.help || v.is?.crisis);
   $effect(() => { if (!onHelp()) { offHelp?.(); offHelp = undefined; untrack(() => { if (logic.state.x_heavy) logic.setState({ x_heavy: false }); }); } }); // MJ-03: the heavy-day part belongs to that one visit
   const takeToHelp = () => untrack(() => { del = null; infoNotice = ''; v.goHelp(); }); // L1000: the page takes him there itself, so what was open goes, as when he presses HELP
+  const leaveNow = () => leavePage(() => { if (onHelp()) return false; location.replace('/'); }); // F902: asks once, and not if he went to HELP meanwhile
   const offHelpNow = async () => { while (onHelp()) await new Promise((/** @type {() => void} */ go) => { offHelp = go; }); };
   const asking = () => ['sending', 'queued'].includes(logic.state.x_ticket);
   /** his request for a person can never go as his now: stop it, and say so, never "it goes when there's signal" */
@@ -706,7 +708,7 @@ import { createRequestWatch } from './request-watch.js';
     await settleOut();
     if (noted ? owes('o') : !someoneNew() && !(await api('/api/auth/signout', {}).then((r) => r?.ok === true, () => false))) return;
     await offHelpNow();
-    window.location.href = '/';
+    leavePage(() => { window.location.href = '/'; }, true);
   }
   let goingOut = $state(false); // this page's own log-out is under way: what another tab clears meanwhile does not send this page off (outElsewhere)
   async function logOut() {
@@ -738,7 +740,7 @@ import { createRequestWatch } from './request-watch.js';
     if (!able && makeRoom() && (able = await leavingMan(myHandle, named))) owe((out ? '' : 'o') + 'w'); // the phone was full: written down now, so another man's things stay
     await wipeDevice({ keepCrisisCard: true, listed: able });
     if (!able && !out) owe('o'); // there is room to write it now
-    if (out) { await offHelpNow(); window.location.href = '/'; return; }
+    if (out) { await offHelpNow(); leavePage(() => { window.location.href = '/'; }, true); return; }
     signedIn = hinted = outElsewhere = goingOut = false; half = true; myHandle = '';
     if (!onHelp()) { if (Out) del = 'logout'; else { infoTitle = 'Log out'; infoNotice = "This phone is cleared, but MCSA didn't answer: your sign-in here ends when MCSA is next opened with signal."; } }
     void settleOut();
@@ -852,7 +854,7 @@ import { createRequestWatch } from './request-watch.js';
   $effect(() => {
     if (!outElsewhere || codes || goingOut) return;
     const help = onHelp(); void v;
-    if (elseHere || (hisTag !== null && notHim())) { if (help) askedThen = false; else if (askedThen || asking() || (!lastWord && helpRequester.unanswered())) { askedThen = false; lastWord = true; takeToHelp(); } else location.replace('/'); return; }
+    if (elseHere || (hisTag !== null && notHim())) { if (help) askedThen = false; else if (askedThen || asking() || (!lastWord && helpRequester.unanswered())) { askedThen = false; lastWord = true; takeToHelp(); } else leaveNow(); return; }
     if (asking()) { askedThen = true; lastWord = false; tellBy ||= Date.now() + LAST_TRY_MS; const t = setTimeout(dropTicket, Math.max(0, tellBy - Date.now())); return () => clearTimeout(t); }
     if (!lastWord && helpRequester.unanswered()) {
       if (help) told = true; else if (helpRequester.taken() && !told) { told = true; takeToHelp(); return; }
@@ -861,7 +863,7 @@ import { createRequestWatch } from './request-watch.js';
     }
     tellBy = 0; told = false; // F261: settled. One he makes later gets its own time
     if (askedThen) { askedThen = false; if (!help) { takeToHelp(); return; } }
-    if (!help) location.replace('/');
+    if (!help) leaveNow();
   });
   /** F28: the next page of Home, below what he has; one that a newer Home overtook is dropped */
   async function loadOlder() {
@@ -1203,7 +1205,7 @@ import { createRequestWatch } from './request-watch.js';
 
 <noscript>
   <!-- JS-off safety net (CLAUDE.md §2): the mock-up's buttons need JS; this link never does -->
-  <a class="nojs-help" href="/help">I need help now</a>
+  <a class="nojs-help" href="/help" data-sveltekit-reload>I need help now</a>
 </noscript>
 
 <main class="phone" style:visibility={outElsewhere && !codes && !v.is?.help && !v.is?.crisis && (elseHere || notHim()) ? 'hidden' : undefined} data-screen={v.screenId} data-host={codes ? 'codes' : join ? 'join' : ''} data-unsent={v.unsent || undefined} tabindex="-1" bind:this={shell} oninput={onPhoneInput}>

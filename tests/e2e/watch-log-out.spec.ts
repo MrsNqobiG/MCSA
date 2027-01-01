@@ -44,7 +44,7 @@ for (const answers of [true, false]) test(`known only from his phone, no reload:
   await joined(page); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); await page.waitForTimeout(500);
   await page.route('**/api/me', (r) => r.abort()); await page.route('**/api/crisis/tickets', (r) => r.abort());
   await page.route('**/api/crisis/tickets/status', (r) => r.fulfill({ json: { ok: true, state: 'taken' } }));
-  await page.goto('/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await page.locator('[data-action="askNowYes"]').click();
+  await Promise.all([page.waitForRequest((r) => r.url().endsWith('/api/me')), page.goto('/?screen=crisis')]); /* the app runs: a press before that opens /help (F63) */ await page.locator('[data-action="crisisNotSafe"]').click(); await page.locator('[data-action="askNowYes"]').click();
   await expect(status(page)).toContainText('not sent yet');
   await page.unroute('**/api/crisis/tickets'); if (answers) await page.unroute('**/api/me');
   await page.evaluate(() => window.dispatchEvent(new Event('online')));

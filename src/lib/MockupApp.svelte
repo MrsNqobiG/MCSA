@@ -22,6 +22,7 @@
 import { createRequestWatch } from './request-watch.js';
   import { classifyAnswer } from './server-answer.js';
   import { newClientRef } from './client-ref.js';
+  import { checkinEscalates } from '../../config/triage.v0.json';
   import { wordingVersion } from './consent-version.js';
 
   let { startScreen = 'landing', startOverlay = '', dmUnlocked = true, rallyTiming = 'tiered', startMan = '', demo = false } = $props();
@@ -87,6 +88,8 @@ import { createRequestWatch } from './request-watch.js';
   let myHandle = '';
 
   const whenKnown = (/** @type {() => void} */ fn) => { if (sessionKnown) fn(); else sessionWaiters.push(fn); };
+  /** @type {{ key: string, ref: string | undefined } | null} */
+  let lostCheckin = null;
   const lostPosts = new Map(); // F1: words that got no answer keep their one-time reference, so sending them again cannot post them twice
   const sameWords = (/** @type {any} */ p) => JSON.stringify([p.roomId, p.parentId, p.visibility, p.repliesClosed, p.body]);
   /** @param {string} postId */
@@ -172,7 +175,7 @@ import { createRequestWatch } from './request-watch.js';
    * a timeout, signed out, a rate limit, a proxy's page: kept under his handle and said so. It goes with his handle
    * (queuedBy), so on a shared phone the server refuses to store it as the man signed in now.
    */
-  async function saveOrQueue(path, body, /** @type {((why: unknown) => void) | undefined} */ refused = undefined) {
+  async function saveOrQueue(path, body, /** @type {((why: unknown) => void) | undefined} */ refused = undefined, /** @type {(() => void) | undefined} */ lost = undefined) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     let line = QUEUED_LINE;
@@ -202,6 +205,7 @@ import { createRequestWatch } from './request-watch.js';
       } catch {
         queuedNotice = line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : 'Not saved. Try again later.';
         if (path === '/api/checkin') logic.setState({ checkedIn: false });
+        lost?.();
       }
       return null;
     } finally {
@@ -532,7 +536,12 @@ import { createRequestWatch } from './request-watch.js';
       const at = Date.now();
       // F46: into his own picture, if he turned it on. Refused, because he took his consent back elsewhere: the picture goes too
       let noConsent = false;
-      const sent = saveOrQueue('/api/checkin', { moodId, clientRef: newClientRef() }, (why) => { noConsent = why === 'consent_required'; });
+      // L1604: no answer, and the phone could not keep it: the same face again on this page today is the same check-in, for the server may have the first.
+      // Never the face that opens Help: a second one of those may be a second bad moment, and must reach a person.
+      const key = JSON.stringify([myHandle, moodId, Math.floor((at + 7_200_000) / 86_400_000)]), again = lostCheckin?.key === key ? lostCheckin.ref : undefined;
+      const clientRef = again ?? newClientRef();
+      lostCheckin = null;
+      const sent = saveOrQueue('/api/checkin', { moodId, clientRef }, (why) => { noConsent = why === 'consent_required'; }, () => { if (!checkinEscalates.includes(moodId)) lostCheckin = { key, ref: clientRef }; });
       sent.then((r) => { if (r?.ok) logic.setState({ x_heavyTold: true }); }); // MJ-03: the card's line about the list, only now
       toWeek(async (m) => { await m.keepTap(moodId, at); await sent; if (noConsent) await m.turnOff(); });
     },

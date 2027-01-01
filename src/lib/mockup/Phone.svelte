@@ -5,9 +5,7 @@
   import HomeScreen from '../screens/HomeScreen.svelte';
   import RoomsScreen from '../screens/RoomsScreen.svelte';
   import RoomScreen from '../screens/RoomScreen.svelte';
-  import ProfileScreen from '../screens/ProfileScreen.svelte';
   import SettingsScreen from '../screens/SettingsScreen.svelte';
-  import LearnScreen from '../screens/LearnScreen.svelte';
   import ExpertsScreen from '../screens/ExpertsScreen.svelte';
   import ComposerScreen from '../screens/ComposerScreen.svelte';
   import LandingScreen from '../screens/LandingScreen.svelte';
@@ -170,7 +168,7 @@
 
 
 {#if v.is.profile}
-<ProfileScreen {v} />
+<LaterScreen load={() => import('../screens/ProfileScreen.svelte')} {v} />
 {/if}
 
 
@@ -280,7 +278,7 @@
 
 
 {#if v.is.learn}
-<LearnScreen {v} />
+<LaterScreen load={() => import('../screens/LearnScreen.svelte')} {v} />
 {/if}
 
 

@@ -5,6 +5,9 @@
 --   'handed_over' as well if 0058_crisis_desk.sql has been applied.
 -- 'reopened' and 'handed_over' are not written on this branch. They belong to 0058_crisis_desk.sql, which is not on main yet and
 -- writes the same list again: that file needs 'pressed_again' in it before it lands, so that either order gives one and the same list.
+-- Every "I'm not safe" waits while this table is held: it gives up its turn after two seconds (the release stops, the version that works stays up),
+-- and NOT VALID: the rows that are there are not read again, for they passed a shorter list of the same words. New rows are checked.
+SET LOCAL lock_timeout = '2s';
 ALTER TABLE clinical.ticket_events DROP CONSTRAINT IF EXISTS ticket_events_kind_check;
 ALTER TABLE clinical.ticket_events ADD CONSTRAINT ticket_events_kind_check
-  CHECK (kind IN ('created','presorted','broadcast','claimed','timeout','fallback','decrypted','closed','progress','lease_lapsed','thread_closed','thread_reopened','reopened','handed_over','pressed_again'));
+  CHECK (kind IN ('created','presorted','broadcast','claimed','timeout','fallback','decrypted','closed','progress','lease_lapsed','thread_closed','thread_reopened','reopened','handed_over','pressed_again')) NOT VALID;

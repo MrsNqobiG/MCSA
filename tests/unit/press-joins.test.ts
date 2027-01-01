@@ -39,3 +39,21 @@ it('the same where the phone\'s queue delivered it, and a refusal carries nothin
   await spent(0); const pressed = Date.now(); r.settledByQueue(r.ref(), true, 'sent', {}); answer = () => json(200, { ok: true }); expect(r.tryAgain(false, pressed)).toBe(true); await vi.advanceTimersByTimeAsync(0); expect(sent).toHaveLength(1);
   r.cancel(); answer = () => Promise.reject(new Error('no signal')); await spent(0); r.settledByQueue(r.ref(), false, undefined, {}); expect(r.carries(Date.now())).toBe(false); expect(r.tryAgain(false, Date.now(), true)).toBe(false);
 });
+it('the line he reads when he pressed again while it was on its way is the one MCSA gave, or plainly "sent"', async () => {
+  for (const line of [undefined, 'sentNoName']) {
+    const said: unknown[] = []; let go = () => {}; r.cancel(); r = createHelpRequester({ enqueue: async () => {}, removeQueued: async () => {}, setState: (s: unknown) => { said.push(s); }, whoIsHere: () => 'a', pageHandle: () => '', fetchImpl: (() => new Promise((ok) => { go = () => ok(new Response(JSON.stringify({ ok: true, ...(line ? { line } : {}) }), { status: 200, headers: { 'content-type': 'application/json' } })); })) as unknown as typeof fetch });
+    void r.start({ at: T - 60_000 }); await vi.advanceTimersByTimeAsync(0); expect(r.tryAgain(false, Date.now())).toBe(true); said.length = 0; go(); await vi.advanceTimersByTimeAsync(0); expect(said, String(line)).toEqual([line ?? 'sent']);
+  }
+});
+it('signal comes back: what the phone keeps is the phone\'s to send; what it could not keep goes from this page; "it is not me" goes from here in both', async () => {
+  for (const keeps of [true, false]) {
+    const ears = new Map<string, Set<() => void>>(), on = (n: string) => ears.get(n) ?? ears.set(n, new Set()).get(n)!, back = async () => { for (const f of [...on('online')]) f(); await vi.advanceTimersByTimeAsync(0); };
+    vi.stubGlobal('window', { addEventListener: (n: string, f: () => void) => { on(n).add(f); }, removeEventListener: (n: string, f: () => void) => { on(n).delete(f); } }); r.cancel(); sent.length = 0;
+    let broken = false; r = createHelpRequester({ enqueue: async () => { if (!keeps) throw new Error('full'); }, removeQueued: async () => { if (broken) throw new Error('broken'); }, setState: () => {}, whoIsHere: () => 'a', pageHandle: () => '', fetchImpl: ((_u: string, o: { body: string }) => { sent.push(JSON.parse(o.body)); return Promise.reject(new Error('no signal')); }) as unknown as typeof fetch });
+    await r.start(); await vi.advanceTimersByTimeAsync(7 * MIN); sent.length = 0; await back(); expect(sent.length, 'kept: ' + keeps).toBe(keeps ? 0 : 1);
+    await r.notHim(); sent.length = 0; await back(); expect(sent.map((b) => b.notHim)).toEqual([true]);
+    if (keeps) { // and where the phone can not take the copy with his name off: this page may not count on it
+      r.cancel(); void r.start(); await vi.advanceTimersByTimeAsync(0); broken = true; await r.notHim(); await vi.advanceTimersByTimeAsync(7 * MIN); sent.length = 0; await back(); expect(sent.map((b) => b.notHim)).toEqual([true]); broken = false;
+    }
+  }
+});

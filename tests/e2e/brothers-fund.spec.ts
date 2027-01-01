@@ -145,3 +145,32 @@ test('empty, then money: he asks, an admin says yes, the balance drops, he reads
     await db.end();
   }
 });
+
+/** L942: the key goes missing while a page is open. The server here has one, so its real answers are changed on the way: the action says no, and the next look at the page finds no key */
+async function keyGone(page: Page, action: string, flag: string, message: string) {
+  let gone = false;
+  await page.route((u) => u.search.startsWith('?/' + action), (r) => { gone = true; return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'failure', status: 409, data: JSON.stringify([{ bad: 1, message: 2 }, true, message]) }) }); });
+  await page.route('**/__data.json*', async (r) => {
+    const res = await r.fetch(); if (!gone) return r.fulfill({ response: res }); const body = await res.json(); let changed = 0;
+    for (const n of body.nodes ?? []) { const d = n?.data; if (Array.isArray(d) && d[0] && flag in d[0]) { d.push(false); d[0][flag] = d.length - 1; changed++; } } expect(changed).toBe(1);
+    return r.fulfill({ response: res, json: body });
+  });
+}
+test('L942: no key any more while a page is open: nobody is invited to send, and no typed word is dropped', async ({ page: a, browser, baseURL }) => {
+  test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const tag = randomBytes(4).toString('hex'), men = [`fc_${tag}`, `fd_${tag}`, `fe_${tag}`];
+  try {
+    const ad = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true })).newPage(); test.skip(!(await signInAsSyntheticAdmin(ad)), 'NO ADMIN — this test DID NOT RUN');
+    await ad.goto('/admin/fund'); await ad.getByLabel('Add money a sponsor has paid, in whole rands').fill('500'); await ad.getByRole('button', { name: 'Save', exact: true }).click(); await expect(ad.locator('#desk-said')).toContainText('Saved.');
+    for (const handle of men) {
+      await a.context().clearCookies(); await a.goto('/help'); expect(await a.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, handle)).toBe(200);
+      await a.goto(FUND); await a.getByRole('radio', { name: 'A conference or event ticket' }).check(); await a.getByLabel('Why, in a line or two (optional)').fill('Synthetic why.'); if (handle === men[2]) await keyGone(a, 'ask', 'canWrite', 'Not sent. Nobody can ask the fund now.');
+      await a.getByRole('button', { name: 'Ask privately' }).click(); await expect(a.locator('#fund-said')).toContainText(handle === men[2] ? 'Nobody can ask the fund now' : 'Sent.');
+    }
+    await expect(a.getByRole('button', { name: 'Ask privately' })).toHaveCount(0); await expect(a.getByText('Synthetic why.')).toHaveCount(1);
+    // the desk: words typed for two men, one of them is answered
+    await ad.reload(); const box = (h: string) => ad.getByLabel(`What ${h} should know`); await box(men[0]).fill('SYNTH for the first'); await box(men[1]).fill('SYNTH for the second'); await keyGone(ad, 'decide', 'canAnswer', 'This server has no field key.');
+    await ad.locator('li', { hasText: `${men[0]} asked` }).getByRole('button', { name: 'Not this time' }).click(); await expect(ad.locator('#desk-said')).toContainText('no field key'); await expect(box(men[0])).toHaveCount(0);
+    for (const w of ['SYNTH for the first', 'SYNTH for the second']) await expect(ad.getByText(w)).toHaveCount(1);
+  } finally { await db.query('DELETE FROM operational.fund_money'); await db.end(); }
+});

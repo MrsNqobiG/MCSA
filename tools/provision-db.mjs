@@ -51,7 +51,8 @@ try {
   }
   for (const l of logins) {
     l.exists = await loginExists(client, l.user);
-    l.answer = l.exists && !setPasswords ? await letsIn(l.url) : '';
+    const probe = new URL(l.url); if (onServer) probe.pathname = '/postgres'; // the one in the address is not there yet
+    l.answer = l.exists && !setPasswords ? await letsIn(probe.toString()) : '';
     l.keep = l.answer === 'yes';
   }
   const other = logins.filter((l) => l.answer === 'other password').map((l) => l.name), unknown = logins.filter((l) => !['', 'yes', 'other password'].includes(l.answer));

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Actions } from './$types';
 import { shareGoal } from '$lib/server/grootman';
 import { askBrother } from '$lib/server/plan-backers';
+import { canSeal } from '$lib/server/crypto';
 import { limited } from '$lib/server/ratelimit';
 import { planIdOf, STEP_MAX } from '$lib/plans.js';
 
@@ -22,6 +23,9 @@ const NO = {
   too_many: 'You have ten requests waiting. Take one back under Plans to back first. Nothing was sent.'
 } as const;
 
+/** L942: no field key here. Certain that nothing was sent, and that neither his signal nor another try helps */
+const OURS = "Not sent. Nothing can be shared now. The fault is on our side, not your signal. Your Plan carries on."; // ⟦COPY-UNREVIEWED⟧
+const UNSURE = "We can't tell if that was sent. The fault is on our side. Your Plan carries on. Look at your Plan before you ask again."; // ⟦COPY-UNREVIEWED⟧
 export const actions: Actions = {
   brother: async ({ locals, request, url }) => {
     if (!locals.session) return fail(401, { message: 'Sign in first to ask a brother to co-sign.' });
@@ -30,9 +34,10 @@ export const actions: Actions = {
     const p = Ask.safeParse(Object.fromEntries(await request.formData()));
     if (plan === null || !p.success) return fail(400, { message: 'Pick a brother and tick the box to share. Nothing was sent.' });
     if (await limited(`cosign-ask:${locals.session.accountId}`, 20, 10 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was sent. Try again in a few minutes.' });
+    if (!canSeal()) return fail(503, { message: OURS });
     let r;
     try { r = await askBrother(locals.session.accountId, p.data); }
-    catch { return fail(503, { message: 'MCSA could not save that. Your Plan carries on. Try again.' }); }
+    catch { return fail(503, { message: UNSURE }); }
     if (!r.ok) return fail(409, { message: NO[r.reason] });
     throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
   },
@@ -43,11 +48,12 @@ export const actions: Actions = {
     const parsed = Share.safeParse(Object.fromEntries(await request.formData()));
     if (!parsed.success) return fail(400, { message: 'Tick the box to share. Nothing was sent.' });
     if (await limited(`goal-share:${locals.session.accountId}`, 20, 10 * 60 * 1000)) return fail(429, { message: 'That was a lot at once. Nothing was sent. Try again in a few minutes.' });
+    if (!canSeal()) return fail(503, { message: OURS });
     let r;
     try {
       r = await shareGoal(locals.session.accountId, { title: parsed.data.title, step: parsed.data.step, daysShowedUp: parsed.data.days, consented: true });
     } catch {
-      return fail(503, { message: 'No connection to the server, so nothing was sent. Your Plan carries on.' });
+      return fail(503, { message: UNSURE });
     }
     if (r.ok) throw redirect(303, `/better-man/plans/cosign/sent?plan=${plan}`);
     if (r.reason === 'no_grootman') return fail(409, { message: "You don't have a grootman yet. Nothing was sent." });

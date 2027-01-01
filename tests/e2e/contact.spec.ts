@@ -160,3 +160,9 @@ test('with no signal the page opens, what he writes waits encrypted, can be take
   await expect.poll(() => page.evaluate(() => localStorage.getItem('mcsa.later.v1'))).toBeNull();
   await ctx.close(); await gate.close(); void probe;
 });
+
+for (const can of [true, false]) test(`L942: a note of his that does not open, and our server ${can ? 'can' : 'can not'} take a new one: he is ${can ? '' : 'not '}asked to write it again`, async ({ page }) => {
+  await page.route('**/api/contact', (r) => r.fulfill({ json: { ok: true, me: 'synthetic', canWrite: can, notes: [{ lost: true, forGood: false }, { lost: true, forGood: true }].map((n, i) => ({ id: `00000000-0000-4000-8000-00000000000${i}`, ref: `00000000-0000-4000-8000-00000000001${i}`, topic: 'other', at: '2026-12-20T08:00:00.000Z', words: 'SYNTH', answer: null, answeredAt: null, ...n })) } }));
+  await page.goto('/settings/contact'); await expect(page.locator('main li')).toHaveCount(2); const again = page.getByText(/write it again/), later = page.getByText("We can't take a new one now either. Please try later.");
+  await expect(again).toHaveCount(can ? 2 : 0); await expect(later).toHaveCount(can ? 0 : 2);
+});

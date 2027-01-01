@@ -15,6 +15,7 @@
   type Waits = Awaited<ReturnType<typeof notesWaiting>>[number];
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading');
   let notes = $state<Note[]>([]), waiting = $state<Waits[]>([]), who = '';
+  let canWrite = $state(true); // L942: false where our server has no key now, so no note can be taken
   let old = $state(false); // no answer: what he sent before can't be shown, but he can still write
   let topic = $state<Topic | ''>(''), words = $state(''), sent = $state(''), ref = '', tried = '', busy = $state(false), said = $state(''), bad = $state(false), sure = $state<string | number>('');
   let line = $state<HTMLElement>(), mine = $state<HTMLElement>();
@@ -25,7 +26,7 @@
     await sendLater(fetch).catch(() => {}); // what waits goes first, so the list has it
     const r = await read(fetch, '/api/contact');
     if (r.state === 'signed_out') { await onlyFor(null).catch(() => {}); view = 'signed_out'; return; }
-    if (r.state === 'ok') { who = String(r.body.me); notes = r.body.notes as Note[]; old = false; await onlyFor(who, at).catch(() => {}); }
+    if (r.state === 'ok') { who = String(r.body.me); canWrite = r.body.canWrite !== false; notes = r.body.notes as Note[]; old = false; await onlyFor(who, at).catch(() => {}); }
     else { who ||= (await onPhone().catch(() => null))?.who ?? ''; old = true; if (!who) { view = 'error'; return; } }
     waiting = await notesWaiting(who, old ? [] : notes.map((n) => n.ref)).catch(() => []);
     view = 'ok';
@@ -122,8 +123,8 @@
               <p class="lk-meta">{TOPICS[n.topic]} · {when(n.at)}</p>
               <p class="words">{n.words}</p>
               {#if n.answer}<div class="answer"><p class="lk-meta">MCSA answered · {when(n.answeredAt ?? n.at)}</p><p class="words">{n.answer}</p></div>
-              {:else if n.forGood}<p>We lost these words for good, so nobody can answer them. The fault is ours. Please write it again.</p><!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
-              {:else if n.lost}<p>We can't open this one now, so nobody can answer it yet. The fault is ours. You can write it again.</p><!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+              {:else if n.forGood}<p>We lost these words for good, so nobody can answer them. The fault is ours. {canWrite ? 'Please write it again.' : "We can't take a new one now either. Please try later."}</p><!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
+              {:else if n.lost}<p>We can't open this one now, so nobody can answer it yet. The fault is ours. {canWrite ? 'You can write it again.' : "We can't take a new one now either. Please try later."}</p><!-- ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ -->
               {:else}<p class="lk-meta">Waiting for a person.</p>{/if}
               <button class="lk-btn ghost" aria-label="{sure === n.id ? 'Yes, delete it for good' : 'Delete'}: {TOPICS[n.topic]}, {when(n.at)}" onclick={() => remove(n.id)}>{sure === n.id ? 'Yes, delete it for good' : 'Delete'}</button>
             </li>

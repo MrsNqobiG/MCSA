@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { deleteNote, myNotes, sendNote } from '$lib/server/contact';
+import { canSeal } from '$lib/server/crypto';
 import { limited } from '$lib/server/ratelimit';
 import { MAX_WORDS } from '$lib/contact-topics';
 
@@ -15,7 +16,7 @@ const another = (as: string | undefined, me: string) => as !== undefined && as.t
 
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, NONE);
-  return json({ ok: true, me: locals.session.handle, notes: await myNotes(locals.session.accountId) }, FRESH);
+  return json({ ok: true, me: locals.session.handle, canWrite: canSeal(), notes: await myNotes(locals.session.accountId) }, FRESH);
 };
 export const POST: RequestHandler = async ({ locals, request }) => {
   if (!locals.session) return json({ ok: false, reason: 'signed_out' }, NONE);

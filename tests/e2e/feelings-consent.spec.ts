@@ -86,7 +86,42 @@ for (const face of [2, 0]) test(`he takes his yes back while a check-in waits he
   await page.goto('/?screen=privacy'); await page.waitForTimeout(500); await page.locator('[data-host-screen="queued"] button').last().click({ timeout: 2000 }).catch(() => {});
   await page.locator('[data-action="feelings.withdraw"]').click(); await expect(page.locator('[data-host-screen="feelings-withdraw"]')).toContainText('One that is still waiting on this phone is deleted, not sent.');
   await page.locator('[data-action="confirmWithdrawFeelings"]').click(); await expect(page.locator('.feelings .state')).toContainText('Withdrawn');
-  await expect.poll(() => waiting(page)).toBe(requests); await expect(page.locator('[data-host="sync-status"]')).not.toContainText(/Sent|The fault is on our side/);
+  await expect.poll(() => waiting(page)).toBe(requests); await expect(page.locator('[data-host="sync-status"]')).toHaveText('');
   await page.locator('[data-action="feelings.grant"]').click(); await page.locator('[data-host-screen="feelings-grant"] input[type="checkbox"]').check(); await page.locator('[data-action="confirmGrantFeelings"]').click(); await expect(page.locator('.feelings .state')).toContainText('On.');
   const before = asked; await page.goto('/?screen=home'); await page.waitForTimeout(1500); expect(asked, 'nothing of it is sent').toBe(before); expect(await waiting(page)).toBe(requests);
+});
+
+/** L942 (sixteenth review): the check-in is on its way when he takes his yes back. Whatever the answer is, nothing of it is put on the phone after his no, and his next yes does not send it */
+const STATUS = '[data-host="sync-status"]', TOLD = '[data-host-screen="queued"]', GONE = 'Your check-in was not saved: you took back your yes to keeping feelings.', OFF = 'It is not kept on this phone either: you took back your yes to keeping feelings.';
+const joinHere = async (page: Page) => {
+  const health = await (await page.request.get('/api/health')).json(); test.skip(!health.accounts, 'NO DATABASE — the feelings-consent e2e DID NOT RUN'); await page.goto('/');
+  expect(await page.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, 'feel_' + Math.random().toString(36).slice(2, 10))).toBe(200);
+};
+const takeBack = async (page: Page) => { await page.locator('[data-action="feelings.withdraw"]').click(); await page.locator('[data-action="confirmWithdrawFeelings"]').click(); await expect(page.locator('.feelings .state')).toContainText('Withdrawn'); };
+const yesAgain = async (page: Page) => { await page.locator('[data-action="feelings.grant"]').click(); await page.locator('[data-host-screen="feelings-grant"] input[type="checkbox"]').check(); await page.locator('[data-action="confirmGrantFeelings"]').click(); };
+for (const [what, face, status, reason, says] of [
+  ['no signal', 2, 0, '', GONE], ['we could not take it', 2, 503, 'not_kept', GONE], ['an error of ours, the heaviest face', 0, 500, 'error', GONE], ['its request is on the list', 0, 503, 'request_kept', OFF]
+] as const) test(`he takes his yes back while a check-in is on its way (${what}): it is not kept here, and he is told`, async ({ page }) => {
+  await joinHere(page); let asked = 0, answer = () => {}; const held = new Promise<void>((ok) => { answer = ok; });
+  await page.route('**/api/checkin', async (r) => { asked++; await held; await (status ? r.fulfill({ status, json: { ok: false, reason } }) : r.abort()); });
+  await page.goto('/?screen=privacy&overlay=checkin'); await page.locator(MOOD).nth(face).click(); await expect.poll(() => asked).toBe(1);
+  if (face === 0) await page.locator('[data-action="back"]').first().click();
+  await takeBack(page); answer(); await expect(page.locator(TOLD)).toContainText(says); await expect(page.locator(TOLD)).not.toContainText(/stays on this phone|saved on this phone|We try again/i);
+  await expect(page.locator(TOLD).getByRole('button').first()).toHaveText(face === 0 ? 'See the help numbers' : 'Sharp');
+  expect(await waiting(page)).toBe(0); await expect(page.locator(STATUS)).toHaveText(''); await page.locator(TOLD).getByRole('button', { name: face === 0 ? 'OK' : 'Sharp' }).click();
+  await yesAgain(page); await expect(page.locator('.feelings .state')).toContainText('On.'); await page.goto('/?screen=home'); await page.waitForTimeout(1500); expect(asked, 'nothing of it is sent').toBe(1);
+});
+test('a new yes waits for a check-in that is still on its way, so it never covers one he tapped before his no', async ({ page }) => {
+  await joinHere(page); let answer = () => {}; const order: string[] = [], held = new Promise<void>((ok) => { answer = ok; });
+  await page.route('**/api/checkin', async (r) => { await held; order.push('check-in'); await r.abort(); });
+  page.on('request', (r) => { if (r.url().endsWith('/api/consent') && r.method() === 'POST') order.push(r.postDataJSON().granted ? 'yes' : 'no'); });
+  await page.goto('/?screen=privacy&overlay=checkin'); await page.locator(MOOD).nth(2).click(); await takeBack(page); await yesAgain(page); await page.waitForTimeout(500); expect(order).toEqual(['no']);
+  answer(); await expect.poll(() => order).toEqual(['no', 'check-in', 'yes']); expect(await waiting(page)).toBe(0);
+});
+test('he takes his yes back on the page that kept the check-in: its line goes, its next try never comes, and "sent" is never said', async ({ page }) => {
+  await joinHere(page); await page.clock.install(); let asked = 0; await page.route('**/api/checkin', (r) => { asked++; return r.fulfill({ status: 503, json: { ok: false, reason: 'not_kept' } }); });
+  await page.goto('/?screen=privacy&overlay=checkin'); await page.locator(MOOD).nth(2).click(); await expect.poll(() => waiting(page)).toBe(1); await page.locator(TOLD).getByRole('button', { name: 'Sharp' }).click(); await expect(page.locator(STATUS)).toContainText('saved on this phone');
+  await page.evaluate((s) => { const w = window as unknown as { said: string }; w.said = ''; new MutationObserver(() => { w.said += document.querySelector(s)?.textContent ?? ''; }).observe(document.querySelector(s)!, { childList: true, characterData: true, subtree: true }); }, STATUS);
+  const before = asked; await takeBack(page); await expect(page.locator(STATUS)).toHaveText(''); await page.clock.runFor(11_000); await page.waitForTimeout(300);
+  await expect(page.locator(STATUS)).toHaveText(''); expect(await page.evaluate(() => (window as unknown as { said: string }).said)).not.toMatch(/Sent/); expect(asked).toBe(before); expect(await waiting(page)).toBe(0);
 });

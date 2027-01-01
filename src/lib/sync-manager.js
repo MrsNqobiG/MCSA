@@ -15,7 +15,7 @@ import { PRIORITY } from './offline-queue.js';
 
 /** @typedef {{ key: string, path: string, body?: unknown }} SyncItem */
 /** @typedef {'waiting' | 'sending' | 'sent' | 'failed'} SyncState */
-/** @typedef {'sent' | 'retry' | 'refused'} SyncAnswer */
+/** @typedef {'sent' | 'retry' | 'refused' | 'gone'} SyncAnswer gone: it is off the phone, and this page did not send it: no more tries, and no line */
 
 const CONSENT = '/api/consent';
 const CHECKIN = '/api/checkin';
@@ -63,7 +63,8 @@ export function createSyncManager(deps) {
       let answer;
       try { answer = await deps.send(e.item); } catch { answer = 'retry'; }
       if (!entries.has(e.item.key)) continue; // cancelled while sending: forget it
-      if (answer === 'sent') e.state = 'sent';
+      if (answer === 'gone') entries.delete(e.item.key);
+      else if (answer === 'sent') e.state = 'sent';
       else if (answer === 'refused') e.state = 'failed';
       else {
         e.state = 'waiting';

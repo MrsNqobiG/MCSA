@@ -138,7 +138,7 @@ export async function raiseTicket(opts: RaiseOpts, stored: (r: Raised) => void =
   const q = await getPool('clinical').connect();
   let r: Raised, broken: Error | undefined;
   try { await q.query('BEGIN'); r = await insertTicket(q, opts); await q.query('COMMIT'); }
-  catch (e) { broken = e as Error; await q.query('ROLLBACK').catch(() => {}); throw e; } finally { q.release(broken); } // after an error this connection is not used again: a statement may still be running on it
+  catch (e) { broken = e as Error; throw e; } finally { q.release(broken); } // after an error this connection is closed, and PostgreSQL takes it all back: a statement may still be running on it, and a ROLLBACK would wait behind that one until his phone has given up
   stored(r);
   await waitAtMost(auditRaised(opts.raisedBy, r)); // his answer never waits long for the log
   return { ticketId: r.ticketId, tier: r.tier, broadcast: r.broadcast, ...(r.wordsNotKept ? { wordsNotKept: true } : {}) };

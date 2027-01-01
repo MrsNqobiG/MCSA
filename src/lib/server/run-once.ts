@@ -14,6 +14,7 @@ import { getPool } from './db';
  */
 export async function runOnce<T>(store: Parameters<typeof getPool>[0], job: string, body: (q: pg.PoolClient) => Promise<T>): Promise<{ ran: true; result: T } | { ran: false }> {
   const client = await getPool(store).connect();
+  let broken: Error | undefined;
   try {
     await client.query('BEGIN');
     const got = (await client.query(`SELECT pg_try_advisory_xact_lock(hashtext($1)) AS got`, ['mcsa.job.' + job])).rows[0]?.got === true;
@@ -22,9 +23,9 @@ export async function runOnce<T>(store: Parameters<typeof getPool>[0], job: stri
     await client.query('COMMIT');
     return { ran: true, result };
   } catch (e) {
-    await client.query('ROLLBACK').catch(() => {});
+    broken = e as Error; // closed, never used again: a statement that ran out of time may still be running on it, and with it the lock would stay
     throw e;
   } finally {
-    client.release();
+    client.release(broken);
   }
 }

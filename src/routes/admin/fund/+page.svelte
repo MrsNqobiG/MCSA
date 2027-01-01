@@ -12,11 +12,13 @@
   // the words typed for each request stay until that request is answered
   const words = $state<Record<string, string>>(untrack(() => (form && 'id' in form && form.id ? { [form.id]: form.answer } : {})));
   /** L942: an answer that was typed and has no box any more (no key here, or his words stopped opening): shown, never dropped */
-  const unboxed = $derived(Object.entries(words).filter(([id, w]) => w?.trim() && form?.bad && 'id' in form && form.id === id && !data.requests.some((r) => r.id === id && data.canAnswer && !(r.lost && r.named))).map(([, w]) => w));
-  const send: SubmitFunction = ({ cancel }) => {
+  const unboxed = $derived(Object.entries(words).filter(([id, w]) => w?.trim() && !data.requests.some((r) => r.id === id && data.canAnswer && !(r.lost && r.named))).map(([, w]) => w));
+  const send: SubmitFunction = ({ cancel, formData }) => {
+    const id = String(formData.get('id') ?? '');
     if (busy) { cancel(); return; }
     busy = true; lost = false;
     return async ({ result, update }) => {
+      if (result.type === 'success' && id) delete words[id]; // saved: it needs no showing
       if (result.type === 'error') lost = true;
       // a refusal means this page may be out of date; after "no answer" it stays, so the same try again counts once
       else await update({ reset: result.type === 'success', refreshAll: result.type !== 'failure' || result.status !== 503 });

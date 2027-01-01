@@ -19,7 +19,7 @@ const Decide = z.discriminatedUnion('outcome', [
   z.object({ id: z.uuid(), outcome: z.literal('declined'), rand: z.unknown().optional(), answer: z.string().max(300) })
 ]);
 const DOWN = "MCSA didn't answer, so we can't say if that was saved. Trying again from here is safe: the same entry counts once.";
-const NO_KEY = 'This server has no field key, so no answer can be saved. Nothing changed. The key has to be put back first.'; // L942 ⟦COPY-UNREVIEWED⟧
+const NO_KEY = 'This server has no field key, so no answer with words can be saved now. Nothing changed. The key has to be put back first.'; // L942 ⟦COPY-UNREVIEWED⟧
 export const actions: Actions = {
   money: async ({ locals, request }) => {
     const me = requireStaff(locals, ['admin'], 'admin role');

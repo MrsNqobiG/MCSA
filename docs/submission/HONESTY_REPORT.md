@@ -38,7 +38,7 @@ Sections 1–10 are the 22 September report, kept as written. Where they are now
 | "The whole app opens with no signal" | demo script and claims (until 8 Nov) | **overstated, corrected L128; fixed L131**: an address not opened with signal opened on Landing, and the cold-open test checked only that some app screen opened. Since L131 each address opens on its own screen, and the test asserts it |
 | "Remember your rooms and your streak" | App experience switch (A2b, S2), recorded as his consent wording (`logic.js`) | **still on screen (found 8 Nov, L146).** Streaks were removed in L122; this line was not. Changing it changes the recorded consent wording, so it waits for the lawyer's wording pass. Say it aloud if shown |
 | "Lets the composer offer help when words get heavy" | Crisis features switch (A2b, S2), recorded as his consent wording | **incomplete (found 8 Nov, L146).** This switch also decides whether his "I'm not safe" tap reaches the on-call team under his name. Same wording pass |
-| The health consent has no switch; "withdrawal is one tap" | S2 privacy centre; §2 M2 of this report | **overstated (found 8 Nov, L146).** One tap takes back the four switches. Only the API can withdraw the health consent, and then a mood tap is refused while the card still says "Checked in". Both are open build work |
+| The health consent has no switch; "withdrawal is one tap" | S2 privacy centre; §2 M2 of this report | **was overstated (found 8 Nov, L146); built since.** One tap takes back the four switches. The health consent has its own control in the privacy centre, with a page that asks him to confirm, so it takes two taps. After that a mood tap is refused, and the card no longer says "Checked in". Its wording is not reviewed yet |
 | "Full notice at …/privacy" | A2 footer | **still on screen (found 8 Nov, L146).** No full notice exists yet |
 | "Help page always shows all three" | S1 | **stale (found 8 Nov, L146).** The app has five languages; the card's heading shows three |
 | "A copy of everything, in plain files" | S2 | **overstated (found 8 Nov, L146).** It is one JSON download |
@@ -94,7 +94,7 @@ CI, last green run on `main` (checkpoint `checkpoint-2026-09-23`, commit c1a32c2
 1. Pre-sorting a post is treated as a data use and is **consent-gated**: a man who switched "Crisis features" off can write GBV or distress wording and no human-review item is created. POPIA-cleaner; safety-weaker. One line to reverse.
 2. One placeholder deletion hold: an open crisis ticket pauses deletion. What should really pause it is for the lawyer and clinician.
 3. Other men appear with a stock avatar and no mood ring.
-4. After a "Heavy" check-in the app does not take him to the help screens (the design doesn't); it quietly puts a content-free item in the human queue.
+4. After a "Heavy" check-in the app opens the help screen with the numbers, and puts an item with none of his words in the human queue. Nobody is alerted for it at once. A clinician has not signed that routing.
 5. Sign-up is limited to 60 per hour per IP (carrier-grade NAT puts thousands of men behind one address).
 6. Directory routing is OFF: nothing is auto-accepted until the operator sets an error budget from a calibration sample (`config/directory.v0.json`). Decryption volume is monitored per actor-hash, not per role (the audit row carries no role).
 7. The roster simulation counts only a same-language claim as "reached" — a strict assumption a clinician has not reviewed.

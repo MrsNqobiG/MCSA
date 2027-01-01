@@ -17,4 +17,13 @@ describe('provision-db --roles-only on a server that lacks roles', () => {
       }
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
+  it('--server makes the missing ones too, and looks at a login through the server\'s own database, for the named one is not there yet', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'roles-server-')), stand = path.join(dir, 'pg.cjs');
+    fs.writeFileSync(stand, `const C = require(${JSON.stringify(path.resolve('node_modules/pg'))}).Client.prototype, there = process.env.THERE.split(','); C.connect = function () { process.stdout.write('AT ' + this.user + ' ' + this.database + '\\n'); return Promise.resolve(); }; C.end = () => Promise.resolve(); C.query = (q, v) => { if (q.startsWith('SELECT')) return Promise.resolve({ rowCount: v && there.includes(v[0]) ? 1 : 0, rows: [] }); process.stdout.write('RAN ' + q + '\\n'); return Promise.resolve({ rowCount: 0, rows: [] }); };`);
+    try {
+      const r = spawnSync(process.execPath, ['--require', stand, 'tools/provision-db.mjs', '--server'], { encoding: 'utf8', timeout: 20_000, env: { PATH: process.env.PATH, PG_URL_OWNER: 'postgres://u:p@localhost:1/new_one', PG_URL_AUDIT: 'postgres://synth_login:p@localhost:1/new_one', THERE: [...ROLES.slice(1), 'synth_login'].join(',') } });
+      expect([r.status, r.stderr]).toEqual([0, '']); const lines = r.stdout.split('\n'); expect(lines.filter((l) => l.startsWith('RAN CREATE'))).toEqual(['RAN CREATE ROLE mcsa_op_role NOLOGIN']);
+      expect(lines.filter((l) => l.startsWith('AT '))).toEqual(['AT u postgres', 'AT synth_login postgres']);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
 });

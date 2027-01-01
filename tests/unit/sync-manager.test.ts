@@ -10,7 +10,7 @@ import { createSyncManager, type SyncItem } from '../../src/lib/sync-manager.js'
  *  - retries follow a BOUNDED schedule, then stop until the app opens or the browser says it is online (no loop, §9);
  *  - cancelAll (log-out, wipe) stops every timer.
  */
-type Answer = 'sent' | 'retry' | 'refused';
+type Answer = 'sent' | 'retry' | 'refused' | 'gone';
 function rig(answers: Record<string, Answer[]> = {}) {
   let t = 0;
   const timers: { at: number; fn: () => void; dead: boolean }[] = [];
@@ -148,5 +148,10 @@ describe('sync manager — the state machine', () => {
     m.add(item('h1', CRISIS));
     await m.drain();
     expect(seen).toEqual(['waiting', 'sending', 'waiting']);
+  });
+  it('L942: off the phone, and not sent by this page: no more tries, and no word about it, "sent" least of all', async () => {
+    const { m, calls, advance, pending } = rig({ c: ['retry', 'gone'] }), said: string[] = []; m.subscribe((s) => said.push(...Object.values(s)));
+    m.add({ key: 'c', path: '/api/checkin' }); await m.drain(); await advance(1000); await advance(60_000);
+    expect([calls, m.states(), pending(), said.includes('sent')]).toEqual([['c', 'c'], {}, 0, false]);
   });
 });

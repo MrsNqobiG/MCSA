@@ -42,16 +42,16 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     recordFailOpen('field_unreadable'); // the monitor hears of each one
     if (!escalates) return { ok: false, reason: 'not_kept' };
     const cl = await getPool('clinical').connect();
-    let r: Raised;
+    let r: Raised, broken: Error | undefined;
     try { await cl.query('BEGIN'); r = await insertTicket(cl, ask); await cl.query('COMMIT'); } // the request and its first record, or neither
-    catch (err) { await cl.query('ROLLBACK').catch(() => {}); throw err; } finally { cl.release(); }
+    catch (err) { broken = err as Error; throw err; } finally { cl.release(broken); } // closed after an error, as in triage.ts raiseTicket
     await waitAtMost(auditRaised(accountId, r));
     return { ok: false, reason: r.waits ? 'request_kept' : 'not_kept' }; // his phone then says "in the list, nobody has been alerted": only while that is so
   }
   const client = await getPool('clinical').connect();
   let fresh = false;
   let checkinId = '';
-  let raised: Raised | null = null;
+  let raised: Raised | null = null, broken: Error | undefined;
   try {
     await client.query('BEGIN');
     const ins = await client.query(
@@ -71,10 +71,10 @@ export async function storeCheckin(accountId: string, moodId: string, queuedSeco
     }
     await client.query('COMMIT');
   } catch (e) {
-    await client.query('ROLLBACK').catch(() => {});
+    broken = e as Error; // the connection is closed, which takes all of it back. A statement that ran out of time may still be running on it
     throw e;
   } finally {
-    client.release();
+    client.release(broken);
   }
   if (fresh) void countOnMap(accountId, checkinId); // A13: he is saved by now; never waited for, never thrown
   // the event, never the value. Bounded: his answer comes after it

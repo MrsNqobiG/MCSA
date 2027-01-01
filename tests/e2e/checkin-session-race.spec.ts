@@ -93,6 +93,7 @@ test('the heaviest face with a failed session check: the numbers first, and he i
   await page.locator(NUMBERS).first().click({ trial: true, timeout: 1500 }); // no notice sits on top of the numbers
   await page.locator('[data-action="back"]').first().click();
   await expect(page.locator('body')).toContainText(NOT_SENT);
+  await expect(page.locator(TOLD).getByRole('button').first()).toHaveText('See the help numbers'); await expect(page.locator(TOLD).getByRole('button', { name: 'Sharp' })).toHaveCount(0);
 });
 
 test('signed out, a tap sends nothing: the wait never turns into a request under no name, and no false notice', async ({ page }) => {
@@ -269,6 +270,15 @@ test('L942: sent by another tab: this one no longer says that a check-in waits',
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(page.locator(STATUS)).not.toContainText('Your check-in is saved on this phone');
 });
+for (const [what, answer] of [['our server can not take it', noKey], ['no signal', (r: Route) => r.abort()]] as const) test(`L942: he takes his yes back in another tab (${what}): this one says no more about the check-in, and never "Sent"`, async ({ page, context }) => {
+  await join(page); await context.route('**/api/checkin', answer);
+  await openCheckin(page); await page.locator(MOOD).nth(2).click(); await page.locator(TOLD).getByRole('button', { name: 'Sharp' }).click(); await expect(page.locator(STATUS)).toContainText(/saved on this phone/i);
+  await page.evaluate((s) => { const w = window as unknown as { said: string }; w.said = ''; new MutationObserver(() => { w.said += document.querySelector(s)?.textContent ?? ''; }).observe(document.querySelector(s)!, { childList: true, characterData: true, subtree: true }); }, STATUS);
+  const other = await context.newPage(); await other.goto('/?screen=privacy'); await other.waitForTimeout(500); await other.locator('[data-host-screen="queued"] button').last().click({ timeout: 2000 }).catch(() => {});
+  await other.locator('[data-action="feelings.withdraw"]').click(); await other.locator('[data-action="confirmWithdrawFeelings"]').click(); await expect(other.locator('.feelings .state')).toContainText('Withdrawn');
+  await page.bringToFront(); await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('online')); });
+  await expect(page.locator(STATUS)).toHaveText(''); await page.waitForTimeout(500); expect(await page.evaluate(() => (window as unknown as { said: string }).said)).not.toMatch(/Sent/);
+});
 
 test('L942: kept by an earlier page: tried again for a few minutes here too, and when he comes back to the app; told about his request once', async ({ page }) => {
   await join(page);
@@ -362,12 +372,19 @@ const HEAVY_BUTTONS = ['See the help numbers', 'OK'], buttons = (page: Page) => 
 for (const [what, answer, said, buttonsThen] of [
   ['an error of ours', (r: Route) => r.fulfill({ status: 500, json: { ok: false, reason: 'error' } }), 'The fault is on our side.', HEAVY_BUTTONS],
   ['no signal', (r: Route) => r.abort(), 'no connection', HEAVY_BUTTONS],
-  ['a session that has ended', (r: Route) => r.fulfill({ status: 401, json: { ok: false, reason: 'signed_out', helpUrl: '/help' } }), "you're signed out", ['See the help numbers', 'Sign in', 'OK']]
+  ['a session that has ended', (r: Route) => r.fulfill({ status: 401, json: { ok: false, reason: 'signed_out', helpUrl: '/help' } }), "you're signed out", ['See the help numbers', 'Sign in', 'OK']],
+  ['his yes is not there', (r: Route) => r.fulfill({ status: 403, json: { ok: false, reason: 'consent_required' } }), 'Not saved. Check what you said yes to', HEAVY_BUTTONS],
+  ['another man signed in now', (r: Route) => r.fulfill({ status: 409, json: { ok: false, reason: 'queued_by_someone_else' } }), 'someone else is signed in', HEAVY_BUTTONS]
 ] as const) test(`L942: the heaviest face, and ${what}: the numbers first, and no button with the name of the good face`, async ({ page }) => {
   await join(page); await page.route('**/api/checkin', answer); await openCheckin(page); await page.locator(MOOD).first().click(); await page.waitForTimeout(500);
   await page.locator('[data-action="back"]').click(); await expect(page.locator(TOLD)).toContainText(said); expect(await buttons(page)).toEqual(buttonsThen);
   // a lighter one after it has its own buttons again
   await page.locator(TOLD).getByRole('button', { name: 'OK' }).click(); await page.locator('[data-action="openCheckin"]').first().click(); await page.locator(MOOD).nth(2).click(); await expect(page.locator(TOLD)).toContainText(said); expect((await buttons(page))[0]).toBe('Sharp');
+});
+test('L942: the heaviest face, an error of ours, and a phone that keeps nothing: the same plain buttons', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('refused'); } }); });
+  await join(page); await page.route('**/api/checkin', (r) => r.fulfill({ status: 500, json: { ok: false, reason: 'error' } })); await openCheckin(page); await page.locator(MOOD).first().click(); await page.waitForTimeout(500);
+  await page.locator('[data-action="back"]').click(); await expect(page.locator(TOLD)).toContainText('Not saved: the fault is on our side.'); expect(await buttons(page)).toEqual(HEAVY_BUTTONS);
 });
 test('L942: kept with no signal, and then our server can not take it: the notice no longer speaks of his connection', async ({ page }) => {
   await join(page); let cut = true; await page.route('**/api/checkin', (r) => (cut ? r.abort() : noKey(r)));

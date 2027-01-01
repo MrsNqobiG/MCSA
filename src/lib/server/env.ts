@@ -106,10 +106,11 @@ export function releaseEnv(): Env {
   const stores = ['PG_URL_OPERATIONAL', 'PG_URL_CLINICAL', 'PG_URL_ANALYTICS', 'PG_URL_AUDIT', 'PG_URL_CHANNEL', 'PG_URL_MONITOR'] as const, missing = stores.filter((s) => !e[s]);
   // with one of them left out or mistyped, the migrations would run, the key check would blame a slow database, and a store would be shut for the men
   if (missing.length && (missing.length < stores.length || process.env.PG_URL_OWNER)) throw new Error(`REFUSING TO START: ${missing.join(', ')}: not set. A server with a database needs all of these`);
-  // a password with a stray % in it can't be decoded: provision-db names that address, nothing here prints it
+  // a password with a stray % in it can't be decoded: provision-db would stop on it, but only after the migrations have run. Never printed
   const part = (s: string, of: 'username' | 'password') => { try { return decodeURIComponent(new URL(String(set[s]))[of]); } catch { return ''; } };
   // one login for two stores would hold both roles, and the wall between the stores is gone without a sign (tools/provision-db.mjs grants by login)
-  const set: Record<string, unknown> = { ...e, PG_URL_OWNER: process.env.PG_URL_OWNER }, login = (s: string) => part(s, 'username'), all = [...stores, 'PG_URL_OWNER'].filter((s) => login(s));
+  const set: Record<string, unknown> = { ...e, PG_URL_OWNER: process.env.PG_URL_OWNER }, bent = [...stores, 'PG_URL_OWNER'].filter((s) => { try { const u = new URL(String(set[s])); decodeURIComponent(u.username); decodeURIComponent(u.password); return false; } catch { return Boolean(set[s]); } }), login = (s: string) => part(s, 'username'), all = [...stores, 'PG_URL_OWNER'].filter((s) => login(s));
+  if (bent.length) throw new Error(`REFUSING TO START: ${bent.join(', ')}: not a valid address. A % or another special sign in a password has to be written in its coded form (docs/DEPLOY.md)`);
   const same = all.filter((s) => all.some((o) => o !== s && login(o) === login(s)));
   if (same.length) throw new Error(`REFUSING TO START: ${same.join(', ')}: the same database login. Each store needs one of its own, and none may be the owner's`);
   // the right address can't be known here, only one that can't be right: with it every form a man sends is refused

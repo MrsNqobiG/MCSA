@@ -140,6 +140,9 @@ import { createRequestWatch } from './request-watch.js';
   const ON_LIST_LINE = "Your request is in the list the on-call team works through. Nobody has been alerted, and it may not be read soon. Your check-in could not be saved: the fault is on our side. "; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const KEPT_LINE = 'It stays on this phone. We try again each time you open Home.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const OURS_LINE = 'Your check-in is saved on this phone, not sent yet. The fault is on our side. We try again each time you open Home.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  // he took back his yes to keeping feelings while the check-in was on its way
+  const TOOK_BACK_LINE = 'It is not kept on this phone either: you took back your yes to keeping feelings.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  const DROPPED_LINE = 'Your check-in was not saved: you took back your yes to keeping feelings.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const NOT_KEPT_HERE_LINE = 'This phone could not keep it either.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const OURS_NOT_KEPT_LINE = 'Not saved: the fault is on our side. Try again later.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   /** the line that is up about a tap on the heaviest face, so its buttons are plain: the numbers first, and never "Sharp", which is also the name of the good face */
@@ -170,6 +173,10 @@ import { createRequestWatch } from './request-watch.js';
   /** our server answered, and could not take it: what is up may not go on speaking of signal */
   const ours = () => { ourFault = keptForUs = true; if ([QUEUED_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) reword(OURS_LINE); };
   let ourFault = $state(false); // the last answer about a check-in kept here: our server can't store it now, so its line does not speak of signal
+  /** L942 (s11(2)(b)): how often he took back his yes to keeping feelings on this page. A check-in whose answer comes after that is never put on the phone */
+  let tookBack = 0;
+  /** check-ins on their way at this moment: a new yes waits for them, so that it never covers one tapped before the no @type {Set<Promise<unknown>>} */
+  const onTheirWay = new Set();
   let keptForUs = false; // one of those kept here was: it is tried each time he opens Home, whatever a later one met
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
   // F40: our server answered, and it was not a yes. Never shown as saved; never said to be "no connection".
@@ -210,7 +217,15 @@ import { createRequestWatch } from './request-watch.js';
    * a timeout, signed out, a rate limit, a proxy's page: kept under his handle and said so. It goes with his handle
    * (queuedBy), so on a shared phone the server refuses to store it as the man signed in now.
    */
-  async function saveOrQueue(path, body, /** @type {((why: unknown) => void) | undefined} */ refused = undefined) {
+  /** @param {string} path @param {Record<string, unknown>} body */
+  function saveOrQueue(path, body, /** @type {((why: unknown) => void) | undefined} */ refused = undefined) {
+    const going = trySave(path, body, refused);
+    if (path === '/api/checkin') { onTheirWay.add(going); void going.finally(() => onTheirWay.delete(going)).catch(() => {}); }
+    return going;
+  }
+  /** @param {string} path @param {Record<string, unknown>} body */
+  async function trySave(path, body, /** @type {((why: unknown) => void) | undefined} */ refused) {
+    const was = tookBack, no = () => path === '/api/checkin' && was !== tookBack;
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     let line = QUEUED_LINE, listed = false;
@@ -235,10 +250,15 @@ import { createRequestWatch } from './request-watch.js';
       else line = res.status >= 500 && path === '/api/checkin' ? OURS_LINE : LATER_LINE; // it answered: never "no connection"
       throw new Error('kept');
     } catch {
+      // his yes is gone: nothing of this check-in stays here. Its request, if that is on the list, is there, and he is told so
+      const dropped = () => { queuedNotice = listed ? ON_LIST_LINE + TOOK_BACK_LINE : DROPPED_LINE; heavyLine = heavy ? queuedNotice : ''; logic.setState({ checkedIn: false }); return null; };
+      if (no()) return dropped();
       try {
         await enqueue(path, body, myHandle);
+        if (no()) { await removeWhere((/** @type {string} */ _p, /** @type {{ clientRef?: string } | undefined} */ b) => b?.clientRef === body.clientRef).catch(() => {}); return dropped(); }
         if (path === '/api/checkin') { ourFault = line === KEPT_LINE || line === OURS_LINE; keptForUs ||= ourFault; }
         if (listed) sayOnList(String(body.clientRef)); else queuedNotice = line;
+        takenHere.delete(path);
         if (path === '/api/checkin' || path === '/api/consent') sync.add({ key: `${path}:${++syncSeq}`, path }, line === KEPT_LINE || line === OURS_LINE); // O4 loop 2
       } catch {
         queuedNotice = listed ? ON_LIST_LINE + NOT_KEPT_HERE_LINE : line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : line === OURS_LINE ? OURS_NOT_KEPT_LINE : 'Not saved. Try again later.';
@@ -253,7 +273,7 @@ import { createRequestWatch } from './request-watch.js';
 
   /** @param {string} path @param {Record<string, unknown>} body @param {boolean} [last] @param {boolean} [told] he has read that its request is on the list @returns {Promise<'sent' | 'retry' | 'kept' | 'after_consent'>} answered (accepted or definitively refused) vs try later; L315 after_consent */
   async function sendQueued(path, body, last = true, told = false) {
-    const ctrl = new AbortController();
+    const ctrl = new AbortController(), was = tookBack;
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
       const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
@@ -261,6 +281,8 @@ import { createRequestWatch } from './request-watch.js';
       // L163: only OUR server settles a kept item; a proxy's 429/404/413 page or an HTML 403 is "try again", never a delete
       const outcome = classifyAnswer(res.status, json);
       if (path === '/api/checkin' && res.status === 503 && (json?.reason === 'request_kept' || json?.reason === 'not_kept')) { // L942
+        // he took back his yes meanwhile, and it is off the phone: only what is true of its request is said
+        if (was !== tookBack) { if (json.reason === 'request_kept' && !told && (!queuedNotice || WAITING.includes(queuedNotice))) queuedNotice = ON_LIST_LINE + TOOK_BACK_LINE; return 'kept'; }
         ours();
         if (json.reason === 'not_kept') notOnList(body.clientRef); else if (!told) sayOnList(body.clientRef);
         return 'kept';
@@ -269,6 +291,7 @@ import { createRequestWatch } from './request-watch.js';
       // L315: refused only for a consent he gave on this phone that has not been sent yet: not final on the first ask
       if (!last && outcome === 'refused' && path === '/api/crisis/tickets' && res.status === 403 && json?.reason === 'consent_required') return 'after_consent';
       const answered = outcome !== 'retry';
+      if (outcome === 'sent') takenHere.add(path);
       // L93: the kept help request was answered — the in-app attempts for it (same ref) stop, and the line says so
       if (answered && path === '/api/crisis/tickets') {
         if (res.status === 409) helpRequester.notHisSession(/** @type {string | undefined} */ (body?.clientRef)); // F41
@@ -334,6 +357,12 @@ import { createRequestWatch } from './request-watch.js';
   let flushRun = null;
   /** L942: a fault on our side never makes the browser say "online", so a kept check-in is tried when he comes back to the app and each time he opens Home, as its line says. Not counted among the timed tries. */
   function tryOurs() { if (keptForUs && signedIn) void flushQueue().then((r) => { if (!r.left) return sync.drain(); }); }
+  /** L942: a check-in that this page speaks of may be off the phone by now: another page sent it, or he took back his yes there */
+  async function stillHere() {
+    if (!Object.entries(syncStates).some(([k, s]) => isCheckin(k) && s === 'waiting')) return;
+    const kept = await keptByPath().catch(() => null);
+    if (kept && !kept['/api/checkin'] && !kept['?'] && !flushRun) { sync.forget('/api/checkin'); ourFault = keptForUs = false; if (queuedNotice === OURS_LINE) queuedNotice = ''; }
+  }
   const homeUp = $derived(v.screenId === 'home'); // once per visit: `v` is rebuilt at every change
   $effect(() => { if (homeUp) untrack(tryOurs); });
   /** L165: settles once every older kept move of a switch he has just moved is removed (local IndexedDB only) */
@@ -348,8 +377,10 @@ import { createRequestWatch } from './request-watch.js';
         const r = await flush(sendQueued, myHandle); // L94: only his own items
         if (r.sent && !r.left && [...WAITING, ON_LIST_LINE + KEPT_LINE].includes(queuedNotice)) queuedNotice = '';
         if (r.sent) signedOutHere = false;
-        if (!r.left) ourFault = keptForUs = false;
-        else if (keptForUs) { const kept = await keptByPath().catch(() => null); if (kept && !kept['/api/checkin'] && !kept['?']) ourFault = keptForUs = false; } // what waits is no check-in: another tab sent it
+        // gone, and not by us: another page sent it or he took back his yes there
+        const gone = () => { ourFault = keptForUs = false; if (!r.sent && queuedNotice === OURS_LINE) queuedNotice = ''; };
+        if (!r.left) gone();
+        else if (keptForUs) { const kept = await keptByPath().catch(() => null); if (kept && !kept['/api/checkin'] && !kept['?']) gone(); } // what waits is no check-in
         // one kept by an earlier page: this page has no tries of its own for it yet
         if (keptForUs && !Object.entries(syncStates).some(([k, s]) => isCheckin(k) && (s === 'waiting' || s === 'sending'))) sync.add({ key: `/api/checkin:${++syncSeq}`, path: '/api/checkin' }, true);
         return r;
@@ -367,6 +398,8 @@ import { createRequestWatch } from './request-watch.js';
    */
   /** @type {Set<string>} */
   const refusedKinds = new Set();
+  /** kinds our server has taken from THIS page since it was last said @type {Set<string>} */
+  const takenHere = new Set();
   let syncSeq = 0;
   const isCheckin = (/** @type {string} */ key) => key.startsWith('/api/checkin:');
   /** @type {Record<string, 'waiting' | 'sending' | 'sent' | 'failed'>} */
@@ -377,7 +410,7 @@ import { createRequestWatch } from './request-watch.js';
       if (refusedKinds.delete(item.path)) return 'refused';
       let kept;
       try { kept = await keptByPath(); } catch { return 'retry'; } // a queue that cannot be read is never "sent"
-      return (kept[item.path] ?? 0) > 0 || (kept['?'] ?? 0) > 0 ? 'retry' : 'sent';
+      return (kept[item.path] ?? 0) > 0 || (kept['?'] ?? 0) > 0 ? 'retry' : takenHere.delete(item.path) ? 'sent' : 'gone'; // gone: another page sent it, or it was deleted unsent because he took back his yes there. Not known here, so nothing is said
     },
     now: () => Date.now(),
     schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
@@ -947,9 +980,22 @@ import { createRequestWatch } from './request-watch.js';
     consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
     // return the write so the feelings card can re-read AFTER the move lands (online: the POST; offline: the queue), never
     // before — otherwise the GET beats the POST and the card shows the pre-change state for the rest of the session.
-    if (unkept) { sync.forget('/api/checkin'); void cleared.then(() => flushRun).then(() => { sync.forget('/api/checkin'); ourFault = keptForUs = false; toTell.clear(); }); } // also what a round that was under way put back
+    if (unkept) {
+      tookBack++; // first: whatever is on its way sees it
+      const unsay = () => { sync.forget('/api/checkin'); ourFault = keptForUs = false; toTell.clear(); onList.clear(); };
+      unsay();
+      // what is up about it is not true any more; a line that may be about something else stays while something else waits
+      void cleared.then(() => keptByPath()).then((kept) => {
+        if (kept['/api/checkin']) return;
+        if (queuedNotice === ON_LIST_LINE + KEPT_LINE) reword(ON_LIST_LINE + TOOK_BACK_LINE);
+        else if (queuedNotice === OURS_LINE || ([QUEUED_LINE, LATER_LINE].includes(queuedNotice) && !Object.keys(kept).length)) queuedNotice = '';
+      }).catch(() => {});
+      // also what a round that was under way put back; not a new check-in, made since under a new yes
+      void cleared.then(() => flushRun).then(() => keptByPath()).then((kept) => { if (!kept['/api/checkin'] && !kept['?']) unsay(); }).catch(() => {});
+    }
     if (unkept) toWeek((m) => m.turnOff()); // F46; tried again when its page opens
-    return cleared.then(async () => saveOrQueue('/api/consent', { purpose, granted, clientRef, wordingVersion: await version }));
+    const before = granted && purpose === 'special_info_feelings' ? Promise.race([Promise.allSettled([...onTheirWay]), new Promise((ok) => setTimeout(ok, 13_000))]) : undefined;
+    return cleared.then(() => before).then(async () => saveOrQueue('/api/consent', { purpose, granted, clientRef, wordingVersion: await version }));
   }
   // L709: the special-information "feelings" consent for the privacy centre — current state + the wording version he
   // agreed to + when (x_feelings). Fetched when S2 opens and after a withdraw/grant; null when he has no record.
@@ -1117,7 +1163,7 @@ import { createRequestWatch } from './request-watch.js';
       if (logic.state.screen === 'dms' || logic.state.screen === 'dm') { location.replace('/messages'); return; } // F17: an old link to the inbox
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
-    document.addEventListener('visibilitychange', () => { void watch.look(); if (document.visibilityState === 'visible') { toldNow(); tryOurs(); } }); // N21: he is back in the app. L942: a fault on our side never makes the browser say "online"
+    document.addEventListener('visibilitychange', () => { void watch.look(); if (document.visibilityState === 'visible') { toldNow(); tryOurs(); void stillHere(); } }); // N21: he is back in the app. L942: a fault on our side never makes the browser say "online"
     window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check

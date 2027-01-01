@@ -46,7 +46,18 @@ export function getPool(store: Store): pg.Pool {
   // GC6 (CI gameday, 20 Dec): the pool hears only IDLE clients. A client CHECKED OUT (a transaction, a claim, a
   // sweep) whose connection drops emits 'error' on itself; unheard, the whole server exits and help loses its
   // numbers. Every client the pool opens gets the same listener; the holder still learns from its rejected query.
-  pool.on('connect', (client) => { client.on('error', dropped); });
+  // L942 (sixteenth review): "Query read timeout" means only that THIS side stopped waiting. The statement may still run, a ROLLBACK
+  // would wait behind it, and release() would then hand a busy connection to the next man. So it is closed at once: a ROLLBACK
+  // after it fails at once, the pool throws it away, and PostgreSQL takes the open transaction back. For every transaction here.
+  pool.on('connect', (client) => {
+    client.on('error', dropped);
+    const ask = client.query.bind(client) as (...a: unknown[]) => unknown;
+    (client as { query: unknown }).query = (...a: unknown[]) => {
+      const answer = ask(...a);
+      if (answer instanceof Promise) answer.catch((e: unknown) => { if (e instanceof Error && e.message === 'Query read timeout') void client.end().catch(() => {}); });
+      return answer;
+    };
+  });
   pools.set(store, pool);
   return pool;
 }

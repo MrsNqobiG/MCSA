@@ -43,7 +43,7 @@ describe('storing a check-in', () => {
   });
   it('the request can\'t be stored: the check-in is undone too, and the phone tries again', async () => {
     f.insert.mockRejectedValue(new Error('down')); await expect(checkin.storeCheckin('me', heavy, undefined, REF)).rejects.toThrow('down');
-    expect([steps(), f.release.mock.calls.length, f.audit.mock.calls.length]).toEqual([['BEGIN', 'INSERT', 'ROLLBACK'], 1, 0]);
+    expect([steps(), f.release.mock.calls, f.audit.mock.calls.length], 'closed with the error, which takes it all back').toEqual([['BEGIN', 'INSERT'], [[new Error('down')]], 0]);
   });
   it('no field key: the request goes in alone, whole or not at all, where a retry can find it; without a reference nothing is stored', async () => {
     f.seal.mockImplementation(() => { throw new Error('no key'); });
@@ -55,7 +55,7 @@ describe('storing a check-in', () => {
     await expect(checkin.storeCheckin('me', heavy)).rejects.toThrow('no key');
     expect([f.insert.mock.calls.length, f.q.mock.calls.length]).toEqual([1, 2]);
     f.q.mockClear(); f.insert.mockRejectedValue(new Error('down')); await expect(checkin.storeCheckin('me', heavy, undefined, REF)).rejects.toThrow('down');
-    expect([steps(), f.release.mock.calls.length, f.raised.mock.calls.length], 'half of it is taken back').toEqual([['BEGIN', 'ROLLBACK'], 2, 1]);
+    expect([steps(), f.release.mock.calls, f.raised.mock.calls.length], 'half of it is taken back').toEqual([['BEGIN'], [[undefined], [new Error('down')]], 1]);
   });
   it('L942: the audit store hangs: what is stored stands, and his answer comes after a second and a half, with or without a key', async () => {
     const never = () => new Promise<never>(() => {});

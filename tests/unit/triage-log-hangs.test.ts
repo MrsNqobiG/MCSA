@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const f = vi.hoisted(() => ({ q: vi.fn(), audit: vi.fn(), swept: vi.fn(), warn: vi.fn() }));
 vi.mock('../../src/lib/server/db', () => ({ getPool: () => ({ query: f.q }) }));
 vi.mock('../../src/lib/server/audit', () => ({ auditEvent: f.audit }));
-vi.mock('../../src/lib/server/run-once', () => ({ runOnce: async () => { const result = f.swept(); return { ran: result !== null, result }; } }));
+vi.mock('../../src/lib/server/run-once', () => ({ runOnce: async (...a: unknown[]) => { const result = f.swept(...a); return { ran: result !== null, result }; } }));
 vi.mock('../../src/lib/server/log', () => ({ log: { warn: f.warn, info: vi.fn(), error: vi.fn() } }));
 const { takeNameOff, recordProgress, claimTicket, handBackHeld, sweepTimeouts } = await import('../../src/lib/server/triage');
 const T = crypto.randomUUID();
@@ -35,6 +35,8 @@ describe('and when it answers', () => {
     f.q.mockResolvedValue({ rows: [], rowCount: 0 }); f.audit.mockClear(); f.warn.mockReset(); expect(await handBackHeld(T, 'pro')).toBe(false); expect([f.audit.mock.calls, f.warn.mock.calls]).toEqual([[], []]);
   });
   it('a claim that another professional won is not his, and is written down by nobody', async () => { for (const rowCount of [0, null]) { f.q.mockResolvedValue({ rows: [], rowCount }); f.audit.mockClear(); expect(await claimTicket(T, 'pro')).toBe(false); expect(f.audit).not.toHaveBeenCalled(); } });
+  it('a claim that is his is the first thing the ticket itself remembers, with his number', async () => { f.q.mockResolvedValue({ rows: [], rowCount: 1 }); f.q.mockClear(); expect(await claimTicket(T, 'pro')).toBe(true); expect(f.q.mock.calls[1]).toEqual([expect.stringMatching(/INSERT INTO clinical\.ticket_events .*'claimed'/), [T, JSON.stringify({ expertId: 'pro' })]]); });
+  it('one sweep at a time for every server: the same store and the same name', async () => { f.swept.mockReset().mockReturnValue(null); await sweepTimeouts(); expect(f.swept.mock.calls).toEqual([['clinical', 'tier1-sweep', expect.any(Function)]]); });
   it('a sweep that finds nothing, or that another server is doing, warns of nothing and writes nothing', async () => {
     for (const found of [{ rows: [], returned: [] }, null]) { f.swept.mockReturnValue(found); f.audit.mockClear(); expect(await sweepTimeouts()).toBe(0); expect([f.warn.mock.calls, f.audit.mock.calls]).toEqual([[], []]); }
   });

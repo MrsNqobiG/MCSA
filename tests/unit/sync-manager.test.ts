@@ -32,6 +32,7 @@ const item = (key: string, path: string): SyncItem => ({ key, path });
 const CRISIS = '/api/crisis/tickets', CONSENT = '/api/consent', CHECKIN = '/api/checkin';
 
 describe('sync manager — the state machine', () => {
+  it('L942: one that nobody has tried yet has no timer of its own', () => { const { m, pending } = rig(); m.add(item('c1', CHECKIN)); expect(pending()).toBe(0); });
   it('L942: one kind is forgotten (he took his yes back): no more tries of it, never "sent", and the others stay', async () => {
     const { m, calls, advance, pending } = rig({ k1: ['retry'] }); let heard = 0; m.subscribe(() => { heard++; });
     m.add(item('c1', CHECKIN), true); m.add(item('k1', CONSENT), true); m.add(item('c2', CHECKIN)); heard = 0; m.forget(CHECKIN);

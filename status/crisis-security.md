@@ -1,3 +1,12 @@
+# Crisis and security: 1 January, 03:45 UTC: review 15 blocked the key-change branch; its 31 findings are repaired, now being measured
+
+**Limits first:** nothing new is merged or passed. The repairs are committed and backed up, and the tests that go with them pass; the full run, planted faults, browsers and review 16 still have to come.
+
+- **Key-change branch (L942), `wip/field-key-rotation-main` at `9cf94c46`:** review 15 said BLOCK, 31 findings. The blocker: our phone-storage page said that a check-in waiting on the phone is deleted when a man takes back his yes to keeping feelings, and the app did not do that. Now it does. Also repaired: a request for help and its alert are stored together or not at all, and the release refuses the database passwords that stand in the public example file.
+- **Sign-in branch (L941 to L949), `claude/session-lookup-honest` at `7ca91e5a`:** 4,577 tests passed, none failed; 27 of 27 audits; 99.7 % of the changed lines run. Planted faults and browsers are running. Then review 18.
+- **For whoever owns migrations that are not on main yet** (`0123`, `0124`, `0125`, `0126`, `0162`, `0174`, `0175`, `0178`, `0179`): each one that changes a clinical, audit or consent table has to start with `SET LOCAL lock_timeout = '2s';`. Otherwise "I'm not safe" can wait behind a release. The test for it is in `tests/unit/key-documents.test.ts` and will fail without it.
+- Still waiting for the operator: whether both phone-storage rules stay as built. My advice: keep both.
+
 # Crisis and security: 1 January, 02:05 UTC: review 17 blocked the sign-in branch; its 25 findings are repaired, not yet measured
 
 **Limits first:** nothing new is merged or passed. The repairs are not committed yet at this minute; the full test runs and review 18 still have to come. The key-change branch is still being measured.

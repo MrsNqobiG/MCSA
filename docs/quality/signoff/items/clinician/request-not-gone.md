@@ -18,6 +18,10 @@ A man presses "I'm not safe right now". The numbers are on his screen all the ti
 | It went (deletion) | The same title / "Nothing is deleted yet. If they write back, you can only read it while you have your account." |
 | It went without his name | The same title / "It went without your name. They cannot reply to you in the app. Please call a number now." |
 | The phone can't tell | "Did you ask for help in the last few minutes?" / "This phone cannot say if a request of yours is still waiting. If you asked, please call a number now." |
+| Every try went unanswered, and the phone keeps a copy | "Saved on this phone, not sent yet. It goes to the on-call team when there's signal and you're signed in. Please use a number above now." |
+| Every try went unanswered, and the phone could not keep a copy | "Not sent: no connection, and this phone could not keep it. Please use a number above now." |
+
+**The last two can be untrue.** His request can arrive while the answer gets lost on a weak line. Example: six tries over about five minutes, the first one arrived, none was answered. He reads "not sent", while the team has it. The words have not been changed: this is for you and the operator to decide. When he comes back to the page the same request goes once more, and with an answer the line becomes right.
 
 The screens for logging out and deleting also show the first three helplines that can be called.
 
@@ -25,6 +29,7 @@ The screens for logging out and deleting also show the first three helplines tha
 - The phone waits 0.3 seconds at most for its own storage before it sends the request.
 - When the server can't tell who he is just then, the request goes at once without his name, at the top tier. His name is added when the same phone sends it again and he agrees.
 - The one more try takes about 13 seconds.
+- If he presses again within ten minutes of his first press, it counts as the same request, unless the team has closed that one. Then it is a new request with a new alert.
 - A deletion waits until the request was sent or refused. There is no "delete anyway". The operator decided this.
 - A log-out can go ahead with the request unsent, on a button that says so: "Log out: my request will not be sent".
 
@@ -51,6 +56,8 @@ A man who wants the app gone from a shared phone because somebody reads it may b
 | Is it right to send without his name first and add it later? | | |
 | Is one more try of about 13 seconds right? | | |
 | Is "Did you ask for help in the last few minutes?" the right question? | | |
+| What should he read when nobody answered, but the team may have his request? | | |
+| Is ten minutes right for "the same request"? | | |
 
 Name: 
 Date: 

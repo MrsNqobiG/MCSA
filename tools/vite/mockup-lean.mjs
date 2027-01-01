@@ -7,7 +7,7 @@ import path from 'node:path';
  * visit downloaded them. The browser's copy leaves these out. The server and the tests keep the whole file.
  * A name that a screen does read stops the build; so does one that is no longer in the file.
  */
-export const NOT_SHOWN = ['showPanels', 'wrapPad', 'wrapMinH', 'wallRows', 'emojis', 'shareBg', 'shareFg', 'onCallFg', 'goPopiaMember', 'reqBg', 'reqTrack', 'reqKnob', 'roles', 'index', 'modFilters', 'goPro', 'goHealth', 'goConsent'];
+export const NOT_SHOWN = ['showPanels', 'wrapPad', 'wrapMinH', 'wallRows', 'emojis', 'shareBg', 'shareFg', 'onCallFg', 'goPopiaMember', 'reqBg', 'reqTrack', 'reqKnob', 'roles', 'index', 'modFilters', 'goHealth', 'goConsent'];
 const FILE = path.join('src', 'lib', 'mockup', 'logic.js');
 
 /** Every place in our own code that reads one of these from the design's values. In a page of its own, `data` is what its server sent. @param {string} root @param {string[]} names */

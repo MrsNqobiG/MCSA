@@ -93,3 +93,11 @@ it('when he pressed comes with it, from either place; nothing where the clock wa
   await q.rememberSignedIn(MAN); const from = Date.now(), at = async () => (await q.takeEarlyTap(MAN, false, 10) as { at?: number }).at;
   await kept(3 * MIN); expect(Math.abs(Number(await at()) - (from - 3 * MIN))).toBeLessThan(2000); await kept(-60 * MIN); expect(await q.takeEarlyTap(MAN, false, 10)).toEqual({ at: undefined }); await beside(MAN, 2 * MIN); expect(Math.abs(Number(await at()) - (from - 2 * MIN))).toBeLessThan(2000);
 });
+it('the last second of the ten minutes still counts; no note is never fresh', () => {
+  vi.useFakeTimers({ now: Date.parse('2027-01-01T08:00:00Z') }); const ago = (s: number) => q.freshTap({ at: Date.now() - s * 1000 }, 10, true);
+  expect([ago(600), ago(601), q.freshTap(undefined, 10, true), q.freshTap(undefined, 10, false)]).toEqual([true, false, false, false]);
+});
+it('a store that fails says a plain "no", from either place, and is closed', async () => {
+  await q.rememberSignedIn(MAN); const open = connections.open; await beside(); hold.step = (w) => (w === 'delete' || w === 'get' ? Promise.reject(new Error('gone')) : undefined);
+  expect(await q.takeEarlyTap(MAN, false, 10)).toBe(false); expect(connections.open).toBe(open);
+});

@@ -53,9 +53,8 @@ describe('the browser parts add up to the whole suite', () => {
     const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
     const run = [...ci.matchAll(/- \{ project: ([a-z-]+), part: (\d+), parts: (\d+) \}/g)].map((m) => `${m[1]}-${m[2]}-of-${m[3]}`);
     expect(ci.match(/for p in (chromium-1[^;]+); do/)![1].split(' ').sort()).toEqual(run.sort());
-    // the parts here are the workflow's own, so the cases above stand for what really runs; and each part's three steps are counted, one short of all of them
+    // the parts here are the workflow's own, so the cases above stand for what really runs (which steps must succeed: ci-outcomes, L786, by name)
     expect(run.sort()).toEqual(ENGINES.flatMap((e) => Array.from({ length: PARTS[e] }, (_, i) => `${e}-${i + 1}-of-${PARTS[e]}`)).sort());
-    expect(Number(ci.match(/SUMMARY\.txt\)" -ge (\d+) \]/)![1])).toBe(19 + 3 * run.length);
     expect(ci).toContain('ls ci-chromium-*/interaction-latency.json');
     expect(ci).not.toMatch(/ci-chromium-\d/);
   });

@@ -18,7 +18,7 @@ let last: Request | undefined;
 const jar = (sid?: string) => ({ gone: false, cleared: [] as string[], get: (n: string) => (n === 'mcsa_session' ? sid : undefined), delete(n: string, o: { path: string }) { if (o.path === '/') this.cleared.push(n); this.gone = this.cleared.includes('mcsa_session'); } }); // any other path would leave the cookie there
 function ask(path: string, o: { data?: boolean; enhanced?: boolean; method?: string; origin?: string; sid?: string; body?: string; answer?: (e: never) => Response | Promise<Response> } = {}) {
   const url = new URL('https://mcsa.test' + path), cookies = jar(o.sid), resolve = vi.fn(async (e: unknown) => (o.answer ?? (() => new Response('{}')))(e as never));
-  const event = { url, cookies, locals: {} as Record<string, unknown>, request: new Request(url, { method: o.method ?? 'GET', body: o.body, headers: { ...(o.origin ? { origin: o.origin } : {}), ...(o.enhanced ? { 'x-sveltekit-action': 'true' } : {}) } }), isDataRequest: o.data === true };
+  const event = { url, cookies, route: { id: null }, locals: {} as Record<string, unknown>, request: new Request(url, { method: o.method ?? 'GET', body: o.body, headers: { ...(o.origin ? { origin: o.origin } : {}), ...(o.enhanced ? { 'x-sveltekit-action': 'true' } : {}) } }), isDataRequest: o.data === true };
   last = event.request;
   return handle({ event, resolve }).then((res) => ({ res, resolve, cookies, locals: event.locals }));
 }

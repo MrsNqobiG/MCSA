@@ -84,7 +84,8 @@ export const lines = {
 };
 
 /** F9: one line to every man in these Firesides who left "Notify me" on, except the man who did it. */
-export async function notifyRoom(roomIds: string[], text: string, ref: string, why: Why, except: string): Promise<void> {
+export const notifyRoom = (roomIds: string[], text: string, ref: string, why: Why, except: string): Promise<void> => finishing(writeRoom(roomIds, text, ref, why, except));
+async function writeRoom(roomIds: string[], text: string, ref: string, why: Why, except: string): Promise<void> {
   try {
     await getPool('operational').query(
       `INSERT INTO operational.notifications (account_id, kind, text, ref, why)
@@ -111,7 +112,8 @@ async function writeReaction(postId: string, from: string): Promise<void> {
 }
 
 /** F17: ONE line per conversation, made new again by the next message; never a word of the message. `messageId`: the message it is about. */
-export async function notifyMessage(accountId: string, threadId: string, messageId: string, from: { id: string; handle: string }): Promise<void> {
+export const notifyMessage = (accountId: string, threadId: string, messageId: string, from: { id: string; handle: string }): Promise<void> => finishing(writeMessage(accountId, threadId, messageId, from));
+async function writeMessage(accountId: string, threadId: string, messageId: string, from: { id: string; handle: string }): Promise<void> {
   try {
     await getPool('operational').query(
       `-- F111: this runs after the message is saved and is not waited for. If he has read, removed or lost the message by then, there is nothing to tell him.

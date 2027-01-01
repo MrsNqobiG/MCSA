@@ -2,6 +2,7 @@ import { sweepGoodbyes } from '$lib/server/goodbye';
 import type { Handle } from '@sveltejs/kit/hooks'; // L722: Kit 3 moved the hook types here
 import { env } from './lib/server/env';
 import { getSession } from './lib/server/auth';
+import { staffGate } from './lib/server/staff-gate';
 import { storeConfigured } from './lib/server/db';
 import { sweepTimeouts } from './lib/server/triage';
 import { settle } from '$lib/server/challenges';
@@ -188,7 +189,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     event.locals.session = null; // a DB hiccup never blocks a page — least of all /crisis or /help
   }
 
-  let response = await resolve(event);
+  let response = staffGate(event) ?? await resolve(event); // L822: the staff areas, refused before any page runs
   // F320: a browser going Back may use its own old copy of an answer (seen in Firefox): "signed in", after the log-out. An answer about a man is never kept
   if (path.startsWith('/api/') && !response.headers.has('cache-control')) response.headers.set('cache-control', 'no-store');
   // L48: a route that answers without reading the body (e.g. 401 when signed out) left it unread, and Node

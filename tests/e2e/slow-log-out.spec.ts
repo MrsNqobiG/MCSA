@@ -3,7 +3,7 @@ import { saysNoSignal } from './offline';
 import { createHash } from 'node:crypto';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
-import { leftOf } from './left';
+import { homeIsDone, leftOf } from './left';
 
 /**
  * L795: a log-out whose delete takes over 3 s leaves "this phone still needs clearing" written down (F206), and every open of the app
@@ -114,7 +114,7 @@ test('what the last man left is really gone once the delete can finish (this mus
   await expect(page.locator('main')).not.toContainText('Words of the first man');
   // no store left has his words' tables under a place that is not the next man's
   const his = await page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1')!); return w.now ? 'mcsa-journal~' + w.now : 'mcsa-journal'; });
-  expect((await leftOf(page, /^mcsa-journal/)).filter((n) => n !== his)).toEqual([]);
+  expect((await leftOf(page, /^mcsa-journal/)).filter((n) => !n.startsWith(his + ':'))).toEqual([]);
 });
 
 test('nothing owed: "I\'m not safe" is kept, and still there at the next open (the check the two above rest on)', async ({ page }) => {
@@ -127,8 +127,8 @@ test('nothing owed: "I\'m not safe" is kept, and still there at the next open (t
 // ---- the fix (F244): each store that must go is written down by name and deleted once, before anybody opens it again ----
 
 const quietJoin = async (page: Page, handle: string) => { await page.goto('/help'); expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, [handle, PASS])).toBe(200); };
-/** through the real sign-in page; it ends on Home. It waits for the page's code: F320 empties a name typed before that, where this tab was signed in from before */
-const through = async (page: Page, handle: string) => { await page.goto('/signin'); await page.locator('html[data-ready]').waitFor({ state: 'attached' }); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); };
+/** through the real sign-in page; it ends on Home, and (unless a clearing is still owed) with Home's own store open (F324) */
+const through = async (page: Page, handle: string) => { await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); if ((await owed(page)) === null) await homeIsDone(page); };
 const settings = (page: Page) => Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
 const keep = async (page: Page, words: string) => { if (new URL(page.url()).pathname !== '/journal') await page.goto('/journal'); await page.getByLabel('Write what you want').fill(words); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.getByRole('status')).toHaveText('Saved on this phone.'); };
 const main = (page: Page) => page.locator('main');
@@ -222,7 +222,7 @@ for (const same of [false, true]) test(`signal is back at the next open, the old
 });
 
 test('the last man\'s own kept "I\'m not safe" is never sent by the next man', async ({ page, context }) => {
-  const a = name(), b = name(); await join(page, b); await context.clearCookies(); await join(page, a); await notSafeKept(page); const go = await hold(context, ['mcsa-messages']); await slowOut(page);
+  const a = name(), b = name(); await join(page, b); await context.clearCookies(); await join(page, a); await homeIsDone(page); await notSafeKept(page); const go = await hold(context, ['mcsa-messages']); await slowOut(page);
   await page.unroute('**/api/crisis/tickets'); let posts = 0; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) posts++; });
   await signIn(page, b); await page.goto('/?screen=home'); await page.waitForTimeout(1000); expect([posts, await waiting(page)]).toEqual([0, 0]); await go(); await over(page);
 });

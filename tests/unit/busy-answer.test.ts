@@ -10,7 +10,7 @@ import { snapshotAndReset } from '../../src/lib/server/metrics';
 
 let handle: (a: { event: unknown; resolve: () => Promise<Response> }) => Promise<Response>;
 beforeAll(async () => { handle = (await import('../../src/hooks.server')).handle as unknown as typeof handle; });
-const ask = (path: string, resolve = async () => new Response('page')) => { const url = new URL('https://mcsa.test' + path); return handle({ event: { url, cookies: { get: () => 'sid' }, locals: {}, request: new Request(url) }, resolve }); };
+const ask = (path: string, resolve = async () => new Response('page')) => { const url = new URL('https://mcsa.test' + path); return handle({ event: { url, cookies: { get: () => 'sid' }, locals: {}, route: { id: null }, request: new Request(url) }, resolve }); };
 
 describe('too busy', () => {
   it('an answer for the app: "busy", with the help page and when to try again; nothing else is asked for', async () => {

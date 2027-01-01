@@ -114,6 +114,32 @@ test('typed before the page\'s own script has started: still his when he goes Ba
   await page.goto('/help'); await page.goBack(); await page.waitForTimeout(1200); expect(await shown(page)).toBe(true);
 });
 
+test('typed before the page\'s own script has started, on a page this tab has had before: his words stay in every box', async ({ page, context }) => {
+  await page.goto('/signin'); await page.locator('input[name="handle"]').fill('somebody'); await page.waitForTimeout(400); // the first visit leaves its note
+  const a = await signUp(page); await context.clearCookies();
+  let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
+  await page.route(/_app\/immutable\/.*\.js/, async (r) => { await held; await r.continue().catch(() => {}); });
+  await page.goto('/signin', { waitUntil: 'commit' }); await page.locator('input[name="handle"]').fill(a); await page.locator('input[name="passphrase"]').fill(PASS); go();
+  await page.waitForLoadState('load'); await page.waitForTimeout(1500);
+  await expect(page.locator('input[name="handle"]')).toHaveValue(a); await expect(page.locator('input[name="passphrase"]')).toHaveValue(PASS);
+});
+
+/** a slow phone: he is quicker than the page's own script */
+const quick = (page: Page, handle: string, pass: string) => page.addInitScript(([h, p]) => {
+  if (!sessionStorage.getItem('quick')) return;
+  const seen = new MutationObserver(() => { const a = document.querySelector<HTMLInputElement>('input[name="handle"]'), b = document.querySelector<HTMLInputElement>('input[name="passphrase"]'); if (!a || !b) return; seen.disconnect(); a.value = h; b.value = p; });
+  seen.observe(document, { childList: true, subtree: true });
+}, [handle, pass] as const);
+test('his sign-in has ended, and he signs in again after a wrong try: what he typed before the script stays, and gets him in', async ({ page, context }) => {
+  const handle = await signUp(page); await context.clearCookies({ name: 'mcsa_session' }); await quick(page, handle, PASS);
+  await page.goto('/signin'); await page.locator('input[name="handle"]').fill(handle); await page.locator('input[name="passphrase"]').fill('not his passphrase');
+  await page.evaluate(() => sessionStorage.setItem('quick', '1'));
+  await page.locator('form button').click(); await expect(page.locator('.err')).toBeVisible(); await page.waitForTimeout(1500);
+  await expect(page.locator('input[name="handle"]')).toHaveValue(handle); await expect(page.locator('input[name="passphrase"]')).toHaveValue(PASS);
+  await page.evaluate(() => sessionStorage.removeItem('quick'));
+  await page.locator('form button').click(); await page.waitForURL(/screen=home/, { timeout: 20_000 });
+});
+
 test('Back never uses an old answer about who is signed in', async ({ page, context }) => {
   await signUp(page); await page.goto('/ask-expert'); await page.waitForLoadState('networkidle');
   const ask = () => page.evaluate(() => fetch('/api/me').then(async (r) => ({ in: (await r.json()).signedIn, keep: r.headers.get('cache-control') })));
@@ -121,4 +147,10 @@ test('Back never uses an old answer about who is signed in', async ({ page, cont
   await page.goto('/help'); await context.clearCookies({ name: 'mcsa_session' });
   const said: unknown[] = []; page.on('response', async (r) => { if (r.url().endsWith('/api/me')) said.push((await r.json().catch(() => ({}))).signedIn); });
   await page.goBack(); await page.waitForTimeout(800); expect((await ask()).in).toBe(false); expect(said).not.toContain(true);
+});
+
+test('a page the browser kept whole is empty after a log-out', async ({ page }) => {
+  await signUp(page); await typeIn(page, '/ask-expert');
+  await page.evaluate(() => { localStorage.clear(); document.cookie = 'mcsa_named=; path=/; max-age=0; secure; samesite=strict'; dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); // what a log-out leaves
+  await expect.poll(() => shown(page)).toBe(false);
 });

@@ -1,7 +1,7 @@
 // Better Man, part 3 (Screens List §3: BM-18, BM-24, BM-45) and the synthetic events and link-ups the Events screens read.
 // Pure rules; no network call, no AI. Every event, link-up and talk in the config is SYNTHETIC demo data.
 import cfg from '../../config/better-man-more.v0.json';
-import lexicon from '../../config/lexicon.v2.json';
+import { categories } from '../../config/lexicon.v2.json';
 import { presortWith } from './lexicon.js';
 
 /**
@@ -11,7 +11,7 @@ import { presortWith } from './lexicon.js';
 export const BETTER_MAN_MORE = cfg;
 
 /** the same ⟦CLINICIAN-UNSIGNED⟧ pre-sort as the composer and journal: it only chooses whether to show HIM a help line */
-const heavy = (/** @type {string} */ text) => presortWith(/** @type {any} */ (lexicon), text).categories.length > 0;
+const heavy = (/** @type {string} */ text) => presortWith(/** @type {any} */ ({ categories }), text).categories.length > 0;
 
 /**
  * Events list: filter by the province he picked (no GPS) or Online.

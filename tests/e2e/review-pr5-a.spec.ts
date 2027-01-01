@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import pg from 'pg';
 import fs from 'node:fs';
+import { hintKept } from './kept-on-phone';
 
 /** F131: faults found by the supervisor's review of PR 5 (25 Dec 2026), each held by a test that failed first. */
 const send = (page: Page, method: string, path: string, body?: unknown) => page.evaluate(async ([m, p, b]) => {
@@ -70,7 +71,7 @@ test('deleting a Plan while signed out says the other man keeps his copy, and wh
   // the phone notes that a man is signed in here, once the app has asked who he is. F132: the wait starts BEFORE the page is
   // opened (on Firefox the answer had already come, and a wait begun afterwards never ended)
   await Promise.all([a.page.waitForResponse((r) => r.url().endsWith('/api/me')), a.page.goto('/?screen=home')]);
-  await a.page.waitForTimeout(1000);
+  await hintKept(a.page);
   await a.page.goto('/better-man/plans/new');
   await a.page.getByLabel('Body & fitness').check();
   await a.page.getByLabel('Your goal, in your own words').fill('Synthetic plan to delete');
@@ -81,6 +82,12 @@ test('deleting a Plan while signed out says the other man keeps his copy, and wh
   const plan = a.page.url();
   // his sign-in ends (not a log-out: the Plan stays on the phone)
   await a.ctx.clearCookies();
+  await a.page.goto(plan);
+  // F319: MCSA answers that nobody is signed in, so the Plan is hidden and nobody can delete it before signing in
+  await expect(a.page.locator('[data-private-hidden]').getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(a.page.getByRole('button', { name: 'Delete', exact: true })).toBeHidden();
+  // when that question gets no answer the page stays open, and then the warning still has to be there
+  await a.page.route('**/api/me', (r) => r.abort());
   await a.page.goto(plan);
   await a.page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(a.page.getByRole('alert').filter({ hasText: 'Delete this Plan' })).toContainText('keeps his copy until you sign in and take it back under Plans to back');

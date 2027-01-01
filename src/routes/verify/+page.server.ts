@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
-import { pendingExperts, decideVerification, revealRegistration } from '$lib/server/experts';
+import { pendingExperts, pendingExpertCount, decideVerification, revealRegistration } from '$lib/server/experts';
 import { recordQueueView } from '$lib/server/verify-log';
 
 /**
@@ -18,13 +18,13 @@ const Reveal = z.object({ accountId: z.string().uuid(), why: z.string().max(200)
 export const load: PageServerLoad = async ({ locals, url }) => {
   const me = requireStaff(locals, STAFF, 'verification staff role');
   const why = (url.searchParams.get('why') ?? '').trim().slice(0, 200);
-  if (!why) return { needsWhy: true, why: '', items: [] as Awaited<ReturnType<typeof pendingExperts>> };
-  const items = await pendingExperts();
+  if (!why) return { needsWhy: true, why: '', total: 0, items: [] as Awaited<ReturnType<typeof pendingExperts>> };
+  const [items, total] = await Promise.all([pendingExperts(), pendingExpertCount()]);
   // L362 review, L363, L365 (security review F3): every render of the queue is a read of each expert on it, always
   // logged; the opening entry is skipped only after a successful reveal (marked server-side by the action) by a verifier
   // who opened the queue in the last ten minutes. Never decided by the address or the method.
   await recordQueueView(me, why, items.map((i) => i.accountId as string), { afterReveal: locals.verifyRevealed === true });
-  return { needsWhy: false, why, items: items.map((i) => ({ ...i, submittedAt: i.submittedAt ? new Date(i.submittedAt).toISOString() : null, documents: i.documents.map((d) => ({ ...d, uploaded_at: new Date(d.uploaded_at).toISOString() })) })) };
+  return { needsWhy: false, why, total, items: items.map((i) => ({ ...i, submittedAt: i.submittedAt ? new Date(i.submittedAt).toISOString() : null, documents: i.documents.map((d) => ({ ...d, uploaded_at: new Date(d.uploaded_at).toISOString() })) })) };
 };
 
 export const actions: Actions = {

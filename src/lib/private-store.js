@@ -49,7 +49,7 @@ function moved() {
   if (still()) return false;
   const w = whose(), out = (() => { try { return !localStorage.getItem(MARK) || !(cookieMan() ?? w.men[w.now]); } catch { return false; } })();
   if (location.pathname === '/') { thisPage.man = under = bound = null; thisPage.left = out; if (out) dispatchEvent(new Event('mcsa:logged-out')); }
-  else startAgain(out);
+  else if (out) location.replace('/'); else startAgain();
   return true;
 }
 if (typeof window !== 'undefined') {

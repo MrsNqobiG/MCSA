@@ -1,10 +1,11 @@
 <!-- N23 Write instead of calling (F82, piece 2 of the help-screen plan). MCSA sends nothing: each link opens his own phone's app
      with words he can change. No source says any listed line takes SMS, so the SMS goes to someone he picks himself and the
-     page says why. Numbers come from $lib/generated/crisis-lines only. Words: config/help-safety.v0.json n23, unsigned. -->
+     page says why. Numbers come from $lib/generated/crisis-lines only. Words: config/help-pages.v0.json n23, unsigned. -->
 <script lang="ts">
   import { crisisLines } from '$lib/generated/crisis-lines';
-  import { checkNoteForLine, isTextLine, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
-  const copy = HELP_SAFETY.n23;
+  import { checkNoteForLine, isTextLine, type CrisisLineItem } from '$lib/help-lines.js';
+  import words from '../../../../config/help-pages.v0.json';
+  const copy = words.n23;
   const lines = crisisLines as readonly CrisisLineItem[];
   const text = encodeURIComponent(copy.lineMessage);
 </script>

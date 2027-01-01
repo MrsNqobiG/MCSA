@@ -1,0 +1,88 @@
+name: android-nightly
+# L820. NOT a check any merge waits for. (operator, 7 Dec: an Android emulator for the crisis card; 8 Dec: "Android nightly" — nightly and manual only):
+# Chrome on an Android emulator opens /help online, then again with the server stopped and Wi-Fi and data off; every
+# crisis line from docs/extracted/crisis-lines.json must be on the phone's screen both times (tools/android-card-check.mjs).
+# Free: Linux minutes on a public repository. The numbers are read from that file, never typed. A schedule and workflow_dispatch fire only from the default branch's copy (main).
+on:
+  schedule:
+    - cron: '43 1 * * *' # 03:43 SAST, after the main nightly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # => bash -eo pipefail
+
+# synthetic values only, as in ci.yml
+env:
+  CI: 'true'
+  AGE_POLICY: 18_PLUS
+  CLINICAL_RULES_MODE: demo
+  AI_MODE: synthetic
+  AI_PROVIDER: fake
+  SESSION_SECRET: ci-session-secret-32-chars-minimum-x
+  CLINICAL_FIELD_KEY: 6a09e667f3bcc908b2fb1366ea957d3e3adec17512775099da2f590b0667322a
+  PG_URL_OWNER: postgres://mcsa_owner:ci-owner-pass@localhost:5432/mcsa
+  PG_URL_OPERATIONAL: postgres://mcsa_op:ci-op-pass@localhost:5432/mcsa
+  PG_URL_CLINICAL: postgres://mcsa_cl:ci-cl-pass@localhost:5432/mcsa
+  PG_URL_ANALYTICS: postgres://mcsa_an:ci-an-pass@localhost:5432/mcsa
+  PG_URL_AUDIT: postgres://mcsa_au:ci-au-pass@localhost:5432/mcsa
+  PG_URL_CHANNEL: postgres://mcsa_ch:ci-ch-pass@localhost:5432/mcsa
+  PG_URL_MONITOR: postgres://mcsa_mon:ci-mon-pass@localhost:5432/mcsa
+  SEED_MOD_PASSPHRASE: ci-mod-${{ github.run_id }}-synthetic
+  SEED_MFA_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+  ALERT_SENDER: fake
+  RATE_LIMIT_MULTIPLIER: '10'
+
+jobs:
+  android-crisis-card:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mcsa_owner
+          POSTGRES_PASSWORD: ci-owner-pass
+          POSTGRES_DB: mcsa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm install -g npm@11.21.3 && npm ci
+      - run: npm run migrate && npm run provision:db && node tools/seed-demo.mjs && node tools/seed-gbv-demo.mjs && npm run build
+      - name: start the production build on plain http://localhost:4173 (no E2E_TLS_DIR)
+        run: |
+          # its own process group, so the offline leg can stop the whole server (npm, vite) by group id
+          setsid nohup npm run preview -- --port 4173 --strictPort > "$RUNNER_TEMP/server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/server.pid"
+          for i in $(seq 1 60); do curl -sf http://localhost:4173/help > /dev/null && break; sleep 2; done
+          curl -sf http://localhost:4173/help > /dev/null
+      - name: enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          # the action runs each line on its own; the server is stopped between the legs, so the offline leg is real
+          script: |
+            node tools/android-card-check.mjs online
+            kill -TERM -$(cat ${{ runner.temp }}/server.pid)
+            node tools/android-card-check.mjs offline
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: android-crisis-card, path: '${{ runner.temp }}/server.log', retention-days: 14 }

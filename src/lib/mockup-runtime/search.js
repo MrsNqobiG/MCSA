@@ -7,10 +7,10 @@
  * posts (Better Man Journey) and a private Fireside's posts are never searched, and a man is listed only from posts in
  * open rooms. DMs are never searched.
  */
-import gbv from '../../../config/gbv.v0.json';
+import { room as gbvRoom } from '../../../config/gbv.v0.json';
 
 /** @param {string} roomId */
-export const SEARCH_HIDDEN_ROOMS = (roomId) => roomId === gbv.room.id || String(roomId).startsWith('fs-');
+export const SEARCH_HIDDEN_ROOMS = (roomId) => roomId === gbvRoom.id || String(roomId).startsWith('fs-');
 
 /** L829: how many a page shows at a time. The rest are never dropped: the page says how many there are and shows more when he asks. */
 export const PAGE = 30;

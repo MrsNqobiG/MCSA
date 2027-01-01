@@ -178,12 +178,7 @@ export const thisPage = { man: null, left: false };
 /** F280: written down as a page opens (+layout.svelte), not at its first word with a store: that word can be a save, long after he logged out in another tab. */
 export const seenHere = () => { thisPage.man ??= cookieMan() ?? whose().men[whose().now] ?? ''; };
 /** F320: this page again, for another man. Not reload(): Firefox then puts back what the man before him had typed in it */
-export const startAgain = (/** @type {boolean | undefined} */ out) => {
-  if (leaving) return; // two parts of the page can see it in the same moment (Back): one word, or the second undoes the first
-  leaving = true; setTimeout(() => { leaving = false; });
-  location.replace(out ? '/' : location.pathname + location.search);
-};
-let leaving = false;
+export const startAgain = () => location.replace(location.pathname + location.search);
 /** F299: one per handle and page, shared while it is still being worked out: a slow phone pays for it once, not at every look. In memory only.
  *  Who is here now is never kept with it; that is read from the phone each time (private-store.js notHim). @type {Map<string, Promise<string>>} */
 const tags = new Map();
@@ -202,14 +197,15 @@ const clearTab = () => { sessionStorage.clear(); if (stuck.size) sessionStorage.
 /** F135: he has asked to log out. Who is leaving is written down first, so the clearing below knows whose records go even if the app is
  *  closed in between. '' is a page opened with no signal: then the phone's own note
  *  of who is here says it. '' is kept only where the phone can't say either. A clearing begun earlier keeps its list; this one has not begun.
- *  @param {string} handle @returns {Promise<boolean>} false: this phone could not keep it (its storage is full or blocked) */
-export async function leavingMan(handle) {
+ *  @param {string} handle @param {string} named who his name cookie said he is, read before the log-out takes it away: a second try must not take him for the last man (F321)
+ *  @returns {Promise<boolean>} false: this phone could not keep it (its storage is full or blocked) */
+export async function leavingMan(handle, named) {
   let tag = handle ? await tagOf(handle).catch(() => '') : '';
   try {
     // a slow phone may not have written down yet whose records these are, and may still do so after this: who is leaving is kept all the same
     let w = null;
     try { w = JSON.parse(localStorage.getItem(WHOSE) ?? 'null'); } catch { /* unreadable: nobody's */ }
-    tag ||= cookieMan() ?? (w?.men?.[w.now] || '');
+    tag ||= named || (w?.men?.[w.now] || '');
     localStorage.setItem(WHOSE, JSON.stringify({ now: 0, men: [], used: [], ...w, out: tag }));
     localStorage.removeItem(BEGUN); localStorage.setItem(OUT, 'ow');
     return JSON.parse(localStorage.getItem(WHOSE) ?? '{}').out === tag;

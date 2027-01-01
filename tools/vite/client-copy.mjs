@@ -18,14 +18,21 @@ export const COPY_FILE = path.join('config', 'copy-overrides.v0.json');
 export const NOTES = {
   'triage.v0.json': ['note', 'claimLeaseNote', 'checkinEscalatesNote'],
   'crisis-retry.v0.json': ['_note', 'status', 'laterTries', 'samePressStatus', 'stillThatPressStatus', 'pressesKeptStatus', 'sameCheckinStatus', 'statusAtStatus', 'earlyTapStatus', 'sayLateStatus', 'lateTicketMaxAgeStatus'],
-  'lexicon.v2.json': ['note', 'categories.distress.source', 'categories.gbv_experiencing.source', 'categories.gbv_witness.source', 'categories.gbv_own_behaviour.source'],
-  'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'routingCard.status', 'helpFirstCard.status', 'demoThreads.status']
+  // L1090: where each word list came from and what it is for; its words stay
+  'lexicon.v2.json': ['note', 'categories.distress.source',
+    'categories.gbv_experiencing.source', 'categories.gbv_experiencing.meaning',
+    'categories.gbv_witness.source', 'categories.gbv_witness.meaning',
+    'categories.gbv_own_behaviour.source', 'categories.gbv_own_behaviour.meaning'],
+  'gbv.v0.json': ['status', 'room.descStatus', 'room.sensitiveNote', 'room.pinnedResources', 'routingCard.status', 'helpFirstCard.status', 'demoThreads.status',
+    'operatorDecisions.Q3_ownBehaviourInterim', 'operatorDecisions.Q4_roomName', 'operatorDecisions.stickers']
 };
 /** @param {string} name @param {Record<string, any>} json */
 export function withoutNotes(name, json) {
   const out = structuredClone(json);
   for (const k of NOTES[/** @type {keyof typeof NOTES} */ (name)] ?? []) {
-    const keys = k.split('.'), last = /** @type {string} */ (keys.pop()), at = keys.reduce((o, key) => o?.[key], out);
+    const keys = k.split('.');
+    const last = /** @type {string} */ (keys.pop());
+    const at = keys.reduce((o, key) => o?.[key], out);
     if (typeof at?.[last] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
     delete at[last];
   }

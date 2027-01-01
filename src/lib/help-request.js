@@ -1,4 +1,4 @@
-import cfg from '../../config/crisis-retry.v0.json';
+import { attemptsAtSeconds, attemptTimeoutMs, jitterFraction, samePressMinutes } from '../../config/crisis-retry.v0.json';
 import { newClientRef } from './client-ref.js';
 import { answeredFor, pressedAgo, saidAt, secondsSince } from './offline-queue.js';
 import { classifyAnswer, mayHaveArrived } from './server-answer.js';
@@ -95,10 +95,10 @@ export function createHelpRequester(deps) {
   }
   async function tryNow(/** @type {Run} */ run) {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
+    const t = setTimeout(() => ctrl.abort(), attemptTimeoutMs);
     run.busy = true;
     const online = navigator.onLine !== false, yesesThen = deps.yeses?.(), pressedThen = run.pressedAt;
-    let outcome = 'retry', line, /** @type {number | undefined} */ status, /** @type {any} */ json = null;
+    let outcome = 'retry', line, /** @type {number | undefined} */ status, /** @type {any} */ json = null, /** @type {ReturnType<typeof setTimeout> | undefined} */ second, /** @type {((e: Event) => void) | undefined} */ onTap;
     // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
     // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
     const now = run.page ? '' : deps.whoIsHere?.();
@@ -107,7 +107,15 @@ export function createHelpRequester(deps) {
     const asHim = !run.notHim, askedThen = run.askedNow;
     try {
       const body = said(run, asHim);
-      const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
+      // F318: keepalive: Safari cuts off what is on its way when he taps a number, and every browser when he leaves the page; this one still arrives.
+      // Safari then never tells the page: so after such a tap it is asked again on the usual time, beside the first. One clientRef: one request
+      const send = () => doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true, signal: ctrl.signal });
+      const first = send();
+      const res = await Promise.any([first, new Promise((ok, no) => {
+        first.catch(no);
+        onTap = (/** @type {Event} */ e) => { if (!/** @type {Element} */ (e.target)?.closest?.('a[href^="tel:"], a[href^="sms:"]')) return; clearTimeout(second); second = setTimeout(() => ok(send()), attemptsAtSeconds[1] * 1000); };
+        globalThis.addEventListener?.('click', onTap, true);
+      })]);
       status = res.status;
       json = await res.json().catch(() => null);
       const answer = classifyAnswer(res.status, json); // L163: a proxy's page is never "sent" or "refused"
@@ -116,7 +124,7 @@ export function createHelpRequester(deps) {
       else if (answer === 'refused' && res.status === 403 && json?.reason === 'consent_required') outcome = 'ask'; // L133: the phone thought the switch was on; or he said no to Crisis features after this yes
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
-    finally { clearTimeout(t); run.busy = false; }
+    finally { clearTimeout(t); clearTimeout(second); if (onTap) globalThis.removeEventListener?.('click', onTap, true); run.busy = false; }
     if (!live(run) || run.done) return;
     run.heard = status !== undefined;
     run.ours = json?.ok === false; // MCSA itself said no; anything else was something on the way there
@@ -139,7 +147,7 @@ export function createHelpRequester(deps) {
       return;
     }
     run.attempt++;
-    if (run.attempt < cfg.attemptsAtSeconds.length) schedule(run);
+    if (run.attempt < attemptsAtSeconds.length) schedule(run);
     else finish(run);
     tell(run); // A is spent: B (the kept copy) still goes when there is signal, or this page does where nothing is kept
   }
@@ -156,11 +164,11 @@ export function createHelpRequester(deps) {
   /** where a press of the man who is not here any more belongs */
   const hisRun = () => (cur && (strange(cur) || !theirs) ? cur : theirs);
   /** he pressed once more, now or at `at`. Not while its first try is under way: that is the same moment, also for two taps that both waited for who is here @param {Run} run @param {number} [at] */
-  const pressed = (run, at) => { if (!run.attempt && !run.done && (at === undefined || Math.abs(at - (run.tappedAt ?? -Infinity)) < cfg.attemptTimeoutMs)) return false; run.pressedAt = at ?? Date.now(); run.attempt = 0; return true; };
+  const pressed = (run, at) => { if (!run.attempt && !run.done && (at === undefined || Math.abs(at - (run.tappedAt ?? -Infinity)) < attemptTimeoutMs)) return false; run.pressedAt = at ?? Date.now(); run.attempt = 0; return true; };
 
   function schedule(run) {
-    const base = cfg.attemptsAtSeconds[run.attempt] - cfg.attemptsAtSeconds[run.attempt - 1];
-    const jitter = base * cfg.jitterFraction * (Math.random() * 2 - 1);
+    const base = attemptsAtSeconds[run.attempt] - attemptsAtSeconds[run.attempt - 1];
+    const jitter = base * jitterFraction * (Math.random() * 2 - 1);
     run.timer = setTimeout(() => attempt(run), Math.max(0, (base + jitter) * 1000));
   }
 
@@ -257,7 +265,7 @@ export function createHelpRequester(deps) {
       const notHim = opts.notHim === true, was = cur;
       // the last one may have arrived, and this phone could not keep it: pressed again soon, it is the same request, never two. Only soon: by
       // then the team may have closed the first, and a new press must be a new request
-      const same = !!was && !was.over && !was.kept && was.unsure === true && was.notHim === notHim && (secondsSince(was.tappedAt) ?? Infinity) < cfg.samePressMinutes * 60; // a clock put back says nothing about how long ago
+      const same = !!was && !was.over && !was.kept && was.unsure === true && was.notHim === notHim && (secondsSince(was.tappedAt) ?? Infinity) < samePressMinutes * 60; // a clock put back says nothing about how long ago
       /** @type {Run} */
       const run = begin({ ref: same ? was.ref : newClientRef(), tappedAt: opts.at ?? Date.now(), askedNow: opts.askedNow === true && !notHim, notHim, unsure: same, ...(same ? { pressedAt: opts.at ?? Date.now() } : {}) }); // the first one may be there: this press is told beside it
       if (run.askedNow) run.wordingVersion = await wording();
@@ -384,7 +392,7 @@ export function createHelpRequester(deps) {
     tryAgain(nameless = false, at, always = false) {
       if (cur && !always && strange(cur)) { part(cur); return false; } // another man's: his press is not that request
       const run = always ? hisRun() : cur;
-      if (run && wentSince(at, run) && (!nameless || run.notHim) && (always || (secondsSince(run.tappedAt) ?? Infinity) < cfg.samePressMinutes * 60)) { // that press is told beside it
+      if (run && wentSince(at, run) && (!nameless || run.notHim) && (always || (secondsSince(run.tappedAt) ?? Infinity) < samePressMinutes * 60)) { // that press is told beside it
         run.pressedAt = at; run.over = run.ended = run.kept = run.done = false; if (always) part(run);
         pressToTell(run, run.line); window.addEventListener('online', run.onOnline); void attempt(run); return true;
       }
@@ -394,7 +402,7 @@ export function createHelpRequester(deps) {
         if (!run.busy) { run.done = false; void attempt(run); }
         return true;
       }
-      if (!cur || cur.over || (cur.done && (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60)) return false;
+      if (!cur || cur.over || (cur.done && (secondsSince(cur.tappedAt) ?? Infinity) >= samePressMinutes * 60)) return false;
       // all its tries again: who presses most must not get the fewest
       if (!pressed(cur, at) && (!nameless || cur.notHim)) { if (cur.askedNow) note(cur); return true; } // what he has just said is still written down
       if (nameless && !cur.notHim) void this.notHim();

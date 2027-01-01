@@ -8,7 +8,19 @@
   import { beginClearing, finishClearing, seenHere } from '$lib/private-wipe.js';
   import { emptyForTheNext } from '$lib/typed-by.js';
   import { ACCESS_STORE, load, applyToDocument } from '$lib/access-prefs.js';
+  import { page } from '$app/state';
+  import { PRIVATE_PAGE } from '$lib/private-pages.js';
   let { children } = $props();
+
+  // F319: a private page is hidden once MCSA has really said that nobody is signed in. The page stays as it is behind it, with what he typed
+  const path = $derived(page.url.pathname), mayHide = $derived(PRIVATE_PAGE.test(path));
+  let Hidden = $state<typeof import('$lib/SignInToSee.svelte').default | null>(null);
+  $effect(() => {
+    void path; if (!mayHide) return;
+    let over = false, stop = () => {};
+    void import('$lib/private-hidden').then((m) => { if (!over) stop = m.watch((s) => { Hidden = s; }); }).catch(() => {});
+    return () => { over = true; stop(); Hidden = null; };
+  });
 
   // F42 (N38): a log-out that is not finished is finished first. Never while he signs in: that ends it, and nothing may take his codes
   // or what he types. The app page clears the phone; it and this share one request.
@@ -123,4 +135,7 @@
   });
 </script>
 
-{@render children()}
+{#if mayHide}
+  {#if Hidden}<Hidden />{/if}
+  <div style:display={Hidden ? 'none' : 'contents'} inert={!!Hidden}>{@render children()}</div>
+{:else}{@render children()}{/if}

@@ -1,0 +1,58 @@
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "subject": [
+    {
+      "name": "build/ (3698 files; digest over sorted per-file sha256 lines)",
+      "digest": {
+        "sha256": "9c7e09e333729d9363cd713ffb4202a47a3dc00bd8259093d70fd7a7363bf0f0"
+      }
+    },
+    {
+      "name": "sbom.cdx.json",
+      "digest": {
+        "sha256": "3046d1e5ee0266eefa29e0f4279fabe87f0a03a77caef5f4e0bd896ff0472a50"
+      }
+    }
+  ],
+  "predicateType": "https://slsa.dev/provenance/v1",
+  "predicate": {
+    "buildDefinition": {
+      "buildType": "https://github.com/MCSA/build/ci-yml@v1",
+      "externalParameters": {
+        "workflow": {
+          "ref": "MrsNqobiG/MCSA/.github/workflows/ci.yml@refs/heads/main",
+          "repository": "MrsNqobiG/MCSA"
+        },
+        "commit": "da52330b74469ba00a1886767a09a2b7865c149e"
+      },
+      "internalParameters": {
+        "nodeVersion": "v22.24.0",
+        "runnerOs": "Linux"
+      },
+      "resolvedDependencies": [
+        {
+          "uri": "git+https://github.com/MrsNqobiG/MCSA@da52330b74469ba00a1886767a09a2b7865c149e",
+          "digest": {
+            "gitCommit": "da52330b74469ba00a1886767a09a2b7865c149e"
+          }
+        },
+        {
+          "uri": "package-lock.json",
+          "digest": {
+            "sha256": "0598d7d9f6ca02d6806d4c0f5bb6e798728f4daf77cc0777568c99356ef75693"
+          }
+        }
+      ]
+    },
+    "runDetails": {
+      "builder": {
+        "id": "https://github.com/MrsNqobiG/MCSA/.github/workflows/ci.yml"
+      },
+      "metadata": {
+        "invocationId": "https://github.com/MrsNqobiG/MCSA/actions/runs/53148989632/attempts/1",
+        "startedOn": "2027-01-01T14:07:06.179Z"
+      }
+    }
+  },
+  "_note": "UNSIGNED (SLSA Build L1). See tools/provenance.mjs for why it is not signed."
+}

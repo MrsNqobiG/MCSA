@@ -1,0 +1,513 @@
+f the app code has loaded (434ms)
+  ✓  174 [webkit] › tests/e2e/experts-list.spec.ts:47:1 › it can not load: it says so and shows nobody, not the sample people; "Try again" brings it (3.0s)
+  ✓  177 [webkit] › tests/e2e/feel-craft.spec.ts:52:1 › help and crisis have no screen motion at all (plain, LOCKED) (506ms)
+  ✓  179 [webkit] › tests/e2e/feel-craft.spec.ts:60:1 › every tappable row and pick in the look has a press state (3ms)
+  ✓  180 [webkit] › tests/e2e/first-draw.spec.ts:19:1 › the crisis screen is drawn before the app's code arrives, and its buttons are there (548ms)
+[WebServer] {"t":"2027-01-01T14:10:59.283Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:10:59.284Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:10:59.285Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  178 [webkit] › tests/e2e/experts-list.spec.ts:58:1 › nobody is checked yet: it says so, shows no sample people, and the help numbers are one tap away (2.0s)
+  ✓  182 [webkit] › tests/e2e/experts-list.spec.ts:66:1 › search, signed in, nobody is checked yet: no sample expert, and no word that something failed (3.3s)
+  ✓  183 [webkit] › tests/e2e/experts-list.spec.ts:73:1 › while it is loading it says so, and shows nobody (1.5s)
+  ✓  184 [webkit] › tests/e2e/experts-list.spec.ts:81:1 › search: more than 30 results are counted, and he can see the rest (5.3s)
+  ✓  181 [webkit] › tests/e2e/first-draw.spec.ts:26:42 › so is every other page (1 of 4) (13.1s)
+  ✓  185 [webkit] › tests/e2e/experts-list.spec.ts:92:1 › search says when the experts are missing from its results, and "Try again" brings them (4.3s)
+  ✓  187 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:21:1 › error page with JavaScript OFF: a 404 still shows every number as a link (914ms)
+  ✓  188 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:30:1 › error page reached by an in-app (client-side) navigation still shows every number (2.0s)
+  ✓  189 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:45:1 › a missing page UNDER /help (e.g. a rejected Gemini page) is a 404 with the numbers — never a stub that claims to send (3.5s)
+  ✓  190 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:54:1 › a malformed address (bad percent-encoding) still leads to the numbers (1.1s)
+  ✓  191 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:65:1 › N22: police and ambulance BOTH come before any other number and before the guidance (1.5s)
+  ✓  186 [webkit] › tests/e2e/first-draw.spec.ts:26:42 › so is every other page (2 of 4) (12.5s)
+  ✓  192 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:78:1 › HP-01: every source line is shown exactly once, under its group heading, in the card order (844ms)
+  ✓  194 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:87:1 › HP-01: Copy and Read aloud send nothing anywhere (no request leaves the phone) (3.2s)
+[WebServer] {"t":"2027-01-01T14:11:29.125Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2027-01-01T14:11:29.225Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:11:29.229Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:11:29.230Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  195 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:104:1 › the new help pages and the error page fit 320 px and every number link is a 48 px target (2.8s)
+  ✓  196 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:119:1 › the new help pages are never rate limited: 40 quick loads all answer 200 with the numbers (2.6s)
+  ✓  193 [webkit] › tests/e2e/first-draw.spec.ts:26:42 › so is every other page (3 of 4) (12.2s)
+  ✓  197 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:130:3 › offline › with no signal, opening /help/numbers or /help/someone-else gives the offline card (every number) (3.5s)
+  ✓  199 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:151:5 › the numbers without their styles › /help/numbers: every number shows and can be tapped (2.5s)
+  ✓  200 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:151:5 › the numbers without their styles › /help/someone-else: every number shows and can be tapped (2.1s)
+  ✓  201 [webkit] › tests/e2e/gc1-help-adversarial.spec.ts:151:5 › the numbers without their styles › /no-such-page: every number shows and can be tapped (2.2s)
+  ✓  198 [webkit] › tests/e2e/first-draw.spec.ts:26:42 › so is every other page (4 of 4) (11.8s)
+  ✓  202 [webkit] › tests/e2e/gh-harvest-adversarial.spec.ts:25:1 › a verified expert typing the address is refused by the server, page and data endpoint (5.7s)
+  ✓  203 [webkit] › tests/e2e/goals.spec.ts:26:1 › help first; empty state; set a goal with an if-then step; it survives a reload; nothing sent (2.3s)
+  ✓  205 [webkit] › tests/e2e/goals.spec.ts:39:1 › a missing step is refused with a plain line, and nothing is saved (1.7s)
+  ✓  204 [webkit] › tests/e2e/gh-harvest-adversarial.spec.ts:33:1 › receipts: two men, each sees only his own; no address parameter can name the other (3.4s)
+  ✓  207 [webkit] › tests/e2e/gh-harvest-adversarial.spec.ts:48:1 › decisions: log with decided items passes axe at 320 px; an out-of-range cursor is an honest page, not a 500 (1.1s)
+  ✓  208 [webkit] › tests/e2e/heavy-tap-help.spec.ts:28:1 › the config still names the face these tests tap: a change here needs them looked at (4ms)
+  ✓  206 [webkit] › tests/e2e/goals.spec.ts:51:1 › Done today counts a day; Not today loses nothing; the answer can change the same day (2.0s)
+  ✓  209 [webkit] › tests/e2e/heavy-tap-help.spec.ts:33:1 › signed out: the numbers are on screen at once, with no scrolling, and nothing is sent (1.6s)
+  ✓  210 [webkit] › tests/e2e/goals.spec.ts:64:1 › change the step keeps the goal; pause hides the day buttons; pick it up again; delete asks first (3.0s)
+  ✓  211 [webkit] › tests/e2e/heavy-tap-help.spec.ts:45:1 › signed in: the numbers at once, and the check-in still reaches the server (1.7s)
+  ✓  213 [webkit] › tests/e2e/heavy-tap-help.spec.ts:55:1 › the session check never answers: the numbers do not wait for it (1.6s)
+[WebServer] {"t":"2027-01-01T14:11:59.010Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:11:59.011Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:11:59.012Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  212 [webkit] › tests/e2e/goals.spec.ts:83:1 › stored encrypted; gone after the phone's log-out wipe (2.0s)
+  ✓  215 [webkit] › tests/e2e/goals.spec.ts:100:1 › after a log-out wipe, opening the journal first does not hide the old goals from the wipe (one marker, two stores) (1.9s)
+  ✓  214 [webkit] › tests/e2e/heavy-tap-help.spec.ts:66:1 › the check-in fails on the server: the numbers stay (2.4s)
+  ✓  216 [webkit] › tests/e2e/goals.spec.ts:110:1 › a change made in another tab is kept: a stale page adds to the goal as stored, never overwrites it (2.7s)
+  ✓  217 [webkit] › tests/e2e/heavy-tap-help.spec.ts:79:1 › no signal at the tap: the numbers at once (2.7s)
+  ✓  219 [webkit] › tests/e2e/heavy-tap-help.spec.ts:94:1 › Back from the card returns to the screen he was on, with the check-in closed (1.6s)
+  ✓  220 [webkit] › tests/e2e/heavy-tap-help.spec.ts:105:1 › every other face stays where it was: the card is not pushed on a man who did not need it (1.8s)
+  ✓  221 [webkit] › tests/e2e/help-not-safe.spec.ts:27:1 › from Home, HELP: the numbers first, then "I'm not safe right now", which reaches the on-call team (1.5s)
+  ✓  222 [webkit] › tests/e2e/help-not-safe.spec.ts:44:1 › Crisis features off: the same question as A7, asked in the moment (2.0s)
+  ✓  223 [webkit] › tests/e2e/help-not-safe.spec.ts:56:1 › signed out: HELP shows the numbers and no button that could tell nobody (1.0s)
+  ✓  218 [webkit] › tests/e2e/goals.spec.ts:125:1 › a browser that never answers when the store is opened: asked once more, then the page says so instead of waiting for ever (9.0s)
+  ✓  224 [webkit] › tests/e2e/help-not-safe.spec.ts:64:1 › while a request is still going (no answer yet), the button is hidden: one tap, one request (1.6s)
+  ✓  226 [webkit] › tests/e2e/help-numbers.spec.ts:12:1 › HP-01: every card line is a one-tap link, none called verified (429ms)
+  ✓  227 [webkit] › tests/e2e/help-numbers.spec.ts:19:1 › HP-01: works with JavaScript off (server-rendered numbers) (396ms)
+  ✓  225 [webkit] › tests/e2e/help-numbers-copy.spec.ts:25:3 › /help/numbers: whatever he copies, in any block, only the last number reads "Copied" (1.7s)
+  ✓  228 [webkit] › tests/e2e/help-numbers.spec.ts:27:1 › N22: police and ambulance come before the guidance; GBV row shown; nothing is sent (512ms)
+  ✓  230 [webkit] › tests/e2e/help-numbers.spec.ts:39:1 › error page: a 404 still shows every number (391ms)
+  ✓  231 [webkit] › tests/e2e/hero-first.spec.ts:6:1 › Home: its photo is asked for while the later script that also asks is still on its way (331ms)
+  ✓  229 [webkit] › tests/e2e/help-numbers-copy.spec.ts:25:3 › /help/someone-else: whatever he copies, in any block, only the last number reads "Copied" (1.4s)
+  ✓  232 [webkit] › tests/e2e/hero-first.spec.ts:14:42 › /: the first screen does not fade in from nothing (895ms)
+  ✓  233 [webkit] › tests/e2e/help-numbers-copy.spec.ts:41:1 › a slow first copy never takes the word back from the number he tapped after it (2.0s)
+  ✓  234 [webkit] › tests/e2e/hero-first.spec.ts:14:42 › /?screen=home: the first screen does not fade in from nothing (1.3s)
+  ✓  235 [webkit] › tests/e2e/help-numbers-copy.spec.ts:54:1 › a copy that is refused after one that worked: nothing reads "Copied", and he is told once (1.2s)
+  ✓  237 [webkit] › tests/e2e/help-numbers-copy.spec.ts:65:1 › he goes to the other help page: nothing there says "Copied" yet (1.2s)
+  ✓  236 [webkit] › tests/e2e/home-older.spec.ts:13:1 › he pages down to the last post, each shown once; a page that did not come says so and the next try works (4.3s)
+  ✓  239 [webkit] › tests/e2e/home-older.spec.ts:44:1 › a made-up place in the list is refused, never answered with an error page (1.0s)
+  ✓  240 [webkit] › tests/e2e/home-older.spec.ts:51:1 › he speaks in a room between two pages: its posts are not skipped, and "up to date" stays true (2.7s)
+  ✓  241 [webkit] › tests/e2e/home-older.spec.ts:74:1 › a post that did not go while he writes the next one stays on Home, and goes by itself, once (2.6s)
+  ✓  238 [webkit] › tests/e2e/install-wait.spec.ts:39:3 › one of the other pages never answers: the worker still takes over and the numbers open (8.5s)
+[WebServer] {"t":"2027-01-01T14:12:28.998Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+[WebServer] {"t":"2027-01-01T14:12:29.034Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:12:29.038Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:12:29.041Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  242 [webkit] › tests/e2e/languages.spec.ts:13:1 › the switcher lists the five languages in the operator's order; incomplete ones say so in the pill (719ms)
+  ✓  244 [webkit] › tests/e2e/languages.spec.ts:25:1 › an incomplete language shows ENGLISH for what it lacks — and never invented words (861ms)
+  ✓  245 [webkit] › tests/e2e/languages.spec.ts:38:1 › unreviewed CRISIS words carry the marker in the app, and the card explains it (730ms)
+  ✓  246 [webkit] › tests/e2e/languages.spec.ts:54:1 › short phone (360×640): the landing scrolls, so the language pills are reachable (714ms)
+  ✓  247 [webkit] › tests/e2e/left.spec.ts:10:1 › gone after a log-out: a store that could hold anything of his is named; an emptied one is let off in Firefox only (231ms)
+  ✓  248 [webkit] › tests/e2e/left.spec.ts:19:1 › a delete that has not finished (L792): the browser still lists the store, and the check waits and says it is gone (1.9s)
+  ✓  249 [webkit] › tests/e2e/lockdown.spec.ts:41:1 › a moderator is refused the console, the lockdown and the evidence export (471ms)
+[WebServer] {"t":"2027-01-01T14:12:36.307Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+  ✓  243 [webkit] › tests/e2e/install-wait.spec.ts:39:3 › the app page never answers: the worker still takes over and the numbers open (8.4s)
+[WebServer] {"t":"2027-01-01T14:12:38.635Z","level":"error","msg":"lockdown_started","name":"admin","count":1}
+  ✓  250 [webkit] › tests/e2e/lockdown.spec.ts:56:1 › lockdown: reading stops for staff, the help path keeps working, two admins unlock; the evidence file verifies (7.3s)
+  ✓  251 [webkit] › tests/e2e/log-out.spec.ts:27:1 › it counts what is only here; Stay keeps it all; Log out takes it and ends his sign-in (5.2s)
+  ✓  253 [webkit] › tests/e2e/log-out.spec.ts:48:1 › something not sent yet is counted (2.7s)
+  ✓  252 [webkit] › tests/e2e/logout-wipes-private.spec.ts:20:1 › log-out removes the journal store from the phone at once (3.7s)
+  ✓  255 [webkit] › tests/e2e/long-word-home.spec.ts:6:29 › Home, 320 px, text at 100%: a very long word in a post breaks, and none of it is cut off (2.0s)
+  ✓  254 [webkit] › tests/e2e/log-out.spec.ts:59:1 › MCSA does not answer: the phone is cleared, he is told he is not out, and it ends when the app is next opened (3.4s)
+  ✓  256 [webkit] › tests/e2e/long-word-home.spec.ts:6:29 › Home, 320 px, text at 200%: a very long word in a post breaks, and none of it is cut off (1.7s)
+  ✓  257 [webkit] › tests/e2e/log-out.spec.ts:76:1 › a log-out still owed never ends a newer sign-in, and ends an old one from any page (1.6s)
+  ✓  258 [webkit] › tests/e2e/majita-batch-05-part2.spec.ts:16:3 › N7 (/firesides/request): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.2s)
+  ✓  260 [webkit] › tests/e2e/majita-batch-05-part2.spec.ts:16:3 › MJ-04 (/firesides/rules?first=1): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.1s)
+  ✓  261 [webkit] › tests/e2e/majita-batch-05-part2.spec.ts:16:3 › MJ-25 (/challenges/new): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (872ms)
+  ✓  262 [webkit] › tests/e2e/majita-batch-05-part2.spec.ts:16:3 › MJ-29 (/challenges/scoring): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (712ms)
+  ✓  263 [webkit] › tests/e2e/majita-batch-05-part2.spec.ts:32:1 › N7 Start a Fireside: signed out, the page says so and a request is refused by the server, never faked (402ms)
+  ✓  259 [webkit] › tests/e2e/log-out.spec.ts:90:1 › HELP while it is under way: the numbers stay until he leaves them, then the log-out finishes; Stay is not offered when it is too late (4.2s)
+  ✓  264 [webkit] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › MJ-31 (/challenges/leaderboard): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.2s)
+  ✓  266 [webkit] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › MJ-32 (/challenges/walkthrough): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.1s)
+  ✓  267 [webkit] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › N11 (/firesides/ritual): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (897ms)
+  ✓  268 [webkit] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › MJ-06 (/firesides/timeout): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (820ms)
+  ✓  265 [webkit] › tests/e2e/log-out.spec.ts:108:1 › signal comes back on an open page: he is signed out, never back in (3.7s)
+[WebServer] {"t":"2027-01-01T14:12:59.000Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:12:59.001Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:12:59.002Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  269 [webkit] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › MJ-09 (/posts/held?kind=anger_home): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.1s)
+  ✓  271 [webkit] › tests/e2e/majita-batch-06-part1.spec.ts:33:1 › MJ-09 Held post: interactive states hold cleanly (568ms)
+  ✓  272 [webkit] › tests/e2e/messages-batch-08-part2.spec.ts:15:3 › N10 (/safety/block?handle=Member003_demo): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.1s)
+  ✓  270 [webkit] › tests/e2e/log-out.spec.ts:123:1 › signing in and recovering end the debt, keep the new sign-in, and lose nothing he typed (2.8s)
+  ✓  273 [webkit] › tests/e2e/messages-batch-08-part2.spec.ts:15:3 › MJ-14 (/worried): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.1s)
+  ✓  275 [webkit] › tests/e2e/messages-batch-08-part2.spec.ts:15:3 › ON-32 (/for-family): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (920ms)
+  ✓  276 [webkit] › tests/e2e/messages-batch-08-part2.spec.ts:41:1 › N10 says "blocked" only when the server answers ok, and sends the real block request (894ms)
+  ✓  274 [webkit] › tests/e2e/log-out.spec.ts:143:39 › he asks for a person on HELP during a log-out, and the sign-out went through: he is told it did not go (3.8s)
+  ✓  277 [webkit] › tests/e2e/messages-batch-08-part2.spec.ts:54:1 › N10 signed out, server error and no answer each say what is known, never "blocked" (2.1s)
+  ✓  279 [webkit] › tests/e2e/messages-batch-08-part2.spec.ts:73:1 › N10 with no usable handle asks nothing and sends nothing (454ms)
+  ✓  280 [webkit] › tests/e2e/messages-batch-08-part2.spec.ts:81:1 › MJ-14 Worried: says plainly it is not connected, points to /help, and sends nothing (457ms)
+  ✓  281 [webkit] › tests/e2e/messages-batch-08-part2.spec.ts:92:1 › ON-32 For the people who love him: help link plain, share reports what really happened, no writes (560ms)
+  ✓  282 [webkit] › tests/e2e/moderate-decisions.spec.ts:16:1 › signed out or a member: refused by the server (1.1s)
+  ✓  278 [webkit] › tests/e2e/log-out.spec.ts:143:39 › he asks for a person on HELP during a log-out, and nothing answers: the log-out stops and his request is kept (4.2s)
+  ✓  284 [webkit] › tests/e2e/log-out.spec.ts:165:1 › a new sign-in ends the old debt to the server, but the phone is still cleared as he was told (1.7s)
+  ✓  283 [webkit] › tests/e2e/moderate-decisions.spec.ts:34:1 › a moderator: asks why; his decision shows in the log with his note; no reporter; bad cursor is honest (3.2s)
+  ✓  285 [webkit] › tests/e2e/log-out.spec.ts:172:1 › the panel can not be fetched and nothing answers: he is still asked, and still told (2.2s)
+  ✓  287 [webkit] › tests/e2e/log-out.spec.ts:183:1 › on a phone two men have used, "Delete your data" says the other man's journal and goals go too; log-out does not, because they stay (5.1s)
+  ✓  286 [webkit] › tests/e2e/mutes.spec.ts:21:1 › MS-12: mute a man: his replies go from the page; Messages and privacy lists him, and unmute brings them back (7.8s)
+  ✓  289 [webkit] › tests/e2e/mutes.spec.ts:62:1 › MS-12: Mute is on his profile and in the conversation info; a mute page with no name says what to do (2.9s)
+  ✓  290 [webkit] › tests/e2e/mutes.spec.ts:80:1 › ST-06: "Show my counts on new posts" is saved and used by his next post; opened from Settings (1.8s)
+[WebServer] {"t":"2027-01-01T14:13:28.984Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:28.985Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:28.985Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  291 [webkit] › tests/e2e/never-quiet.spec.ts:10:1 › a request nobody answers is named, without its query, and the wait still fails (5.9s)
+  ✓  288 [webkit] › tests/e2e/log-out.spec.ts:204:1 › F206: a delete that is still waiting when the page leaves is not forgotten: the next open finishes it (12.6s)
+  ✓  292 [webkit] › tests/e2e/never-quiet.spec.ts:28:1 › an answer that began and never ended is named (1.2s)
+  ✓  294 [webkit] › tests/e2e/never-quiet.spec.ts:41:1 › a page that is quiet has nothing open, and nothing is said (1.0s)
+  ✓  295 [webkit] › tests/e2e/not-found.spec.ts:5:40 › a page that is not there (light) (1.2s)
+  ✓  296 [webkit] › tests/e2e/not-found.spec.ts:5:40 › a page that is not there (dark) (1.3s)
+  ✓  297 [webkit] › tests/e2e/not-found.spec.ts:17:1 › a page that knows more says it, and staff walls keep their own words (667ms)
+  ✓  298 [webkit] › tests/e2e/not-found.spec.ts:23:1 › with scripts off it still leads home and to help (656ms)
+  ✓  293 [webkit] › tests/e2e/no-mid-word-breaks.spec.ts:12:3 › no word is broken mid-word in headings, buttons and chips at 375 px (9.4s)
+  ✓  299 [webkit] › tests/e2e/notices.spec.ts:46:1 › removed and paused: he is told why, asks for a second look, and another moderator puts it right (12.0s)
+  ✓  300 [webkit] › tests/e2e/no-mid-word-breaks.spec.ts:12:3 › no word is broken mid-word in headings, buttons and chips at 320 px (9.3s)
+  ✓  302 [webkit] › tests/e2e/onboarding-batch-03-part3.spec.ts:26:3 › ON-12 (/avatar/gallery): help first, fits 320 px, axe clean (1.4s)
+  ✓  303 [webkit] › tests/e2e/onboarding-batch-03-part3.spec.ts:26:3 › ON-13 (/avatar/scene?avatar=1): help first, fits 320 px, axe clean (851ms)
+  ✓  301 [webkit] › tests/e2e/notifs-later.spec.ts:15:3 › the notifications page comes 2 s late: Back and Help are there, then his notifications (3.8s)
+  ✓  304 [webkit] › tests/e2e/onboarding-batch-03-part3.spec.ts:26:3 › ON-08 (/welcome/access): help first, fits 320 px, axe clean (1.3s)
+  ✓  306 [webkit] › tests/e2e/onboarding-batch-03-part3.spec.ts:29:1 › ON-12: signed out, confirming a portrait says plainly that nothing was saved (1.2s)
+  ✓  305 [webkit] › tests/e2e/notifs-later.spec.ts:15:3 › the notifications page does not come: Back and Help are there, and he can try again (2.3s)
+  ✓  307 [webkit] › tests/e2e/onboarding-batch-03-part3.spec.ts:38:1 › ON-12: a server error is reported, never shown as success (1.2s)
+  ✓  309 [webkit] › tests/e2e/onboarding-look.spec.ts:8:1 › A1: both choices sit in the lower part of a tall phone, each a 48px+ button with a chevron (883ms)
+  ✓  310 [webkit] › tests/e2e/onboarding-look.spec.ts:22:1 › A1 on a short phone: the space collapses and both choices are reachable without sideways scroll (900ms)
+  ✓  308 [webkit] › tests/e2e/notifs-later.spec.ts:38:3 › with the offline worker › no signal: the bell opens Notifications, never opened before (2.8s)
+  ✓  311 [webkit] › tests/e2e/onboarding-look.spec.ts:31:1 › A3: the panel is in the website look and its demo line reads as information, words unchanged (722ms)
+  ✓  313 [webkit] › tests/e2e/onboarding-look.spec.ts:43:3 › role: HELP is on top and one tap takes him to the help screen (864ms)
+[WebServer] {"t":"2027-01-01T14:13:59.010Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:59.012Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:59.014Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  314 [webkit] › tests/e2e/onboarding-look.spec.ts:43:3 › avatar: HELP is on top and one tap takes him to the help screen (793ms)
+  ✓  315 [webkit] › tests/e2e/onboarding-look.spec.ts:52:1 › A3 with nothing matched: the line under the choices is a readable sentence, not an all-caps label (943ms)
+  ✓  312 [webkit] › tests/e2e/onboarding.spec.ts:10:1 › a man can join: consent is recorded as chosen, codes shown once, avatar saved (4.6s)
+  ✓  317 [webkit] › tests/e2e/onboarding.spec.ts:87:1 › API writes from another origin are refused (12ms)
+  ✓  318 [webkit] › tests/e2e/onboarding.spec.ts:94:1 › signed in: opening the app lands on Home; a deep link is honoured; signed out stays on Landing (1.4s)
+  ✓  316 [webkit] › tests/e2e/passphrase-step.spec.ts:32:1 › delete: a wrong passphrase gives the real reason, he stays signed in, and nothing is planned or cleared; the right one deletes (3.9s)
+  ✓  320 [webkit] › tests/e2e/passphrase-step.spec.ts:61:1 › delete: "Keep my account" on the passphrase step changes nothing (2.1s)
+  ✓  319 [webkit] › tests/e2e/plans-batch-12-part2.spec.ts:37:1 › N92 → BM-09 → BM-30 → N91: help first, saved on this phone, nothing sent (3.6s)
+  ✓  321 [webkit] › tests/e2e/passphrase-step.spec.ts:71:1 › download: asked, refused, locked, then the file with his own data; the passphrase is never in an address or kept (2.5s)
+  ✓  322 [webkit] › tests/e2e/plans-batch-12-part2.spec.ts:91:1 › BM-09 pause and delete; a missing Plan says so (2.2s)
+  ✓  324 [webkit] › tests/e2e/plans-batch-12-part2.spec.ts:106:1 › co-sign pages signed out ask for a sign-in and never send; BM-31 real build shows the empty state (1.8s)
+  ✓  323 [webkit] › tests/e2e/post-offline.spec.ts:42:1 › posted with no signal: Home says it waits, also after the app is closed, and it goes by itself, once, as he set it (5.5s)
+  ✓  326 [webkit] › tests/e2e/post-offline.spec.ts:74:1 › he takes a waiting post back: the words are in the box again and nothing is sent; a refused one says why (4.2s)
+  ✓  325 [webkit] › tests/e2e/plans-batch-12-part2.spec.ts:123:1 › axe and 320 px: every new Plans screen (9.1s)
+  ✓  328 [webkit] › tests/e2e/plans-batch-12-part2.spec.ts:151:1 › N116 send → BM-07 waiting → N117 tweak + co-sign → BM-08 Use it; then BM-07 cancel deletes the share (5.3s)
+  ✓  327 [webkit] › tests/e2e/post-offline.spec.ts:93:1 › an unfinished post is in the box again after the app was closed, with its room; sealed on the phone; gone once posted (6.8s)
+  ✓  329 [webkit] › tests/e2e/privacy-checkin.spec.ts:33:1 › A9 check-in: a mood tap is saved, and the day is remembered after a reload (2.8s)
+[WebServer] {"t":"2027-01-01T14:14:28.988Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2027-01-01T14:14:29.008Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:29.008Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:29.010Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  331 [webkit] › tests/e2e/privacy-checkin.spec.ts:46:1 › A9 "Not today": skipping saves nothing — no penalty, no nag (NODE A10) (2.0s)
+  ✓  332 [webkit] › tests/e2e/privacy-checkin.spec.ts:53:1 › consent-gate: S2 switches record grant AND withdrawal; withdrawing the health consent shuts the check-in at once (2.4s)
+  ✓  330 [webkit] › tests/e2e/post-offline.spec.ts:114:1 › another man on this phone sees neither the waiting post nor the draft, and nothing goes as his (8.0s)
+  ✓  333 [webkit] › tests/e2e/privacy-checkin.spec.ts:86:1 › popia-endpoints: "Download your data" delivers his data; "Delete your data" asks first, then signs him out (5.0s)
+  ✓  335 [webkit] › tests/e2e/privacy-checkin.spec.ts:143:1 › the service worker itself › S1 "Log out": signs out, and the crisis card is STILL cached afterwards (approved storage policy) (2.5s)
+  ✓  334 [webkit] › tests/e2e/post-offline.spec.ts:134:1 › the app is closed while it says Sending: the post is still on its way when he comes back; another post in the box is never lost to a take-back (7.5s)
+  ✓  337 [webkit] › tests/e2e/post-offline.spec.ts:162:1 › it had landed but the answer got lost: taking it back takes it down for everyone, and sharing the words again makes one post, not two (4.6s)
+  ✓  336 [webkit] › tests/e2e/profile-details.spec.ts:32:1 › his province and languages: nobody sees them until he saves, then another man does, and he can take them off (7.6s)
+  ✓  339 [webkit] › tests/e2e/profile-details.spec.ts:80:1 › only the listed choices, and only his own (931ms)
+  ✓  340 [webkit] › tests/e2e/profile-details.spec.ts:87:1 › a welcome card opens the man it is about (2.7s)
+  ✓  341 [webkit] › tests/e2e/profile-details.spec.ts:97:1 › a profile link never shows words that are not a handle, nor the sample man first (877ms)
+  ✓  338 [webkit] › tests/e2e/post-offline.spec.ts:182:1 › his session ended while there was no signal: his draft and his waiting post leave the screen, and are there again when he signs in (7.8s)
+  ✓  342 [webkit] › tests/e2e/profile-details.spec.ts:105:1 › he joins on the screens and opens his profile at once: it is his, never the sample (3.4s)
+[WebServer] {"t":"2027-01-01T14:14:58.991Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:58.991Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:58.992Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  343 [webkit] › tests/e2e/post-offline.spec.ts:205:1 › on a slow line: his old draft is in the box before anything is sent, a new post does not wipe it, and both waiting posts stop saying they wait once they went (6.8s)
+  ✓  344 [webkit] › tests/e2e/profile-details.spec.ts:125:1 › a milestone goes to his crew only when he sends it (5.7s)
+  ✓  346 [webkit] › tests/e2e/queue-repair.spec.ts:47:1 › "I'm not safe" with no signal is kept where an empty store was left, and goes after the app was closed (2.2s)
+  ✓  345 [webkit] › tests/e2e/post-offline.spec.ts:226:1 › refused while he writes the next one: both are kept, also after the app is closed (5.2s)
+  ✓  347 [webkit] › tests/e2e/queue-repair.spec.ts:64:1 › two tabs mend it at the same moment: both requests are kept, neither is wiped (2.5s)
+  ✓  348 [webkit] › tests/e2e/post-offline.spec.ts:247:1 › this phone can keep nothing and the answer got lost: sharing the same words again makes one post (3.5s)
+  ✓  349 [webkit] › tests/e2e/queue-repair.spec.ts:76:1 › another tab that will not let go of the empty store cannot hold up his request (2.8s)
+  ✓  351 [webkit] › tests/e2e/queue-repair.spec.ts:89:1 › a look at an empty store: nothing waits, he is told so, and the look changes nothing (2.1s)
+  ✓  352 [webkit] › tests/e2e/recover-early-words.spec.ts:5:1 › the handle he types on /recover before the page has started is kept, and a refused try keeps it too (1.8s)
+  ✓  353 [webkit] › tests/e2e/saved-pages.spec.ts:17:1 › the phone saves the listed scripts and styles, and opening another page adds nothing (2.2s)
+  ✓  354 [webkit] › tests/e2e/saved-pages.spec.ts:42:1 › with no signal: saved pages he never opened open from a link, each as itself (1.6s)
+  ✓  350 [webkit] › tests/e2e/post-offline.spec.ts:266:1 › with no signal the app never tries for ever: one new thing gets its few tries (9.8s)
+  ✓  355 [webkit] › tests/e2e/saved-pages.spec.ts:56:1 › with no signal: another page says it did not load, keeps help on it, and Try again never strands him (2.0s)
+  ✓  357 [webkit] › tests/e2e/saved-pages.spec.ts:83:1 › without the worker › signal back: Try again opens the page (1.4s)
+  ✓  356 [webkit] › tests/e2e/post-offline.spec.ts:280:1 › F44: in Battery saver a waiting post does not go the moment signal is back; it goes when he next opens MCSA (6.5s)
+[WebServer] {"t":"2027-01-01T14:15:28.990Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:28.991Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:28.991Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  359 [webkit] › tests/e2e/post-offline.spec.ts:295:1 › G81: posted with no signal while a slow phone is still finding out whose it is: it is kept, and goes (8.0s)
+  ✓  360 [webkit] › tests/e2e/post-offline.spec.ts:315:1 › F299: no signal, and a slow phone is still working out whose it is: once his post is kept he is told so, not "Sending…"; it stands there once, and he can take it back (14.0s)
+  ✓  361 [webkit] › tests/e2e/screens-firesides.spec.ts:22:1 › Start a Fireside: the request is sent and shows as waiting (2.5s)
+  ✓  362 [webkit] › tests/e2e/screens-firesides.spec.ts:40:1 › a room's rules and this week's Fireside come from the server; house rules before the moderator writes his own (1.1s)
+  ✓  363 [webkit] › tests/e2e/screens-firesides.spec.ts:52:1 › L621: a moderator approves a request on /moderate: the queue stays open, the decision is confirmed, the room opens (2.8s)
+  ✓  364 [webkit] › tests/e2e/session-race-more.spec.ts:48:1 › a post shared before the session check answers reaches the server once, with his room, words and rally ask (2.9s)
+  ✓  365 [webkit] › tests/e2e/session-race-more.spec.ts:67:1 › signed in, the session check fails: a shared post is not lost silently, he is told, and nothing is sent (1.6s)
+[WebServer] {"t":"2027-01-01T14:15:59.005Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:59.006Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:59.007Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  366 [webkit] › tests/e2e/session-race-more.spec.ts:78:1 › signed out: sharing sends nothing and shows no false notice (2.0s)
+  ✓  367 [webkit] › tests/e2e/session-race-more.spec.ts:92:1 › a lesson step taken before the session check answers is saved, as step 1 (2.2s)
+  ✓  368 [webkit] › tests/e2e/session-race-more.spec.ts:109:1 › a lesson step: the session check fails, he is told once; signed out, nothing and no notice (3.0s)
+  ✓  369 [webkit] › tests/e2e/session-race-more.spec.ts:135:1 › an avatar chosen before the session check answers is saved (the deep link /?screen=avatar) (2.5s)
+  ✓  370 [webkit] › tests/e2e/signed-out-help.spec.ts:49:1 › his session ended with the page open: sent at once without his name, the numbers first, nothing kept, no thread (3.6s)
+  ✓  371 [webkit] › tests/e2e/signed-out-help.spec.ts:68:1 › the reply is lost: it is sent again under the same one-time reference, and he reads one true line (1.9s)
+
+SCAN STEPS TO HELP — Tab presses until a help control has focus, then Enter (cap 200)
+— mock-up screens —
+landing                                        1  numbers shown
+role                                           1  numbers shown
+popia                                          1  numbers shown
+consent                                        1  numbers shown
+avatar                                         1  numbers shown
+home                                           1  numbers shown
+composer                                       1  numbers shown
+crisis                                         1  numbers shown
+help                                           0  numbers shown
+room                                           1  numbers shown
+rooms                                          1  numbers shown
+rally                                          1  numbers shown
+map                                            1  numbers shown
+profile                                        1  numbers shown
+member                                         1  numbers shown
+search                                         1  numbers shown
+saved                                          1  numbers shown
+roomSettings                                   1  numbers shown
+dms                                            1  numbers shown
+dm                                             1  numbers shown
+experts                                        1  numbers shown
+expertProfile                                  1  numbers shown
+book                                           1  numbers shown
+bigbro                                         1  numbers shown
+notifs                                         1  numbers shown
+learn                                          1  numbers shown
+lesson                                         1  numbers shown
+settings                                       1  numbers shown
+privacy                                        1  numbers shown
+pro1                                           1  numbers shown
+pro2                                           1  numbers shown
+pro3                                           1  numbers shown
+expert                                         1  numbers shown
+session                                        1  numbers shown
+health                                         1  numbers shown
+mod                                            1  numbers shown
+escalation                                     1  numbers shown
+checkin overlay                                1  numbers shown
+sticker overlay                                1  numbers shown
+dm locked                                      1  numbers shown
+— native pages —
+/help                                          0  numbers shown
+/help/numbers                                  0  numbers shown
+/help/write                                    0  numbers shown
+/help/someone-else                             1  numbers shown
+/signin                                        1  numbers shown
+/recover                                       1  numbers shown
+/directory                                     1  numbers shown
+/access                                        1  numbers shown
+/tools                                         1  numbers shown
+/tools/box                                     1  numbers shown
+/journal                                       1  numbers shown
+/goals                                         1  numbers shown
+/care (signed out)                             0  numbers shown
+/privacy/access (signed out)                   1  numbers shown
+/privacy/receipts (signed out)                 1  numbers shown
+/expert (signed out → 403 page)                1  numbers shown
+/review (signed out → 403 page)                1  numbers shown
+/appeals/new                                   1  numbers shown
+/appeals/outcome                               1  numbers shown
+/ask-expert                                    1  numbers shown
+/ask-expert/mine                               1  numbers shown
+/ask-expert/sent                               1  numbers shown
+/avatar/gallery                                1  numbers shown
+/avatar/scene                                  1  numbers shown
+/better-man                                    1  numbers shown
+/better-man/brothers-fund                      1  numbers shown
+/better-man/challenges                         1  numbers shown
+/better-man/courses                            1  numbers shown
+/better-man/courses/extra                      1  numbers shown
+/better-man/journal/privacy                    1  numbers shown
+/better-man/tools/patterns                     1  numbers shown
+/messages                                      1  numbers shown
+/messages/receipts                             1  numbers shown
+/safety/mute                                   1  numbers shown
+/settings/messages                             1  numbers shown
+/messages/ask                                  1  numbers shown
+/better-man/lookback                           1  numbers shown
+/better-man/man-power/terms                    1  numbers shown
+/better-man/plans                              1  numbers shown
+/better-man/plans/new                          1  numbers shown
+/better-man/pros                               1  numbers shown
+/better-man/tasks/confirm                      1  numbers shown
+/better-man/tasks/offer                        1  numbers shown
+/better-man/tools                              1  numbers shown
+/better-man/tools/is-this-normal               1  numbers shown
+/better-man/welcome                            1  numbers shown
+/bookings                                      1  numbers shown
+/bookings/reminders                            1  numbers shown
+/bookings/after                                1  numbers shown
+/bookings/questions                            1  numbers shown
+/bookings/share                                1  numbers shown
+/bookings/change                               1  numbers shown
+/bookings/confirmation                         1  numbers shown
+/challenges                                    1  numbers shown
+/profile/man-power                             1  numbers shown
+/profile/man-power/how                         1  numbers shown
+/challenges/leaderboard                        1  numbers shown
+/challenges/new                                1  numbers shown
+/challenges/scoring                            1  numbers shown
+/challenges/walkthrough                        1  numbers shown
+/crews                                         1  numbers shown
+/crews/browse                                  1  numbers shown
+/crews/charter                                 1  numbers shown
+/crews/first                                   1  numbers shown
+/crews/join                                    1  numbers shown
+/crews/start                                   1  numbers shown
+/events                                        1  numbers shown
+/events/linkups                                1  numbers shown
+/events/linkups/new                            1  numbers shown
+/firesides/request                             1  numbers shown
+/firesides/ritual                              1  numbers shown
+/firesides/rules                               1  numbers shown
+/firesides/timeout                             1  numbers shown
+/for-family                                    1  numbers shown
+/goodbye                                       1  numbers shown
+/lock/pin                                      1  numbers shown
+/lock/unlock                                   1  numbers shown
+/majita/map                                    1  numbers shown
+/majita/new-brothers                           1  numbers shown
+/majita/week/check-ins                         1  numbers shown
+/majita/week                                   1  numbers shown
+/messages/notices                              1  numbers shown
+/messages/notices/decision                     1  numbers shown
+/messages/why                                  1  numbers shown
+/partners                                      1  numbers shown
+/pass-it-down                                  1  numbers shown
+/posts/held                                    1  numbers shown
+/posts/report                                  1  numbers shown
+/profile/avatar                                1  numbers shown
+/profile/awards                                1  numbers shown
+/profile/days                                  1  numbers shown
+/profile/milestones                            1  numbers shown
+/profile/preview                               1  numbers shown
+/rally/confirm                                 1  numbers shown
+/rally/request                                 1  numbers shown
+/recover/cant-get-in                           1  numbers shown
+/safety/block                                  1  numbers shown
+/session-expired                               1  numbers shown
+/profile/pros                                  1  numbers shown
+/settings/area                                 1  numbers shown
+/profile/edit                                  1  numbers shown
+/privacy/receipts                              1  numbers shown
+/privacy/receipts/1                            1  numbers shown
+/settings/contact                              1  numbers shown
+/settings/phone-mode/mix                       1  numbers shown
+/settings/waiting                              1  numbers shown
+/settings/devices                              1  numbers shown
+/settings/keep-account                         1  numbers shown
+/settings/shared-phone                         1  numbers shown
+/settings/low-battery                          1  numbers shown
+/better-man/downloads                          1  numbers shown
+/messages/lock-preview                         1  numbers shown
+/settings/notifications                        1  numbers shown
+/settings/backup                               1  numbers shown
+/welcome/ready                                 1  numbers shown
+/messages/[id]/info                            1  numbers shown
+/settings/blocked                              1  numbers shown
+/settings/blocked/unblock                      1  numbers shown
+/settings/about                                1  numbers shown
+/settings/download-data                        1  numbers shown
+/settings/language                             1  numbers shown
+/settings/phone-mode                           1  numbers shown
+/cosign                                        1  numbers shown
+/shoutouts                                     1  numbers shown
+/shoutouts/new                                 1  numbers shown
+/system/maintenance                            1  numbers shown
+/system/storage-cleared                        1  numbers shown
+/system/update-available                       1  numbers shown
+/webinars                                      1  numbers shown
+/welcome/about                                 1  numbers shown
+/welcome/access                                1  numbers shown
+/welcome/age                                   1  numbers shown
+/welcome/card                                  1  numbers shown
+/welcome/install                               1  numbers shown
+/welcome/install/iphone                        1  numbers shown
+/welcome/no-signal                             1  numbers shown
+/welcome/someone-else                          1  numbers shown
+/welcome/story                                 1  numbers shown
+/welcome/tour                                  1  numbers shown
+/welcome/under-18                              1  numbers shown
+/welcome/walkout                               1  numbers shown
+/wins                                          1  numbers shown
+/wins/new                                      1  numbers shown
+/worried                                       1  numbers shown
+— staff pages (signed in) —
+/expert (claim view, signed in)                1  numbers shown
+/expert/alerts (signed in)                     1  numbers shown
+/review (asks why, signed in)                  1  numbers shown
+/review (queue, signed in)                     1  numbers shown
+/mfa/enrol (enrolled; add a passkey)           1  numbers shown
+/moderate (asks why, signed in)                1  numbers shown
+/moderate (queue, signed in)                   1  numbers shown
+/moderate/decisions (asks why, signed in)           1  numbers shown
+/moderate/decisions (log, signed in)           1  numbers shown
+/verify (asks why, signed in)                  1  numbers shown
+/verify (queue, signed in)                     1  numbers shown
+
+  ✓  372 [webkit] › tests/e2e/signed-out-help.spec.ts:89:3 › no signal at start, then signal, the start-up answer landing first: one request and one true line (6.2s)
+SCAN STEPS TO CLAIM (H4) — from /expert load to the first Claim button: 5 (42 tickets listed)
+
+  ✓  358 [webkit] › tests/e2e/scan-steps.spec.ts:41:1 › keyboard scan steps to help, from every screen and page (1.0m)
+  ✓  374 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, / asks the server for nothing it is refused (1.1s)
+  ✓  375 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /help asks the server for nothing it is refused (713ms)
+  ✓  376 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /access asks the server for nothing it is refused (892ms)
+  ✓  373 [webkit] › tests/e2e/signed-out-help.spec.ts:89:3 › no signal at start, then signal, the request landing first: one request and one true line (4.3s)
+  ✓  377 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /directory asks the server for nothing it is refused (1.1s)
+  ✓  379 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /firesides asks the server for nothing it is refused (1.1s)
+  ✓  380 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /goals asks the server for nothing it is refused (1.1s)
+  ✓  378 [webkit] › tests/e2e/signed-out-help.spec.ts:118:1 › left on the phone from before: nothing says what it is until he has signed in; then he is told plainly, with its age (3.6s)
+  ✓  381 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /journal asks the server for nothing it is refused (1.1s)
+[WebServer] {"t":"2027-01-01T14:16:29.028Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:29.029Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:29.030Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  383 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /privacy/access asks the server for nothing it is refused (997ms)
+  ✓  384 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /recover asks the server for nothing it is refused (1.2s)
+  ✓  385 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /signin asks the server for nothing it is refused (982ms)
+  ✓  386 [webkit] › tests/e2e/signed-out-quiet.spec.ts:9:3 › signed out, /tools asks the server for nothing it is refused (824ms)
+  ✓  387 [webkit] › tests/e2e/signed-out-quiet.spec.ts:21:1 › signed out, Firesides still says to sign in, and neither answer holds anything but that (511ms)
+  ✓  382 [webkit] › tests/e2e/signed-out-help.spec.ts:154:1 › left on the phone from before, and a different man signs in: he sees nothing about it, and it is never sent (5.5s)
+  ✓  388 [webkit] › tests/e2e/staff-authz.spec.ts:8:1 › a pending expert is walled off from every staff surface (1.7s)
+  ✓  390 [webkit] › tests/e2e/staff-look.spec.ts:7:1 › E4: on call is one stable name; aria-pressed, the dot and the fill carry the state and flip together (1.2s)
+  ✓  391 [webkit] › tests/e2e/staff-look.spec.ts:21:1 › D2 at 375px: each rally choice is one line, full width (534ms)
+  ✓  392 [webkit] › tests/e2e/staff-look.spec.ts:34:1 › D3: picking a path marks exactly that one, by aria-pressed and a thicker ring (725ms)
+  ✓  393 [webkit] › tests/e2e/staff-look.spec.ts:45:1 › D1: every room says its state in a word; E5 keeps its message box and private note (690ms)
+  ✓  394 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 502 page from a proxy on the app: he gets the kept app, never the proxy's page (1.6s)
+  ✓  395 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 530 page from a proxy on the app: he gets the kept app, never the proxy's page (1.4s)
+  ✓  396 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 429 page from a proxy on the app: he gets the kept app, never the proxy's page (1.4s)
+  ✓  397 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 500 page from a proxy on the app: he gets the kept app, never the proxy's page (1.3s)
+  ✓  398 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 503 page from a proxy on the app: he gets the kept app, never the proxy's page (1.4s)
+  ✓  389 [webkit] › tests/e2e/signed-out-help.spec.ts:197:3 › no signal and slow phone storage, opened at help: "I'm not safe" still comes, and is kept (F67) (12.4s)
+  ✓  399 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 408 page from a proxy on the app: he gets the kept app, never the proxy's page (2.3s)
+  ✓  401 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:54:1 › a 502 from a proxy on a page with no kept copy: the help card, never the proxy page (1.7s)
+  ✓  402 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:63:1 › /help with no kept card and a proxy error: the numbers as plain text, never the proxy page (1.3s)
+  ✓  403 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:75:1 › our own 404 still reaches him: only proxy and server failures are replaced (1.2s)
+  ✓  400 [webkit] › tests/e2e/signed-out-help.spec.ts:197:3 › no signal and slow phone storage, opened at home: "I'm not safe" still comes, and is kept (F67) (12.5s)
+[WebServer] {"t":"2027-01-01T14:16:59.011Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:59.011Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:59.011Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  404 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:82:1 › a slow staff page (over 6 s) is waited for, and our own answer arrives — not the help card (10.0s)
+  ✓  406 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /expert with no signal: "No connection" and a link to the numbers, not the help card (1.3s)
+  ✓  407 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /moderate with no signal: "No connection" and a link to the numbers, not the help card (1.4s)
+  ✓  405 [webkit] › tests/e2e/signed-out-help.spec.ts:212:1 › no signal at start, then signal and a real "signed out", then the late answer: the button does not come back (F67) (7.2s)
+  ✓  408 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /review with no signal: "No connection" and a link to the numbers, not the help card (1.9s)
+  ✓  410 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /verify with no signal: "No connection" and a link to the numbers, not the help card (1.6s)
+  ✓  411 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /mfa with no signal: "No connection" and a link to the numbers, not the help card (1.4s)
+  ✓  409 [webkit] › tests/e2e/sync-honest-states.spec.ts:29:1 › a check-in made with no signal: a server error never shows "Sent."; the server's yes does, without a reload (4.3s)
+  ✓  412 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /mfa/enrol with no signal: "No connection" and a link to the numbers, not the help card (2.0s)
+  ✓  413 [webkit] › tests/e2e/sync-honest-states.spec.ts:54:1 › a consent move made with no signal says "Sent." once the server takes it (2.0s)
+  ✓  414 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /admin/chain with no signal: "No connection" and a link to the numbers, not the help card (2.3s)
+  ✓  416 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /admin/decrypt with no signal: "No connection" and a link to the numbers, not the help card (1.6s)
+  ✓  415 [webkit] › tests/e2e/sync-honest-states.spec.ts:66:1 › the line is never on HELP, and log-out clears it (5.0s)
+  ✓  418 [webkit] › tests/e2e/tools.spec.ts:7:1 › the tools list: help first, grouped by need, evidence shown (541ms)
+  ✓  417 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /admin/security with no signal: "No connection" and a link to the numbers, not the help card (1.9s)
+  ✓  419 [webkit] › tests/e2e/tools.spec.ts:15:1 › box breathing runs step by step in words, Stop is always there, and it ends with a question only his phone keeps (934ms)
+  ✓  421 [webkit] › tests/e2e/tools.spec.ts:36:1 › cyclic sighing: two in, one long out, in that order and timing (706ms)
+  ✓  420 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:105:3 › /expertise is not a staff page: with no signal he gets the help card (2.0s)
+  ✓  422 [webkit] › tests/e2e/tools.spec.ts:47:1 › the buzz is his choice, and never under calm screen (990ms)
+  ✓  424 [webkit] › tests/e2e/tools.spec.ts:66:1 › a tap before the page is ready is never a dead tap: the lengths cannot be pressed until they work (847ms)
+  ✓  423 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:105:3 › /directory is not a staff page: with no signal he gets the help card (1.9s)
+  ✓  425 [webkit] › tests/e2e/tools.spec.ts:79:1 › moving to another tool mid-session never carries the session over (644ms)
+  ✓  427 [webkit] › tests/e2e/tools.spec.ts:89:1 › Stop ends it at once and goes back to the start (703ms)
+  ✓  428 [webkit] › tests/e2e/tools.spec.ts:97:1 › with calm screen on, the square does not move (797ms)
+  ✓  429 [webkit] › tests/e2e/tools.spec.ts:108:1 › an unknown tool is a plain 404, not an error page with a stack (463ms)
+  ✓  426 [webkit] › tests/e2e/sw-proxy-errors.spec.ts:114:1 › a proxy error on a staff page: "Server not answering", never the proxy page and never "No connection" (2.1s)
+[WebServer] {"t":"2027-01-01T14:17:29.001Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2027-01-01T14:17:29.003Z","level":"warn","msg":"tier1_claims_returned","count":1}
+[WebServer] {"t":"2027-01-01T14:17:29.027Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:29.029Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:29.029Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  430 [webkit] › tests/e2e/waiting.spec.ts:13:1 › no signal: a note, a block and a consent change are listed with when; with signal Send now sends them and says so (6.2s)
+  ✓  431 [webkit] › tests/e2e/waiting.spec.ts:65:1 › a storage that does not answer is never called "nothing waiting" (843ms)
+  ✓  432 [webkit] › tests/e2e/waiting.spec.ts:78:1 › signed out, his waiting things are not shown to whoever holds the phone (6.2s)
+  ✓  433 [webkit] › tests/e2e/waiting.spec.ts:110:1 › taken away by a log-out in another tab is never called sent; what went by itself leaves the list (4.9s)
+
+  433 passed (11.7m)

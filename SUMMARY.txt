@@ -1,0 +1,106 @@
+commit: da52330b74469ba00a1886767a09a2b7865c149e
+run: https://github.com/MrsNqobiG/MCSA/actions/runs/53148989632
+install:   success
+depaudit:  success
+sbom:      success
+migrate:   success
+provision: success
+seed:      success
+image:     success
+build:     success
+audits:    success
+formal:    success
+quality:   success
+trivy:     success
+trivy-image: success
+tier1:     success
+drills | install:   success
+drills | fault:     success
+drills | setup:     success
+drills | load:      success
+drills | gameday:   success
+scorecard: success
+chromium-1-of-3 | install:   success
+chromium-1-of-3 | setup:     success
+chromium-1-of-3 | e2e:       success
+chromium-2-of-3 | install:   success
+chromium-2-of-3 | setup:     success
+chromium-2-of-3 | e2e:       success
+chromium-3-of-3 | install:   success
+chromium-3-of-3 | setup:     success
+chromium-3-of-3 | e2e:       success
+firefox-1-of-3 | install:   success
+firefox-1-of-3 | setup:     success
+firefox-1-of-3 | e2e:       success
+firefox-2-of-3 | install:   success
+firefox-2-of-3 | setup:     success
+firefox-2-of-3 | e2e:       failure
+firefox-3-of-3 | install:   success
+firefox-3-of-3 | setup:     success
+firefox-3-of-3 | e2e:       failure
+webkit-1-of-3 | install:   success
+webkit-1-of-3 | setup:     success
+webkit-1-of-3 | e2e:       success
+webkit-2-of-3 | install:   success
+webkit-2-of-3 | setup:     success
+webkit-2-of-3 | e2e:       success
+webkit-3-of-3 | install:   success
+webkit-3-of-3 | setup:     success
+webkit-3-of-3 | e2e:       success
+mobile-safari-1-of-3 | install:   success
+mobile-safari-1-of-3 | setup:     success
+mobile-safari-1-of-3 | e2e:       success
+mobile-safari-2-of-3 | install:   success
+mobile-safari-2-of-3 | setup:     success
+mobile-safari-2-of-3 | e2e:       success
+mobile-safari-3-of-3 | install:   success
+mobile-safari-3-of-3 | setup:     success
+mobile-safari-3-of-3 | e2e:       success
+mobile-chrome-1-of-3 | install:   success
+mobile-chrome-1-of-3 | setup:     success
+mobile-chrome-1-of-3 | e2e:       success
+mobile-chrome-2-of-3 | install:   success
+mobile-chrome-2-of-3 | setup:     success
+mobile-chrome-2-of-3 | e2e:       success
+mobile-chrome-3-of-3 | install:   success
+mobile-chrome-3-of-3 | setup:     success
+mobile-chrome-3-of-3 | e2e:       success
+  3 passed (5.4s)
+  808 passed (10.6m)
+  368 passed (8.0m)
+  556 passed (12.9m)
+  554 passed (19.1m)
+  1 failed
+  446 passed (18.0m)
+  1 failed
+  710 passed (24.0m)
+  695 passed (17.8m)
+  602 passed (9.6m)
+  415 passed (8.0m)
+  550 passed (16.2m)
+  602 passed (14.9m)
+  551 passed (17.4m)
+  655 passed (16.7m)
+  615 passed (12.7m)
+  433 passed (11.7m)
+PASS e2e-skips — 808 tests (chromium): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 368 tests (chromium): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 556 tests (chromium): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 554 tests (firefox): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 695 tests (mobile-chrome): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 602 tests (mobile-chrome): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 415 tests (mobile-chrome): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 550 tests (mobile-safari): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 602 tests (mobile-safari): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 551 tests (mobile-safari): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 655 tests (webkit): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 615 tests (webkit): every one passed, none flaky, none silently skipped
+PASS e2e-skips — 433 tests (webkit): every one passed, none flaky, none silently skipped
+  OpenSSF Scorecard 6.6/10 — Security-Policy 4, Code-Review 4, Maintained 10, Dangerous-Workflow 10, Packaging -1, Dependency-Update-Tool 10, Token-Permissions 10, Binary-Artifacts 10, Signed-Releases -1, CII-Best-Practices 0, License 0, Pinned-Dependencies 6, Fuzzing 10, Vulnerabilities 0, SAST 0, Branch-Protection -1, Contributors 3, CI-Tests 10
+  interaction latency (4x CPU, budget 200 ms): A7 not-safe → numbers 56 ms; A7 not-safe → numbers, after warm-up 40 ms; home → help 40 ms
+  busy machine, written down only (4x CPU, beside other tests, processors 53 to 88% busy, this test included):
+  busy machine | A7 not-safe → numbers: middle 32 ms, slowest 72 ms, 0 of 5 over 200 ms
+  busy machine | A7 not-safe → numbers, after warm-up: middle 40 ms, slowest 80 ms, 0 of 5 over 200 ms
+  busy machine | home → help: middle 32 ms, slowest 112 ms, 0 of 5 over 200 ms
+  webkit offline card: full offline load from the service worker
+  mobile-safari offline card: full offline load from the service worker

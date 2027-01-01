@@ -1,0 +1,5 @@
+install:   success
+fault:     success
+setup:     success
+load:      success
+gameday:   success

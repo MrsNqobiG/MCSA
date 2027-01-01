@@ -1,0 +1,40 @@
+#15 DONE 0.2s
+
+#16 [stage-1  3/10] COPY --from=build --chown=65532:65532 /data-empty /data
+#16 DONE 0.0s
+
+#17 [stage-1  4/10] COPY --from=build --chown=65532:65532 /app/build ./build
+#17 DONE 0.6s
+
+#18 [stage-1  5/10] COPY --from=build --chown=65532:65532 /app/node_modules ./node_modules
+#18 DONE 3.1s
+
+#19 [stage-1  6/10] COPY --from=build --chown=65532:65532 /app/package.json ./package.json
+#19 DONE 0.1s
+
+#20 [stage-1  7/10] COPY --from=build --chown=65532:65532 /app/db ./db
+#20 DONE 0.0s
+
+#21 [stage-1  8/10] COPY --from=build --chown=65532:65532 /app/tools ./tools
+#21 DONE 0.0s
+
+#22 [stage-1  9/10] COPY --from=build --chown=65532:65532 /app/config ./config
+#22 DONE 0.0s
+
+#23 [stage-1 10/10] COPY --from=build --chown=65532:65532 /app/docs/extracted ./docs/extracted
+#23 DONE 0.0s
+
+#24 exporting to image
+#24 exporting layers
+#24 exporting layers 6.1s done
+#24 exporting manifest sha256:01c09a5df087f936193cb9b6868189a577fa1e3db3145d6f0997b41797f10920 done
+#24 exporting config sha256:92dc2ac1202c86e72e62556c69674e62d4d886f619f30633fd4c8d3e857a5fb9 done
+#24 exporting attestation manifest sha256:9f531f5aac1198969b0eaeb8f935a584003d3956e1a4715eb8a74e653c825d56 done
+#24 exporting manifest list sha256:dcd79ab0f08796c5ceaacd5327a87cb35e2d315d52f971514480234f57e61888 done
+#24 naming to docker.io/library/mcsa:ci done
+#24 unpacking to docker.io/library/mcsa:ci
+#24 unpacking to docker.io/library/mcsa:ci 3.1s done
+#24 DONE 9.3s
+
+ [33m1 warning found (use docker --debug to expand):
+[0m - SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ENV "CREDENTIAL_DIR") (line 36)

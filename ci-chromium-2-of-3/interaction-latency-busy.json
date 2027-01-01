@@ -1,0 +1,82 @@
+{
+  "budgetMs": 200,
+  "cpuSlowdown": 4,
+  "runId": "1798812335290-3750",
+  "rows": [
+    {
+      "interaction": "A7 not-safe → numbers",
+      "worstEventMs": 32,
+      "machineBusyPct": 68
+    },
+    {
+      "interaction": "A7 not-safe → numbers, after warm-up",
+      "worstEventMs": 32,
+      "machineBusyPct": 60
+    },
+    {
+      "interaction": "home → help",
+      "worstEventMs": 40,
+      "machineBusyPct": 55
+    },
+    {
+      "interaction": "A7 not-safe → numbers",
+      "worstEventMs": 56,
+      "machineBusyPct": 83
+    },
+    {
+      "interaction": "A7 not-safe → numbers, after warm-up",
+      "worstEventMs": 80,
+      "machineBusyPct": 80
+    },
+    {
+      "interaction": "home → help",
+      "worstEventMs": 32,
+      "machineBusyPct": 62
+    },
+    {
+      "interaction": "A7 not-safe → numbers",
+      "worstEventMs": 72,
+      "machineBusyPct": 59
+    },
+    {
+      "interaction": "A7 not-safe → numbers, after warm-up",
+      "worstEventMs": 32,
+      "machineBusyPct": 58
+    },
+    {
+      "interaction": "home → help",
+      "worstEventMs": 32,
+      "machineBusyPct": 80
+    },
+    {
+      "interaction": "A7 not-safe → numbers",
+      "worstEventMs": 32,
+      "machineBusyPct": 67
+    },
+    {
+      "interaction": "A7 not-safe → numbers, after warm-up",
+      "worstEventMs": 56,
+      "machineBusyPct": 77
+    },
+    {
+      "interaction": "home → help",
+      "worstEventMs": 32,
+      "machineBusyPct": 53
+    },
+    {
+      "interaction": "A7 not-safe → numbers",
+      "worstEventMs": 32,
+      "machineBusyPct": 56
+    },
+    {
+      "interaction": "A7 not-safe → numbers, after warm-up",
+      "worstEventMs": 40,
+      "machineBusyPct": 86
+    },
+    {
+      "interaction": "home → help",
+      "worstEventMs": 112,
+      "machineBusyPct": 88
+    }
+  ]
+}

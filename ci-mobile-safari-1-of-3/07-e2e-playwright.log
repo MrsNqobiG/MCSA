@@ -1,0 +1,396 @@
+e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/under-18 (1.3s)
+  ✓  275 [mobile-safari] › tests/e2e/home-real.spec.ts:21:1 › Home: no sample man; what he shares is saved, and Respect on it at once is saved too (5.3s)
+A11Y /welcome/walkout                     fits    —
+  ✓  278 [mobile-safari] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /welcome/walkout (1.4s)
+A11Y /wins                                fits    —
+  ✓  280 [mobile-safari] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /wins (2.0s)
+A11Y /wins/new                            fits    —
+  ✓  281 [mobile-safari] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /wins/new (1.6s)
+A11Y /worried                             fits    —
+  ✓  282 [mobile-safari] › tests/e2e/a11y.spec.ts:38:3 › axe + 320 px overflow: native /worried (1.4s)
+  ✓  279 [mobile-safari] › tests/e2e/home-real.spec.ts:45:1 › Home: while it saves it says Sending; when it does not go it says so, and he can take his words back into the box (5.9s)
+  ✓  284 [mobile-safari] › tests/e2e/home-real.spec.ts:77:1 › Home: an old answer that comes late never takes his saved post away (4.9s)
+  ✓  285 [mobile-safari] › tests/e2e/home-real.spec.ts:94:1 › Home: he was here last and the server cannot be reached: no sample, and Try again finds him (2.7s)
+  ✓  286 [mobile-safari] › tests/e2e/home-real.spec.ts:113:1 › Home: no answer says so with Try again; an empty wall says that and leads to the Firesides (3.3s)
+[WebServer] {"t":"2027-01-01T14:11:50.791Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  287 [mobile-safari] › tests/e2e/home-real.spec.ts:132:1 › the room list: a face is a man who really posted there, never in the sensitive room; no sample faces (3.9s)
+
+A11Y SWEEP — staff pages (signed in)
+/expert (claim view, signed in)      fits    —
+/expert/alerts (signed in)           fits    —
+/review (asks why, signed in)        fits    —
+/review (queue, signed in)           fits    —
+/mfa/enrol (enrolled; add a passkey) fits    —
+/moderate (asks why, signed in)      fits    —
+/moderate (queue, signed in)         fits    —
+/moderate/decisions (asks why, signed in) fits    —
+/moderate/decisions (log, signed in) fits    —
+/verify (asks why, signed in)        fits    —
+/verify (queue, signed in)           fits    —
+
+  ✓  283 [mobile-safari] › tests/e2e/a11y.spec.ts:47:1 › axe + 320 px overflow on the staff pages, signed in (15.8s)
+  ✓  288 [mobile-safari] › tests/e2e/home-real.spec.ts:154:1 › Search: his own words from this visit, used again or cleared, and gone after a reload (5.6s)
+  ✓  290 [mobile-safari] › tests/e2e/honest-pages.spec.ts:44:1 › BM-30: no form for a Plan that is gone; every answer comes back; a saved entry is never called lost (1.8s)
+  ✓  291 [mobile-safari] › tests/e2e/honest-pages.spec.ts:68:1 › BM-09: a step that did not save keeps his words in the form (2.2s)
+  ✓  292 [mobile-safari] › tests/e2e/honest-pages.spec.ts:81:1 › weekly look-back: half saved is said, and trying again never writes the first answer twice (907ms)
+  ✓  293 [mobile-safari] › tests/e2e/honest-pages.spec.ts:109:1 › HP-20: the first question he writes gets the honest "not connected", not "you already have one" (872ms)
+
+A11Y SWEEP — admin pages (signed in)
+/admin/chain (signed in)             fits    —
+/admin/decrypt (signed in)           fits    —
+/admin/security (signed in)          fits    —
+/admin/security/verify (signed in)   fits    —
+/admin/fund (signed in)              fits    —
+/admin/contact (signed in)           fits    —
+/admin/goodbyes (signed in)          fits    —
+/admin/sessions (signed in)          fits    —
+/expert/alerts (admin, signed in)    fits    —
+/admin (signed in)                   fits    —
+
+  ✓  289 [mobile-safari] › tests/e2e/a11y.spec.ts:61:1 › axe + 320 px overflow on the admin pages, signed in (11.8s)
+  ✓  295 [mobile-safari] › tests/e2e/journeys.spec.ts:42:1 › signed out: Settings shows no doors, and what is not built is marked, not tappable (896ms)
+  ✓  294 [mobile-safari] › tests/e2e/honest-pages.spec.ts:119:1 › HP-28: no answer to a cancel is never called "nothing changed"; the list is asked again (3.5s)
+  ✓  297 [mobile-safari] › tests/e2e/honest-pages.spec.ts:143:1 › what is planned, sample or unsigned says so (1.0s)
+  ✓  296 [mobile-safari] › tests/e2e/journeys.spec.ts:53:1 › a man: Settings → Goals → sets a goal → back to the app (4.6s)
+  ✓  299 [mobile-safari] › tests/e2e/journeys.spec.ts:70:1 › a grootman: Settings → Your men → his man → co-signs the shared goal; the man he mentors has no such door (7.4s)
+  ✓  298 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:52:1 › help: pressed with no signal, and he logs out in another tab before the phone has kept it (12.2s)
+[WebServer] {"t":"2027-01-01T14:12:20.792Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  300 [mobile-safari] › tests/e2e/journeys.spec.ts:111:1 › a pro: Settings → Expert desk → the on-call queue; no member or moderator door (5.3s)
+  ✓  302 [mobile-safari] › tests/e2e/journeys.spec.ts:125:1 › a moderator: Settings → Moderator desk and the separate distress queue; never the admin desk (4.7s)
+  ✓  303 [mobile-safari] › tests/e2e/journeys.spec.ts:142:1 › an admin: sign-in lands on the admin desk; Settings → Admin desk → the audit chain check (2.8s)
+  ✓  301 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:52:1 › help: pressed with no signal, and he logs out in another tab unheard before the phone has kept it (11.5s)
+  ✓  304 [mobile-safari] › tests/e2e/journeys.spec.ts:160:1 › a man who has JUST joined in the app sees his places without a reload (8.1s)
+  ✓  306 [mobile-safari] › tests/e2e/kept-help-proxy.spec.ts:29:3 › a 429 page from a proxy: the kept help request stays on the phone and reaches the team once our server answers (2.9s)
+  ✓  305 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:52:1 › checkin: pressed with no signal, and he logs out in another tab before the phone has kept it (9.7s)
+  ✓  307 [mobile-safari] › tests/e2e/kept-help-proxy.spec.ts:29:3 › a 404 page from a proxy: the kept help request stays on the phone and reaches the team once our server answers (3.1s)
+  ✓  309 [mobile-safari] › tests/e2e/kept-help-proxy.spec.ts:29:3 › a 413 page from a proxy: the kept help request stays on the phone and reaches the team once our server answers (2.9s)
+  ✓  310 [mobile-safari] › tests/e2e/kept-help-proxy.spec.ts:29:3 › a 403 page from a proxy: the kept help request stays on the phone and reaches the team once our server answers (2.4s)
+  ✓  311 [mobile-safari] › tests/e2e/kept-help-proxy.spec.ts:61:1 › an HTML 403 from a proxy (not our refusal): the in-app attempts go on and the request lands (1.6s)
+[WebServer] {"t":"2027-01-01T14:12:50.795Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2027-01-01T14:12:50.815Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:12:50.821Z","level":"error","msg":"incident_opened","name":"tier1_unclaimed","count":1}
+[WebServer] {"t":"2027-01-01T14:12:50.822Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  308 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:52:1 › checkin: pressed with no signal, and he logs out in another tab unheard before the phone has kept it (12.1s)
+  ✓  312 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:55:101 › "I'm not safe" kept during a log-out: the app is closed on HELP (8.3s)
+  ✓  313 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:52:1 › consent: pressed with no signal, and he logs out in another tab before the phone has kept it (7.7s)
+  ✓  314 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:55:101 › "I'm not safe" kept during a log-out: he leaves HELP (the check: this one is handled) (7.9s)
+  ✓  315 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:52:1 › consent: pressed with no signal, and he logs out in another tab unheard before the phone has kept it (10.9s)
+  ✓  316 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:65:1 › the app is closed the moment he presses it, before it is kept: the log-out is off, and he is told (6.2s)
+  ✓  318 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:74:1 › it can not be kept on this phone: the log-out goes on, as it did (4.6s)
+  ✓  317 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:63:1 › help: pressed after a log-out this page did not hear, with no signal (8.6s)
+[WebServer] {"t":"2027-01-01T14:13:20.886Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:20.887Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:20.887Z","level":"error","msg":"incident_opened","name":"fallback_fired","count":1}
+[WebServer] {"t":"2027-01-01T14:13:20.887Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  319 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:80:1 › the request goes while he is still on HELP: the log-out is owed again, and finishes (4.6s)
+  ✓  321 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:89:1 › the sign-out answers after he has asked: he is told it did not go, nothing of it stays, and the phone is cleared (5.9s)
+  ✓  320 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:63:1 › help: pressed after a log-out this page did not hear, with signal (8.3s)
+  ✓  322 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:100:1 › the sign-out reached MCSA and the app was closed: at the next open he is told it was not sent, never that it will go (8.8s)
+  ✓  323 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:63:1 › checkin: pressed after a log-out this page did not hear, with no signal (8.4s)
+  ✓  325 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:63:1 › checkin: pressed after a log-out this page did not hear, with signal (8.8s)
+  ✓  324 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:108:1 › somebody who has just joined in the app is next: he is not told of it, and it is gone unsent (10.1s)
+[WebServer] {"t":"2027-01-01T14:13:50.810Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:50.811Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:50.811Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  326 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:63:1 › consent: pressed after a log-out this page did not hear, with no signal (9.3s)
+  ✓  327 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:124:1 › somebody else is next on this phone: the request is never sent by him or shown to him (10.2s)
+  ✓  329 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:138:1 › a full phone is cleared whole by another tab, which names nothing: he is told all the same (3.7s)
+  ✓  328 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:63:1 › consent: pressed after a log-out this page did not hear, with signal (8.2s)
+  ✓  331 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:71:1 › nobody is known on this phone, and there is no signal: "I'm not safe" shows the numbers and says that nothing was sent (2.9s)
+  ✓  330 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:146:41 › another tab logs him out before his request is being kept: he is told it is not saved, the numbers stay, and nobody after him has it (9.1s)
+  ✓  332 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:77:1 › the check: help, signed in, no signal: it is kept, and he is told so (3.8s)
+  ✓  334 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:77:1 › the check: checkin, signed in, no signal: it is kept, and he is told so (5.4s)
+  ✓  335 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:77:1 › the check: consent, signed in, no signal: it is kept, and he is told so (3.7s)
+[WebServer] {"t":"2027-01-01T14:14:20.887Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:20.888Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:20.888Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  333 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:146:41 › another tab logs him out while his request is being kept: he is told it is not saved, the numbers stay, and nobody after him has it (15.1s)
+  ✓  336 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:82:1 › the check: he logs out and signs in again himself in another tab: what the first page keeps is still his (7.3s)
+  ✓  338 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:93:1 › the check: a slow phone and no log-out, with a marker: his "I'm not safe" is kept, and goes when there is signal (4.4s)
+  ✓  337 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:184:1 › logged out in another tab with his request waiting on HELP: "Not sent" and the numbers stay past the last try, it goes when signal is back, and he leaves only when he leaves HELP (6.7s)
+  ✓  339 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:93:1 › the check: a slow phone and no log-out, with none, and none can be made: his "I'm not safe" is kept, and goes when there is signal (4.7s)
+  ✓  340 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:193:1 › he asks again on HELP long after he was logged out in another tab: that request gets its own time, it is not called off at once (7.2s)
+  ✓  341 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:93:1 › the check: a slow phone and no log-out, while another tab makes the first marker: his "I'm not safe" is kept, and goes when there is signal (4.2s)
+  ✓  343 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:93:1 › the check: a slow phone and no log-out, while another tab's first marker takes the place of this one's: his "I'm not safe" is kept, and goes when there is signal (4.4s)
+  ✓  342 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:216:1 › F305: logged out in another tab, then he asks for a person and goes back from HELP: the page stays, the request goes when signal is back, and he sees that it did (8.2s)
+  ✓  344 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:108:1 › the check: another tab's first marker replaces his after his copy is written, and signal is back: his "I'm not safe" is still there, and goes (4.4s)
+[WebServer] {"t":"2027-01-01T14:14:50.821Z","level":"warn","msg":"tier1_timeouts_swept","count":5}
+[WebServer] {"t":"2027-01-01T14:14:50.840Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:50.841Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:50.842Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  346 [mobile-safari] › tests/e2e/kept-after-log-out.spec.ts:108:1 › the check: another tab's first marker replaces his after his copy is written, and the page is opened again with signal: his "I'm not safe" is still there, and goes (5.4s)
+  ✓  345 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:223:1 › F305: the same, and signal never comes: after the last try he is taken to the numbers and told it did not go, and the page leaves when he does (8.9s)
+  ✓  347 [mobile-safari] › tests/e2e/log-out.spec.ts:27:1 › it counts what is only here; Stay keeps it all; Log out takes it and ends his sign-in (7.1s)
+  ✓  349 [mobile-safari] › tests/e2e/log-out.spec.ts:48:1 › something not sent yet is counted (3.4s)
+  ✓  348 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:230:1 › L1000: "Log out?" is up when the page takes him to the numbers itself: nothing lies on top of them (11.8s)
+  ✓  350 [mobile-safari] › tests/e2e/log-out.spec.ts:59:1 › MCSA does not answer: the phone is cleared, he is told he is not out, and it ends when the app is next opened (4.7s)
+  ✓  352 [mobile-safari] › tests/e2e/log-out.spec.ts:76:1 › a log-out still owed never ends a newer sign-in, and ends an old one from any page (2.6s)
+  ✓  353 [mobile-safari] › tests/e2e/log-out.spec.ts:90:1 › HELP while it is under way: the numbers stay until he leaves them, then the log-out finishes; Stay is not offered when it is too late (5.4s)
+  ✓  351 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:246:81 › F307: his page was opened with no signal, so it never knew his name; he is logged out in another tab and another man signs in: his request goes once, under nobody's name (10.6s)
+[WebServer] {"t":"2027-01-01T14:15:20.901Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:20.903Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:20.903Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  354 [mobile-safari] › tests/e2e/log-out.spec.ts:108:1 › signal comes back on an open page: he is signed out, never back in (5.0s)
+  ✓  356 [mobile-safari] › tests/e2e/log-out.spec.ts:123:1 › signing in and recovering end the debt, keep the new sign-in, and lose nothing he typed (3.3s)
+  ✓  355 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:246:81 › F307: his page was opened with no signal, so it never knew his name; his sign-in just ends and another man signs in: his request goes once, under nobody's name (8.8s)
+  ✓  357 [mobile-safari] › tests/e2e/log-out.spec.ts:143:39 › he asks for a person on HELP during a log-out, and the sign-out went through: he is told it did not go (4.6s)
+  ✓  358 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:258:53 › F307: the same page, his sign-in ends and he himself signs in again: his request goes once, under his own name (the open page sends it first) (3.7s)
+  ✓  360 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:258:53 › F307: the same page, his sign-in ends and he himself signs in again: his request goes once, under his own name (the queue sends it first) (4.5s)
+  ✓  359 [mobile-safari] › tests/e2e/log-out.spec.ts:143:39 › he asks for a person on HELP during a log-out, and nothing answers: the log-out stops and his request is kept (6.0s)
+  ✓  362 [mobile-safari] › tests/e2e/log-out.spec.ts:165:1 › a new sign-in ends the old debt to the server, but the phone is still cleared as he was told (2.0s)
+  ✓  363 [mobile-safari] › tests/e2e/log-out.spec.ts:172:1 › the panel can not be fetched and nothing answers: he is still asked, and still told (2.3s)
+  ✓  361 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:285:1 › F306: a log-out in another tab took the kept copy and he goes back from HELP: the page stays, the request goes without his name when signal is back, and he sees that it did (8.2s)
+  ✓  364 [mobile-safari] › tests/e2e/log-out.spec.ts:183:1 › on a phone two men have used, "Delete your data" says the other man's journal and goals go too; log-out does not, because they stay (7.7s)
+[WebServer] {"t":"2027-01-01T14:15:50.788Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2027-01-01T14:15:50.820Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:50.821Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:50.821Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  365 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:290:1 › F306: the same, and signal never comes: after the last try he is taken to the numbers once, with "Not sent", and the page leaves when he does (8.7s)
+  ✓  367 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:296:64 › F306: he is on Home when a log-out in another tab takes the kept copy: he reads "Not sent" with the numbers at once, the page goes on trying after he leaves HELP, and signal comes back (6.7s)
+  ✓  366 [mobile-safari] › tests/e2e/log-out.spec.ts:204:1 › F206: a delete that is still waiting when the page leaves is not forgotten: the next open finishes it (13.4s)
+  ✓  369 [mobile-safari] › tests/e2e/majita-batch-05-part2.spec.ts:16:3 › N7 (/firesides/request): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.2s)
+  ✓  370 [mobile-safari] › tests/e2e/majita-batch-05-part2.spec.ts:16:3 › MJ-04 (/firesides/rules?first=1): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.5s)
+  ✓  371 [mobile-safari] › tests/e2e/majita-batch-05-part2.spec.ts:16:3 › MJ-25 (/challenges/new): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.1s)
+  ✓  368 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:296:64 › F306: he is on Home when a log-out in another tab takes the kept copy: he reads "Not sent" with the numbers at once, the page goes on trying after he leaves HELP, and signal never comes (7.6s)
+  ✓  372 [mobile-safari] › tests/e2e/majita-batch-05-part2.spec.ts:16:3 › MJ-29 (/challenges/scoring): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.5s)
+  ✓  374 [mobile-safari] › tests/e2e/majita-batch-05-part2.spec.ts:32:1 › N7 Start a Fireside: signed out, the page says so and a request is refused by the server, never faked (1.0s)
+  ✓  375 [mobile-safari] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › MJ-31 (/challenges/leaderboard): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.5s)
+  ✓  376 [mobile-safari] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › MJ-32 (/challenges/walkthrough): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.5s)
+  ✓  377 [mobile-safari] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › N11 (/firesides/ritual): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.1s)
+  ✓  378 [mobile-safari] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › MJ-06 (/firesides/timeout): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.1s)
+  ✓  379 [mobile-safari] › tests/e2e/majita-batch-06-part1.spec.ts:17:3 › MJ-09 (/posts/held?kind=anger_home): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.4s)
+  ✓  380 [mobile-safari] › tests/e2e/majita-batch-06-part1.spec.ts:33:1 › MJ-09 Held post: interactive states hold cleanly (1.2s)
+  ✓  373 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:312:38 › F306: another man signs in on the phone while the page waits on Home: it shows the numbers and nothing of the first man's, and his request goes once, under nobody's name (11.2s)
+  ✓  381 [mobile-safari] › tests/e2e/majita-batch-07-part2.spec.ts:19:3 › N88 (/crews/start): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (2.3s)
+  ✓  383 [mobile-safari] › tests/e2e/majita-batch-07-part2.spec.ts:19:3 › N89 (/crews/k-0123456789): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.6s)
+[WebServer] {"t":"2027-01-01T14:16:21.072Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:21.073Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:21.074Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+  ✓  384 [mobile-safari] › tests/e2e/majita-batch-07-part2.spec.ts:19:3 › MJ-33 (/crews/k-0123456789/goal): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.7s)
+  ✓  385 [mobile-safari] › tests/e2e/majita-batch-07-part2.spec.ts:19:3 › N90 (/crews/k-0123456789/huddle): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.4s)
+  ✓  386 [mobile-safari] › tests/e2e/majita-batch-07-part2.spec.ts:19:3 › MJ-34 (/crews/k-0123456789/awards): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.1s)
+  ✓  387 [mobile-safari] › tests/e2e/majita-batch-07-part2.spec.ts:19:3 › MJ-35 (/crews/k-0123456789/awards/suggest): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.4s)
+  ✓  382 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:312:38 › F306: another man signs in on the phone while the page waits on HELP: it shows the numbers and nothing of the first man's, and his request goes once, under nobody's name (10.0s)
+  ✓  388 [mobile-safari] › tests/e2e/majita-batch-07-part2.spec.ts:19:3 › MJ-20 (/crews/k-0123456789/merge): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.7s)
+  ✓  390 [mobile-safari] › tests/e2e/majita-batch-07-part2.spec.ts:19:3 › MJ-21 (/crews/k-0123456789/leave): HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.8s)
+  ✓  389 [mobile-safari] › tests/e2e/log-out-help-closed.spec.ts:325:1 › F306: another man has just signed in and only his cookie says so, nothing has told this page yet: off HELP, the first man's Home is not drawn for a moment (6.5s)
+  ✓  392 [mobile-safari] › tests/e2e/moderate-decisions.spec.ts:16:1 › signed out or a member: refused by the server (1.7s)
+  ✓  391 [mobile-safari] › tests/e2e/member-profile.spec.ts:16:1 › A15: a real man's profile — Block and Unblock are real (held by the server), Give Respect says where respect lives, a failed load says so (9.4s)
+  ✓  393 [mobile-safari] › tests/e2e/moderate-decisions.spec.ts:34:1 › a moderator: asks why; his decision shows in the log with his note; no reporter; bad cursor is honest (3.3s)
+  ✓  394 [mobile-safari] › tests/e2e/member-profile.spec.ts:64:1 › A15: a demo person — Block says there is no one to block (1.2s)
+  ✓  395 [mobile-safari] › tests/e2e/never-quiet.spec.ts:10:1 › a request nobody answers is named, without its query, and the wait still fails (6.3s)
+  ✓  397 [mobile-safari] › tests/e2e/never-quiet.spec.ts:28:1 › an answer that began and never ended is named (1.5s)
+  ✓  398 [mobile-safari] › tests/e2e/never-quiet.spec.ts:41:1 › a page that is quiet has nothing open, and nothing is said (1.3s)
+  ✓  396 [mobile-safari] › tests/e2e/no-mid-word-breaks.spec.ts:12:3 › no word is broken mid-word in headings, buttons and chips at 375 px (9.8s)
+[WebServer] {"t":"2027-01-01T14:16:50.890Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:50.892Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:50.893Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:16:50.898Z","level":"warn","msg":"tier1_timeouts_swept","count":8}
+[WebServer] {"t":"2027-01-01T14:16:50.904Z","level":"warn","msg":"tier1_claims_returned","count":2}
+  ✓  400 [mobile-safari] › tests/e2e/no-mid-word-breaks.spec.ts:12:3 › no word is broken mid-word in headings, buttons and chips at 320 px (10.4s)
+  ✓  399 [mobile-safari] › tests/e2e/notices-not-over-help.spec.ts:23:1 › a session he asked for is answered after he has gone to HELP: the numbers stay free, and he is told when he leaves them (13.0s)
+  ✓  402 [mobile-safari] › tests/e2e/notices-not-over-help.spec.ts:44:1 › his Respect is refused after he has gone to HELP: the numbers stay free, and he is told when he leaves them (4.1s)
+  ✓  403 [mobile-safari] › tests/e2e/notifications-learn.spec.ts:13:1 › notifications carry the real count; learn progress survives a reload (4.3s)
+  ✓  404 [mobile-safari] › tests/e2e/onboarding-batch-03-part3.spec.ts:26:3 › ON-12 (/avatar/gallery): help first, fits 320 px, axe clean (1.9s)
+  ✓  405 [mobile-safari] › tests/e2e/onboarding-batch-03-part3.spec.ts:26:3 › ON-13 (/avatar/scene?avatar=1): help first, fits 320 px, axe clean (1.5s)
+  ✓  406 [mobile-safari] › tests/e2e/onboarding-batch-03-part3.spec.ts:26:3 › ON-08 (/welcome/access): help first, fits 320 px, axe clean (2.0s)
+  ✓  407 [mobile-safari] › tests/e2e/onboarding-batch-03-part3.spec.ts:29:1 › ON-12: signed out, confirming a portrait says plainly that nothing was saved (2.5s)
+  ✓  401 [mobile-safari] › tests/e2e/notices.spec.ts:46:1 › removed and paused: he is told why, asks for a second look, and another moderator puts it right (17.7s)
+  ✓  408 [mobile-safari] › tests/e2e/onboarding-batch-03-part3.spec.ts:38:1 › ON-12: a server error is reported, never shown as success (1.7s)
+  ✓  409 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:26:3 › N99 (/welcome/walkout): help first, fits 320 px, axe clean (1.5s)
+  ✓  410 [mobile-safari] › tests/e2e/onboarding-batch-04-part2.spec.ts:25:3 › N4 (/lock/pin): help first, fits 320 px, axe clean (1.3s)
+[WebServer] {"t":"2027-01-01T14:17:20.792Z","level":"warn","msg":"tier1_timeouts_swept","count":3}
+[WebServer] {"t":"2027-01-01T14:17:20.840Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:20.842Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:20.842Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:17:20.844Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  411 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:26:3 › N100 (/welcome/card): help first, fits 320 px, axe clean (1.4s)
+  ✓  413 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:29:1 › N100: signed out, the card asks him to sign in and shares nothing (747ms)
+  ✓  412 [mobile-safari] › tests/e2e/onboarding-batch-04-part2.spec.ts:25:3 › N4 (/lock/unlock): help first, fits 320 px, axe clean (1.3s)
+  ✓  415 [mobile-safari] › tests/e2e/onboarding-batch-04-part2.spec.ts:28:1 › N4: both PIN screens say the lock is not switched on yet (867ms)
+  ✓  416 [mobile-safari] › tests/e2e/onboarding-batch-04-part2.spec.ts:35:1 › N4: the PIN submit is disabled before JavaScript runs (591ms)
+  ✓  417 [mobile-safari] › tests/e2e/onboarding-batch-04-part3.spec.ts:27:3 › ON-25 (/recover/cant-get-in): help first, fits 320 px, axe clean (1.4s)
+  ✓  418 [mobile-safari] › tests/e2e/onboarding-batch-04-part3.spec.ts:27:3 › N6 (/session-expired): help first, fits 320 px, axe clean (1.3s)
+  ✓  419 [mobile-safari] › tests/e2e/onboarding-batch-04-part3.spec.ts:27:3 › ON-26 (/welcome/no-signal): help first, fits 320 px, axe clean (1.4s)
+  ✓  420 [mobile-safari] › tests/e2e/onboarding-batch-04-part3.spec.ts:27:3 › N104 (/goodbye): help first, fits 320 px, axe clean (1.3s)
+  ✓  421 [mobile-safari] › tests/e2e/onboarding-batch-04-part3.spec.ts:30:1 › ON-26: the help numbers link works with JavaScript disabled (534ms)
+  ✓  414 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:35:1 › F22: he taps I am 18 or older, reads or skips the story, joins, and gets his walk-out once, with his own name (9.8s)
+  ✓  422 [mobile-safari] › tests/e2e/onboarding.spec.ts:10:1 › a man can join: consent is recorded as chosen, codes shown once, avatar saved (6.2s)
+  ✓  424 [mobile-safari] › tests/e2e/onboarding.spec.ts:87:1 › API writes from another origin are refused (15ms)
+  ✓  425 [mobile-safari] › tests/e2e/onboarding.spec.ts:94:1 › signed in: opening the app lands on Home; a deep link is honoured; signed out stays on Landing (1.9s)
+  ✓  423 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:84:1 › F22: Back on the recovery codes keeps them on screen, every time; a refresh after joining opens the app, not the notice (7.5s)
+  ✓  427 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:95:1 › F22: a refused handle, then Back, then a good one: the codes are still safe from Back (6.2s)
+  ✓  426 [mobile-safari] › tests/e2e/own-post.spec.ts:31:1 › he opens a post from the feed, answers it, and the author sees the answer; reactions and Save hold after a reload (11.9s)
+[WebServer] {"t":"2027-01-01T14:17:50.792Z","level":"warn","msg":"tier1_timeouts_swept","count":4}
+[WebServer] {"t":"2027-01-01T14:17:50.812Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:50.813Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:50.814Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:17:50.815Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  428 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:110:1 › F22: his first tap on Home wins over the walk-out, and Help is never held up while the codes show (10.7s)
+  ✓  429 [mobile-safari] › tests/e2e/own-post.spec.ts:73:1 › the author edits, turns replies off and on, and deletes; the other man sees each one (13.5s)
+  ✓  430 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:125:1 › F22: he opened Help before the story: he joins with no fanfare, and no note of it stays (7.5s)
+  ✓  432 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:136:1 › F22: when the avatar cannot be saved he stays on Home; the walk-out never lands him on the help card (5.7s)
+  ✓  433 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:141:1 › F22: the walk-out shows the avatar he picked (4.6s)
+  ✓  431 [mobile-safari] › tests/e2e/own-post.spec.ts:114:1 › a reply has its own menu: he deletes his own; the other man can report it and block the writer (12.7s)
+  ✓  434 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:151:1 › F22: with no signal the story opens and leads on to the notice (3.9s)
+  ✓  435 [mobile-safari] › tests/e2e/own-post.spec.ts:144:1 › when it cannot be done it says so and loses nothing (3.5s)
+  ✓  436 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:164:1 › ON-30: Back from a real screen brings him to the same stop of the tour (1.5s)
+[WebServer] {"t":"2027-01-01T14:18:20.803Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2027-01-01T14:18:20.846Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:20.847Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:20.848Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:18:20.853Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  438 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:172:1 › ON-07: under 18, one tap from the landing to the help numbers; no account, nothing kept (2.0s)
+  ✓  439 [mobile-safari] › tests/e2e/onboarding-batch-04-part1.spec.ts:182:1 › N99: a name in the address is never shown; signed out, it asks him to sign in (701ms)
+  ✓  437 [mobile-safari] › tests/e2e/own-post.spec.ts:168:1 › the composer: a post with no replies; a post that is not saved says so and gives the words back (7.7s)
+[WebServer] {"t":"2027-01-01T14:18:27.749Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+  ✓  441 [mobile-safari] › tests/e2e/own-post.spec.ts:193:1 › signed out: each page asks him to sign in, with help still there (1.3s)
+  ✓  440 [mobile-safari] › tests/e2e/passkeys.spec.ts:50:1 › a verified expert adds a passkey, then signs in with it; an old sign-in answer is refused (replay) (6.0s)
+[WebServer] {"t":"2027-01-01T14:18:33.747Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+  ✓  443 [mobile-safari] › tests/e2e/passkeys.spec.ts:84:1 › a passkey ALONE is a second factor: set up instead of a code, and sign-in offers only the passkey (5.3s)
+  ✓  442 [mobile-safari] › tests/e2e/own-post.spec.ts:201:1 › each page at 320 px, in light and dark, at large text: nothing cut off, axe clean, help first (7.4s)
+  ✓  444 [mobile-safari] › tests/e2e/passkeys.spec.ts:102:1 › a browser without passkeys is told so plainly — never "cancelled" (L77) (3.8s)
+  ✓  446 [mobile-safari] › tests/e2e/passkeys.spec.ts:111:1 › a member cannot enrol a passkey (staff only, operator 1 Oct) (1.4s)
+  ✓  445 [mobile-safari] › tests/e2e/passphrase-step.spec.ts:32:1 › delete: a wrong passphrase gives the real reason, he stays signed in, and nothing is planned or cleared; the right one deletes (5.2s)
+  ✓  448 [mobile-safari] › tests/e2e/passphrase-step.spec.ts:61:1 › delete: "Keep my account" on the passphrase step changes nothing (2.5s)
+  ✓  449 [mobile-safari] › tests/e2e/passphrase-step.spec.ts:71:1 › download: asked, refused, locked, then the file with his own data; the passphrase is never in an address or kept (3.5s)
+  ✓  447 [mobile-safari] › tests/e2e/plan-reminder.spec.ts:21:1 › he sets a reminder: Home says so at its time, never what it is about, and it goes when he answers (10.1s)
+  ✓  450 [mobile-safari] › tests/e2e/queue-repair.spec.ts:47:1 › "I'm not safe" with no signal is kept where an empty store was left, and goes after the app was closed (3.2s)
+[WebServer] {"t":"2027-01-01T14:18:50.821Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:50.821Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:50.822Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:18:50.822Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  452 [mobile-safari] › tests/e2e/queue-repair.spec.ts:64:1 › two tabs mend it at the same moment: both requests are kept, neither is wiped (3.0s)
+  ✓  453 [mobile-safari] › tests/e2e/queue-repair.spec.ts:76:1 › another tab that will not let go of the empty store cannot hold up his request (3.3s)
+  ✓  451 [mobile-safari] › tests/e2e/plan-reminder.spec.ts:67:1 › Home is open when its time comes: it shows without him doing anything (7.7s)
+  ✓  454 [mobile-safari] › tests/e2e/queue-repair.spec.ts:89:1 › a look at an empty store: nothing waits, he is told so, and the look changes nothing (2.3s)
+  ✓  455 [mobile-safari] › tests/e2e/plan-reminder.spec.ts:100:1 › Stuck? gives him ways on, and a day he showed up can become a win in his own words (4.1s)
+  ✓  456 [mobile-safari] › tests/e2e/recovered-batch-1.spec.ts:22:1 › signed out: N37, MS-14 and PF-07 say so, show no man and send nothing but reads (3.1s)
+  ✓  457 [mobile-safari] › tests/e2e/plan-reminder.spec.ts:122:1 › a full phone: it says so once, keeps what he picked, and never looks saved (5.8s)
+  ✓  458 [mobile-safari] › tests/e2e/recovered-batch-1.spec.ts:34:1 › N37 → MS-14: an unblock with no answer waits and says he stays blocked; a real one empties the list on the server too (7.0s)
+  ✓  460 [mobile-safari] › tests/e2e/recovered-batch-1.spec.ts:67:1 › ST-25: a saved province stays on the phone, Events shows it first, and Clear removes it; nothing is sent (3.0s)
+  ✓  459 [mobile-safari] › tests/e2e/recovered-batch-3.spec.ts:22:1 › N14: a room he turns off really leaves his profile for another man; a room about faith is never offered (4.8s)
+  ✓  462 [mobile-safari] › tests/e2e/recovered-batch-3.spec.ts:46:1 › N14 signed out: says so, offers no switch (1.7s)
+  ✓  463 [mobile-safari] › tests/e2e/recovered-batch-3.spec.ts:53:1 › ST-22: rows say what is true on this phone, and never that it is safe to share (3.0s)
+  ✓  464 [mobile-safari] › tests/e2e/recovered-batch-3.spec.ts:68:3 › with the service worker › BM-06: shows the pictures really kept, and Remove takes only that kind (2.3s)
+  ✓  461 [mobile-safari] › tests/e2e/recovered-batch-1.spec.ts:90:1 › PF-07: his real booking shows as coming up, and a professional is listed only once he has confirmed (7.4s)
+  ✓  465 [mobile-safari] › tests/e2e/recovered-batch-3.spec.ts:92:1 › MS-27: says nothing is sent today and shows only the neutral line (1.5s)
+[WebServer] {"t":"2027-01-01T14:19:20.831Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:19:20.831Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:19:20.834Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:19:20.834Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  467 [mobile-safari] › tests/e2e/recovered-batch-3.spec.ts:99:1 › ST-03: reads the real level, never switches by itself, and the switch is the app's own phone mode (1.6s)
+  ✓  466 [mobile-safari] › tests/e2e/recovery-feed.spec.ts:36:1 › recovery: a saved code gets him back in, changes the passphrase, burns the code, and offers a fresh set (6.0s)
+  ✓  468 [mobile-safari] › tests/e2e/review-pr5-a.spec.ts:24:1 › Home: "Ask for a rally" really asks, a second tap takes it back, and a failed ask does not say "Rally asked" (4.4s)
+  ✓  469 [mobile-safari] › tests/e2e/recovery-feed.spec.ts:86:1 › feed: what one man shares through the composer, another man sees — and it survives a reload (5.1s)
+  ✓  470 [mobile-safari] › tests/e2e/review-pr5-a.spec.ts:48:1 › an unfinished log-out never takes a man off a help page (7.6s)
+  ✓  472 [mobile-safari] › tests/e2e/review-pr5-a.spec.ts:63:1 › "Is this normal?" says that no clinician has signed its cards (599ms)
+  ✓  471 [mobile-safari] › tests/e2e/recovery-feed.spec.ts:112:1 › rooms: the message box sends for real; Better Man Journey stays behind its wall until he opens the room (7.5s)
+  ✓  473 [mobile-safari] › tests/e2e/review-pr5-a.spec.ts:68:1 › deleting a Plan while signed out says the other man keeps his copy, and where to take it back (4.1s)
+  ✓  475 [mobile-safari] › tests/e2e/review-pr5-a.spec.ts:94:1 › Plans to back shows the "a copy may be left" warning even when he has no list to show (1.2s)
+  ✓  474 [mobile-safari] › tests/e2e/recovery-feed.spec.ts:153:1 › signed out: the room message box asks him to sign in instead of pretending to send (2.6s)
+  ✓  477 [mobile-safari] › tests/e2e/room-health.spec.ts:8:1 › D1: a moderator sees the real rooms, each with a state word, counts and no man named (1.4s)
+  ✓  478 [mobile-safari] › tests/e2e/room-health.spec.ts:21:1 › D1: a summary that cannot load says so and offers Try again (1.2s)
+  ✓  476 [mobile-safari] › tests/e2e/review-pr5-a.spec.ts:102:1 › the help offer shows and stays when heavy words are sent as a reply, and when a post is edited to them (3.7s)
+  ✓  479 [mobile-safari] › tests/e2e/room-health.spec.ts:33:1 › D1: signed out, the design sample shows behind the DEMO DATA chip (858ms)
+  ✓  480 [mobile-safari] › tests/e2e/room-join-early.spec.ts:5:1 › Join tapped early counts once he is known; when it does not go he is told (3.1s)
+  ✓  482 [mobile-safari] › tests/e2e/send-early-tap.spec.ts:13:3 › room: Send waits until it works, and words typed early are kept (1.1s)
+  ✓  483 [mobile-safari] › tests/e2e/send-early-tap.spec.ts:13:3 › sticker overlay: Send waits until it works, and words typed early are kept (1.1s)
+  ✓  481 [mobile-safari] › tests/e2e/saved.spec.ts:24:1 › A4 → A17: he saves a real post, finds it on Saved, and takes it out (5.8s)
+  ✓  484 [mobile-safari] › tests/e2e/send-early-tap.spec.ts:37:3 › rally: no message box or button is there before it works (1.2s)
+[WebServer] {"t":"2027-01-01T14:19:50.907Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:19:50.911Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:19:50.913Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:19:50.917Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  486 [mobile-safari] › tests/e2e/send-early-tap.spec.ts:37:3 › dm: no message box or button is there before it works (1.2s)
+  ✓  485 [mobile-safari] › tests/e2e/saved.spec.ts:45:1 › A4: a save the server refused says so and changes nothing (3.1s)
+  ✓  487 [mobile-safari] › tests/e2e/send-early-tap.spec.ts:37:3 › dm locked: no message box or button is there before it works (982ms)
+  ✓  489 [mobile-safari] › tests/e2e/send-early-tap.spec.ts:37:3 › session: no message box or button is there before it works (1.3s)
+  ✓  490 [mobile-safari] › tests/e2e/send-early-tap.spec.ts:57:3 › POPIA: the ticks and Agree cannot be pressed until they work (1.3s)
+  ✓  488 [mobile-safari] › tests/e2e/saved.spec.ts:53:1 › A17: a list that cannot load says so, offers Try again, and recovers (3.4s)
+  ✓  491 [mobile-safari] › tests/e2e/send-early-tap.spec.ts:57:3 › composer: the rooms and Post & route cannot be pressed until they work (1.2s)
+  ✓  492 [mobile-safari] › tests/e2e/saved.spec.ts:66:1 › A4: demo posts have no Save (nothing to save to); signed out, A17 keeps the design rows (1.4s)
+  ✓  493 [mobile-safari] › tests/e2e/send-early-tap.spec.ts:70:1 › POPIA: three ticks and Agree go through once the app has started (2.1s)
+  ✓  494 [mobile-safari] › tests/e2e/session-race-more.spec.ts:48:1 › a post shared before the session check answers reaches the server once, with his room, words and rally ask (5.0s)
+  ✓  496 [mobile-safari] › tests/e2e/session-race-more.spec.ts:67:1 › signed in, the session check fails: a shared post is not lost silently, he is told, and nothing is sent (2.9s)
+  ✓  497 [mobile-safari] › tests/e2e/session-race-more.spec.ts:78:1 › signed out: sharing sends nothing and shows no false notice (3.2s)
+  ✓  495 [mobile-safari] › tests/e2e/shared-phone.spec.ts:32:1 › the next man starts with an empty journal; the first finds his own again; his log-out clears only his (12.3s)
+  ✓  498 [mobile-safari] › tests/e2e/session-race-more.spec.ts:92:1 › a lesson step taken before the session check answers is saved, as step 1 (2.8s)
+  ✓  500 [mobile-safari] › tests/e2e/session-race-more.spec.ts:109:1 › a lesson step: the session check fails, he is told once; signed out, nothing and no notice (4.4s)
+  ✓  499 [mobile-safari] › tests/e2e/shared-phone.spec.ts:82:1 › records a log-out could not delete in time are deleted before the next man can be given them (5.9s)
+  ✓  501 [mobile-safari] › tests/e2e/session-race-more.spec.ts:135:1 › an avatar chosen before the session check answers is saved (the deep link /?screen=avatar) (3.3s)
+[WebServer] {"t":"2027-01-01T14:20:20.836Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:20:20.839Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:20:20.839Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:20:20.840Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  503 [mobile-safari] › tests/e2e/staff-authz.spec.ts:8:1 › a pending expert is walled off from every staff surface (1.9s)
+  ✓  502 [mobile-safari] › tests/e2e/shared-phone.spec.ts:101:1 › the first man asked to delete everything and the reply was lost; when the next man signs in, only the first man's journal goes (5.4s)
+  ✓  504 [mobile-safari] › tests/e2e/staff-refusals.spec.ts:5:1 › a member at a staff page: help first, plain words, one way back, and it fits a small phone (2.5s)
+  ✓  505 [mobile-safari] › tests/e2e/shared-phone.spec.ts:118:1 › a journal page left open by the first man never writes into the next man's: it starts again as his (4.5s)
+  ✓  507 [mobile-safari] › tests/e2e/shared-phone.spec.ts:135:1 › a man who signs in and goes straight to his journal, never opening Home, does not see the last man's (2.6s)
+  ✓  508 [mobile-safari] › tests/e2e/shared-phone.spec.ts:153:1 › a sixth man takes the place of the one who has been away longest, not of the one who signed in first (2.5s)
+  ✓  509 [mobile-safari] › tests/e2e/shared-phone.spec.ts:166:1 › the Delete page of the last man, still open, never deletes the next man's account (1.2s)
+  ✓  510 [mobile-safari] › tests/e2e/shared-phone.spec.ts:176:1 › leftovers of a whole-phone clear that did not finish are never the next man's (2.8s)
+  ✓  506 [mobile-safari] › tests/e2e/stalled-files.spec.ts:14:5 › the plain message, with no worker (every browser) › /?screen=home, motion no-preference: quiet at first, then says so, and help works as it says (13.2s)
+  ✓  511 [mobile-safari] › tests/e2e/switch-role.spec.ts:11:1 › A2b signed out: four consent switches, named by their titles, starting as the design sets them (1.3s)
+  ✓  513 [mobile-safari] › tests/e2e/switch-role.spec.ts:25:1 › A2 signed out: three tick boxes are checkboxes, unticked until he ticks one (753ms)
+  ✓  514 [mobile-safari] › tests/e2e/switch-role.spec.ts:33:1 › A18: the room switches start as the design sets them (655ms)
+  ✓  515 [mobile-safari] › tests/e2e/switch-role.spec.ts:38:1 › S2 signed in: what a screen reader hears matches what the server holds, before and after a tap (1.8s)
+  ✓  516 [mobile-safari] › tests/e2e/sync-honest-states.spec.ts:29:1 › a check-in made with no signal: a server error never shows "Sent."; the server's yes does, without a reload (4.2s)
+  ✓  517 [mobile-safari] › tests/e2e/sync-honest-states.spec.ts:54:1 › a consent move made with no signal says "Sent." once the server takes it (1.6s)
+  ✓  512 [mobile-safari] › tests/e2e/stalled-files.spec.ts:14:5 › the plain message, with no worker (every browser) › /signin, motion no-preference: quiet at first, then says so, and help works as it says (12.8s)
+[WebServer] {"t":"2027-01-01T14:20:50.796Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+[WebServer] {"t":"2027-01-01T14:20:50.821Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:20:50.822Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:20:50.822Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:20:50.823Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  518 [mobile-safari] › tests/e2e/sync-honest-states.spec.ts:66:1 › the line is never on HELP, and log-out clears it (5.1s)
+  ✓  520 [mobile-safari] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › N82 (/system/update-available): help first, fits 320 px, passes axe (892ms)
+  ✓  521 [mobile-safari] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › N83 (/system/storage-cleared): help first, fits 320 px, passes axe (950ms)
+  ✓  522 [mobile-safari] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › N84 (/system/maintenance): help first, fits 320 px, passes axe (819ms)
+  ✓  523 [mobile-safari] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › MS-20 (/appeals/new): help first, fits 320 px, passes axe (875ms)
+  ✓  524 [mobile-safari] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › MS-21 (/appeals/outcome): help first, fits 320 px, passes axe (897ms)
+  ✓  525 [mobile-safari] › tests/e2e/system-batch-20-part1.spec.ts:31:1 › N82: no reload is offered on a help screen; otherwise Reload now really reloads (521ms)
+  ✓  526 [mobile-safari] › tests/e2e/system-batch-20-part1.spec.ts:42:1 › N84 and N83 link to the help numbers (525ms)
+  ✓  519 [mobile-safari] › tests/e2e/stalled-files.spec.ts:14:5 › the plain message, with no worker (every browser) › /?screen=home, motion reduce: quiet at first, then says so, and help works as it says (12.8s)
+  ✓  527 [mobile-safari] › tests/e2e/theme-switch.spec.ts:12:1 › light by default; dark from /access, kept after a reload, applied before the app draws (6.5s)
+  ✓  529 [mobile-safari] › tests/e2e/theme-switch.spec.ts:38:1 › Settings has an Appearance row that opens the choice (1.3s)
+  ✓  530 [mobile-safari] › tests/e2e/theme-switch.spec.ts:44:1 › in both modes the help and crisis screens keep their own plain palette (1.0s)
+  ✓  531 [mobile-safari] › tests/e2e/theme-switch.spec.ts:58:3 › offline › the dark choice still applies when the app opens with no signal (1.5s)
+  ✓  532 [mobile-safari] › tests/e2e/theme-switch.spec.ts:71:1 › JavaScript off: light, the default (587ms)
+  ✓  528 [mobile-safari] › tests/e2e/stalled-files.spec.ts:14:5 › the plain message, with no worker (every browser) › /signin, motion reduce: quiet at first, then says so, and help works as it says (12.5s)
+  ✓  533 [mobile-safari] › tests/e2e/waiting.spec.ts:13:1 › no signal: a note, a block and a consent change are listed with when; with signal Send now sends them and says so (7.2s)
+  ✓  535 [mobile-safari] › tests/e2e/waiting.spec.ts:65:1 › a storage that does not answer is never called "nothing waiting" (1.2s)
+[WebServer] {"t":"2027-01-01T14:21:20.791Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+[WebServer] {"t":"2027-01-01T14:21:20.820Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:21:20.821Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:21:20.821Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:21:20.822Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  536 [mobile-safari] › tests/e2e/waiting.spec.ts:78:1 › signed out, his waiting things are not shown to whoever holds the phone (6.8s)
+  ✓  534 [mobile-safari] › tests/e2e/stalled-files.spec.ts:27:3 › the plain message, with no worker (every browser) › calm screen: it still says so, with no animation at any moment (12.6s)
+  ✓  537 [mobile-safari] › tests/e2e/waiting.spec.ts:110:1 › taken away by a log-out in another tab is never called sent; what went by itself leaves the list (6.1s)
+  ✓  539 [mobile-safari] › tests/e2e/walls.spec.ts:34:1 › he posts a win; another man backs it and starts a Plan from it; only the author sees the counts (4.9s)
+  ✓  540 [mobile-safari] › tests/e2e/walls.spec.ts:69:1 › he asks; another man answers; he marks it helpful and the other man sees that, and is told (5.3s)
+  ✓  538 [mobile-safari] › tests/e2e/stalled-files.spec.ts:36:3 › the plain message, with no worker (every browser) › a page whose code runs never says it, and neither does the help card (13.8s)
+  ✓  541 [mobile-safari] › tests/e2e/walls.spec.ts:100:1 › a shoutout: sent, private, shown on his profile, then on the wall, then taken back (9.7s)
+[WebServer] {"t":"2027-01-01T14:21:50.828Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:21:50.830Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:21:50.831Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:21:50.832Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  543 [mobile-safari] › tests/e2e/walls.spec.ts:144:1 › when the server does not answer, it says so and his words stay (1.8s)
+  ✓  542 [mobile-safari] › tests/e2e/who-is-here.spec.ts:29:1 › a slow line: he blocks a man, and it is his own block, the first time he presses (14.2s)
+  ✓  545 [mobile-safari] › tests/e2e/who-is-here.spec.ts:35:1 › no signal: he is not told that it waits, or that somebody else is signed in; with signal the same page blocks him (7.4s)
+  ✓  544 [mobile-safari] › tests/e2e/walls.spec.ts:161:1 › each page at 320 px, signed out and in, light and dark, large text: nothing cut off, axe clean, help first (14.4s)
+  ✓  546 [mobile-safari] › tests/e2e/who-is-here.spec.ts:40:1 › a slow line: his report is his own (7.8s)
+  ✓  547 [mobile-safari] › tests/e2e/who-is-here.spec.ts:46:1 › no signal: Messages does not show him the last man's inbox (3.2s)
+  ✓  548 [mobile-safari] › tests/e2e/who-is-here.spec.ts:49:1 › he opened the page with signal and it went before he pressed: the block waits under his own name, and goes (4.8s)
+[WebServer] {"t":"2027-01-01T14:22:20.831Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:22:20.831Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:22:20.832Z","level":"warn","msg":"monitor_alert","name":"decrypt_volume","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:22:20.832Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  549 [mobile-safari] › tests/e2e/who-is-here.spec.ts:54:1 › a slow line: he takes away a mute, and it is his own that goes (6.8s)
+  ✓  550 [mobile-safari] › tests/e2e/who-is-here.spec.ts:59:1 › no signal: the blocked list does not show him who the last man blocked (3.4s)
+
+  Slow test file: [mobile-safari] › tests/e2e/a11y.spec.ts (5.7m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  550 passed (16.2m)

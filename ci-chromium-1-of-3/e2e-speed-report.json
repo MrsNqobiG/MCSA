@@ -1,0 +1,508 @@
+{
+  "config": {
+    "argv": [
+      "/opt/hostedtoolcache/node/22.24.0/x64/bin/node",
+      "/home/runner/work/MCSA/MCSA/node_modules/.bin/playwright",
+      "test",
+      "--project=chromium",
+      "--workers=1",
+      "/tests/e2e/interaction-latency\\.spec\\.ts$"
+    ],
+    "configFile": "/home/runner/work/MCSA/MCSA/playwright.config.ts",
+    "rootDir": "/home/runner/work/MCSA/MCSA/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "ci": {
+        "commitHref": "https://github.com/MrsNqobiG/MCSA/commit/da52330b74469ba00a1886767a09a2b7865c149e",
+        "commitHash": "da52330b74469ba00a1886767a09a2b7865c149e",
+        "buildHref": "https://github.com/MrsNqobiG/MCSA/actions/runs/53148989632"
+      },
+      "gitCommit": {
+        "shortHash": "da52330",
+        "hash": "da52330b74469ba00a1886767a09a2b7865c149e",
+        "subject": "Merge pull request #174 from MrsNqobiG/gemini/batch-4",
+        "body": "Merge pull request #174 from MrsNqobiG/gemini/batch-4\n\nBatch 4: deletion requests, help stays on top, professional bookings, database time limits",
+        "author": {
+          "name": "nqobile-arch",
+          "email": "356926819+nqobile-arch@users.noreply.github.com",
+          "time": 1798812203000
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "time": 1798812203000
+        },
+        "branch": "main"
+      },
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/runner/work/MCSA/MCSA/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/MrsNqobiG/MCSA/commit/da52330b74469ba00a1886767a09a2b7865c149e",
+            "commitHash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "buildHref": "https://github.com/MrsNqobiG/MCSA/actions/runs/53148989632"
+          },
+          "gitCommit": {
+            "shortHash": "da52330",
+            "hash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "subject": "Merge pull request #174 from MrsNqobiG/gemini/batch-4",
+            "body": "Merge pull request #174 from MrsNqobiG/gemini/batch-4\n\nBatch 4: deletion requests, help stays on top, professional bookings, database time limits",
+            "author": {
+              "name": "nqobile-arch",
+              "email": "356926819+nqobile-arch@users.noreply.github.com",
+              "time": 1798812203000
+            },
+            "committer": {
+              "name": "GitHub",
+              "email": "noreply@github.com",
+              "time": 1798812203000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/home/runner/work/MCSA/MCSA/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/runner/work/MCSA/MCSA/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/MrsNqobiG/MCSA/commit/da52330b74469ba00a1886767a09a2b7865c149e",
+            "commitHash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "buildHref": "https://github.com/MrsNqobiG/MCSA/actions/runs/53148989632"
+          },
+          "gitCommit": {
+            "shortHash": "da52330",
+            "hash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "subject": "Merge pull request #174 from MrsNqobiG/gemini/batch-4",
+            "body": "Merge pull request #174 from MrsNqobiG/gemini/batch-4\n\nBatch 4: deletion requests, help stays on top, professional bookings, database time limits",
+            "author": {
+              "name": "nqobile-arch",
+              "email": "356926819+nqobile-arch@users.noreply.github.com",
+              "time": 1798812203000
+            },
+            "committer": {
+              "name": "GitHub",
+              "email": "noreply@github.com",
+              "time": 1798812203000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "firefox",
+        "name": "firefox",
+        "testDir": "/home/runner/work/MCSA/MCSA/tests/e2e",
+        "testIgnore": [
+          "**/adversarial-api.spec.ts",
+          "**/health.spec.ts",
+          "**/no-limit-on-help.spec.ts",
+          "**/slow-network.spec.ts",
+          "**/interaction-latency.spec.ts",
+          "**/interaction-latency-busy.spec.ts",
+          "**/staff-alert-worker.spec.ts",
+          "**/stalled-worker.spec.ts"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/runner/work/MCSA/MCSA/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/MrsNqobiG/MCSA/commit/da52330b74469ba00a1886767a09a2b7865c149e",
+            "commitHash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "buildHref": "https://github.com/MrsNqobiG/MCSA/actions/runs/53148989632"
+          },
+          "gitCommit": {
+            "shortHash": "da52330",
+            "hash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "subject": "Merge pull request #174 from MrsNqobiG/gemini/batch-4",
+            "body": "Merge pull request #174 from MrsNqobiG/gemini/batch-4\n\nBatch 4: deletion requests, help stays on top, professional bookings, database time limits",
+            "author": {
+              "name": "nqobile-arch",
+              "email": "356926819+nqobile-arch@users.noreply.github.com",
+              "time": 1798812203000
+            },
+            "committer": {
+              "name": "GitHub",
+              "email": "noreply@github.com",
+              "time": 1798812203000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "webkit",
+        "name": "webkit",
+        "testDir": "/home/runner/work/MCSA/MCSA/tests/e2e",
+        "testIgnore": [
+          "**/adversarial-api.spec.ts",
+          "**/health.spec.ts",
+          "**/no-limit-on-help.spec.ts",
+          "**/slow-network.spec.ts",
+          "**/interaction-latency.spec.ts",
+          "**/interaction-latency-busy.spec.ts",
+          "**/staff-alert-worker.spec.ts",
+          "**/stalled-worker.spec.ts",
+          "**/offline-session-hint.spec.ts"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/runner/work/MCSA/MCSA/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/MrsNqobiG/MCSA/commit/da52330b74469ba00a1886767a09a2b7865c149e",
+            "commitHash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "buildHref": "https://github.com/MrsNqobiG/MCSA/actions/runs/53148989632"
+          },
+          "gitCommit": {
+            "shortHash": "da52330",
+            "hash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "subject": "Merge pull request #174 from MrsNqobiG/gemini/batch-4",
+            "body": "Merge pull request #174 from MrsNqobiG/gemini/batch-4\n\nBatch 4: deletion requests, help stays on top, professional bookings, database time limits",
+            "author": {
+              "name": "nqobile-arch",
+              "email": "356926819+nqobile-arch@users.noreply.github.com",
+              "time": 1798812203000
+            },
+            "committer": {
+              "name": "GitHub",
+              "email": "noreply@github.com",
+              "time": 1798812203000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "mobile-chrome",
+        "name": "mobile-chrome",
+        "testDir": "/home/runner/work/MCSA/MCSA/tests/e2e",
+        "testIgnore": [
+          "**/adversarial-api.spec.ts",
+          "**/health.spec.ts",
+          "**/no-limit-on-help.spec.ts",
+          "**/slow-network.spec.ts",
+          "**/interaction-latency.spec.ts",
+          "**/interaction-latency-busy.spec.ts",
+          "**/staff-alert-worker.spec.ts",
+          "**/stalled-worker.spec.ts"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/home/runner/work/MCSA/MCSA/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/MrsNqobiG/MCSA/commit/da52330b74469ba00a1886767a09a2b7865c149e",
+            "commitHash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "buildHref": "https://github.com/MrsNqobiG/MCSA/actions/runs/53148989632"
+          },
+          "gitCommit": {
+            "shortHash": "da52330",
+            "hash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "subject": "Merge pull request #174 from MrsNqobiG/gemini/batch-4",
+            "body": "Merge pull request #174 from MrsNqobiG/gemini/batch-4\n\nBatch 4: deletion requests, help stays on top, professional bookings, database time limits",
+            "author": {
+              "name": "nqobile-arch",
+              "email": "356926819+nqobile-arch@users.noreply.github.com",
+              "time": 1798812203000
+            },
+            "committer": {
+              "name": "GitHub",
+              "email": "noreply@github.com",
+              "time": 1798812203000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "id": "mobile-safari",
+        "name": "mobile-safari",
+        "testDir": "/home/runner/work/MCSA/MCSA/tests/e2e",
+        "testIgnore": [
+          "**/adversarial-api.spec.ts",
+          "**/health.spec.ts",
+          "**/no-limit-on-help.spec.ts",
+          "**/slow-network.spec.ts",
+          "**/interaction-latency.spec.ts",
+          "**/interaction-latency-busy.spec.ts",
+          "**/staff-alert-worker.spec.ts",
+          "**/stalled-worker.spec.ts",
+          "**/offline-session-hint.spec.ts"
+        ],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/home/runner/work/MCSA/MCSA/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "ci": {
+            "commitHref": "https://github.com/MrsNqobiG/MCSA/commit/da52330b74469ba00a1886767a09a2b7865c149e",
+            "commitHash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "buildHref": "https://github.com/MrsNqobiG/MCSA/actions/runs/53148989632"
+          },
+          "gitCommit": {
+            "shortHash": "da52330",
+            "hash": "da52330b74469ba00a1886767a09a2b7865c149e",
+            "subject": "Merge pull request #174 from MrsNqobiG/gemini/batch-4",
+            "body": "Merge pull request #174 from MrsNqobiG/gemini/batch-4\n\nBatch 4: deletion requests, help stays on top, professional bookings, database time limits",
+            "author": {
+              "name": "nqobile-arch",
+              "email": "356926819+nqobile-arch@users.noreply.github.com",
+              "time": 1798812203000
+            },
+            "committer": {
+              "name": "GitHub",
+              "email": "noreply@github.com",
+              "time": 1798812203000
+            },
+            "branch": "main"
+          },
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "/home/runner/work/MCSA/MCSA/tests/e2e",
+        "snapshotDir": "/home/runner/work/MCSA/MCSA/tests/e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 120000,
+        "use": {
+          "baseURL": "https://localhost:4173",
+          "ignoreHTTPSErrors": true,
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "launchOptions": {
+            "args": [
+              "--ignore-certificate-errors"
+            ]
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "test-results/e2e-report.json"
+        }
+      ],
+      [
+        "/home/runner/work/MCSA/MCSA/tests/e2e/load-failure-reporter.ts",
+        null
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run preview -- --port 4173 --strictPort",
+      "url": "https://localhost:4173",
+      "ignoreHTTPSErrors": true,
+      "env": {
+        "E2E_TLS_DIR": ".certs",
+        "RATE_LIMIT_MULTIPLIER": "20",
+        "ALERT_SENDER": "fake",
+        "VAPID_PUBLIC_KEY": "BGNQN37iDgH-QJiD23uVtirlECXsHeOqPY_tZntlj7oN0hop75tMJC5wQX62ibIAizU7kVEz4Lp-aZrv-H4FZko",
+        "VAPID_PRIVATE_KEY": "EJrxTNe5d2vW2KCXmmQorBW0L_1YoymyauxQpbI5BvM",
+        "VAPID_SUBJECT": "https://example.org"
+      },
+      "reuseExistingServer": false,
+      "timeout": 120000
+    }
+  },
+  "suites": [
+    {
+      "title": "interaction-latency.spec.ts",
+      "file": "interaction-latency.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "\"I'm not safe right now\": tap to numbers within 200 ms of interaction latency at 4× CPU slowdown",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1291,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T14:05:41.458Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "06ed1dc1a67ec1221892-da764c86ed2b49867cff",
+          "file": "interaction-latency.spec.ts",
+          "line": 32,
+          "column": 1
+        },
+        {
+          "title": "\"I'm not safe right now\" after the idle warm-up: tap to numbers within 200 ms at 4× CPU slowdown",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1133,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T14:05:42.825Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "06ed1dc1a67ec1221892-b10b99f971cc03628f7c",
+          "file": "interaction-latency.spec.ts",
+          "line": 41,
+          "column": 1
+        },
+        {
+          "title": "help from the home screen within 200 ms of interaction latency at 4× CPU slowdown",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1581,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T14:05:43.962Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "06ed1dc1a67ec1221892-32774fd75a094fea2fc0",
+          "file": "interaction-latency.spec.ts",
+          "line": 48,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2027-01-01T14:05:40.162Z",
+    "duration": 5440.41,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

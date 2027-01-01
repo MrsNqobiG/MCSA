@@ -1,0 +1,508 @@
+01T14:18:31.778Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:31.780Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:31.780Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+  ✓  526 [firefox] › tests/e2e/onboarding-batch-04-part2.spec.ts:25:3 › N4 (/lock/pin): help first, fits 320 px, axe clean (1.8s)
+  ✓  523 [firefox] › tests/e2e/offline-session-hint.spec.ts:172:1 › another man signs in on this phone before the request is sent: it is deleted, never sent (L94) (9.0s)
+  ✓  527 [firefox] › tests/e2e/onboarding-batch-04-part2.spec.ts:25:3 › N4 (/lock/unlock): help first, fits 320 px, axe clean (2.2s)
+  ✓  529 [firefox] › tests/e2e/onboarding-batch-04-part2.spec.ts:28:1 › N4: both PIN screens say the lock is not switched on yet (2.0s)
+  ✓  530 [firefox] › tests/e2e/onboarding-batch-04-part2.spec.ts:35:1 › N4: the PIN submit is disabled before JavaScript runs (569ms)
+  ✓  528 [firefox] › tests/e2e/offline-session-hint.spec.ts:192:1 › he answers No: nothing is kept and nothing is sent (6.6s)
+  ✓  532 [firefox] › tests/e2e/offline-session-hint.spec.ts:208:1 › opened at HELP with no signal: the numbers, then "I'm not safe right now", which asks him (4.5s)
+  ✓  531 [firefox] › tests/e2e/own-post.spec.ts:31:1 › he opens a post from the feed, answers it, and the author sees the answer; reactions and Save hold after a reload (8.5s)
+  ✓  533 [firefox] › tests/e2e/offline-session-hint.spec.ts:219:1 › the start-up check answers with an error, not "signed out": he is still known by the hint (4.9s)
+  ✓  534 [firefox] › tests/e2e/own-post.spec.ts:73:1 › the author edits, turns replies off and on, and deletes; the other man sees each one (9.7s)
+  ✓  535 [firefox] › tests/e2e/offline-session-hint.spec.ts:228:1 › after log-out, no signal at start-up: the hint went with the log-out; numbers only, nothing asked, nothing kept (7.0s)
+[WebServer] {"t":"2027-01-01T14:19:01.752Z","level":"warn","msg":"tier1_timeouts_swept","count":4}
+[WebServer] {"t":"2027-01-01T14:19:01.777Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:19:01.778Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:19:01.779Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+  ✓  537 [firefox] › tests/e2e/offline-session-hint.spec.ts:243:1 › never signed in on this phone, no signal: numbers only, as before (5.3s)
+  ✓  536 [firefox] › tests/e2e/own-post.spec.ts:114:1 › a reply has its own menu: he deletes his own; the other man can report it and block the writer (6.8s)
+  ✓  539 [firefox] › tests/e2e/own-post.spec.ts:144:1 › when it cannot be done it says so and loses nothing (3.0s)
+  ✓  538 [firefox] › tests/e2e/passphrase-step.spec.ts:32:1 › delete: a wrong passphrase gives the real reason, he stays signed in, and nothing is planned or cleared; the right one deletes (5.4s)
+  ✓  541 [firefox] › tests/e2e/passphrase-step.spec.ts:61:1 › delete: "Keep my account" on the passphrase step changes nothing (2.7s)
+  ✓  540 [firefox] › tests/e2e/own-post.spec.ts:168:1 › the composer: a post with no replies; a post that is not saved says so and gives the words back (6.4s)
+  ✓  542 [firefox] › tests/e2e/passphrase-step.spec.ts:71:1 › download: asked, refused, locked, then the file with his own data; the passphrase is never in an address or kept (3.2s)
+  ✓  543 [firefox] › tests/e2e/own-post.spec.ts:193:1 › signed out: each page asks him to sign in, with help still there (1.8s)
+  ✓  544 [firefox] › tests/e2e/profile-batch-09-part1.spec.ts:16:3 › N27 (/profile/days): signed out, HelpLink first, fits 320 px with zero overflow, passes axe + target-size (2.6s)
+  ✓  546 [firefox] › tests/e2e/profile-batch-09-part1.spec.ts:16:3 › PF-01 (/profile/preview): signed out, HelpLink first, fits 320 px with zero overflow, passes axe + target-size (3.2s)
+  ✓  547 [firefox] › tests/e2e/profile-batch-09-part1.spec.ts:16:3 › PF-02 (/profile/avatar): signed out, HelpLink first, fits 320 px with zero overflow, passes axe + target-size (1.8s)
+  ✓  545 [firefox] › tests/e2e/own-post.spec.ts:201:1 › each page at 320 px, in light and dark, at large text: nothing cut off, axe clean, help first (9.1s)
+  ✓  548 [firefox] › tests/e2e/profile-batch-09-part1.spec.ts:16:3 › PF-06 (/profile/milestones): signed out, HelpLink first, fits 320 px with zero overflow, passes axe + target-size (2.0s)
+  ✓  550 [firefox] › tests/e2e/progress.spec.ts:41:1 › nothing yet, then a post and a Plan step: his week, his days and his milestones all show it (5.7s)
+  ✓  549 [firefox] › tests/e2e/profile-later-offline.spec.ts:18:36 › no signal, and Profile is on his phone: it opens (7.2s)
+[WebServer] {"t":"2027-01-01T14:19:31.762Z","level":"warn","msg":"tier1_timeouts_swept","count":3}
+[WebServer] {"t":"2027-01-01T14:19:31.857Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:19:31.858Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:19:31.858Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+  ✓  551 [firefox] › tests/e2e/progress.spec.ts:74:1 › sharing outside MCSA copies the words with no handle and no link (2.8s)
+  ✓  553 [firefox] › tests/e2e/progress.spec.ts:101:1 › How others see me is what the other man really gets; My avatar is the one he picked (3.2s)
+  ✓  552 [firefox] › tests/e2e/profile-later-offline.spec.ts:18:36 › no signal, and the phone has no copy of Profile any more: he has Settings, Back and Help, never an empty screen (6.6s)
+  ✓  554 [firefox] › tests/e2e/progress.spec.ts:119:1 › no signal: each page says so, never an empty week, and Try again works (3.3s)
+  ✓  556 [firefox] › tests/e2e/progress.spec.ts:132:1 › each page at 320 px, light and dark, large text: nothing cut off, axe clean, help first (12.5s)
+  ✓  555 [firefox] › tests/e2e/protect-offline.spec.ts:30:1 › he blocks, mutes and reports with no signal; it all goes by itself, once, and nothing he wrote to a blocked man goes (15.7s)
+  ✓  558 [firefox] › tests/e2e/protect-offline.spec.ts:111:1 › he changes his mind before it goes: only the last choice counts; another man on this phone never sends it (8.0s)
+  ✓  557 [firefox] › tests/e2e/rally.spec.ts:16:1 › F6: a brother asks for a rally; the man says yes; only then can the moderator open it (10.4s)
+[WebServer] {"t":"2027-01-01T14:20:01.762Z","level":"warn","msg":"tier1_timeouts_swept","count":4}
+[WebServer] {"t":"2027-01-01T14:20:01.783Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:20:01.784Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:20:01.785Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:20:01.785Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  559 [firefox] › tests/e2e/protect-offline.spec.ts:136:1 › the first time on this phone, he reports a post from Home with no signal: it is kept, and goes (5.3s)
+  ✓  560 [firefox] › tests/e2e/rally.spec.ts:69:1 › ask for a rally → moderator opens words → a peer word is in review until shown (12.1s)
+  ✓  561 [firefox] › tests/e2e/protect-offline.spec.ts:156:63 › G81: the same on a slow phone that is still finding out whose it is, with nobody else on it before: it is kept as his, and goes as his (10.8s)
+  ✓  562 [firefox] › tests/e2e/reactions-membership.spec.ts:34:1 › Respect is saved: one man gives it, the author sees the count, it survives a reload, and it can be taken back (6.3s)
+  ✓  564 [firefox] › tests/e2e/reactions-membership.spec.ts:67:1 › join and leave: the JOIN pill on the room, and the design's own "Leave this room" button in room settings (3.6s)
+  ✓  565 [firefox] › tests/e2e/reactions-membership.spec.ts:95:1 › signed out: JOIN asks him to sign in (1.3s)
+  ✓  566 [firefox] › tests/e2e/recovered-batch-2.spec.ts:23:1 › signed out: MS-05 and N32 say so, name nobody and send nothing but reads (2.0s)
+  ✓  563 [firefox] › tests/e2e/protect-offline.spec.ts:156:63 › G81: the same on a slow phone that is still finding out whose it is, with another man on it before: it is kept as his, and goes as his (12.6s)
+[WebServer] {"t":"2027-01-01T14:20:31.791Z","level":"warn","msg":"tier1_timeouts_swept","count":5}
+[WebServer] {"t":"2027-01-01T14:20:31.793Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:20:31.794Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:20:31.794Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+  ✓  567 [firefox] › tests/e2e/recovered-batch-2.spec.ts:35:1 › MS-05: opened from the message screen, names no room, leaves messages unread; Block leads to the real block (6.5s)
+  ✓  569 [firefox] › tests/e2e/recovered-batch-2.spec.ts:71:1 › N32: a failed save leaves the switch alone; a real one is still off after a reload (3.7s)
+  ✓  568 [firefox] › tests/e2e/protect-offline.spec.ts:187:1 › the block can not go yet but messages can: what he wrote to that man never goes, not even after he unblocks him; his last choice is the one that counts (11.4s)
+  ✓  570 [firefox] › tests/e2e/recovered-batch-2.spec.ts:98:3 › with the service worker › ON-03: says ready only for what is really kept, and drops a part that is gone (5.0s)
+  ✓  572 [firefox] › tests/e2e/recovered-batch-2.spec.ts:114:1 › ST-16: reached from the journal, says there is no backup, and offers nothing to switch on (2.7s)
+  ✓  573 [firefox] › tests/e2e/recovery-feed.spec.ts:36:1 › recovery: a saved code gets him back in, changes the passphrase, burns the code, and offers a fresh set (5.5s)
+  ✓  571 [firefox] › tests/e2e/protect-offline.spec.ts:241:1 › what the server refuses later is said once, on whatever page he is; a man whose block still waits is not on Home (10.8s)
+  ✓  575 [firefox] › tests/e2e/reply-help.spec.ts:47:3 › on a small phone › a room (5.3s)
+  ✓  574 [firefox] › tests/e2e/recovery-feed.spec.ts:86:1 › feed: what one man shares through the composer, another man sees — and it survives a reload (6.8s)
+[WebServer] {"t":"2027-01-01T14:21:01.758Z","level":"warn","msg":"tier1_claims_returned","count":2}
+[WebServer] {"t":"2027-01-01T14:21:01.901Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:21:01.903Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:21:01.905Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+  ✓  576 [firefox] › tests/e2e/reply-help.spec.ts:52:3 › on a small phone › a rally (7.1s)
+  ✓  577 [firefox] › tests/e2e/recovery-feed.spec.ts:112:1 › rooms: the message box sends for real; Better Man Journey stays behind its wall until he opens the room (8.0s)
+  ✓  579 [firefox] › tests/e2e/recovery-feed.spec.ts:153:1 › signed out: the room message box asks him to sign in instead of pretending to send (2.2s)
+  ✓  578 [firefox] › tests/e2e/review-pr5-a.spec.ts:24:1 › Home: "Ask for a rally" really asks, a second tap takes it back, and a failed ask does not say "Rally asked" (3.9s)
+  ✓  580 [firefox] › tests/e2e/room-join-early.spec.ts:5:1 › Join tapped early counts once he is known; when it does not go he is told (3.3s)
+  ✓  581 [firefox] › tests/e2e/review-pr5-a.spec.ts:48:1 › an unfinished log-out never takes a man off a help page (8.8s)
+  ✓  583 [firefox] › tests/e2e/review-pr5-a.spec.ts:63:1 › "Is this normal?" says that no clinician has signed its cards (816ms)
+  ✓  584 [firefox] › tests/e2e/review-pr5-a.spec.ts:68:1 › deleting a Plan while signed out says the other man keeps his copy, and where to take it back (2.7s)
+  ✓  585 [firefox] › tests/e2e/review-pr5-a.spec.ts:94:1 › Plans to back shows the "a copy may be left" warning even when he has no list to show (1.3s)
+  ✓  586 [firefox] › tests/e2e/review-pr5-a.spec.ts:102:1 › the help offer shows and stays when heavy words are sent as a reply, and when a post is edited to them (2.0s)
+  ✓  587 [firefox] › tests/e2e/session-race-more.spec.ts:48:1 › a post shared before the session check answers reaches the server once, with his room, words and rally ask (3.1s)
+  ✓  588 [firefox] › tests/e2e/session-race-more.spec.ts:67:1 › signed in, the session check fails: a shared post is not lost silently, he is told, and nothing is sent (1.9s)
+  ✓  589 [firefox] › tests/e2e/session-race-more.spec.ts:78:1 › signed out: sharing sends nothing and shows no false notice (2.5s)
+[WebServer] {"t":"2027-01-01T14:21:31.786Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:21:31.787Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:21:31.788Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+  ✓  590 [firefox] › tests/e2e/session-race-more.spec.ts:92:1 › a lesson step taken before the session check answers is saved, as step 1 (2.7s)
+  ✓  591 [firefox] › tests/e2e/session-race-more.spec.ts:109:1 › a lesson step: the session check fails, he is told once; signed out, nothing and no notice (3.5s)
+  ✓  592 [firefox] › tests/e2e/session-race-more.spec.ts:135:1 › an avatar chosen before the session check answers is saved (the deep link /?screen=avatar) (2.5s)
+  ✓  593 [firefox] › tests/e2e/settings-batch-11-part1.spec.ts:17:3 › N35 (/settings/download-data): help first, fits 320 px, passes axe (1.9s)
+  ✓  594 [firefox] › tests/e2e/settings-batch-11-part1.spec.ts:17:3 › N41 (/settings/about): help first, fits 320 px, passes axe (1.8s)
+  ✓  595 [firefox] › tests/e2e/settings-batch-11-part1.spec.ts:17:3 › ST-04 (/settings/language): help first, fits 320 px, passes axe (1.8s)
+  ✓  596 [firefox] › tests/e2e/settings-batch-11-part1.spec.ts:17:3 › N113 (/settings/phone-mode): help first, fits 320 px, passes axe (1.8s)
+  ✓  597 [firefox] › tests/e2e/settings-batch-11-part1.spec.ts:30:1 › N35 signed out: the real export answers 401 and the page says sign in first (1.4s)
+  ✓  598 [firefox] › tests/e2e/settings-batch-11-part1.spec.ts:38:1 › N35 server error: a plain error, nothing claimed as downloaded (2.4s)
+  ✓  599 [firefox] › tests/e2e/settings-batch-11-part1.spec.ts:46:1 › N35 signed in: no passphrase or a wrong one gives nothing; the right one downloads his real file (2.7s)
+  ✓  600 [firefox] › tests/e2e/settings-batch-11-part1.spec.ts:66:1 › ST-04 keeps the choice on this phone under the app key (1.5s)
+  ✓  601 [firefox] › tests/e2e/settings-batch-11-part1.spec.ts:75:1 › N113 switches the app mode (the same key and <html> mark as Settings S1) (1.5s)
+[WebServer] {"t":"2027-01-01T14:22:01.795Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:22:01.796Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:22:01.797Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+  ✓  602 [firefox] › tests/e2e/shared-phone.spec.ts:32:1 › the next man starts with an empty journal; the first finds his own again; his log-out clears only his (12.3s)
+  ✓  603 [firefox] › tests/e2e/shared-phone.spec.ts:82:1 › records a log-out could not delete in time are deleted before the next man can be given them (6.0s)
+  ✓  604 [firefox] › tests/e2e/shared-phone.spec.ts:101:1 › the first man asked to delete everything and the reply was lost; when the next man signs in, only the first man's journal goes (5.3s)
+  ✓  605 [firefox] › tests/e2e/shared-phone.spec.ts:118:1 › a journal page left open by the first man never writes into the next man's: it starts again as his (5.4s)
+  ✓  606 [firefox] › tests/e2e/shared-phone.spec.ts:135:1 › a man who signs in and goes straight to his journal, never opening Home, does not see the last man's (4.1s)
+[WebServer] {"t":"2027-01-01T14:22:31.865Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:22:31.866Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:22:31.866Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+  ✓  607 [firefox] › tests/e2e/shared-phone.spec.ts:153:1 › a sixth man takes the place of the one who has been away longest, not of the one who signed in first (3.9s)
+  ✓  608 [firefox] › tests/e2e/shared-phone.spec.ts:166:1 › the Delete page of the last man, still open, never deletes the next man's account (2.6s)
+  ✓  609 [firefox] › tests/e2e/shared-phone.spec.ts:176:1 › leftovers of a whole-phone clear that did not finish are never the next man's (4.5s)
+  ✓  610 [firefox] › tests/e2e/signed-out-help.spec.ts:49:1 › his session ended with the page open: sent at once without his name, the numbers first, nothing kept, no thread (4.0s)
+  ✓  611 [firefox] › tests/e2e/signed-out-help.spec.ts:68:1 › the reply is lost: it is sent again under the same one-time reference, and he reads one true line (2.0s)
+  ✓  612 [firefox] › tests/e2e/signed-out-help.spec.ts:89:3 › no signal at start, then signal, the start-up answer landing first: one request and one true line (6.0s)
+  ✓  613 [firefox] › tests/e2e/signed-out-help.spec.ts:89:3 › no signal at start, then signal, the request landing first: one request and one true line (4.6s)
+[WebServer] {"t":"2027-01-01T14:23:01.787Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:23:01.788Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:23:01.788Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+  ✓  614 [firefox] › tests/e2e/signed-out-help.spec.ts:118:1 › left on the phone from before: nothing says what it is until he has signed in; then he is told plainly, with its age (4.3s)
+  ✓  615 [firefox] › tests/e2e/signed-out-help.spec.ts:154:1 › left on the phone from before, and a different man signs in: he sees nothing about it, and it is never sent (7.3s)
+
+SCAN STEPS TO HELP — Tab presses until a help control has focus, then Enter (cap 200)
+— mock-up screens —
+landing                                        1  numbers shown
+role                                           1  numbers shown
+popia                                          1  numbers shown
+consent                                        1  numbers shown
+avatar                                         1  numbers shown
+home                                           1  numbers shown
+composer                                       1  numbers shown
+crisis                                         1  numbers shown
+help                                           0  numbers shown
+room                                           1  numbers shown
+rooms                                          1  numbers shown
+rally                                          1  numbers shown
+map                                            1  numbers shown
+profile                                        1  numbers shown
+member                                         1  numbers shown
+search                                         1  numbers shown
+saved                                          1  numbers shown
+roomSettings                                   1  numbers shown
+dms                                            1  numbers shown
+dm                                             1  numbers shown
+experts                                        1  numbers shown
+expertProfile                                  1  numbers shown
+book                                           1  numbers shown
+bigbro                                         1  numbers shown
+notifs                                         1  numbers shown
+learn                                          1  numbers shown
+lesson                                         1  numbers shown
+settings                                       1  numbers shown
+privacy                                        1  numbers shown
+pro1                                           1  numbers shown
+pro2                                           1  numbers shown
+pro3                                           1  numbers shown
+expert                                         1  numbers shown
+session                                        1  numbers shown
+health                                         1  numbers shown
+mod                                            1  numbers shown
+escalation                                     1  numbers shown
+checkin overlay                                1  numbers shown
+sticker overlay                                1  numbers shown
+dm locked                                      1  numbers shown
+— native pages —
+/help                                          0  numbers shown
+/help/numbers                                  0  numbers shown
+/help/write                                    0  numbers shown
+/help/someone-else                             1  numbers shown
+/signin                                        1  numbers shown
+/recover                                       1  numbers shown
+/directory                                     1  numbers shown
+/access                                        1  numbers shown
+/tools                                         1  numbers shown
+/tools/box                                     1  numbers shown
+/journal                                       1  numbers shown
+/goals                                         1  numbers shown
+/care (signed out)                             0  numbers shown
+/privacy/access (signed out)                   1  numbers shown
+/privacy/receipts (signed out)                 1  numbers shown
+/expert (signed out → 403 page)                1  numbers shown
+/review (signed out → 403 page)                1  numbers shown
+/appeals/new                                   1  numbers shown
+/appeals/outcome                               1  numbers shown
+/ask-expert                                    1  numbers shown
+/ask-expert/mine                               1  numbers shown
+/ask-expert/sent                               1  numbers shown
+/avatar/gallery                                1  numbers shown
+/avatar/scene                                  1  numbers shown
+/better-man                                    1  numbers shown
+/better-man/brothers-fund                      1  numbers shown
+/better-man/challenges                         1  numbers shown
+/better-man/courses                            1  numbers shown
+/better-man/courses/extra                      1  numbers shown
+/better-man/journal/privacy                    1  numbers shown
+/better-man/tools/patterns                     1  numbers shown
+/messages                                      1  numbers shown
+/messages/receipts                             1  numbers shown
+/safety/mute                                   1  numbers shown
+/settings/messages                             1  numbers shown
+/messages/ask                                  1  numbers shown
+/better-man/lookback                           1  numbers shown
+/better-man/man-power/terms                    1  numbers shown
+/better-man/plans                              1  numbers shown
+/better-man/plans/new                          1  numbers shown
+/better-man/pros                               1  numbers shown
+/better-man/tasks/confirm                      1  numbers shown
+/better-man/tasks/offer                        1  numbers shown
+/better-man/tools                              1  numbers shown
+/better-man/tools/is-this-normal               1  numbers shown
+/better-man/welcome                            1  numbers shown
+/bookings                                      1  numbers shown
+/bookings/reminders                            1  numbers shown
+/bookings/after                                1  numbers shown
+/bookings/questions                            1  numbers shown
+/bookings/share                                1  numbers shown
+/bookings/change                               1  numbers shown
+/bookings/confirmation                         1  numbers shown
+/challenges                                    1  numbers shown
+/profile/man-power                             1  numbers shown
+/profile/man-power/how                         1  numbers shown
+/challenges/leaderboard                        1  numbers shown
+/challenges/new                                1  numbers shown
+/challenges/scoring                            1  numbers shown
+/challenges/walkthrough                        1  numbers shown
+/crews                                         1  numbers shown
+/crews/browse                                  1  numbers shown
+/crews/charter                                 1  numbers shown
+/crews/first                                   1  numbers shown
+/crews/join                                    1  numbers shown
+/crews/start                                   1  numbers shown
+/events                                        1  numbers shown
+/events/linkups                                1  numbers shown
+/events/linkups/new                            1  numbers shown
+/firesides/request                             1  numbers shown
+/firesides/ritual                              1  numbers shown
+/firesides/rules                               1  numbers shown
+/firesides/timeout                             1  numbers shown
+/for-family                                    1  numbers shown
+/goodbye                                       1  numbers shown
+/lock/pin                                      1  numbers shown
+/lock/unlock                                   1  numbers shown
+/majita/map                                    1  numbers shown
+/majita/new-brothers                           1  numbers shown
+/majita/week/check-ins                         1  numbers shown
+/majita/week                                   1  numbers shown
+/messages/notices                              1  numbers shown
+/messages/notices/decision                     1  numbers shown
+/messages/why                                  1  numbers shown
+/partners                                      1  numbers shown
+/pass-it-down                                  1  numbers shown
+/posts/held                                    1  numbers shown
+/posts/report                                  1  numbers shown
+/profile/avatar                                1  numbers shown
+/profile/awards                                1  numbers shown
+/profile/days                                  1  numbers shown
+/profile/milestones                            1  numbers shown
+/profile/preview                               1  numbers shown
+/rally/confirm                                 1  numbers shown
+/rally/request                                 1  numbers shown
+/recover/cant-get-in                           1  numbers shown
+/safety/block                                  1  numbers shown
+/session-expired                               1  numbers shown
+/profile/pros                                  1  numbers shown
+/settings/area                                 1  numbers shown
+/profile/edit                                  1  numbers shown
+/privacy/receipts                              1  numbers shown
+/privacy/receipts/1                            1  numbers shown
+/settings/contact                              1  numbers shown
+/settings/phone-mode/mix                       1  numbers shown
+/settings/waiting                              1  numbers shown
+/settings/devices                              1  numbers shown
+/settings/keep-account                         1  numbers shown
+/settings/shared-phone                         1  numbers shown
+/settings/low-battery                          1  numbers shown
+/better-man/downloads                          1  numbers shown
+/messages/lock-preview                         1  numbers shown
+/settings/notifications                        1  numbers shown
+/settings/backup                               1  numbers shown
+/welcome/ready                                 1  numbers shown
+/messages/[id]/info                            1  numbers shown
+/settings/blocked                              1  numbers shown
+/settings/blocked/unblock                      1  numbers shown
+/settings/about                                1  numbers shown
+/settings/download-data                        1  numbers shown
+/settings/language                             1  numbers shown
+/settings/phone-mode                           1  numbers shown
+/cosign                                        1  numbers shown
+/shoutouts                                     1  numbers shown
+/shoutouts/new                                 1  numbers shown
+/system/maintenance                            1  numbers shown
+/system/storage-cleared                        1  numbers shown
+/system/update-available                       1  numbers shown
+/webinars                                      1  numbers shown
+/welcome/about                                 1  numbers shown
+/welcome/access                                1  numbers shown
+/welcome/age                                   1  numbers shown
+/welcome/card                                  1  numbers shown
+/welcome/install                               1  numbers shown
+/welcome/install/iphone                        1  numbers shown
+/welcome/no-signal                             1  numbers shown
+/welcome/someone-else                          1  numbers shown
+/welcome/story                                 1  numbers shown
+/welcome/tour                                  1  numbers shown
+/welcome/under-18                              1  numbers shown
+/welcome/walkout                               1  numbers shown
+/wins                                          1  numbers shown
+/wins/new                                      1  numbers shown
+/worried                                       1  numbers shown
+— staff pages (signed in) —
+/expert (claim view, signed in)                1  numbers shown
+/expert/alerts (signed in)                     1  numbers shown
+/review (asks why, signed in)                  1  numbers shown
+/review (queue, signed in)                     1  numbers shown
+/mfa/enrol (enrolled; add a passkey)           1  numbers shown
+/moderate (asks why, signed in)                1  numbers shown
+/moderate (queue, signed in)                   1  numbers shown
+/moderate/decisions (asks why, signed in)           1  numbers shown
+/moderate/decisions (log, signed in)           1  numbers shown
+/verify (asks why, signed in)                  1  numbers shown
+/verify (queue, signed in)                     1  numbers shown
+
+  ✓  616 [firefox] › tests/e2e/signed-out-help.spec.ts:197:3 › no signal and slow phone storage, opened at help: "I'm not safe" still comes, and is kept (F67) (12.0s)
+SCAN STEPS TO CLAIM (H4) — from /expert load to the first Claim button: 5 (39 tickets listed)
+
+  ✓  582 [firefox] › tests/e2e/scan-steps.spec.ts:41:1 › keyboard scan steps to help, from every screen and page (2.2m)
+[WebServer] {"t":"2027-01-01T14:23:31.797Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:23:31.797Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:23:31.798Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:23:31.798Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  618 [firefox] › tests/e2e/slow-log-out.spec.ts:77:1 › the next man's journal is not deleted by a clearing the last man left (10.4s)
+  ✓  617 [firefox] › tests/e2e/signed-out-help.spec.ts:197:3 › no signal and slow phone storage, opened at home: "I'm not safe" still comes, and is kept (F67) (12.2s)
+  ✓  620 [firefox] › tests/e2e/signed-out-help.spec.ts:212:1 › no signal at start, then signal and a real "signed out", then the late answer: the button does not come back (F67) (9.2s)
+  ✓  619 [firefox] › tests/e2e/slow-log-out.spec.ts:86:1 › the next man's kept "I'm not safe" is not deleted by a clearing the last man left (11.5s)
+  ✓  622 [firefox] › tests/e2e/slow-log-out.spec.ts:95:1 › one man: he logs out, signs in again, and what he then keeps is not deleted by his own old clearing (8.0s)
+  ✓  621 [firefox] › tests/e2e/stalled-files.spec.ts:14:5 › the plain message, with no worker (every browser) › /?screen=home, motion no-preference: quiet at first, then says so, and help works as it says (13.6s)
+  ✓  623 [firefox] › tests/e2e/slow-log-out.spec.ts:107:1 › what the last man left is really gone once the delete can finish (this must go on passing) (9.4s)
+[WebServer] {"t":"2027-01-01T14:24:01.798Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:24:01.798Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:24:01.799Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:24:01.799Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  625 [firefox] › tests/e2e/slow-log-out.spec.ts:118:1 › nothing owed: "I'm not safe" is kept, and still there at the next open (the check the two above rest on) (2.0s)
+  ✓  624 [firefox] › tests/e2e/stalled-files.spec.ts:14:5 › the plain message, with no worker (every browser) › /signin, motion no-preference: quiet at first, then says so, and help works as it says (12.7s)
+  ✓  626 [firefox] › tests/e2e/slow-log-out.spec.ts:144:1 › A logs out and the delete is slow; B signs in, writes and sets the app: the next open takes nothing of his (12.3s)
+  ✓  627 [firefox] › tests/e2e/stalled-files.spec.ts:14:5 › the plain message, with no worker (every browser) › /?screen=home, motion reduce: quiet at first, then says so, and help works as it says (12.9s)
+  ✓  628 [firefox] › tests/e2e/slow-log-out.spec.ts:154:1 › one man: he logs out slowly, signs back in and writes; his new words stay and the old ones are gone (11.1s)
+[WebServer] {"t":"2027-01-01T14:24:31.785Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:24:31.786Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:24:31.786Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:24:31.786Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  629 [firefox] › tests/e2e/stalled-files.spec.ts:14:5 › the plain message, with no worker (every browser) › /signin, motion reduce: quiet at first, then says so, and help works as it says (12.7s)
+  ✓  630 [firefox] › tests/e2e/slow-log-out.spec.ts:160:1 › the journal itself is what is slow: the next man is told it can't open, never shown the other's; then it is his (12.5s)
+  ✓  631 [firefox] › tests/e2e/stalled-files.spec.ts:27:3 › the plain message, with no worker (every browser) › calm screen: it still says so, with no animation at any moment (12.6s)
+  ✓  632 [firefox] › tests/e2e/slow-log-out.spec.ts:166:1 › two men keep things here; one leaves slowly and a third takes his place: the other keeps his, and nobody sees the leaver's (15.2s)
+  ✓  633 [firefox] › tests/e2e/stalled-files.spec.ts:36:3 › the plain message, with no worker (every browser) › a page whose code runs never says it, and neither does the help card (13.9s)
+[WebServer] {"t":"2027-01-01T14:25:01.765Z","level":"warn","msg":"tier1_timeouts_swept","count":5}
+[WebServer] {"t":"2027-01-01T14:25:01.912Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:25:01.918Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:25:01.922Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:25:01.925Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  635 [firefox] › tests/e2e/switch-role.spec.ts:11:1 › A2b signed out: four consent switches, named by their titles, starting as the design sets them (1.7s)
+  ✓  636 [firefox] › tests/e2e/switch-role.spec.ts:25:1 › A2 signed out: three tick boxes are checkboxes, unticked until he ticks one (1.9s)
+  ✓  637 [firefox] › tests/e2e/switch-role.spec.ts:33:1 › A18: the room switches start as the design sets them (786ms)
+  ✓  638 [firefox] › tests/e2e/switch-role.spec.ts:38:1 › S2 signed in: what a screen reader hears matches what the server holds, before and after a tap (2.6s)
+  ✓  634 [firefox] › tests/e2e/slow-log-out.spec.ts:174:1 › what waits to be sent, and the inbox: the leaver's go before the next man's are kept, and the next man's stay (15.4s)
+  ✓  639 [firefox] › tests/e2e/sync-honest-states.spec.ts:29:1 › a check-in made with no signal: a server error never shows "Sent."; the server's yes does, without a reload (4.0s)
+  ✓  641 [firefox] › tests/e2e/sync-honest-states.spec.ts:54:1 › a consent move made with no signal says "Sent." once the server takes it (1.8s)
+  ✓  640 [firefox] › tests/e2e/slow-log-out.spec.ts:182:1 › the app is closed before anything is cleared, and the next man signs in: only what was there goes (6.4s)
+  ✓  642 [firefox] › tests/e2e/sync-honest-states.spec.ts:66:1 › the line is never on HELP, and log-out clears it (4.0s)
+  ✓  644 [firefox] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › N82 (/system/update-available): help first, fits 320 px, passes axe (1.9s)
+  ✓  643 [firefox] › tests/e2e/slow-log-out.spec.ts:189:1 › it can't be told whose clearing is owed: the man who is here keeps his words and his settings (4.2s)
+  ✓  645 [firefox] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › N83 (/system/storage-cleared): help first, fits 320 px, passes axe (2.2s)
+  ✓  647 [firefox] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › N84 (/system/maintenance): help first, fits 320 px, passes axe (2.1s)
+  ✓  648 [firefox] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › MS-20 (/appeals/new): help first, fits 320 px, passes axe (1.6s)
+  ✓  649 [firefox] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › MS-21 (/appeals/outcome): help first, fits 320 px, passes axe (1.4s)
+  ✓  646 [firefox] › tests/e2e/slow-log-out.spec.ts:194:1 › HELP and the app open while a clearing is stuck (7.7s)
+  ✓  650 [firefox] › tests/e2e/system-batch-20-part1.spec.ts:31:1 › N82: no reload is offered on a help screen; otherwise Reload now really reloads (1.7s)
+[WebServer] {"t":"2027-01-01T14:25:31.816Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:25:31.817Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:25:31.818Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:25:31.819Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  652 [firefox] › tests/e2e/system-batch-20-part1.spec.ts:42:1 › N84 and N83 link to the help numbers (3.1s)
+  ✓  653 [firefox] › tests/e2e/today-card.spec.ts:21:1 › what waits on him is on Home, opens where he deals with it, and then is gone (6.9s)
+  ✓  654 [firefox] › tests/e2e/today-card.spec.ts:46:1 › his next step comes from his phone only, never with his words, and goes when today is ticked (3.4s)
+  ✓  651 [firefox] › tests/e2e/slow-log-out.spec.ts:201:35 › still owed across two more opens, the app closed in between: the next man loses nothing (14.4s)
+  ✓  655 [firefox] › tests/e2e/today-card.spec.ts:70:1 › no answer: it says so, keeps what is on the screen, and Try again works; a visitor sees no card (6.1s)
+  ✓  656 [firefox] › tests/e2e/slow-log-out.spec.ts:201:35 › still owed across two more opens, the app closed in between: the same man, back again, loses nothing (14.2s)
+  ✓  657 [firefox] › tests/e2e/today-card.spec.ts:90:1 › no signal: Home shows the posts this phone last saw, says so, and lets him press nothing that could not be saved; gone once he is signed out (9.3s)
+[WebServer] {"t":"2027-01-01T14:26:01.805Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:26:01.806Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:26:01.807Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:26:01.808Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  658 [firefox] › tests/e2e/slow-log-out.spec.ts:208:35 › signal is back at the next open, the old clearing still owed: the next man's request for a person arrives once, as him (14.0s)
+  ✓  659 [firefox] › tests/e2e/who-is-here.spec.ts:29:1 › a slow line: he blocks a man, and it is his own block, the first time he presses (14.3s)
+  ✓  661 [firefox] › tests/e2e/who-is-here.spec.ts:35:1 › no signal: he is not told that it waits, or that somebody else is signed in; with signal the same page blocks him (5.3s)
+  ✓  660 [firefox] › tests/e2e/slow-log-out.spec.ts:208:35 › signal is back at the next open, the old clearing still owed: the same man, back again: request for a person arrives once, as him (12.9s)
+  ✓  662 [firefox] › tests/e2e/who-is-here.spec.ts:40:1 › a slow line: his report is his own (8.8s)
+  ✓  664 [firefox] › tests/e2e/who-is-here.spec.ts:46:1 › no signal: Messages does not show him the last man's inbox (5.0s)
+[WebServer] {"t":"2027-01-01T14:26:32.068Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:26:32.069Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:26:32.069Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:26:32.069Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  663 [firefox] › tests/e2e/slow-log-out.spec.ts:222:1 › the last man's own kept "I'm not safe" is never sent by the next man (8.1s)
+  ✓  665 [firefox] › tests/e2e/who-is-here.spec.ts:49:1 › he opened the page with signal and it went before he pressed: the block waits under his own name, and goes (6.8s)
+  ✓  666 [firefox] › tests/e2e/slow-log-out.spec.ts:228:1 › a man who has just joined in the app is named at once: his journal never shows the last man's words, even when the rest of the app did not load (7.8s)
+  ✓  668 [firefox] › tests/e2e/slow-log-out.spec.ts:244:1 › the app is killed half-way through the first step, two men on the phone: it is done again, and the other man's journal is still his (5.7s)
+  ✓  667 [firefox] › tests/e2e/who-is-here.spec.ts:54:1 › a slow line: he takes away a mute, and it is his own that goes (8.7s)
+  ✓  669 [firefox] › tests/e2e/slow-log-out.spec.ts:256:1 › he logs out before a slow phone has written down whose records these are: his words still go (6.3s)
+  ✓  670 [firefox] › tests/e2e/who-is-here.spec.ts:59:1 › no signal: the blocked list does not show him who the last man blocked (5.5s)
+  ✓  671 [firefox] › tests/e2e/slow-log-out.spec.ts:268:1 › he logs out before the server has said who is here, and nothing on the phone names him yet: the whole phone is cleared, as he is told (2.5s)
+  ✓  672 [firefox] › tests/e2e/slow-log-out.spec.ts:277:1 › Firefox: a page that went away still has his stores open, so a delete would wait for ever: they are emptied, and the next man can write at once (5.9s)
+[WebServer] {"t":"2027-01-01T14:27:01.799Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:27:01.799Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:27:01.800Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:27:01.800Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  673 [firefox] › tests/e2e/slow-log-out.spec.ts:286:1 › a page that goes away while a store is still being opened writes that store down, in Firefox only; one that had its answer writes nothing (2.0s)
+  ✓  674 [firefox] › tests/e2e/slow-log-out.spec.ts:298:1 › a queue that was emptied stays as it is when a signed-out page looks into it: no key is made for it (1.8s)
+  ✓  675 [firefox] › tests/e2e/slow-log-out.spec.ts:305:1 › he is still saving in another tab as his stores go: it is not kept, he is told, and the next man never sees it (4.7s)
+  ✓  676 [firefox] › tests/e2e/slow-log-out.spec.ts:315:1 › his journal, goals, messages and home are open in other tabs when the only man on this phone logs out: none shows or keeps anything of his after it (8.7s)
+  ✓  677 [firefox] › tests/e2e/slow-log-out.spec.ts:345:1 › F279: he saves in one tab and the phone is slow to open his journal; he logs out in another meanwhile: nothing is kept (5.9s)
+  ✓  678 [firefox] › tests/e2e/slow-log-out.spec.ts:367:120 › F279: the first thing he ever keeps, so there is no marker yet (he is written down here); he logs out in another tab meanwhile: nothing is kept (6.5s)
+[WebServer] {"t":"2027-01-01T14:27:31.809Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:27:31.810Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:27:31.810Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:27:31.811Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  679 [firefox] › tests/e2e/slow-log-out.spec.ts:367:120 › F279: the first thing he ever keeps, so there is no marker yet (nobody is written down here yet); he logs out in another tab meanwhile: nothing is kept (5.4s)
+  ✓  680 [firefox] › tests/e2e/slow-log-out.spec.ts:367:120 › F279: the first thing he ever keeps, so there is no marker yet (the phone is too full to make one); he logs out in another tab meanwhile: nothing is kept (5.7s)
+  ✓  681 [firefox] › tests/e2e/slow-log-out.spec.ts:375:1 › F279: nobody logs out. Two tabs of one man, both keeping their first thing: both are kept (3.3s)
+  ✓  682 [firefox] › tests/e2e/slow-log-out.spec.ts:382:1 › F279: nobody logs out, but a full phone gets room while he saves: he is told it is not saved, his words stay in the box, and the next try keeps them (2.7s)
+  ✓  683 [firefox] › tests/e2e/slow-log-out.spec.ts:388:66 › F279: a phone that stays full makes no marker, and still keeps his journal (2.5s)
+  ✓  684 [firefox] › tests/e2e/slow-log-out.spec.ts:388:66 › F279: a phone that blocks this kind of storage makes no marker, and still keeps his journal (2.5s)
+  ✓  685 [firefox] › tests/e2e/slow-log-out.spec.ts:394:1 › F279: his inbox is being kept on the phone, which is slow to open the store; he logs out in another tab meanwhile: nothing is kept (4.9s)
+  ✓  686 [firefox] › tests/e2e/slow-log-out.spec.ts:402:1 › a journal page that heard nothing of the log-out keeps nothing, and leaves when he presses Save (3.6s)
+[WebServer] {"t":"2027-01-01T14:28:01.823Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:28:01.823Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:28:01.824Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:28:01.824Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  687 [firefox] › tests/e2e/slow-log-out.spec.ts:409:1 › a journal page brought back by the Back button after a log-out leaves (3.5s)
+  ✓  688 [firefox] › tests/e2e/slow-log-out.spec.ts:417:1 › his recovery codes are up when he is logged out in another tab: they stay until he has kept them, then this page leaves (5.3s)
+  ✓  689 [firefox] › tests/e2e/slow-log-out.spec.ts:424:43 › his request for a person is on its way when he is logged out in another tab, and it goes: he sees what became of it before this page leaves (8.5s)
+  ✓  690 [firefox] › tests/e2e/slow-log-out.spec.ts:424:43 › his request for a person is on its way when he is logged out in another tab, and it can not go: he sees what became of it before this page leaves (8.7s)
+  ✓  691 [firefox] › tests/e2e/slow-log-out.spec.ts:441:1 › signing in for the first time does not move a man off what he is writing: it is his (2.9s)
+  ✓  692 [firefox] › tests/e2e/slow-log-out.spec.ts:447:1 › a store with no tables that was left open once: it is made whole, and he can write (1.3s)
+[WebServer] {"t":"2027-01-01T14:28:31.757Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2027-01-01T14:28:31.820Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:28:31.821Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:28:31.822Z","level":"error","msg":"monitor_alert","name":"help_path_client_failure","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:28:31.822Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  693 [firefox] › tests/e2e/slow-log-out.spec.ts:452:1 › a store that can't be emptied: the log-out still ends, no lock is left held, and it is still written down (4.4s)
+  ✓  694 [firefox] › tests/e2e/slow-log-out.spec.ts:459:1 › the phone's storage is full, so nothing can be written down: his log-out still clears the phone there and then (2.3s)
+  ✓  695 [firefox] › tests/e2e/slow-log-out.spec.ts:470:37 › F281: the phone is still writing down whose it is when he logs out in another tab: his name is not written back (4.0s)
+  ✓  696 [firefox] › tests/e2e/slow-log-out.spec.ts:470:37 › F281: another man keeps things here too, and the phone is still writing down whose it is when he logs out in another tab: his name is not written back (6.3s)
+  ✓  697 [firefox] › tests/e2e/slow-log-out.spec.ts:483:1 › F282: another tab has read this phone's number and has not written it yet when he logs out: it does not land in the emptied store, and when he was last here goes too (5.4s)
+  ✓  698 [firefox] › tests/e2e/slow-log-out.spec.ts:501:97 › F281: /messages asked who is here before he logged out in another tab, and the answer comes after it: his name is not written back (5.8s)
+[WebServer] {"t":"2027-01-01T14:29:01.827Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:29:01.828Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:29:01.829Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  699 [firefox] › tests/e2e/slow-log-out.spec.ts:501:97 › F281: /settings/contact asked who is here before he logged out in another tab, and the answer comes after it: his name is not written back (4.6s)
+  ✓  700 [firefox] › tests/e2e/slow-log-out.spec.ts:509:1 › F281: the phone is cleared but MCSA has not ended his sign-in yet, and a page asks who is here: his name is not written back (4.2s)
+  ✓  701 [firefox] › tests/e2e/slow-log-out.spec.ts:515:47 › F281: a man whose sign-in named him nowhere on the phone, where nobody was before, is named by the first answer from MCSA (1.4s)
+  ✓  702 [firefox] › tests/e2e/slow-log-out.spec.ts:515:47 › F281: a man whose sign-in named him nowhere on the phone, where another man was before, is named by the first answer from MCSA (3.1s)
+  ✓  703 [firefox] › tests/e2e/slow-log-out.spec.ts:529:124 › F284: he logged out with no signal, and Messages is opened with signal; the page is closed before MCSA answers the log-out: his inbox is not kept again, and the next person reads nothing of it (3.6s)
+  ✓  704 [firefox] › tests/e2e/slow-log-out.spec.ts:529:124 › F284: he logged out with no signal, and Messages is opened with signal; MCSA does not answer the log-out again either: his inbox is not kept again, and the next person reads nothing of it (4.6s)
+  ✓  705 [firefox] › tests/e2e/slow-log-out.spec.ts:539:1 › F284: a man who is signed in, with no log-out owed, still has his inbox when the signal goes (3.0s)
+  ✓  706 [firefox] › tests/e2e/slow-log-out.spec.ts:543:1 › F284: the last man's log-out is still owed when another man signs in: he stays signed in and has his own inbox when the signal goes (4.8s)
+[WebServer] {"t":"2027-01-01T14:29:31.802Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:29:31.803Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:29:31.803Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  707 [firefox] › tests/e2e/slow-log-out.spec.ts:549:1 › F284: records of the last man are still here while his log-out is owed, and MCSA says nobody is signed in: with no signal nothing of his is shown (3.7s)
+  ✓  708 [firefox] › tests/e2e/slow-log-out.spec.ts:566:105 › F284: he logged out with no signal, and Messages is opened with signal; the log-out is answered first and the inbox lands after it, and the page is about to load again: it is not kept (5.9s)
+  ✓  709 [firefox] › tests/e2e/slow-log-out.spec.ts:566:105 › F284: he logged out with no signal, and Messages is opened with signal; the log-out is answered first and the inbox lands after it, and he has typed, so the page does not load again: it is not kept (4.8s)
+  ✓  710 [firefox] › tests/e2e/slow-log-out.spec.ts:573:52 › F284: Messages was opened while a log-out was owed, and stays open; another man signs in in another tab: the open page keeps his inbox and a message he can't send yet (6.0s)
+  ✓  711 [firefox] › tests/e2e/slow-log-out.spec.ts:573:52 › F284: Messages was opened while a log-out was owed, and stays open; the same man signs in in another tab: the open page keeps his inbox and a message he can't send yet (6.2s)
+[WebServer] {"t":"2027-01-01T14:30:01.810Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:30:01.811Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:30:01.812Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+
+
+  1) [firefox] › tests/e2e/just-joined-hint.spec.ts:100:1 › the first man left a journal entry and a post that waits, and the second has only just signed in: with no signal every place takes the phone for the second man's, and he neither sees the first man's things nor adds to them 
+
+    Error: one answer in both
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "55607a09cbd3e9aa"
+    Received: undefined
+
+      104 |   await page.goto('/works-offline.html'); await context.clearCookies(); // his sign-in ended by itself
+      105 |   await neverWritten(context); await signInOnly(page, b); const m = await marks(context);
+    > 106 |   expect(m.here).toMatch(/^[0-9a-f]{16}$/); expect(m.named, 'one answer in both').toBe(m.here); expect(m.hours, 'never longer than the sign-in').toBeLessThanOrEqual(m.session + 0.01);
+          |                                                                                   ^
+      107 |   const next = await againNoSignal(page, context); await askedAndKept(next);
+      108 |   for (const at of ['/?screen=home', '/messages', '/journal']) { await next.goto(at); await next.waitForTimeout(2500); await expect(next.locator('body')).not.toContainText('of the first man'); }
+      109 |   await journal(next, 'journal of the second man'); const now = await marks(context); if (now.named) expect(now.named).toBe(m.here); expect(now.here).toBe(m.here);
+        at /home/runner/work/MCSA/MCSA/tests/e2e/just-joined-hint.spec.ts:106:83
+
+    Error Context: test-results/just-joined-hint-the-first-5dc2d-n-s-things-nor-adds-to-them-firefox/error-context.md
+
+  Slow test file: [firefox] › tests/e2e/slow-log-out.spec.ts (6.5m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [firefox] › tests/e2e/just-joined-hint.spec.ts:100:1 › the first man left a journal entry and a post that waits, and the second has only just signed in: with no signal every place takes the phone for the second man's, and he neither sees the first man's things nor adds to them 
+  710 passed (24.0m)

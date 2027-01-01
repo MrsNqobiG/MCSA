@@ -1,0 +1,487 @@
+ty or not (1.8s)
+  ✓  310 [chromium] › tests/e2e/log-out-help-closed.spec.ts:223:1 › F305: the same, and signal never comes: after the last try he is taken to the numbers and told it did not go, and the page leaves when he does (5.3s)
+  ✓  311 [chromium] › tests/e2e/no-limit-on-help.spec.ts:9:1 › the help card and the ticket API never rate-limit (6.0s)
+  ✓  312 [chromium] › tests/e2e/log-out-help-closed.spec.ts:230:1 › L1000: "Log out?" is up when the page takes him to the numbers itself: nothing lies on top of them (5.7s)
+  ✓  313 [chromium] › tests/e2e/no-mid-word-breaks.spec.ts:12:3 › no word is broken mid-word in headings, buttons and chips at 375 px (7.4s)
+  ✓  314 [chromium] › tests/e2e/log-out-help-closed.spec.ts:246:81 › F307: his page was opened with no signal, so it never knew his name; he is logged out in another tab and another man signs in: his request goes once, under nobody's name (5.5s)
+  ✓  316 [chromium] › tests/e2e/log-out-help-closed.spec.ts:246:81 › F307: his page was opened with no signal, so it never knew his name; his sign-in just ends and another man signs in: his request goes once, under nobody's name (5.1s)
+[WebServer] {"t":"2027-01-01T14:12:19.355Z","level":"warn","msg":"tier1_timeouts_swept","count":4}
+[WebServer] {"t":"2027-01-01T14:12:19.379Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:12:19.382Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:12:19.386Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  315 [chromium] › tests/e2e/no-mid-word-breaks.spec.ts:12:3 › no word is broken mid-word in headings, buttons and chips at 320 px (7.4s)
+  ✓  318 [chromium] › tests/e2e/not-found.spec.ts:5:40 › a page that is not there (light) (834ms)
+  ✓  317 [chromium] › tests/e2e/log-out-help-closed.spec.ts:258:53 › F307: the same page, his sign-in ends and he himself signs in again: his request goes once, under his own name (the open page sends it first) (2.4s)
+  ✓  319 [chromium] › tests/e2e/not-found.spec.ts:5:40 › a page that is not there (dark) (1.1s)
+  ✓  321 [chromium] › tests/e2e/not-found.spec.ts:17:1 › a page that knows more says it, and staff walls keep their own words (472ms)
+  ✓  322 [chromium] › tests/e2e/not-found.spec.ts:23:1 › with scripts off it still leads home and to help (207ms)
+  ✓  320 [chromium] › tests/e2e/log-out-help-closed.spec.ts:258:53 › F307: the same page, his sign-in ends and he himself signs in again: his request goes once, under his own name (the queue sends it first) (2.9s)
+  ✓  323 [chromium] › tests/e2e/notices-not-over-help.spec.ts:23:1 › a session he asked for is answered after he has gone to HELP: the numbers stay free, and he is told when he leaves them (5.2s)
+  ✓  325 [chromium] › tests/e2e/notices-not-over-help.spec.ts:44:1 › his Respect is refused after he has gone to HELP: the numbers stay free, and he is told when he leaves them (1.5s)
+  ✓  324 [chromium] › tests/e2e/log-out-help-closed.spec.ts:285:1 › F306: a log-out in another tab took the kept copy and he goes back from HELP: the page stays, the request goes without his name when signal is back, and he sees that it did (4.8s)
+  ✓  326 [chromium] › tests/e2e/notifications-learn.spec.ts:13:1 › notifications carry the real count; learn progress survives a reload (2.2s)
+  ✓  328 [chromium] › tests/e2e/offline-queue.spec.ts:60:1 › consent switch with no signal: kept encrypted on the phone, he is told, and it lands on the next open (1.7s)
+  ✓  329 [chromium] › tests/e2e/offline-queue.spec.ts:82:1 › check-in with no signal: kept, never shown as sent, and sent when signal returns (the online event, no reload) (1.4s)
+  ✓  327 [chromium] › tests/e2e/log-out-help-closed.spec.ts:290:1 › F306: the same, and signal never comes: after the last try he is taken to the numbers once, with "Not sent", and the page leaves when he does (5.4s)
+  ✓  330 [chromium] › tests/e2e/offline-queue.spec.ts:102:1 › flush order (L92, Step-up item 2: crisis → consent → check-in) › queued in the order check-in, consent: sent in the order consent, check-in (1.7s)
+  ✓  332 [chromium] › tests/e2e/offline-queue.spec.ts:126:1 › queued writes belong to the man who made them (L94; pre-mortem B3, Amendment 02 Phase 1 item 14) › another man signs in on the same phone before signal returns: nothing queued by the first is sent under his name (1.6s)
+  ✓  331 [chromium] › tests/e2e/log-out-help-closed.spec.ts:296:64 › F306: he is on Home when a log-out in another tab takes the kept copy: he reads "Not sent" with the numbers at once, the page goes on trying after he leaves HELP, and signal comes back (5.5s)
+  ✓  333 [chromium] › tests/e2e/offline-queue.spec.ts:150:1 › with the consent endpoint faked by request routing › log-out wipes the queue and its key (approved storage policy) (2.6s)
+  ✓  335 [chromium] › tests/e2e/offline-queue.spec.ts:181:3 › our server refuses it: never shown as saved, never lost (F40) › signed out elsewhere, then a check-in: he is told, it is kept, and it goes when he signs in again (2.4s)
+  ✓  336 [chromium] › tests/e2e/offline-queue.spec.ts:200:3 › our server refuses it: never shown as saved, never lost (F40) › the heaviest face while signed out: the numbers at once, and under them that nothing was sent (2.2s)
+  ✓  334 [chromium] › tests/e2e/log-out-help-closed.spec.ts:296:64 › F306: he is on Home when a log-out in another tab takes the kept copy: he reads "Not sent" with the numbers at once, the page goes on trying after he leaves HELP, and signal never comes (6.0s)
+  ✓  337 [chromium] › tests/e2e/offline-queue.spec.ts:212:3 › our server refuses it: never shown as saved, never lost (F40) › taking back a yes while signed out: told it has not reached us, kept, and it lands when he signs in again (2.2s)
+[WebServer] {"t":"2027-01-01T14:12:49.340Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:12:49.340Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:12:49.340Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  339 [chromium] › tests/e2e/offline-queue.spec.ts:225:3 › our server refuses it: never shown as saved, never lost (F40) › a shared phone: another man has signed in since; the check-in is never saved as his (3.2s)
+  ✓  340 [chromium] › tests/e2e/offline-queue.spec.ts:245:15 › our server refuses it: never shown as saved, never lost (F40) › a check-in answered with 429 (too many requests) is never shown as saved (1.3s)
+  ✓  338 [chromium] › tests/e2e/log-out-help-closed.spec.ts:312:38 › F306: another man signs in on the phone while the page waits on Home: it shows the numbers and nothing of the first man's, and his request goes once, under nobody's name (6.2s)
+  ✓  341 [chromium] › tests/e2e/offline-queue.spec.ts:245:15 › our server refuses it: never shown as saved, never lost (F40) › a check-in answered with 404 (a proxy page) is never shown as saved (1.7s)
+  ✓  343 [chromium] › tests/e2e/offline-queue.spec.ts:245:15 › our server refuses it: never shown as saved, never lost (F40) › a check-in answered with 403 (his yes to health data is off) is never shown as saved (1.7s)
+  ✓  344 [chromium] › tests/e2e/offline-queue.spec.ts:260:5 › our server refuses it: never shown as saved, never lost (F40) › a slow start, then an ordinary check-in: saved as his, never "someone else" (1.1s)
+  ✓  345 [chromium] › tests/e2e/offline-queue.spec.ts:273:5 › our server refuses it: never shown as saved, never lost (F40) › the start-up check fails, then an ordinary check-in: told it was not sent, never "someone else", never shown as saved (1.2s)
+  ✓  342 [chromium] › tests/e2e/log-out-help-closed.spec.ts:312:38 › F306: another man signs in on the phone while the page waits on HELP: it shows the numbers and nothing of the first man's, and his request goes once, under nobody's name (6.0s)
+  ✓  346 [chromium] › tests/e2e/offline-queue.spec.ts:260:5 › our server refuses it: never shown as saved, never lost (F40) › a slow start, then the heaviest face: saved as his, never "someone else" (1.5s)
+  ✓  348 [chromium] › tests/e2e/offline-queue.spec.ts:273:5 › our server refuses it: never shown as saved, never lost (F40) › the start-up check fails, then the heaviest face: told it was not sent, never "someone else", never shown as saved (1.5s)
+  ✓  349 [chromium] › tests/e2e/offline-queue.spec.ts:260:5 › our server refuses it: never shown as saved, never lost (F40) › a slow start, then a withdrawal: saved as his, never "someone else" (1.1s)
+  ✓  347 [chromium] › tests/e2e/log-out-help-closed.spec.ts:325:1 › F306: another man has just signed in and only his cookie says so, nothing has told this page yet: off HELP, the first man's Home is not drawn for a moment (3.5s)
+  ✓  350 [chromium] › tests/e2e/offline-queue.spec.ts:273:5 › our server refuses it: never shown as saved, never lost (F40) › the start-up check fails, then a withdrawal: told it was not sent, never "someone else", never shown as saved (1.4s)
+  ✓  351 [chromium] › tests/e2e/offline-what-works.spec.ts:23:1 › it opens with no signal, help link first, and says what is not yet tested (1.7s)
+  ✓  352 [chromium] › tests/e2e/offline-queue.spec.ts:284:3 › our server refuses it: never shown as saved, never lost (F40) › a visitor who is not signed in taps a face: told nothing was kept, with sign-in and the numbers, never "Checked in" (685ms)
+  ✓  353 [chromium] › tests/e2e/offline-what-works.spec.ts:35:1 › it reads the same with JavaScript off (83ms)
+  ✓  355 [chromium] › tests/e2e/onboarding-batch-03-part2.spec.ts:27:3 › ON-01 (/welcome/install): help first, fits 320 px, axe clean (901ms)
+  ✓  354 [chromium] › tests/e2e/offline-queue.spec.ts:293:3 › our server refuses it: never shown as saved, never lost (F40) › signed out, and the phone cannot keep it: not blamed on the connection (1.4s)
+  ✓  356 [chromium] › tests/e2e/onboarding-batch-03-part2.spec.ts:27:3 › ON-02 (/welcome/install/iphone): help first, fits 320 px, axe clean (846ms)
+  ✓  358 [chromium] › tests/e2e/onboarding-batch-03-part2.spec.ts:27:3 › ON-28 (/welcome/story): help first, fits 320 px, axe clean (925ms)
+  ✓  359 [chromium] › tests/e2e/onboarding-batch-03-part2.spec.ts:27:3 › ON-30 (/welcome/tour): help first, fits 320 px, axe clean (657ms)
+  ✓  360 [chromium] › tests/e2e/onboarding-batch-03-part2.spec.ts:30:1 › ON-30: every tour link goes somewhere that exists (no 404) (180ms)
+  ✓  357 [chromium] › tests/e2e/offline-queue.spec.ts:303:1 › F295: something of his is sent as the app opens, and another man has signed in on this phone before MCSA answers again: that man's rooms and switches do not land on his open page (2.6s)
+  ✓  362 [chromium] › tests/e2e/plan-reminder.spec.ts:21:1 › he sets a reminder: Home says so at its time, never what it is about, and it goes when he answers (2.4s)
+  ✓  361 [chromium] › tests/e2e/one-request-per-action.spec.ts:25:1 › "I'm not safe": one tap, one request (3.5s)
+  ✓  363 [chromium] › tests/e2e/plan-reminder.spec.ts:67:1 › Home is open when its time comes: it shows without him doing anything (2.3s)
+  ✓  365 [chromium] › tests/e2e/plan-reminder.spec.ts:100:1 › Stuck? gives him ways on, and a day he showed up can become a win in his own words (1.1s)
+  ✓  366 [chromium] › tests/e2e/plan-reminder.spec.ts:122:1 › a full phone: it says so once, keeps what he picked, and never looks saved (872ms)
+  ✓  364 [chromium] › tests/e2e/one-request-per-action.spec.ts:37:1 › a check-in: one tap, one request (4.0s)
+  ✓  367 [chromium] › tests/e2e/post-offline.spec.ts:42:1 › posted with no signal: Home says it waits, also after the app is closed, and it goes by itself, once, as he set it (3.8s)
+  ✓  368 [chromium] › tests/e2e/profile-details.spec.ts:32:1 › his province and languages: nobody sees them until he saves, then another man does, and he can take them off (4.3s)
+[WebServer] {"t":"2027-01-01T14:13:19.344Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2027-01-01T14:13:19.347Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:19.348Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:19.348Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  370 [chromium] › tests/e2e/profile-details.spec.ts:80:1 › only the listed choices, and only his own (473ms)
+  ✓  371 [chromium] › tests/e2e/profile-details.spec.ts:87:1 › a welcome card opens the man it is about (1.4s)
+  ✓  369 [chromium] › tests/e2e/post-offline.spec.ts:74:1 › he takes a waiting post back: the words are in the box again and nothing is sent; a refused one says why (3.2s)
+  ✓  372 [chromium] › tests/e2e/profile-details.spec.ts:97:1 › a profile link never shows words that are not a handle, nor the sample man first (1.1s)
+  ✓  374 [chromium] › tests/e2e/profile-details.spec.ts:105:1 › he joins on the screens and opens his profile at once: it is his, never the sample (2.1s)
+  ✓  373 [chromium] › tests/e2e/post-offline.spec.ts:93:1 › an unfinished post is in the box again after the app was closed, with its room; sealed on the phone; gone once posted (5.4s)
+  ✓  375 [chromium] › tests/e2e/profile-details.spec.ts:125:1 › a milestone goes to his crew only when he sends it (3.2s)
+  ✓  377 [chromium] › tests/e2e/profile-later.spec.ts:24:49 › profile: Home does not fetch it, and it comes when he opens it (1.8s)
+  ✓  378 [chromium] › tests/e2e/profile-later.spec.ts:24:49 › learn: Home does not fetch it, and it comes when he opens it (1.7s)
+  ✓  376 [chromium] › tests/e2e/post-offline.spec.ts:114:1 › another man on this phone sees neither the waiting post nor the draft, and nothing goes as his (4.7s)
+  ✓  379 [chromium] › tests/e2e/profile-later.spec.ts:32:1 › Profile cannot come: he still gets to Settings, and logs out (1.6s)
+  ✓  381 [chromium] › tests/e2e/profile-later.spec.ts:42:1 › Profile cannot come: Help is there, and the numbers (519ms)
+  ✓  382 [chromium] › tests/e2e/profile-later.spec.ts:48:1 › only Profile offers Settings there: Learn does not (338ms)
+  ✓  383 [chromium] › tests/e2e/profile-later.spec.ts:54:135 › no signal at all: from Profile he logs out, with the log-out page on his phone: the phone is cleared, and his sign-in is still to be ended (2.8s)
+  ✓  380 [chromium] › tests/e2e/post-offline.spec.ts:134:1 › the app is closed while it says Sending: the post is still on its way when he comes back; another post in the box is never lost to a take-back (4.9s)
+  ✓  385 [chromium] › tests/e2e/post-offline.spec.ts:162:1 › it had landed but the answer got lost: taking it back takes it down for everyone, and sharing the words again makes one post, not two (2.5s)
+  ✓  384 [chromium] › tests/e2e/profile-later.spec.ts:54:135 › no signal at all: from the waiting page he logs out, with the log-out page on his phone: the phone is cleared, and his sign-in is still to be ended (3.3s)
+  ✓  387 [chromium] › tests/e2e/profile-later.spec.ts:54:135 › no signal at all: from Profile he logs out, and the log-out page can not come either: the phone is cleared, and his sign-in is still to be ended (2.1s)
+  ✓  388 [chromium] › tests/e2e/profile-later.spec.ts:54:135 › no signal at all: from the waiting page he logs out, and the log-out page can not come either: the phone is cleared, and his sign-in is still to be ended (2.0s)
+  ✓  386 [chromium] › tests/e2e/post-offline.spec.ts:182:1 › his session ended while there was no signal: his draft and his waiting post leave the screen, and are there again when he signs in (5.3s)
+  ✓  389 [chromium] › tests/e2e/profile-scene.spec.ts:18:1 › he picks a scene from My avatar; it is there on another visit, and another man sees it (3.8s)
+  ✓  390 [chromium] › tests/e2e/post-offline.spec.ts:205:1 › on a slow line: his old draft is in the box before anything is sent, a new post does not wipe it, and both waiting posts stop saying they wait once they went (4.1s)
+  ✓  391 [chromium] › tests/e2e/profile-scene.spec.ts:44:1 › it does not say saved when it was not: his pick stays, and the next try saves it (1.2s)
+[WebServer] {"t":"2027-01-01T14:13:49.350Z","level":"warn","msg":"tier1_timeouts_swept","count":1}
+[WebServer] {"t":"2027-01-01T14:13:49.368Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:49.370Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:13:49.371Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  393 [chromium] › tests/e2e/profile-scene.spec.ts:59:1 › before he joins it stays on his phone and says so; after, it is offered and then leaves the phone (1.2s)
+  ✓  394 [chromium] › tests/e2e/profile-scene.spec.ts:75:1 › what he sees is what is saved, even when the page did not know him yet; a sign-out is said as one (1.5s)
+  ✓  392 [chromium] › tests/e2e/post-offline.spec.ts:226:1 › refused while he writes the next one: both are kept, also after the app is closed (3.9s)
+  ✓  395 [chromium] › tests/e2e/profile-scene.spec.ts:98:1 › from My avatar through the ready-made pictures and the scene, he ends back at My avatar; dark, at 320 px (2.4s)
+  ✓  396 [chromium] › tests/e2e/post-offline.spec.ts:247:1 › this phone can keep nothing and the answer got lost: sharing the same words again makes one post (2.8s)
+  ✓  397 [chromium] › tests/e2e/reactions-membership.spec.ts:34:1 › Respect is saved: one man gives it, the author sees the count, it survives a reload, and it can be taken back (3.3s)
+  ✓  399 [chromium] › tests/e2e/reactions-membership.spec.ts:67:1 › join and leave: the JOIN pill on the room, and the design's own "Leave this room" button in room settings (1.6s)
+  ✓  400 [chromium] › tests/e2e/reactions-membership.spec.ts:95:1 › signed out: JOIN asks him to sign in (337ms)
+  ✓  401 [chromium] › tests/e2e/room-unsent.spec.ts:19:1 › private words that did not go stay in the Fireside he wrote them in, and can be tried again (2.0s)
+  ✓  402 [chromium] › tests/e2e/room-unsent.spec.ts:51:1 › the same words twice: when the second does not go, the first one stays and can be opened (899ms)
+  ✓  403 [chromium] › tests/e2e/screens-firesides.spec.ts:22:1 › Start a Fireside: the request is sent and shows as waiting (1.2s)
+  ✓  404 [chromium] › tests/e2e/screens-firesides.spec.ts:40:1 › a room's rules and this week's Fireside come from the server; house rules before the moderator writes his own (723ms)
+  ✓  398 [chromium] › tests/e2e/post-offline.spec.ts:266:1 › with no signal the app never tries for ever: one new thing gets its few tries (9.1s)
+  ✓  405 [chromium] › tests/e2e/screens-firesides.spec.ts:52:1 › L621: a moderator approves a request on /moderate: the queue stays open, the decision is confirmed, the room opens (2.0s)
+  ✓  407 [chromium] › tests/e2e/screens-search.spec.ts:30:1 › signed in: typing filters rooms and finds another man's real post by a word in it; nothing leaves the phone (2.0s)
+  ✓  408 [chromium] › tests/e2e/screens-search.spec.ts:64:1 › a post in the Better Man Journey room is never found by search, even by a man in that room (819ms)
+  ✓  409 [chromium] › tests/e2e/screens-search.spec.ts:76:1 › signed out: the design's demo rows filter the same way (795ms)
+  ✓  406 [chromium] › tests/e2e/post-offline.spec.ts:280:1 › F44: in Battery saver a waiting post does not go the moment signal is back; it goes when he next opens MCSA (5.8s)
+  ✓  410 [chromium] › tests/e2e/screens-search.spec.ts:87:1 › F33: a post this phone has not got is found by the button, and opens; the words go only when he presses it, and never in an address (3.0s)
+  ✓  412 [chromium] › tests/e2e/screens-search.spec.ts:124:1 › F33: signed out, the search over all posts is refused by the server and not offered (200ms)
+  ✓  413 [chromium] › tests/e2e/send-early-tap.spec.ts:13:3 › room: Send waits until it works, and words typed early are kept (210ms)
+  ✓  414 [chromium] › tests/e2e/send-early-tap.spec.ts:13:3 › sticker overlay: Send waits until it works, and words typed early are kept (208ms)
+  ✓  415 [chromium] › tests/e2e/send-early-tap.spec.ts:37:3 › rally: no message box or button is there before it works (236ms)
+  ✓  416 [chromium] › tests/e2e/send-early-tap.spec.ts:37:3 › dm: no message box or button is there before it works (222ms)
+  ✓  417 [chromium] › tests/e2e/send-early-tap.spec.ts:37:3 › dm locked: no message box or button is there before it works (221ms)
+  ✓  418 [chromium] › tests/e2e/send-early-tap.spec.ts:37:3 › session: no message box or button is there before it works (221ms)
+  ✓  419 [chromium] › tests/e2e/send-early-tap.spec.ts:57:3 › POPIA: the ticks and Agree cannot be pressed until they work (204ms)
+  ✓  420 [chromium] › tests/e2e/send-early-tap.spec.ts:57:3 › composer: the rooms and Post & route cannot be pressed until they work (217ms)
+  ✓  421 [chromium] › tests/e2e/send-early-tap.spec.ts:70:1 › POPIA: three ticks and Agree go through once the app has started (349ms)
+  ✓  411 [chromium] › tests/e2e/post-offline.spec.ts:295:1 › G81: posted with no signal while a slow phone is still finding out whose it is: it is kept, and goes (7.9s)
+  ✓  422 [chromium] › tests/e2e/shared-phone.spec.ts:32:1 › the next man starts with an empty journal; the first finds his own again; his log-out clears only his (4.3s)
+[WebServer] {"t":"2027-01-01T14:14:19.373Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:19.374Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:19.375Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+[WebServer] {"t":"2027-01-01T14:14:19.460Z","level":"warn","msg":"tier1_timeouts_swept","count":125}
+  ✓  424 [chromium] › tests/e2e/shared-phone.spec.ts:82:1 › records a log-out could not delete in time are deleted before the next man can be given them (2.7s)
+  ✓  425 [chromium] › tests/e2e/shared-phone.spec.ts:101:1 › the first man asked to delete everything and the reply was lost; when the next man signs in, only the first man's journal goes (2.3s)
+  ✓  426 [chromium] › tests/e2e/shared-phone.spec.ts:118:1 › a journal page left open by the first man never writes into the next man's: it starts again as his (2.2s)
+  ✓  427 [chromium] › tests/e2e/shared-phone.spec.ts:135:1 › a man who signs in and goes straight to his journal, never opening Home, does not see the last man's (2.1s)
+  ✓  428 [chromium] › tests/e2e/shared-phone.spec.ts:153:1 › a sixth man takes the place of the one who has been away longest, not of the one who signed in first (1.5s)
+  ✓  429 [chromium] › tests/e2e/shared-phone.spec.ts:166:1 › the Delete page of the last man, still open, never deletes the next man's account (688ms)
+  ✓  423 [chromium] › tests/e2e/post-offline.spec.ts:315:1 › F299: no signal, and a slow phone is still working out whose it is: once his post is kept he is told so, not "Sending…"; it stands there once, and he can take it back (14.3s)
+  ✓  430 [chromium] › tests/e2e/shared-phone.spec.ts:176:1 › leftovers of a whole-phone clear that did not finish are never the next man's (1.8s)
+  ✓  432 [chromium] › tests/e2e/staff-alert-worker.spec.ts:6:1 › a push shows the fixed line and says so; one it cannot read still shows a line (1.8s)
+  ✓  433 [chromium] › tests/e2e/staff-authz.spec.ts:8:1 › a pending expert is walled off from every staff surface (941ms)
+  ✓  431 [chromium] › tests/e2e/slow-log-out.spec.ts:77:1 › the next man's journal is not deleted by a clearing the last man left (7.2s)
+  ✓  434 [chromium] › tests/e2e/stalled-worker.spec.ts:38:3 › the worker's store or network never answers › the store never answers: /help, Home and a staff page all open and work (4.8s)
+  ✓  435 [chromium] › tests/e2e/slow-log-out.spec.ts:86:1 › the next man's kept "I'm not safe" is not deleted by a clearing the last man left (7.0s)
+  ✓  436 [chromium] › tests/e2e/stalled-worker.spec.ts:52:3 › the worker's store or network never answers › the store is only slow and there is no signal: the full kept card and the working app still open (9.3s)
+[WebServer] {"t":"2027-01-01T14:14:49.349Z","level":"warn","msg":"tier1_timeouts_swept","count":4}
+[WebServer] {"t":"2027-01-01T14:14:49.408Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:49.412Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:14:49.423Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  437 [chromium] › tests/e2e/slow-log-out.spec.ts:95:1 › one man: he logs out, signs in again, and what he then keeps is not deleted by his own old clearing (5.6s)
+  ✓  439 [chromium] › tests/e2e/slow-log-out.spec.ts:107:1 › what the last man left is really gone once the delete can finish (this must go on passing) (6.3s)
+  ✓  440 [chromium] › tests/e2e/slow-log-out.spec.ts:118:1 › nothing owed: "I'm not safe" is kept, and still there at the next open (the check the two above rest on) (1.1s)
+  ✓  441 [chromium] › tests/e2e/slow-log-out.spec.ts:144:1 › A logs out and the delete is slow; B signs in, writes and sets the app: the next open takes nothing of his (9.4s)
+  ✓  442 [chromium] › tests/e2e/slow-log-out.spec.ts:154:1 › one man: he logs out slowly, signs back in and writes; his new words stay and the old ones are gone (8.4s)
+[WebServer] {"t":"2027-01-01T14:15:19.341Z","level":"warn","msg":"tier1_timeouts_swept","count":4}
+[WebServer] {"t":"2027-01-01T14:15:19.357Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:19.358Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:19.358Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  443 [chromium] › tests/e2e/slow-log-out.spec.ts:160:1 › the journal itself is what is slow: the next man is told it can't open, never shown the other's; then it is his (9.7s)
+  ✓  438 [chromium] › tests/e2e/stalled-worker.spec.ts:68:3 › the worker's store or network never answers › neither answers: /help and Home give the numbers to tap; a staff page says there is no connection (42.2s)
+  ✓  444 [chromium] › tests/e2e/slow-log-out.spec.ts:166:1 › two men keep things here; one leaves slowly and a third takes his place: the other keeps his, and nobody sees the leaver's (9.9s)
+  ✓  446 [chromium] › tests/e2e/slow-log-out.spec.ts:174:1 › what waits to be sent, and the inbox: the leaver's go before the next man's are kept, and the next man's stay (10.6s)
+[WebServer] {"t":"2027-01-01T14:15:49.354Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:49.354Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:15:49.355Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  447 [chromium] › tests/e2e/slow-log-out.spec.ts:182:1 › the app is closed before anything is cleared, and the next man signs in: only what was there goes (2.7s)
+  ✓  448 [chromium] › tests/e2e/slow-log-out.spec.ts:189:1 › it can't be told whose clearing is owed: the man who is here keeps his words and his settings (1.5s)
+  ✓  445 [chromium] › tests/e2e/stalled-worker.spec.ts:79:3 › the worker's store or network never answers › the page comes but none of its files do: it is drawn, it says so, and help still opens (20.4s)
+  ✓  450 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 502 page from a proxy on the app: he gets the kept app, never the proxy's page (1.8s)
+  ✓  451 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 530 page from a proxy on the app: he gets the kept app, never the proxy's page (1.0s)
+  ✓  452 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 429 page from a proxy on the app: he gets the kept app, never the proxy's page (1.0s)
+  ✓  453 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 500 page from a proxy on the app: he gets the kept app, never the proxy's page (979ms)
+  ✓  449 [chromium] › tests/e2e/slow-log-out.spec.ts:194:1 › HELP and the app open while a clearing is stuck (5.2s)
+  ✓  454 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 503 page from a proxy on the app: he gets the kept app, never the proxy's page (1.9s)
+  ✓  456 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:44:3 › a 408 page from a proxy on the app: he gets the kept app, never the proxy's page (1.2s)
+  ✓  457 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:54:1 › a 502 from a proxy on a page with no kept copy: the help card, never the proxy page (1.0s)
+  ✓  458 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:63:1 › /help with no kept card and a proxy error: the numbers as plain text, never the proxy page (947ms)
+  ✓  459 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:75:1 › our own 404 still reaches him: only proxy and server failures are replaced (1.2s)
+  ✓  455 [chromium] › tests/e2e/slow-log-out.spec.ts:201:35 › still owed across two more opens, the app closed in between: the next man loses nothing (9.0s)
+  ✓  460 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:82:1 › a slow staff page (over 6 s) is waited for, and our own answer arrives — not the help card (9.2s)
+  ✓  462 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /expert with no signal: "No connection" and a link to the numbers, not the help card (1.3s)
+  ✓  461 [chromium] › tests/e2e/slow-log-out.spec.ts:201:35 › still owed across two more opens, the app closed in between: the same man, back again, loses nothing (7.8s)
+  ✓  463 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /moderate with no signal: "No connection" and a link to the numbers, not the help card (1.9s)
+  ✓  465 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /review with no signal: "No connection" and a link to the numbers, not the help card (1.4s)
+  ✓  466 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /verify with no signal: "No connection" and a link to the numbers, not the help card (977ms)
+  ✓  467 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /mfa with no signal: "No connection" and a link to the numbers, not the help card (974ms)
+[WebServer] {"t":"2027-01-01T14:16:19.356Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:19.356Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:19.357Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  468 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /mfa/enrol with no signal: "No connection" and a link to the numbers, not the help card (996ms)
+  ✓  469 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /admin/chain with no signal: "No connection" and a link to the numbers, not the help card (1.5s)
+  ✓  470 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /admin/decrypt with no signal: "No connection" and a link to the numbers, not the help card (1.2s)
+  ✓  464 [chromium] › tests/e2e/slow-log-out.spec.ts:208:35 › signal is back at the next open, the old clearing still owed: the next man's request for a person arrives once, as him (9.2s)
+  ✓  471 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:94:3 › staff page /admin/security with no signal: "No connection" and a link to the numbers, not the help card (1.3s)
+  ✓  473 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:105:3 › /expertise is not a staff page: with no signal he gets the help card (1.2s)
+  ✓  474 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:105:3 › /directory is not a staff page: with no signal he gets the help card (929ms)
+  ✓  475 [chromium] › tests/e2e/sw-proxy-errors.spec.ts:114:1 › a proxy error on a staff page: "Server not answering", never the proxy page and never "No connection" (1.0s)
+  ✓  476 [chromium] › tests/e2e/switch-role.spec.ts:11:1 › A2b signed out: four consent switches, named by their titles, starting as the design sets them (313ms)
+  ✓  477 [chromium] › tests/e2e/switch-role.spec.ts:25:1 › A2 signed out: three tick boxes are checkboxes, unticked until he ticks one (233ms)
+  ✓  478 [chromium] › tests/e2e/switch-role.spec.ts:33:1 › A18: the room switches start as the design sets them (237ms)
+  ✓  479 [chromium] › tests/e2e/switch-role.spec.ts:38:1 › S2 signed in: what a screen reader hears matches what the server holds, before and after a tap (958ms)
+  ✓  472 [chromium] › tests/e2e/slow-log-out.spec.ts:208:35 › signal is back at the next open, the old clearing still owed: the same man, back again: request for a person arrives once, as him (8.1s)
+  ✓  480 [chromium] › tests/e2e/sync-honest-states.spec.ts:29:1 › a check-in made with no signal: a server error never shows "Sent."; the server's yes does, without a reload (2.7s)
+  ✓  482 [chromium] › tests/e2e/sync-honest-states.spec.ts:54:1 › a consent move made with no signal says "Sent." once the server takes it (1.0s)
+  ✓  483 [chromium] › tests/e2e/sync-honest-states.spec.ts:66:1 › the line is never on HELP, and log-out clears it (1.9s)
+  ✓  484 [chromium] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › N82 (/system/update-available): help first, fits 320 px, passes axe (569ms)
+  ✓  485 [chromium] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › N83 (/system/storage-cleared): help first, fits 320 px, passes axe (566ms)
+  ✓  486 [chromium] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › N84 (/system/maintenance): help first, fits 320 px, passes axe (597ms)
+  ✓  487 [chromium] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › MS-20 (/appeals/new): help first, fits 320 px, passes axe (583ms)
+  ✓  488 [chromium] › tests/e2e/system-batch-20-part1.spec.ts:18:3 › MS-21 (/appeals/outcome): help first, fits 320 px, passes axe (700ms)
+  ✓  489 [chromium] › tests/e2e/system-batch-20-part1.spec.ts:31:1 › N82: no reload is offered on a help screen; otherwise Reload now really reloads (356ms)
+  ✓  490 [chromium] › tests/e2e/system-batch-20-part1.spec.ts:42:1 › N84 and N83 link to the help numbers (217ms)
+  ✓  481 [chromium] › tests/e2e/slow-log-out.spec.ts:222:1 › the last man's own kept "I'm not safe" is never sent by the next man (7.8s)
+  ✓  492 [chromium] › tests/e2e/slow-log-out.spec.ts:228:1 › a man who has just joined in the app is named at once: his journal never shows the last man's words, even when the rest of the app did not load (3.2s)
+  ✓  493 [chromium] › tests/e2e/slow-log-out.spec.ts:244:1 › the app is killed half-way through the first step, two men on the phone: it is done again, and the other man's journal is still his (3.0s)
+  ✓  494 [chromium] › tests/e2e/slow-log-out.spec.ts:256:1 › he logs out before a slow phone has written down whose records these are: his words still go (3.1s)
+[WebServer] {"t":"2027-01-01T14:16:49.361Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:49.361Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:16:49.362Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  495 [chromium] › tests/e2e/slow-log-out.spec.ts:268:1 › he logs out before the server has said who is here, and nothing on the phone names him yet: the whole phone is cleared, as he is told (1.3s)
+  ✓  496 [chromium] › tests/e2e/slow-log-out.spec.ts:277:1 › Firefox: a page that went away still has his stores open, so a delete would wait for ever: they are emptied, and the next man can write at once (6.1s)
+  ✓  497 [chromium] › tests/e2e/slow-log-out.spec.ts:286:1 › a page that goes away while a store is still being opened writes that store down, in Firefox only; one that had its answer writes nothing (1.4s)
+  ✓  498 [chromium] › tests/e2e/slow-log-out.spec.ts:298:1 › a queue that was emptied stays as it is when a signed-out page looks into it: no key is made for it (1.5s)
+  ✓  499 [chromium] › tests/e2e/slow-log-out.spec.ts:305:1 › he is still saving in another tab as his stores go: it is not kept, he is told, and the next man never sees it (2.8s)
+  ✓  500 [chromium] › tests/e2e/slow-log-out.spec.ts:315:1 › his journal, goals, messages and home are open in other tabs when the only man on this phone logs out: none shows or keeps anything of his after it (5.0s)
+  ✓  501 [chromium] › tests/e2e/slow-log-out.spec.ts:345:1 › F279: he saves in one tab and the phone is slow to open his journal; he logs out in another meanwhile: nothing is kept (6.7s)
+[WebServer] {"t":"2027-01-01T14:17:19.357Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:19.358Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:19.358Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  502 [chromium] › tests/e2e/slow-log-out.spec.ts:367:120 › F279: the first thing he ever keeps, so there is no marker yet (he is written down here); he logs out in another tab meanwhile: nothing is kept (6.6s)
+
+TEXT SPACING (WCAG 1.4.12) — 184 targets at 320 px
+landing                              fits    —
+role                                 fits    —
+popia                                fits    —
+consent                              fits    —
+avatar                               fits    —
+home                                 fits    —
+composer                             fits    —
+crisis                               fits    —
+help                                 fits    —
+room                                 fits    —
+rooms                                fits    —
+rally                                fits    —
+map                                  fits    —
+profile                              fits    —
+member                               fits    —
+search                               fits    —
+saved                                fits    —
+roomSettings                         fits    —
+dms                                  fits    —
+dm                                   fits    —
+experts                              fits    —
+expertProfile                        fits    —
+book                                 fits    —
+bigbro                               fits    —
+notifs                               fits    —
+learn                                fits    —
+lesson                               fits    —
+settings                             fits    —
+privacy                              fits    —
+pro1                                 fits    —
+pro2                                 fits    —
+pro3                                 fits    —
+expert                               fits    —
+session                              fits    —
+health                               fits    —
+mod                                  fits    —
+escalation                           fits    —
+checkin overlay                      fits    —
+sticker overlay                      fits    —
+dm locked                            fits    —
+/help                                fits    —
+/help/numbers                        fits    —
+/help/write                          fits    —
+/help/someone-else                   fits    —
+/signin                              fits    —
+/recover                             fits    —
+/directory                           fits    —
+/access                              fits    —
+/tools                               fits    —
+/tools/box                           fits    —
+/journal                             fits    —
+/goals                               fits    —
+/care (signed out)                   fits    —
+/privacy/access (signed out)         fits    —
+/privacy/receipts (signed out)       fits    —
+/expert (signed out → 403 page)      fits    —
+/review (signed out → 403 page)      fits    —
+/appeals/new                         fits    —
+/appeals/outcome                     fits    —
+/ask-expert                          fits    —
+/ask-expert/mine                     fits    —
+/ask-expert/sent                     fits    —
+/avatar/gallery                      fits    —
+/avatar/scene                        fits    —
+/better-man                          fits    —
+/better-man/brothers-fund            fits    —
+/better-man/challenges               fits    —
+/better-man/courses                  fits    —
+/better-man/courses/extra            fits    —
+/better-man/journal/privacy          fits    —
+/better-man/tools/patterns           fits    —
+/messages                            fits    —
+/messages/receipts                   fits    —
+/safety/mute                         fits    —
+/settings/messages                   fits    —
+/messages/ask                        fits    —
+/better-man/lookback                 fits    —
+/better-man/man-power/terms          fits    —
+/better-man/plans                    fits    —
+/better-man/plans/new                fits    —
+/better-man/pros                     fits    —
+/better-man/tasks/confirm            fits    —
+/better-man/tasks/offer              fits    —
+/better-man/tools                    fits    —
+/better-man/tools/is-this-normal     fits    —
+/better-man/welcome                  fits    —
+/bookings                            fits    —
+/bookings/reminders                  fits    —
+/bookings/after                      fits    —
+/bookings/questions                  fits    —
+/bookings/share                      fits    —
+/bookings/change                     fits    —
+/bookings/confirmation               fits    —
+/challenges                          fits    —
+/profile/man-power                   fits    —
+/profile/man-power/how               fits    —
+/challenges/leaderboard              fits    —
+/challenges/new                      fits    —
+/challenges/scoring                  fits    —
+/challenges/walkthrough              fits    —
+/crews                               fits    —
+/crews/browse                        fits    —
+/crews/charter                       fits    —
+/crews/first                         fits    —
+/crews/join                          fits    —
+/crews/start                         fits    —
+/events                              fits    —
+/events/linkups                      fits    —
+/events/linkups/new                  fits    —
+/firesides/request                   fits    —
+/firesides/ritual                    fits    —
+/firesides/rules                     fits    —
+/firesides/timeout                   fits    —
+/for-family                          fits    —
+/goodbye                             fits    —
+/lock/pin                            fits    —
+/lock/unlock                         fits    —
+/majita/map                          fits    —
+/majita/new-brothers                 fits    —
+/majita/week/check-ins               fits    —
+/majita/week                         fits    —
+/messages/notices                    fits    —
+/messages/notices/decision           fits    —
+/messages/why                        fits    —
+/partners                            fits    —
+/pass-it-down                        fits    —
+/posts/held                          fits    —
+/posts/report                        fits    —
+/profile/avatar                      fits    —
+/profile/awards                      fits    —
+/profile/days                        fits    —
+/profile/milestones                  fits    —
+/profile/preview                     fits    —
+/rally/confirm                       fits    —
+/rally/request                       fits    —
+/recover/cant-get-in                 fits    —
+/safety/block                        fits    —
+/session-expired                     fits    —
+/profile/pros                        fits    —
+/settings/area                       fits    —
+/profile/edit                        fits    —
+/privacy/receipts                    fits    —
+/privacy/receipts/1                  fits    —
+/settings/contact                    fits    —
+/settings/phone-mode/mix             fits    —
+/settings/waiting                    fits    —
+/settings/devices                    fits    —
+/settings/keep-account               fits    —
+/settings/shared-phone               fits    —
+/settings/low-battery                fits    —
+/better-man/downloads                fits    —
+/messages/lock-preview               fits    —
+/settings/notifications              fits    —
+/settings/backup                     fits    —
+/welcome/ready                       fits    —
+/messages/[id]/info                  fits    —
+/settings/blocked                    fits    —
+/settings/blocked/unblock            fits    —
+/settings/about                      fits    —
+/settings/download-data              fits    —
+/settings/language                   fits    —
+/settings/phone-mode                 fits    —
+/cosign                              fits    —
+/shoutouts                           fits    —
+/shoutouts/new                       fits    —
+/system/maintenance                  fits    —
+/system/storage-cleared              fits    —
+/system/update-available             fits    —
+/webinars                            fits    —
+/welcome/about                       fits    —
+/welcome/access                      fits    —
+/welcome/age                         fits    —
+/welcome/card                        fits    —
+/welcome/install                     fits    —
+/welcome/install/iphone              fits    —
+/welcome/no-signal                   fits    —
+/welcome/someone-else                fits    —
+/welcome/story                       fits    —
+/welcome/tour                        fits    —
+/welcome/under-18                    fits    —
+/welcome/walkout                     fits    —
+/wins                                fits    —
+/wins/new                            fits    —
+/worried                             fits    —
+
+  ✓  491 [chromium] › tests/e2e/text-spacing.spec.ts:19:1 › text spacing override clips nothing on any screen at 320 px (43.3s)
+  ✓  503 [chromium] › tests/e2e/slow-log-out.spec.ts:367:120 › F279: the first thing he ever keeps, so there is no marker yet (nobody is written down here yet); he logs out in another tab meanwhile: nothing is kept (6.1s)
+  ✓  504 [chromium] › tests/e2e/theme-switch.spec.ts:12:1 › light by default; dark from /access, kept after a reload, applied before the app draws (5.8s)
+  ✓  506 [chromium] › tests/e2e/theme-switch.spec.ts:38:1 › Settings has an Appearance row that opens the choice (633ms)
+  ✓  507 [chromium] › tests/e2e/theme-switch.spec.ts:44:1 › in both modes the help and crisis screens keep their own plain palette (568ms)
+  ✓  508 [chromium] › tests/e2e/theme-switch.spec.ts:58:3 › offline › the dark choice still applies when the app opens with no signal (911ms)
+  ✓  509 [chromium] › tests/e2e/theme-switch.spec.ts:71:1 › JavaScript off: light, the default (124ms)
+  ✓  505 [chromium] › tests/e2e/slow-log-out.spec.ts:367:120 › F279: the first thing he ever keeps, so there is no marker yet (the phone is too full to make one); he logs out in another tab meanwhile: nothing is kept (6.6s)
+  ✓  511 [chromium] › tests/e2e/slow-log-out.spec.ts:375:1 › F279: nobody logs out. Two tabs of one man, both keeping their first thing: both are kept (1.8s)
+  ✓  510 [chromium] › tests/e2e/waiting.spec.ts:13:1 › no signal: a note, a block and a consent change are listed with when; with signal Send now sends them and says so (5.2s)
+  ✓  513 [chromium] › tests/e2e/waiting.spec.ts:65:1 › a storage that does not answer is never called "nothing waiting" (825ms)
+  ✓  512 [chromium] › tests/e2e/slow-log-out.spec.ts:382:1 › F279: nobody logs out, but a full phone gets room while he saves: he is told it is not saved, his words stay in the box, and the next try keeps them (2.3s)
+  ✓  515 [chromium] › tests/e2e/slow-log-out.spec.ts:388:66 › F279: a phone that stays full makes no marker, and still keeps his journal (1.7s)
+  ✓  516 [chromium] › tests/e2e/slow-log-out.spec.ts:388:66 › F279: a phone that blocks this kind of storage makes no marker, and still keeps his journal (1.1s)
+  ✓  514 [chromium] › tests/e2e/waiting.spec.ts:78:1 › signed out, his waiting things are not shown to whoever holds the phone (6.1s)
+  ✓  517 [chromium] › tests/e2e/slow-log-out.spec.ts:394:1 › F279: his inbox is being kept on the phone, which is slow to open the store; he logs out in another tab meanwhile: nothing is kept (6.1s)
+  ✓  518 [chromium] › tests/e2e/waiting.spec.ts:110:1 › taken away by a log-out in another tab is never called sent; what went by itself leaves the list (3.8s)
+  ✓  520 [chromium] › tests/e2e/walls.spec.ts:34:1 › he posts a win; another man backs it and starts a Plan from it; only the author sees the counts (2.8s)
+  ✓  519 [chromium] › tests/e2e/slow-log-out.spec.ts:402:1 › a journal page that heard nothing of the log-out keeps nothing, and leaves when he presses Save (3.0s)
+[WebServer] {"t":"2027-01-01T14:17:49.352Z","level":"warn","msg":"tier1_claims_returned","count":1}
+[WebServer] {"t":"2027-01-01T14:17:49.365Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:49.365Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:17:49.365Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  521 [chromium] › tests/e2e/walls.spec.ts:69:1 › he asks; another man answers; he marks it helpful and the other man sees that, and is told (3.0s)
+  ✓  522 [chromium] › tests/e2e/slow-log-out.spec.ts:409:1 › a journal page brought back by the Back button after a log-out leaves (3.5s)
+  ✓  523 [chromium] › tests/e2e/walls.spec.ts:100:1 › a shoutout: sent, private, shown on his profile, then on the wall, then taken back (4.0s)
+  ✓  524 [chromium] › tests/e2e/slow-log-out.spec.ts:417:1 › his recovery codes are up when he is logged out in another tab: they stay until he has kept them, then this page leaves (3.5s)
+  ✓  525 [chromium] › tests/e2e/walls.spec.ts:144:1 › when the server does not answer, it says so and his words stay (1.4s)
+  ✓  526 [chromium] › tests/e2e/slow-log-out.spec.ts:424:43 › his request for a person is on its way when he is logged out in another tab, and it goes: he sees what became of it before this page leaves (7.5s)
+  ✓  527 [chromium] › tests/e2e/walls.spec.ts:161:1 › each page at 320 px, signed out and in, light and dark, large text: nothing cut off, axe clean, help first (7.2s)
+  ✓  528 [chromium] › tests/e2e/slow-log-out.spec.ts:424:43 › his request for a person is on its way when he is logged out in another tab, and it can not go: he sees what became of it before this page leaves (7.3s)
+  ✓  530 [chromium] › tests/e2e/slow-log-out.spec.ts:441:1 › signing in for the first time does not move a man off what he is writing: it is his (1.9s)
+  ✓  531 [chromium] › tests/e2e/slow-log-out.spec.ts:447:1 › a store with no tables that was left open once: it is made whole, and he can write (627ms)
+  ✓  529 [chromium] › tests/e2e/who-is-here.spec.ts:29:1 › a slow line: he blocks a man, and it is his own block, the first time he presses (11.4s)
+  ✓  532 [chromium] › tests/e2e/slow-log-out.spec.ts:452:1 › a store that can't be emptied: the log-out still ends, no lock is left held, and it is still written down (3.0s)
+  ✓  534 [chromium] › tests/e2e/slow-log-out.spec.ts:459:1 › the phone's storage is full, so nothing can be written down: his log-out still clears the phone there and then (2.1s)
+[WebServer] {"t":"2027-01-01T14:18:19.362Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:19.363Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:19.364Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  533 [chromium] › tests/e2e/who-is-here.spec.ts:35:1 › no signal: he is not told that it waits, or that somebody else is signed in; with signal the same page blocks him (4.1s)
+  ✓  535 [chromium] › tests/e2e/slow-log-out.spec.ts:470:37 › F281: the phone is still writing down whose it is when he logs out in another tab: his name is not written back (3.0s)
+  ✓  537 [chromium] › tests/e2e/slow-log-out.spec.ts:470:37 › F281: another man keeps things here too, and the phone is still writing down whose it is when he logs out in another tab: his name is not written back (3.9s)
+  ✓  536 [chromium] › tests/e2e/who-is-here.spec.ts:40:1 › a slow line: his report is his own (5.6s)
+  ✓  539 [chromium] › tests/e2e/who-is-here.spec.ts:46:1 › no signal: Messages does not show him the last man's inbox (3.1s)
+  ✓  538 [chromium] › tests/e2e/slow-log-out.spec.ts:483:1 › F282: another tab has read this phone's number and has not written it yet when he logs out: it does not land in the emptied store, and when he was last here goes too (4.4s)
+  ✓  540 [chromium] › tests/e2e/who-is-here.spec.ts:49:1 › he opened the page with signal and it went before he pressed: the block waits under his own name, and goes (4.0s)
+  ✓  541 [chromium] › tests/e2e/slow-log-out.spec.ts:501:97 › F281: /messages asked who is here before he logged out in another tab, and the answer comes after it: his name is not written back (3.4s)
+  ✓  543 [chromium] › tests/e2e/slow-log-out.spec.ts:501:97 › F281: /settings/contact asked who is here before he logged out in another tab, and the answer comes after it: his name is not written back (4.1s)
+  ✓  542 [chromium] › tests/e2e/who-is-here.spec.ts:54:1 › a slow line: he takes away a mute, and it is his own that goes (6.3s)
+  ✓  544 [chromium] › tests/e2e/slow-log-out.spec.ts:509:1 › F281: the phone is cleared but MCSA has not ended his sign-in yet, and a page asks who is here: his name is not written back (3.0s)
+  ✓  546 [chromium] › tests/e2e/slow-log-out.spec.ts:515:47 › F281: a man whose sign-in named him nowhere on the phone, where nobody was before, is named by the first answer from MCSA (838ms)
+  ✓  545 [chromium] › tests/e2e/who-is-here.spec.ts:59:1 › no signal: the blocked list does not show him who the last man blocked (3.2s)
+  ✓  547 [chromium] › tests/e2e/slow-log-out.spec.ts:515:47 › F281: a man whose sign-in named him nowhere on the phone, where another man was before, is named by the first answer from MCSA (2.1s)
+  ✓  548 [chromium] › tests/e2e/slow-log-out.spec.ts:529:124 › F284: he logged out with no signal, and Messages is opened with signal; the page is closed before MCSA answers the log-out: his inbox is not kept again, and the next person reads nothing of it (2.4s)
+  ✓  549 [chromium] › tests/e2e/slow-log-out.spec.ts:529:124 › F284: he logged out with no signal, and Messages is opened with signal; MCSA does not answer the log-out again either: his inbox is not kept again, and the next person reads nothing of it (3.2s)
+[WebServer] {"t":"2027-01-01T14:18:49.349Z","level":"warn","msg":"tier1_timeouts_swept","count":2}
+[WebServer] {"t":"2027-01-01T14:18:49.359Z","level":"error","msg":"monitor_alert","name":"tier1_unclaimed","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:49.359Z","level":"error","msg":"monitor_alert","name":"fallback_fired","kind":"net-health","count":1}
+[WebServer] {"t":"2027-01-01T14:18:49.360Z","level":"warn","msg":"monitor_alert","name":"justification_clustering","kind":"investigative","count":1}
+  ✓  550 [chromium] › tests/e2e/slow-log-out.spec.ts:539:1 › F284: a man who is signed in, with no log-out owed, still has his inbox when the signal goes (1.8s)
+  ✓  551 [chromium] › tests/e2e/slow-log-out.spec.ts:543:1 › F284: the last man's log-out is still owed when another man signs in: he stays signed in and has his own inbox when the signal goes (3.0s)
+  ✓  552 [chromium] › tests/e2e/slow-log-out.spec.ts:549:1 › F284: records of the last man are still here while his log-out is owed, and MCSA says nobody is signed in: with no signal nothing of his is shown (2.6s)
+  ✓  553 [chromium] › tests/e2e/slow-log-out.spec.ts:566:105 › F284: he logged out with no signal, and Messages is opened with signal; the log-out is answered first and the inbox lands after it, and the page is about to load again: it is not kept (3.2s)
+  ✓  554 [chromium] › tests/e2e/slow-log-out.spec.ts:566:105 › F284: he logged out with no signal, and Messages is opened with signal; the log-out is answered first and the inbox lands after it, and he has typed, so the page does not load again: it is not kept (3.4s)
+  ✓  555 [chromium] › tests/e2e/slow-log-out.spec.ts:573:52 › F284: Messages was opened while a log-out was owed, and stays open; another man signs in in another tab: the open page keeps his inbox and a message he can't send yet (3.8s)
+  ✓  556 [chromium] › tests/e2e/slow-log-out.spec.ts:573:52 › F284: Messages was opened while a log-out was owed, and stays open; the same man signs in in another tab: the open page keeps his inbox and a message he can't send yet (3.7s)
+
+  556 passed (12.9m)

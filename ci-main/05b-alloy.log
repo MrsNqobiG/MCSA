@@ -1,0 +1,8 @@
+check tier1NeverParked             UNSAT
+check claimedIffClaimer            UNSAT
+check noTakeover                   UNSAT
+check sweepReachesTier1            UNSAT
+check tier1EventuallyHandled       UNSAT
+check noUnraise                    UNSAT
+run   timeoutFallsBack             SAT
+PASS alloy-check — 6 safety properties hold for every behaviour within the model's scopes; 1 sanity runs show the model is not vacuous (bounded, not a proof for unbounded sizes)

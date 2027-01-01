@@ -1,0 +1,2 @@
+chain-cost: 10000 rows → verify_chain 16 ms (median of 3); inserted 10000 at ~35211 rows/s under the chain lock
+chain-cost: 100000 rows → verify_chain 175 ms (median of 3); inserted 90000 at ~54054 rows/s under the chain lock

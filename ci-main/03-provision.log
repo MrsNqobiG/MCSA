@@ -1,0 +1,11 @@
+
+> mcsa@0.1.0 provision:db
+> node tools/provision-db.mjs
+
+ok   mcsa_op -> mcsa_op_role
+ok   mcsa_cl -> mcsa_cl_role
+ok   mcsa_an -> mcsa_an_role
+ok   mcsa_au -> mcsa_au_role
+ok   mcsa_ch -> mcsa_ch_role
+ok   mcsa_mon -> mcsa_mon_role
+provisioning complete

@@ -48,7 +48,7 @@ Then set the public origin (SvelteKit rejects every form post if this is wrong):
 fly secrets set ORIGIN=https://mcsa.fly.dev
 ```
 
-The release refuses an address that can't be right (no `https://`, a path, a slash at the end; `http://` only for `localhost`). It also refuses the example `SESSION_SECRET` and the example field key from `.env.example`: anybody can read them on the internet. **It can't know whether it is this app's address.** So after the first deploy, and after every change of it, send one form on the live site, for example a sign-in: "Cross-site POST form submissions are forbidden" means that it is wrong. With a wrong one no form a man sends arrives. Without one, the app takes the address from each request, which is right only while the host passes it on unchanged ⟦not tried on a host⟧; "I'm not safe" does not go through a form.
+The release refuses an address that can't be right (no `https://`, a path, a slash at the end; `http://` only for `localhost`). It also refuses the example `SESSION_SECRET`, the example field key and the example database password from `.env.example`: anybody can read them on the internet. **It can't know whether it is this app's address.** So after the first deploy, and after every change of it, send one form on the live site, for example a sign-in: "Cross-site POST form submissions are forbidden" means that it is wrong. With a wrong one no form a man sends arrives. Without one, the app takes the address from each request, which is right only while the host passes it on unchanged ⟦not tried on a host⟧; "I'm not safe" does not go through a form.
 
 ## 4. Deploy
 

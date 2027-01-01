@@ -15,6 +15,7 @@
   import copyOverrides from '../../config/copy-overrides.v0.json';
   import { owe, owes, settleOut, someoneNew } from './log-out-owed.js';
   import retryCfg from '../../config/crisis-retry.v0.json';
+  import triageCfg from '../../config/triage.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap, markTold } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
   import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, whose } from './private-wipe.js';
@@ -141,6 +142,10 @@ import { createRequestWatch } from './request-watch.js';
   const OURS_LINE = 'Your check-in is saved on this phone, not sent yet. The fault is on our side. We try again each time you open Home.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const NOT_KEPT_HERE_LINE = 'This phone could not keep it either.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
   const OURS_NOT_KEPT_LINE = 'Not saved: the fault is on our side. Try again later.'; // ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧
+  /** the line that is up about a tap on the heaviest face, so its buttons are plain: the numbers first, and never "Sharp", which is also the name of the good face */
+  let heavyLine = $state('');
+  /** the same notice, in other words. @param {string} line */
+  const reword = (line) => { if (queuedNotice === heavyLine) heavyLine = line; queuedNotice = line; };
   /** Kept check-ins (by ref) whose request is on the list: still to be read by him, and read. Only what has been in front of him, off the numbers and with the app open, counts as read */
   const toTell = new Set(), toldHere = new Set();
   const toldNow = () => {
@@ -160,10 +165,10 @@ import { createRequestWatch } from './request-watch.js';
   /** not in the list any more (somebody has it), or the check-in is saved now. The words that say "nobody has been alerted" go with the last one they were true of. @param {string} ref */
   function notOnList(ref) {
     toTell.delete(ref);
-    if (onList.delete(ref) && !onList.size) { if (queuedNotice.startsWith(ON_LIST_LINE)) queuedNotice = OURS_LINE; if (logic.state.x_heavyTold === 'request') logic.setState({ x_heavyTold: false }); }
+    if (onList.delete(ref) && !onList.size) { if (queuedNotice.startsWith(ON_LIST_LINE)) queuedNotice = heavyLine = OURS_LINE; if (logic.state.x_heavyTold === 'request') logic.setState({ x_heavyTold: false }); }
   }
   /** our server answered, and could not take it: what is up may not go on speaking of signal */
-  const ours = () => { ourFault = keptForUs = true; if ([QUEUED_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) queuedNotice = OURS_LINE; };
+  const ours = () => { ourFault = keptForUs = true; if ([QUEUED_LINE, LATER_LINE, WAITING_LINE].includes(queuedNotice)) reword(OURS_LINE); };
   let ourFault = $state(false); // the last answer about a check-in kept here: our server can't store it now, so its line does not speak of signal
   let keptForUs = false; // one of those kept here was: it is tried each time he opens Home, whatever a later one met
   const NOT_SENT_LINE = 'Not sent — no connection, so we could not check it is you. Try again when you have signal.';
@@ -209,6 +214,7 @@ import { createRequestWatch } from './request-watch.js';
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     let line = QUEUED_LINE, listed = false;
+    const heavy = path === '/api/checkin' && triageCfg.checkinEscalates.includes(String(body.moodId));
     try {
       const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, queuedBy: myHandle || undefined }), signal: ctrl.signal });
       const json = await res.json().catch(() => null);
@@ -217,7 +223,7 @@ import { createRequestWatch } from './request-watch.js';
       if (outcome === 'refused') {
         refused?.(json?.reason); // F46: the caller may need to know which no it was
         queuedNotice = res.status === 409 ? OTHER_LINE : REFUSED_LINE;
-        if (path === '/api/checkin') logic.setState({ checkedIn: false, ...(res.status === 409 && v.is?.help ? { x_ticket: 'signedOut' } : {}) });
+        if (path === '/api/checkin') { logic.setState({ checkedIn: false, ...(res.status === 409 && v.is?.help ? { x_ticket: 'signedOut' } : {}) }); heavyLine = heavy ? queuedNotice : ''; }
         return null;
       }
       if (res.status === 401) {
@@ -238,6 +244,7 @@ import { createRequestWatch } from './request-watch.js';
         queuedNotice = listed ? ON_LIST_LINE + NOT_KEPT_HERE_LINE : line === QUEUED_LINE ? NOT_SAVED_LINE : line === SIGNED_OUT_LINE ? NO_ONE_LINE : line === OURS_LINE ? OURS_NOT_KEPT_LINE : 'Not saved. Try again later.';
         if (path === '/api/checkin') logic.setState({ checkedIn: false });
       }
+      heavyLine = heavy ? queuedNotice : '';
       return null;
     } finally {
       clearTimeout(t);
@@ -587,9 +594,10 @@ import { createRequestWatch } from './request-watch.js';
       toWeek(async (m) => { await m.keepTap(moodId, at); await sent; if (noConsent) await m.turnOff(); });
     },
     // nothing was sent: he is told, and the card does not say "Checked in" (after the tap's own state change)
-    checkinNotSent: () => {
+    checkinNotSent: (/** @type {string | undefined} */ moodId = undefined) => {
       if (sessionFailed) queuedNotice = NOT_SENT_LINE;
       else { queuedNotice = NO_ONE_LINE; signedOutHere = true; }
+      heavyLine = moodId && triageCfg.checkinEscalates.includes(moodId) ? queuedNotice : '';
       queueMicrotask(() => logic.setState({ checkedIn: false }));
     },
     consentNotSent: () => { if (sessionFailed) queuedNotice = NOT_SENT_LINE; else { queuedNotice = NO_ONE_LINE; signedOutHere = true; } }, // L165: a consent move is never lost silently
@@ -933,11 +941,14 @@ import { createRequestWatch } from './request-watch.js';
     const c = v.consents?.[SWITCHES.indexOf(purpose)];
     const version = wordingVersion(purpose, c ? `${c.title} — ${c.sub}` : v.feelingsSentence).catch(() => undefined);
     const clientRef = newClientRef();
-    const cleared = removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose).catch(() => {});
+    // L942 (s11(2)(b)): a check-in still waiting here rests on the yes he is taking back. It goes now, unsent: a later yes does not cover it. His requests for help stay
+    const unkept = !granted && purpose === 'special_info_feelings';
+    const cleared = removeWhere((/** @type {string} */ p, /** @type {{ purpose?: string } | undefined} */ b) => p === '/api/consent' && b?.purpose === purpose || unkept && p === '/api/checkin').catch(() => {});
     consentCleared = Promise.all([consentCleared, cleared]).then(() => {});
     // return the write so the feelings card can re-read AFTER the move lands (online: the POST; offline: the queue), never
     // before — otherwise the GET beats the POST and the card shows the pre-change state for the rest of the session.
-    if (!granted && purpose === 'special_info_feelings' ) toWeek((m) => m.turnOff()); // F46; tried again when its page opens
+    if (unkept) { sync.forget('/api/checkin'); void cleared.then(() => flushRun).then(() => { sync.forget('/api/checkin'); ourFault = keptForUs = false; toTell.clear(); }); } // also what a round that was under way put back
+    if (unkept) toWeek((m) => m.turnOff()); // F46; tried again when its page opens
     return cleared.then(async () => saveOrQueue('/api/consent', { purpose, granted, clientRef, wordingVersion: await version }));
   }
   // L709: the special-information "feelings" consent for the privacy centre — current state + the wording version he
@@ -1247,7 +1258,7 @@ import { createRequestWatch } from './request-watch.js';
       <div class="head" role="status"><h1>{queuedNotice.match(/^Not (posted|joined|taken back)/)?.[0] ?? (queuedNotice.startsWith(ON_LIST_LINE) ? 'Your check-in' : queuedNotice.startsWith('Your request') ? 'Sent' : 'Not sent')}</h1><p>{queuedNotice}</p></div>
       <div class="foot">
         {#if queuedNotice.includes('paused')}<a class="secondary" href="/firesides/timeout" target="_blank" rel="noopener">See why</a><a class="secondary" href="/help" data-sveltekit-reload>Help</a>{/if}
-        {#if queuedNotice.startsWith(ON_LIST_LINE)}<!-- L942: about his request for help, so in plain words, the numbers first: "Sharp" is also the name of the good face ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ --><button class="primary" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button><button class="ghost" onclick={() => { queuedNotice = ''; }}>OK</button>
+        {#if queuedNotice.startsWith(ON_LIST_LINE) || queuedNotice === heavyLine}<!-- L942: about the heaviest face, so in plain words, the numbers first ⟦COPY-UNREVIEWED⟧ ⟦CLINICIAN-UNSIGNED⟧ --><button class="primary" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; }}>OK</button>
         {:else}<button class="primary" onclick={() => { queuedNotice = ''; }}>Sharp</button>{#if signedOutHere}<button class="ghost" onclick={() => { location.href = '/signin'; }}>Sign in</button>{/if}<button class="ghost" onclick={() => { queuedNotice = ''; v.goHelp(); }}>See the help numbers</button>{/if}</div>
     </div>
   {/if}

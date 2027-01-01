@@ -23,7 +23,9 @@ describe.skipIf(!HAVE_DB)('the store logins (Tier 1)', () => {
   afterAll(async () => { for (const s of Object.keys(STORES)) await owner?.query(`DROP ROLE IF EXISTS ${OF_ONE}_${s.toLowerCase()}`); await owner?.end(); });
 
   it('one login named for two stores, or the owner named for one: nothing is made, and no password is printed', async () => {
-    for (const [over, named] of [[{ PG_URL_CLINICAL: url(`${OF_ONE}_operational`, 'synthA') }, 'PG_URL_OPERATIONAL, PG_URL_CLINICAL'], [{ PG_URL_AUDIT: process.env.PG_URL_OWNER! }, 'PG_URL_AUDIT, PG_URL_OWNER']] as const) {
+    // never the real owner as a store's login: if this stop were ever broken, the tool would change that login for the whole server. This one is not there at all
+    const nobody = url('synth_nobody_' + OF_ONE, 'synthA');
+    for (const [over, named] of [[{ PG_URL_CLINICAL: url(`${OF_ONE}_operational`, 'synthA') }, 'PG_URL_OPERATIONAL, PG_URL_CLINICAL'], [{ PG_URL_OWNER: nobody, PG_URL_AUDIT: nobody }, 'PG_URL_AUDIT, PG_URL_OWNER']] as const) {
       const r = await run(set('synthA', over), '--set-passwords'); expect(r.code).toBe(1); expect(r.out).toContain(`${named}: the same database login`); expect(r.out).not.toContain('synthA'); expect(await holds()).toEqual({});
     }
   });
@@ -56,6 +58,16 @@ describe.skipIf(!HAVE_DB)('the store logins (Tier 1)', () => {
   it('a login that nobody can check is not called one with another password', async () => {
     await owner.query(`ALTER ROLE ${OF_ONE}_audit CONNECTION LIMIT 0`);
     try { const r = await run(set('synthB')); expect(r.code).toBe(1); expect(r.out).toContain('PG_URL_AUDIT (53300): could not check'); expect(r.out).not.toMatch(/another password|--set-passwords|synth/); } finally { await owner.query(`ALTER ROLE ${OF_ONE}_audit CONNECTION LIMIT -1`); }
+  });
+  it('--server: the passwords are set though the database in the addresses is not there; without it the tool can not even connect', async () => {
+    const away = Object.fromEntries(Object.entries({ ...set('synthD'), PG_URL_OWNER: process.env.PG_URL_OWNER! }).map(([k, v]) => { const u = new URL(v); u.pathname = '/' + OF_ONE + '_not_there'; return [k, u.toString()]; }));
+    expect((await run(away, '--set-passwords')).code).toBe(1); expect(await lets(set('synthD').PG_URL_CLINICAL)).toBe(false);
+    const r = await run(away, '--server', '--set-passwords'); expect([r.code, r.out.includes('provisioning complete')], r.out).toEqual([0, true]); expect(r.out).not.toContain('synth'); expect(await lets(set('synthD').PG_URL_CLINICAL)).toBe(true); expect(await holds()).toEqual(right);
+  });
+  it('a new password does not end a connection that is open: the statement in the handover does', async () => {
+    const book = (await import('node:fs')).readFileSync('docs/HANDOVER.md', 'utf8').match(/^SELECT pg_terminate_backend.*$/m)![0], held = new pg.Client({ connectionString: set('synthD').PG_URL_CLINICAL }); let ended = false; held.on('error', () => {}); held.on('end', () => { ended = true; }); await held.connect();
+    expect((await run(set('synthE'), '--set-passwords')).code).toBe(0); expect((await held.query('SELECT 1 AS n')).rows).toEqual([{ n: 1 }]);
+    await owner.query(book.replace('<the leaked login>', `${OF_ONE}_clinical`)); await expect.poll(() => ended).toBe(true); expect([await lets(set('synthD').PG_URL_CLINICAL), await lets(set('synthE').PG_URL_CLINICAL)]).toEqual([false, true]);
   });
   it('--roles-only makes no login and asks for no store address', async () => { const before = await holds(), r = await run({}, '--roles-only'); expect(r.code).toBe(0); for (const role of Object.values(STORES)) expect(r.out).toContain(role); expect(r.out).toContain('restore now'); expect(await holds()).toEqual(before); });
 });

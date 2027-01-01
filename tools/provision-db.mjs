@@ -11,6 +11,8 @@
  *
  *   --roles-only   only the group roles that hold the store walls, for an empty server BEFORE a backup is restored into it
  *                  (a backup of one database names them and does not hold them: docs/runbooks/field-key-rotation.md)
+ *   --server       do it through the server's own database (postgres), when the one named in the addresses is not there yet. Logins and
+ *                  store roles belong to the server, so nothing more is needed; a store role that is missing is made
  */
 import pg from 'pg';
 import { address, letsIn, loginExists } from './db-logins.mjs';
@@ -23,7 +25,7 @@ const MAP = [
   ['PG_URL_CHANNEL', 'mcsa_ch_role'],
   ['PG_URL_MONITOR', 'mcsa_mon_role']
 ];
-const rolesOnly = process.argv.includes('--roles-only'), setPasswords = process.argv.includes('--set-passwords');
+const rolesOnly = process.argv.includes('--roles-only'), setPasswords = process.argv.includes('--set-passwords'), onServer = process.argv.includes('--server');
 const stop = (why) => { console.error(why); process.exit(1); };
 
 const ownerUrl = process.env.PG_URL_OWNER;
@@ -37,10 +39,12 @@ const logins = rolesOnly ? [] : MAP.filter(([name]) => { if (!process.env[name])
 const all = [...logins, { name: 'PG_URL_OWNER', user: owner.user }], same = all.filter((a) => all.some((b) => b !== a && b.user === a.user));
 if (!rolesOnly && same.length) stop(`${same.map((a) => a.name).join(', ')}: the same database login. Each store needs one of its own, and none may be the owner's. Nothing was changed.`);
 
-const client = new pg.Client({ connectionString: ownerUrl });
+const at = new URL(owner.url);
+if (onServer) at.pathname = '/postgres';
+const client = new pg.Client({ connectionString: onServer ? at.toString() : ownerUrl });
 await client.connect();
 try {
-  for (const [, role] of MAP) if (rolesOnly) {
+  for (const [, role] of MAP) if (rolesOnly || onServer) {
     const there = await loginExists(client, role);
     if (!there) await client.query(`CREATE ROLE ${ident(role)} NOLOGIN`);
     console.log(`${there ? 'there' : 'ok  '} ${role}`);

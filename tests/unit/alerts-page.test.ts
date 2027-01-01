@@ -56,6 +56,8 @@ describe('each press', () => {
     expect(await press('test', { id: ID })).toEqual({ done: 'Test sent. It should show on that phone within a minute. Then open this page again: the line under the phone says whether it showed.' });
     expect([f.limited.mock.calls, f.test.mock.calls]).toEqual([[['alert-test:me', 10, 600_000]], [['me', ID]]]);
     f.test.mockResolvedValue(false); expect(await press('test', { id: ID })).toEqual([502, { message: 'The test did not go out. Try again. If it keeps failing, remove this phone and add it again.' }]);
+    // our key does not open what the phone gave us: never told to remove it, for it can't be added again
+    for (const [lost, id, ours] of [[true, ID, true], [false, ID, false], [true, 'another', false]] as const) { f.list.mockResolvedValue([{ id, lost }]); const r = await press('test', { id: ID }) as [number, { message: string }]; expect([r[0], r[1].message.includes('remove this phone and add it again'), r[1].message === 'The test did not go out. The fault is on our side. Tell an admin. Do not remove this phone.']).toEqual([502, !ours, ours]); }
     f.limited.mockResolvedValue(true); f.test.mockClear(); expect(await press('test', { id: ID })).toEqual([429, { message: 'Too many tests. Wait ten minutes.' }]); expect(f.test).not.toHaveBeenCalled();
   });
   it('phone number: kept, not one of ours, or not kept', async () => {

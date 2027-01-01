@@ -106,8 +106,10 @@ export function releaseEnv(): Env {
   const stores = ['PG_URL_OPERATIONAL', 'PG_URL_CLINICAL', 'PG_URL_ANALYTICS', 'PG_URL_AUDIT', 'PG_URL_CHANNEL', 'PG_URL_MONITOR'] as const, missing = stores.filter((s) => !e[s]);
   // with one of them left out or mistyped, the migrations would run, the key check would blame a slow database, and a store would be shut for the men
   if (missing.length && (missing.length < stores.length || process.env.PG_URL_OWNER)) throw new Error(`REFUSING TO START: ${missing.join(', ')}: not set. A server with a database needs all of these`);
+  // a password with a stray % in it can't be decoded: provision-db names that address, nothing here prints it
+  const part = (s: string, of: 'username' | 'password') => { try { return decodeURIComponent(new URL(String(set[s]))[of]); } catch { return ''; } };
   // one login for two stores would hold both roles, and the wall between the stores is gone without a sign (tools/provision-db.mjs grants by login)
-  const set: Record<string, unknown> = { ...e, PG_URL_OWNER: process.env.PG_URL_OWNER }, login = (s: string) => (URL.canParse(String(set[s])) ? decodeURIComponent(new URL(String(set[s])).username) : ''), all = [...stores, 'PG_URL_OWNER'].filter((s) => login(s));
+  const set: Record<string, unknown> = { ...e, PG_URL_OWNER: process.env.PG_URL_OWNER }, login = (s: string) => part(s, 'username'), all = [...stores, 'PG_URL_OWNER'].filter((s) => login(s));
   const same = all.filter((s) => all.some((o) => o !== s && login(o) === login(s)));
   if (same.length) throw new Error(`REFUSING TO START: ${same.join(', ')}: the same database login. Each store needs one of its own, and none may be the owner's`);
   // the right address can't be known here, only one that can't be right: with it every form a man sends is refused
@@ -117,6 +119,9 @@ export function releaseEnv(): Env {
   const writes = e.FIELD_KEYS ? parseFieldKeys(e.FIELD_KEYS).get(Number(e.FIELD_ACTIVE_KEY_ID))?.toString('hex') : e.CLINICAL_FIELD_KEY;
   if (writes && /^(..)\1*$/.test(writes)) throw new Error('REFUSING TO START: FIELD_KEYS: the key in use is the example, not a secret. Make one (docs/DEPLOY.md)');
   if (/^change-me/i.test(e.SESSION_SECRET)) throw new Error('REFUSING TO START: SESSION_SECRET: this is the example, not a secret. Make one (docs/DEPLOY.md)');
+  // the release sets the store passwords to what stands here, so the example one would be put on the live logins
+  const known = [...stores, 'PG_URL_OWNER'].filter((s) => /^change-me/i.test(part(s, 'password')));
+  if (known.length) throw new Error(`REFUSING TO START: ${known.join(', ')}: the password is the example, not a secret. Make one for each (docs/DEPLOY.md)`);
   if (!e.CLINICAL_FIELD_KEY && !e.FIELD_KEYS && (e.PG_URL_CLINICAL || e.PG_URL_OPERATIONAL)) throw new Error('REFUSING TO START: FIELD_KEYS: a server with a database needs a field key: without one no words can be stored or read');
   return e;
 }

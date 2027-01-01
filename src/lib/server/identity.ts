@@ -144,7 +144,7 @@ export async function recordConsent(accountId: string, purpose: string, granted:
   } finally {
     client.release();
   }
-  if (stored) await auditEvent(accountId, 'consent.changed', { purpose, granted });
+  if (stored) void finishing(auditEvent(accountId, 'consent.changed', { purpose, granted })); // never waited for: his phone sends a kept "I'm not safe" again only once this answer has come (L942)
 }
 
 /**

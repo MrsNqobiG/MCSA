@@ -134,7 +134,11 @@ export async function requestState(ref: string, accountId: string): Promise<Requ
 
 /** `stored` hears of it as soon as the request is in the database, before the log is written: that is where the alert to the team starts */
 export async function raiseTicket(opts: RaiseOpts, stored: (r: Raised) => void = () => {}): Promise<{ ticketId: string; tier: number | null; broadcast: boolean; wordsNotKept?: boolean }> {
-  const r = await insertTicket(getPool('clinical'), opts);
+  // one transaction (L942): a request without its first record would have no messages with the team, ever, and nothing would say that his words were lost
+  const q = await getPool('clinical').connect();
+  let r: Raised, broken: Error | undefined;
+  try { await q.query('BEGIN'); r = await insertTicket(q, opts); await q.query('COMMIT'); }
+  catch (e) { broken = e as Error; await q.query('ROLLBACK').catch(() => {}); throw e; } finally { q.release(broken); } // after an error this connection is not used again: a statement may still be running on it
   stored(r);
   await waitAtMost(auditRaised(opts.raisedBy, r)); // his answer never waits long for the log
   return { ticketId: r.ticketId, tier: r.tier, broadcast: r.broadcast, ...(r.wordsNotKept ? { wordsNotKept: true } : {}) };
@@ -164,7 +168,7 @@ export async function claimTicket(ticketId: string, expertId: string): Promise<b
       ticketId,
       JSON.stringify({ expertId })
     ]);
-    await auditEvent(expertId, 'ticket.claimed', { ticketId });
+    await waitAtMost(auditEvent(expertId, 'ticket.claimed', { ticketId }), 300); // the claim is stored and its time runs: he is told at once
   }
   return won;
 }
@@ -254,8 +258,10 @@ export async function handBackHeld(ticketId: string, expertId: string): Promise<
   );
   if (!rows.length) return false;
   // the same entries as a lapsed lease (sweepOnce), with the reason
-  await auditEvent('system', 'ticket.lease_lapsed', { ticketId, reason: 'held' });
-  await auditEvent('system', 'ticket.returned', { ticketId, reason: 'held' });
+  await waitAtMost((async () => {
+    await auditEvent('system', 'ticket.lease_lapsed', { ticketId, reason: 'held' });
+    await auditEvent('system', 'ticket.returned', { ticketId, reason: 'held' });
+  })());
   if (rows[0].severity_tier === 1) log.warn('tier1_claims_returned', { count: 1 });
   return true;
 }
@@ -290,13 +296,16 @@ export async function sweepTimeouts(): Promise<number> {
   if (!run.ran) return 0;
   const { rows, returned } = run.result;
   // audit entries go to another store, so they follow the committed sweep — one per ticket, never doubled
-  for (const r of rows) await auditEvent('system', 'ticket.timeout_fallback', { ticketId: r.id });
   if (rows.length) log.warn('tier1_timeouts_swept', { count: rows.length });
-  for (const r of returned) {
-    await auditEvent('system', 'ticket.lease_lapsed', { ticketId: r.id });
-    await auditEvent('system', 'ticket.returned', { ticketId: r.id });
-  }
   if (returned.length) log.warn('tier1_claims_returned', { count: returned.length });
+  // a professional's queue waits for this sweep: however many lines there are, it waits once, and they are all written (L942)
+  await waitAtMost((async () => {
+    for (const r of rows) await auditEvent('system', 'ticket.timeout_fallback', { ticketId: r.id });
+    for (const r of returned) {
+      await auditEvent('system', 'ticket.lease_lapsed', { ticketId: r.id });
+      await auditEvent('system', 'ticket.returned', { ticketId: r.id });
+    }
+  })());
   return rows.length + returned.length;
 }
 

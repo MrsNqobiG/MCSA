@@ -20,6 +20,10 @@ beforeEach(() => {
 });
 
 describe('with whose name it goes', () => {
+  it('the alert starts when the request is stored, before whatever the answer still waits for', async () => {
+    let then = -1; f.raise.mockImplementation(async (_: unknown, stored: (r: object) => void) => { const r = { ticketId: 't1', tier: 1, broadcast: true, created: true }; stored(r); then = f.tick.mock.calls.length; return r; });
+    await press({ consented: true, clientRef: REF }); expect([then, f.tick.mock.calls.length]).toEqual([1, 1]);
+  });
   it('his own: with his name, its number, and an alert now', async () => {
     expect(await press({ consented: true, clientRef: REF })).toEqual([200, { ok: true, ticketId: 't1', tier: 1, helpUrl: '/help' }]);
     expect(f.raise).toHaveBeenCalledWith({ raisedBy: 'me', source: 'help', hint: 'not_safe', text: undefined, clientRef: REF, meta: {} }, expect.any(Function));

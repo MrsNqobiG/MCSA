@@ -47,7 +47,10 @@ export const actions: Actions = {
     const id = await idOf(request);
     if (!id) return fail(400, { message: 'Bad request.' });
     if (await limited(`alert-test:${me.accountId}`, 10, 10 * 60 * 1000)) return fail(429, { message: 'Too many tests. Wait ten minutes.' });
-    return (await testDevice(me.accountId, id)) ? { done: 'Test sent. It should show on that phone within a minute. Then open this page again: the line under the phone says whether it showed.' }
+    const sent = await testDevice(me.accountId, id);
+    // L942: our key is missing or wrong, not his phone: once removed it could not be added again, and it works again when the key is back. ⟦COPY-UNREVIEWED⟧
+    if (!sent && (await devicesOf(me.accountId)).some((d) => d.id === id && d.lost)) return fail(502, { message: 'The test did not go out. The fault is on our side. Tell an admin. Do not remove this phone.' });
+    return sent ? { done: 'Test sent. It should show on that phone within a minute. Then open this page again: the line under the phone says whether it showed.' }
       : fail(502, { message: 'The test did not go out. Try again. If it keeps failing, remove this phone and add it again.' });
   },
   phone: async ({ locals, request }) => {

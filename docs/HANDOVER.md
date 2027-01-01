@@ -100,13 +100,25 @@ An unsupplied string shows English and the language is visibly marked incomplete
 
 ## 5. Rotate a secret
 
-`SESSION_SECRET`: set the new value in the environment and restart. **This signs nobody out:** a session is a random number kept in the database. It starts the rate-limit counts again, and the staff references (`S-…`) in security records no longer match the older ones. To end every session, for example after a stolen one, delete the rows of `operational.sessions`; the help path needs no session. The field-encryption keys (`CLINICAL_FIELD_KEY`, `FIELD_KEYS`): **never just replace one** — every check-in and help request is encrypted under it. Follow `docs/runbooks/field-key-rotation.md`: a new key is added, stored values are moved with `tools/rekey-fields.mjs`, and only then can the old key leave the servers. Not rehearsed on a real host yet. Database passwords: change the `PG_URL_*` values and run:
+`SESSION_SECRET`: set the new value in the environment and restart. **This signs nobody out:** a session is a random number kept in the database. It starts the rate-limit counts again, and the staff references (`S-…`) in security records no longer match the older ones. To end every session, for example after a stolen one, delete the rows of `operational.sessions`; the help path needs no session. The field-encryption keys (`CLINICAL_FIELD_KEY`, `FIELD_KEYS`): **never just replace one** — every check-in and help request is encrypted under it. Follow `docs/runbooks/field-key-rotation.md`: a new key is added, stored values are moved with `tools/rekey-fields.mjs`, and only then can the old key leave the servers. Not rehearsed on a real host yet. Database passwords: change the six store values (`PG_URL_OPERATIONAL`, `_CLINICAL`, `_ANALYTICS`, `_AUDIT`, `_CHANNEL`, `_MONITOR`), not the owner's, and run:
 
 ```bash
 npm run provision:db -- --set-passwords
 ```
 
-It re-applies each store user's password from its URL. Without `--set-passwords` it refuses to change the password of a login that is there, and says so; with it, the new password counts for every database on that server. On Fly, the same values go in with `fly secrets set` (`# operator`), and the release command re-provisions on deploy. Such a change may restart the servers at once, with passwords the database does not have yet ⟦not tried on a host⟧: look for a way to stage the values first. **Change database passwords in a release of their own, never together with a field key:** a release that stops on a key has not set the new passwords.
+It re-applies each store user's password from its URL. Without `--set-passwords` it refuses to change the password of a login that is there, and says so; with it, the new password counts for every database on that server.
+
+**The owner's own password is not changed by this:** the tool signs in with it. Change it first, at the provider or with `ALTER ROLE <owner> PASSWORD …`, and then put the new one in `PG_URL_OWNER`, before the next release: its first step signs in with that value.
+
+**After a leak, a new password alone does not put an intruder out:** a connection that is already open stays open. When the new passwords are set, and not before, end the connections under each leaked login, as the owner:
+
+```sql
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = '<the leaked login>' AND pid <> pg_backend_pid();
+```
+
+If the owner is refused, do it as the server's administrator. The app's own connections under that login end too; it comes back once it has the new password. Then look in `pg_stat_activity` that no old connection is left. ⟦not tried on a host⟧
+
+On Fly, the same values go in with `fly secrets set` (`# operator`), and the release command re-provisions on deploy. Such a change may restart the servers at once, with passwords the database does not have yet ⟦not tried on a host⟧: look for a way to stage the values first. **Change database passwords in a release of their own, never together with a field key:** a release that stops on a key has not set the new passwords.
 
 ## 6. Run the fault-injection, load and game-day suites
 

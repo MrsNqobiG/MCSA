@@ -32,6 +32,14 @@ const item = (key: string, path: string): SyncItem => ({ key, path });
 const CRISIS = '/api/crisis/tickets', CONSENT = '/api/consent', CHECKIN = '/api/checkin';
 
 describe('sync manager — the state machine', () => {
+  it('L942: one kind is forgotten (he took his yes back): no more tries of it, never "sent", and the others stay', async () => {
+    const { m, calls, advance, pending } = rig({ k1: ['retry'] }); let heard = 0; m.subscribe(() => { heard++; });
+    m.add(item('c1', CHECKIN), true); m.add(item('k1', CONSENT), true); m.add(item('c2', CHECKIN)); heard = 0; m.forget(CHECKIN);
+    expect([m.states(), pending(), heard]).toEqual([{ k1: 'waiting' }, 1, 1]); await advance(1000); expect(calls).toEqual(['k1']);
+  });
+  it('L942: forgotten while it is being sent: what comes back is not said of it', async () => {
+    const { m } = rig(); m.add(item('c1', CHECKIN)); const run = m.drain(); m.forget(CHECKIN); await run; expect(m.states()).toEqual({});
+  });
   it('L942: one that our server has just answered for is tried again by itself, on the schedule; any other waits for signal', async () => {
     const { m, calls, advance, pending } = rig({ c1: ['retry', 'retry'] });
     m.add(item('c1', CHECKIN), true); m.add(item('c1', CHECKIN), true); expect([m.states(), pending(), calls]).toEqual([{ c1: 'waiting' }, 1, []]);

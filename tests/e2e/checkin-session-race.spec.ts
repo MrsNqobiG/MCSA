@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
 import { NUMBERS } from './lines';
 
 /**
@@ -337,7 +337,7 @@ test('L942: a professional has taken his request while he was at the numbers: "n
   await join(page); await page.clock.install(); let taken = false; await page.route('**/api/checkin', (r) => (taken ? r.fulfill({ status: 503, json: { ok: false, reason: 'not_kept' } }) : noKey(r)));
   await openCheckin(page); await page.locator(MOOD).first().click(); await expect(page.locator('body')).toContainText('Nobody has been alerted'); await page.waitForTimeout(500);
   taken = true; const again = page.waitForResponse((r) => r.url().endsWith('/api/checkin')); await page.clock.runFor(11_000); await again;
-  await expect(page.locator('body')).not.toContainText('Nobody has been alerted'); await page.locator('[data-action="back"]').click(); await expect(page.locator(TOLD)).toContainText('Your check-in is saved on this phone, not sent yet. The fault is on our side.'); await expect(page.locator(TOLD)).not.toContainText('Nobody has been alerted');
+  await expect(page.locator('body')).not.toContainText('Nobody has been alerted'); await page.locator('[data-action="back"]').click(); await expect(page.locator(TOLD)).toContainText('Your check-in is saved on this phone, not sent yet. The fault is on our side.'); await expect(page.locator(TOLD)).not.toContainText('Nobody has been alerted'); await expect(page.locator(TOLD).getByRole('button')).toHaveText(['See the help numbers', 'OK']);
 });
 test('L942: a light one that can not be kept takes nothing from what is true of the heavy one', async ({ page }) => {
   await join(page); await page.clock.install(); await page.route('**/api/checkin', noKey);
@@ -357,6 +357,17 @@ for (const [what, status, json] of [['an error', 500, { ok: false, reason: 'erro
   await join(page); await page.clock.install(); let asked = 0; await page.route('**/api/checkin', (r) => { asked++; return r.fulfill({ status, json }); });
   await openCheckin(page); await page.locator(MOOD).nth(2).click(); await expect(page.locator(TOLD)).toContainText('The fault is on our side.'); await expect(page.locator('body')).not.toContainText(/no connection|there is signal/); await page.locator(TOLD).getByRole('button', { name: 'Sharp' }).click();
   await page.waitForTimeout(300); await page.clock.runFor(11_000); await expect.poll(() => asked).toBe(2); await page.waitForTimeout(300); await expect(page.locator(STATUS)).toContainText('The fault is on our side.');
+});
+const HEAVY_BUTTONS = ['See the help numbers', 'OK'], buttons = (page: Page) => page.locator(TOLD).getByRole('button').allInnerTexts();
+for (const [what, answer, said, buttonsThen] of [
+  ['an error of ours', (r: Route) => r.fulfill({ status: 500, json: { ok: false, reason: 'error' } }), 'The fault is on our side.', HEAVY_BUTTONS],
+  ['no signal', (r: Route) => r.abort(), 'no connection', HEAVY_BUTTONS],
+  ['a session that has ended', (r: Route) => r.fulfill({ status: 401, json: { ok: false, reason: 'signed_out', helpUrl: '/help' } }), "you're signed out", ['See the help numbers', 'Sign in', 'OK']]
+] as const) test(`L942: the heaviest face, and ${what}: the numbers first, and no button with the name of the good face`, async ({ page }) => {
+  await join(page); await page.route('**/api/checkin', answer); await openCheckin(page); await page.locator(MOOD).first().click(); await page.waitForTimeout(500);
+  await page.locator('[data-action="back"]').click(); await expect(page.locator(TOLD)).toContainText(said); expect(await buttons(page)).toEqual(buttonsThen);
+  // a lighter one after it has its own buttons again
+  await page.locator(TOLD).getByRole('button', { name: 'OK' }).click(); await page.locator('[data-action="openCheckin"]').first().click(); await page.locator(MOOD).nth(2).click(); await expect(page.locator(TOLD)).toContainText(said); expect((await buttons(page))[0]).toBe('Sharp');
 });
 test('L942: kept with no signal, and then our server can not take it: the notice no longer speaks of his connection', async ({ page }) => {
   await join(page); let cut = true; await page.route('**/api/checkin', (r) => (cut ? r.abort() : noKey(r)));

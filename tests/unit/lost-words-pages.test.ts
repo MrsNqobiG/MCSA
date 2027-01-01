@@ -230,9 +230,18 @@ describe('words that do not open, on the pages where another man or the staff an
   });
   it('the fund, the desk with no key: it says so, and offers only the answer that can be saved', () => {
     const desk = (o: object, canAnswer = false) => page(Fund, { data: { canAnswer, balance: 5, ref: 'r', entries: [], requests: [{ id: 'q', from: 'synthetic', named: null, what: 'ticket', at: at.toISOString(), note: null, lost: false, ...o }] }, form: null });
-    const can = (h: string) => [h.includes('value="funded"'), h.includes('value="declined"'), h.includes('<textarea'), h.includes('tell him so with "Not this time"'), h.includes('This server has no field key, so no answer can be saved now.')];
+    const can = (h: string) => [h.includes('value="funded"'), h.includes('value="declined"'), h.includes('<textarea'), h.includes('tell him so with "Not this time"'), h.includes('This server has no field key, so no answer with words can be saved now. The only answer it can save is a no to a request that names a man and has no note.')];
     expect([can(desk({})), can(desk({ lost: true })), can(desk({ named: 'other' })), can(desk({ named: 'other', lost: true }))]).toEqual([[false, false, false, false, true], [false, false, false, false, true], [false, true, false, false, true], [false, false, false, false, true]]);
     expect(can(desk({ lost: true }, true))).toEqual([false, true, true, true, false]);
+  });
+  it('the two desks: an answer that was typed is shown once when its box is gone, and only in its box while that is there', () => {
+    const n = (h: string) => h.split('SYNTH-TYPED').length - 1, form = (id: string, answer = 'SYNTH-TYPED') => ({ bad: true, id, answer, message: 'x' });
+    const fund = (canAnswer: boolean, o: object, f = form('q')) => page(Fund, { data: { canAnswer, balance: 5, ref: 'r', entries: [], requests: [{ id: 'q', from: 'synthetic', named: null, what: 'ticket', at: at.toISOString(), note: null, lost: false, ...o }] }, form: f });
+    for (const [can, o] of [[false, {}], [false, { lost: true }], [false, { named: 'other' }], [true, { named: 'other', lost: true }]] as const) { const h = fund(can, o); expect([n(h), h.includes('What you wrote:')], JSON.stringify([can, o])).toEqual([1, true]); }
+    expect([n(fund(true, {}, form('another'))), fund(true, {}).includes('What you wrote:'), n(fund(true, {})), fund(false, {}, form('q', ' ')).includes('What you wrote:')], 'taken back meanwhile; in its box; nothing typed').toEqual([1, false, 1, false]);
+    const note = { id: 'n', topic: 'other', from: 'synthetic', when: 'now', words: 'w' }, contact = (o: object, f = form('n')) => page(Contact, { data: { notes: [], lost: [], more: false, canTell: true, ...o }, form: f });
+    for (const h of [contact({ lost: [{ ...note, told: false }] }), contact({})]) expect([n(h), h.includes('What you wrote:')]).toEqual([1, true]);
+    expect([contact({ notes: [note] }).includes('What you wrote:'), contact({}, form('n', '')).includes('What you wrote:')], 'the browser puts it in its box').toEqual([false, false]);
   });
   it('the fund, his page: lost for good is never "may open again"; a brother he can no longer name is not asked for again', () => {
     const lines = (forGood: boolean, hasMoney: boolean, brothers: string[]) => [...page(MyFund, { data: { state: 'ok', asks: [{ id: 'a', what: 'course', outcome: null, answer: null, open: true, lost: true, forGood }], named: [{ id: 'b', what: 'course', brother: 'synthetic', open: true, lost: true, forGood }], hasMoney, canWrite: true, brothers }, form: null }).matchAll(/<p class="answer[^"]*">([^<]+)</g)].map((x) => x[1]);

@@ -120,3 +120,9 @@ it('one that can not be read does not keep the next from being marked, nor does 
   const seal = vi.spyOn(crypto.subtle, 'encrypt'); closed = 0; await q.markTold([mood.clientRef]); expect([n, seal.mock.calls.length, closed]).toEqual([3, 1, 1]); broken.mockRestore(); seal.mockRestore();
   closed = 0; await q.flush(async () => 'retry', 'made_up_man'); expect(closed).toBe(1);
 });
+it('L942 (POPIA s11(2)(b)): he takes his yes back while a round is under way: what was taken off the phone is not sent from the list that round had read, and the rest still goes', async () => {
+  const CHECKIN = '/api/checkin', sent: string[] = [];
+  await q.enqueue(HELP, { clientRef: 'made-up-h', consented: true }, 'made_up_man'); await q.enqueue(CHECKIN, { moodId: 'm3', clientRef: 'made-up-c' }, 'made_up_man'); await q.enqueue('/api/consent', { purpose: 'matching', granted: true, clientRef: 'made-up-k' }, 'made_up_man');
+  await q.flush(async (p) => { sent.push(p); if (p === HELP) await q.removeWhere((path: string) => path === CHECKIN); return 'sent'; }, 'made_up_man');
+  expect(sent[0]).toBe(HELP); expect(sent).toContain('/api/consent'); expect(sent).not.toContain(CHECKIN);
+});

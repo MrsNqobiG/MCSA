@@ -5,6 +5,8 @@
   import { onMount } from 'svelte';
   import { TOPICS } from '$lib/contact-topics';
   let { data, form } = $props();
+  /** L942: the answer he typed, when the note it was for has no box here any more */
+  const unboxed = $derived(form?.bad && form.answer?.trim() && !data.notes.some((n) => n.id === form.id) ? form.answer : '');
   onMount(() => document.getElementById('desk-said')?.focus()); // there from the start: a screen reader would not say it
 </script>
 
@@ -16,6 +18,7 @@
   <h1>Messages to the team</h1>
   <p class="lede">Oldest first. One answer each, and he reads it in the app. Give no medical or legal advice. If a man sounds in danger, point him to the help page and tell the professional on call.</p>
   {#if form?.message}<p id="desk-said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}</p>{/if}
+  {#if unboxed}<p>What you wrote:</p><p class="words">{unboxed}</p>{/if}<!-- L942 ⟦COPY-UNREVIEWED⟧ -->
   {#if data.notes.length}
     <ul>{#each data.notes as n, i (n.id)}
       <li>

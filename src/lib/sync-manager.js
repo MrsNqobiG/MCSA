@@ -102,6 +102,11 @@ export function createSyncManager(deps) {
       for (const [k, e] of entries) if (e.state === 'sent' || e.state === 'failed') { entries.delete(k); changed = true; }
       if (changed) notify();
     },
+    /** L942: items of this kind were taken off the phone unsent: no more tries, and never "sent". @param {string} path */
+    forget(path) {
+      for (const [k, e] of entries) if (e.item.path === path) { e.cancel?.(); entries.delete(k); }
+      notify();
+    },
     /** Log-out, deletion, wipe: every timer stopped, every item forgotten. */
     cancelAll() {
       for (const e of entries.values()) e.cancel?.();

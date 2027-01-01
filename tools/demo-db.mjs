@@ -120,15 +120,16 @@ function run(envFile, env, script, capture) {
 
 /** L942: a store login belongs to the whole server. One that is there with another password would stop the reset half-way, after the old demo was dropped. @param {Record<string, string>} vars @param {string} envFile @param {pg.Client} admin */
 async function loginsFit(vars, envFile, admin) {
-  const no = [];
+  const /** @type {string[]} */ no = [], /** @type {string[]} */ unsure = [];
   for (const name of Object.keys(vars).filter((k) => k.startsWith('PG_URL_') && k !== 'PG_URL_OWNER')) {
     const a = address(name, vars[name]);
     if (!(await loginExists(admin, a.user))) continue;
     const u = new URL(a.url); u.pathname = '/postgres'; // the demo database may not be there yet
     const answer = await letsIn(u.toString());
-    if (answer !== 'yes') no.push(`${name} (${answer})`);
+    if (answer !== 'yes') (answer === 'other password' ? no : unsure).push(`${name} (${answer})`);
   }
-  if (no.length) throw new Error(`REFUSED: ${no.join(', ')}: this login is on the server and does not get in with the password in ${envFile}. The demo database was not touched. If no other database here uses these logins, set their passwords first: node --env-file=${envFile} tools/provision-db.mjs --set-passwords`);
+  if (unsure.length) throw new Error(`REFUSED: ${unsure.join(', ')}: could not check whether this login takes its password. That says nothing about the password itself. The demo database was not touched. Look at the server first, then run this again.`);
+  if (no.length) throw new Error(`REFUSED: ${no.join(', ')}: this login is on the server and does not get in with the password in ${envFile}. The demo database was not touched. If no other database here uses these logins, set their passwords first: node --env-file=${envFile} tools/provision-db.mjs --server --set-passwords`);
 }
 
 async function main() {

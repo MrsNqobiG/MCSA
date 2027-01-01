@@ -152,7 +152,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           saveAvatar: (recipe: Record<string, number>) => void,
  *           takeBack: (row: number, id: string) => void, savePost: (post: {roomId: string, body: string, rally?: boolean, visibility?: string, repliesClosed?: boolean}, id?: number, said?: object) => void, loadOlder: () => void,
  *           saveConsent: (purpose: string, granted: boolean) => void, consentNotSent: () => void, choiceNotSent: (always?: boolean) => void,
- *           saveCheckin: (moodId: string) => void, checkinNotSent: () => void,
+ *           saveCheckin: (moodId: string) => void, checkinNotSent: (moodId?: string) => void,
  *           downloadData: () => void, requestDelete: () => void, logOut: () => void,
  *           openRoom: (roomId: string) => void, needSignIn: () => void,
  *           setMembership: (roomId: string, member: boolean) => void,
@@ -672,7 +672,7 @@ export function wire(logic, host) {
           pickAndClose: () => {
             // L159: wait for the session check, or a tap before it answers is silently never sent (and no ticket on a heavy mood)
             // never let the save stop the tap itself (or, on the heaviest face, the numbers) from happening
-            try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(); }); } catch { /* the tap still closes */ }
+            try { host.whenSessionKnown(() => { if (host.signedIn()) host.saveCheckin(m.id); else host.checkinNotSent(m.id); }); } catch { /* the tap still closes */ }
             m.pickAndClose();
             logic.setState({ x_mood: triage.checkinEscalates.includes(m.id) ? 'heavy' : 'light', x_heavyTold: false });
             // #30: on the faces the (unsigned) config lists, the help card comes straight away; it waits for nothing above

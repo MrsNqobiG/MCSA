@@ -90,7 +90,7 @@ describe('what the documents say about changing the encryption key is true', () 
       'lib/offline-fallback.ts': 'the help card, no words of his', 'lib/server/field-reseal.ts': 'the key tool, read by the person who runs it', 'lib/server/care.ts': 'shown to the professional only, on the clinician\'s sheet (line 11)',
       'routes/expert/+page.server.ts': 'the professional', 'routes/expert/alerts/Body.svelte': 'the professional, his own number', 'routes/expert/alerts/+page.server.ts: That could not be saved. The fault is on our side. Tell an admin, and keep the on-call queue open: no alert may reach you.': 'the professional, his own phone', 'routes/expert/care/[id]/Body.svelte': 'the professional', 'routes/verify/+page.server.ts': 'the admin', 'routes/admin/security/verify/+page.svelte': 'the admin, a file he brings himself',
       'routes/goals/+page.svelte: could not be opened on this phone.': 'kept on his phone only, never with us', 'routes/journal/+page.svelte': 'kept on his phone only, never with us',
-      'lib/server/crypto.ts: field could not be opened': 'an error for the program', 'lib/server/crypto.ts: These words cannot be opened. The fault is on our side, and it is recorded. Nothing was changed.': 'staff, when they try to answer'
+      'lib/server/crypto.ts: field could not be opened': 'an error for the program'
     };
     const code = (f: string) => read('src/' + f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[\s;,{(])\/\/[^\n]*/g, '$1');
     const found = fs.readdirSync('src', { recursive: true, encoding: 'utf8' }).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.(svelte|ts|js)$/.test(f)).flatMap((f) => (code(f).match(/[^<>{}`"\n]+/g) ?? []).flatMap((r) => r.split(/(?<![A-Za-z.])'|'(?![A-Za-z])/)).filter((t) => SAYS.test(t)).map((t) => [f, t.replace(/\$$/, '').trim()] as const));
@@ -123,9 +123,10 @@ describe('what the documents say about changing the encryption key is true', () 
     const book = read('docs/runbooks/field-key-rotation.md'); for (const said of ['`node tools/provision-db.mjs --roles-only`', 'pg_restore --exit-on-error', 'the same name as the owner of the old database', 'with only the database name changed', 'never use it there']) expect(book, said).toContain(said);
     expect(read('docs/runbooks/backup-restore.md')).toContain('with only the database name changed'); expect(read('docs/DEPLOY.md')).toContain("It can't know whether it is this app's address");
   });
+  // main had run every file up to 0081 when this rule came; migrate.mjs runs any file that is new to a database, whatever its number
+  const NEW = (f: string) => f >= '0082';
   it('L942: a new index on the audit log is never built without a time limit: every line written there waits for it, "I\'m not safe" included', () => {
-    // the ones that ran everywhere before this rule
-    const late = fs.readdirSync('db/migrations').filter((f) => f >= '0196').filter((f) => /CREATE (UNIQUE )?INDEX (?!CONCURRENTLY)[^;]* ON audit\.log/.test(read('db/migrations/' + f))); expect(late).toContain('0196_reseal_run_index.sql');
+    const late = fs.readdirSync('db/migrations').filter(NEW).filter((f) => /CREATE (UNIQUE )?INDEX (?!CONCURRENTLY)[^;]* ON audit\.log/.test(read('db/migrations/' + f))); expect(late).toContain('0196_reseal_run_index.sql');
     for (const f of late) {
       const sql = read('db/migrations/' + f), at = sql.search(/^CREATE/m), ms = (limit: string) => { const m = new RegExp(`^SET LOCAL ${limit} = '(\\d+)(ms|s)';`, 'm').exec(sql); expect(m, `${f} ${limit}`).not.toBeNull(); expect(m!.index).toBeLessThan(at); return Number(m![1]) * (m![2] === 's' ? 1000 : 1); };
       // one file is one transaction: the log stays shut from the first statement on it to the end, so it is the sum that counts, and nothing that is not about the log may come after that
@@ -133,9 +134,30 @@ describe('what the documents say about changing the encryption key is true', () 
       expect(ms('statement_timeout') * made.length, f).toBeLessThanOrEqual(2000); expect(ms('lock_timeout'), f).toBeLessThanOrEqual(2000);
     }
   });
+  /** what is wrong with this file's limits, for a table that a request for help (or his yes to it) is written to. An index on a table made in the same file holds nobody up */
+  const limits = (raw: string): string[] => {
+    const sql = raw.replace(/--.*$/gm, '').trimStart(), STORE = String.raw`(ONLY |IF EXISTS |IF NOT EXISTS )*(clinical\.|audit\.|operational\.consent_)`, no: string[] = [];
+    const takes = new RegExp(`(ALTER TABLE|DROP TABLE|TRUNCATE( TABLE)?|LOCK( TABLE)?) ${STORE}|REFERENCES (clinical\\.|operational\\.consent_)|(CREATE|DROP)( OR REPLACE)?( CONSTRAINT)? TRIGGER[^;]* ON (clinical\\.|audit\\.|operational\\.consent_)|CREATE (UNIQUE )?INDEX (?!CONCURRENTLY)[^;]* ON ${STORE}`, 'i');
+    if (!takes.test(sql)) return no;
+    const first = (limit: string) => new RegExp(`^(SET LOCAL \\w+ = '\\w+';\\s*)*SET LOCAL ${limit} = '(2s|1s|1?\\d{1,3}ms)';`).test(sql);
+    if (!first('lock_timeout')) no.push('no limit on the wait for the lock');
+    const made = [...sql.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?([\w.]+)/gi)].map((m) => m[1]);
+    if ([...sql.matchAll(/CREATE (?:UNIQUE )?INDEX (?!CONCURRENTLY)[^;]*? ON (?:ONLY )?([\w.]+)/gi)].some((m) => /^(clinical\.|audit\.|operational\.consent_)/.test(m[1]) && !made.includes(m[1])) && !first('statement_timeout')) no.push('no limit on the build');
+    return no;
+  };
   it('L942: a migration that must have a crisis table for itself gives up waiting for it: every "I\'m not safe" waits behind it', () => {
-    const late = fs.readdirSync('db/migrations').filter((f) => f >= '0196').map((f) => [f, read('db/migrations/' + f).replace(/--.*$/gm, '')] as const).filter(([, sql]) => /(CREATE TRIGGER[^;]* ON|ALTER TABLE|CREATE (UNIQUE )?INDEX (?!CONCURRENTLY)[^;]* ON|DROP TRIGGER[^;]* ON) (clinical|audit)\./.test(sql));
-    expect(late.map(([f]) => f)).toContain('0224_checkin_hint_never.sql'); for (const [f, sql] of late) expect(sql.trimStart(), f).toMatch(/^SET LOCAL lock_timeout = '(2s|[1-9]\d{0,2}ms)';/);
+    const files = fs.readdirSync('db/migrations').filter((f) => f.endsWith('.sql') && NEW(f)); expect(files).toContain('0224_checkin_hint_never.sql');
+    for (const f of files) expect(limits(read('db/migrations/' + f)), f).toEqual([]);
+    expect([NEW('0081_contact_notes.sql'), NEW('0125_x.sql')], 'a low number that main has not run yet is new').toEqual([false, true]);
+  });
+  it('L942: that rule knows every way to take such a table', () => {
+    const LOCK = ['no limit on the wait for the lock'], SET = "SET LOCAL lock_timeout = '2s';\n";
+    for (const sql of ['ALTER TABLE clinical.crisis_tickets ADD COLUMN x int;', 'ALTER TABLE ONLY clinical.crisis_tickets ADD COLUMN x int;', 'ALTER TABLE IF EXISTS clinical.ticket_events DROP COLUMN x;', 'CREATE TABLE clinical.x (ticket_id uuid REFERENCES clinical.crisis_tickets(id));', 'CREATE TRIGGER t BEFORE INSERT ON clinical.ticket_events EXECUTE FUNCTION f();', 'CREATE OR REPLACE TRIGGER t BEFORE INSERT ON clinical.ticket_events EXECUTE FUNCTION f();', 'CREATE CONSTRAINT TRIGGER t AFTER INSERT ON clinical.ticket_events EXECUTE FUNCTION f();', 'DROP TRIGGER t ON audit.log;', 'DROP TABLE clinical.x;', 'TRUNCATE clinical.x;', 'LOCK TABLE clinical.crisis_tickets;', 'ALTER TABLE operational.consent_records ADD COLUMN x int;', 'ALTER TABLE operational.consent_wordings ADD COLUMN x int;']) {
+      expect(limits(sql), sql).toEqual(LOCK); expect(limits(SET + sql), sql).toEqual([]); expect(limits(sql + '\n' + SET), 'too late').toEqual(LOCK); expect(limits("SET LOCAL lock_timeout = '20s';\n" + sql), 'too long').toEqual(LOCK);
+    }
+    const index = 'CREATE INDEX i ON clinical.crisis_tickets (x);'; expect(limits(index)).toEqual([...LOCK, 'no limit on the build']); expect(limits(SET + index)).toEqual(['no limit on the build']); expect(limits(SET + "SET LOCAL statement_timeout = '500ms';\n" + index)).toEqual([]);
+    expect(limits(SET + 'CREATE TABLE clinical.x (a int);\nCREATE INDEX i ON clinical.x (a);')).toEqual([]);
+    for (const free of ["UPDATE clinical.ticket_events SET meta = '{}';", '-- ALTER TABLE clinical.crisis_tickets', 'ALTER TABLE analytics.events ADD COLUMN x int;', 'CREATE TABLE clinical.x (a int);']) expect(limits(free), free).toEqual([]);
   });
   it('L942: the word taken away by 0225 can be put back, and the file says how and why not', () => { expect(read('db/migrations/0225_checkin_hint_out.sql')).toMatch(/^-- Rollback: UPDATE clinical\.ticket_events SET meta = meta \|\| '\{"hint":"heavy"\}'/m); });
   it('L942: what he reads beside his fund request, and on the download page, is on the clinician\'s sheet in full', () => {
@@ -260,4 +282,25 @@ describe('what the documents say about changing the encryption key is true', () 
     const sheet = read('docs/quality/signoff/clinician-crisis-path.md');
     for (const [file, line] of [['src/routes/expert/+page.server.ts', /'(He sent words with this request[^']+)'/], ['src/routes/expert/care/[id]/+page.server.ts', /'(We cannot say that was sent\.[^']+)'/]] as const) expect(sheet, file).toContain(read(file).match(line)?.[1]);
   });
+  it('L942 (fifteenth review): the steps for a leaked database password do what they say', () => {
+    const five = read('docs/HANDOVER.md').split('## 5. Rotate a secret')[1].split('\n## ')[0], steps = five.slice(five.indexOf('Database passwords:'));
+    expect(steps.match(/```bash\n([^`]+)\n```/)![1]).toBe('npm run provision:db -- --set-passwords');
+    // the tool never changes the owner's password, so the page may not say that it does
+    const map = read('tools/provision-db.mjs').match(/const MAP = \[[\s\S]*?\n\];/)![0]; expect(map).not.toContain('PG_URL_OWNER'); expect(steps).toContain("The owner's own password is not changed by this");
+    expect(steps.indexOf('pg_terminate_backend')).toBeGreaterThan(steps.indexOf('--set-passwords')); expect(steps).toContain('a connection that is already open stays open'); expect(read('docs/runbooks/breach.md')).toContain('`docs/HANDOVER.md` §5');
+  });
+  it('L942 (fifteenth review): what the phone-storage page and the honesty report say about a waiting check-in and the log', () => {
+    const row = read('docs/gate0/05-device-storage-policy.md').split('\n').find((l) => l.startsWith('| Queued daily check-ins'))!; for (const said of ["our own server can't store it because its field key is missing", 'at once when he takes back his yes', 'One that waits on ANOTHER phone of his is not reached', 'OPERATOR TO CONFIRM']) expect(row, said).toContain(said);
+    const report = read('docs/submission/HONESTY_REPORT.md'); expect(report).toContain('his answer waits for the log a second and a half at most'); expect(report).not.toMatch(/never waits for the log/);
+  });
+  it('L942 (fifteenth review): the lawyer is told that a deletion can wait without an end, for as long as nothing closes a request', () => {
+    const law = read('docs/quality/signoff/lawyer-lost-words.md'), gap = JSON.parse(read('config/crisis-ticket-lifecycle.v0.json')).knownGap ?? ''; if (/No code path closes a ticket/.test(gap)) for (const said of ['Nothing in the app closes a request today', 'May a deletion wait without an end']) expect(law.split('\n').find((l) => l.startsWith('| 1 |')), said).toContain(said);
+    expect(law.split('\n').find((l) => l.startsWith('| 10 |'))).toContain('May a check-in tapped before a withdrawal be stored under a later yes');
+  });
+  it('L942 (fifteenth review): the clinician reads that no phone rings without a key, and what the man reads then, word for word', () => {
+    const sheet = read('docs/quality/signoff/clinician-crisis-path.md'), part = sheet.split('### When words can\'t be opened')[1].split('\n### ')[0], copy = read('config/copy-overrides.v0.json'), line = (k: string) => JSON.parse(`{${copy.match(new RegExp(`"${k}": \\{[^}]*\\}`))![0]}}`)[k].value as string;
+    expect(part).toContain("With no key no professional's phone can ring"); for (const k of ['ticketSent', 'ticketLink', 'ticketNobodyYet']) expect(part, k).toContain(`"${line(k)}"`);
+    expect(part.split('\n').find((l) => l.startsWith('13. '))).toContain('no request reached anybody'); expect(sheet).not.toContain('no phone is alerted until');
+  });
+  it('L942 (fifteenth review): the safety analysis has a row for a release that holds up a request', () => { expect(read('docs/safety/stpa-crisis-path.md')).toMatch(/^\| UCA-47 \| Release \|[^\n]+GUARD: tests\/unit\/key-documents\.test\.ts/m); });
 });

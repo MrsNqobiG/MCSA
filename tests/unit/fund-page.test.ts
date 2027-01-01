@@ -26,7 +26,7 @@ describe('what he sends', () => {
   const send = async (name: 'ask' | 'takeBack', body: Record<string, string>, role = 'member') => { const form = new FormData(); for (const [k, v] of Object.entries(body)) form.set(k, v); return (actions[name] as unknown as (e: object) => Promise<{ status?: number; data?: { message: string }; message?: string }>)({ locals: { session: { accountId: 'me', role } }, request: new Request('https://x/', { method: 'POST', body: form }) }); };
   beforeEach(() => { f.many.mockResolvedValue(false); f.ask.mockResolvedValue({ ok: true }); f.back.mockResolvedValue(true); });
   it('no key here: not sent, said as ours, his words come back, and the store is never asked', async () => {
-    f.canSeal.mockReturnValue(false); expect(await send('ask', { what: 'ticket', note: 'SYNTH' })).toMatchObject({ status: 503, data: { bad: true, note: 'SYNTH', message: 'Not sent. Nobody can ask the fund now. The fault is on our side.' } }); expect(f.ask).not.toHaveBeenCalled();
+    f.canSeal.mockReturnValue(false); expect(await send('ask', { what: 'ticket', note: 'SYNTH' })).toMatchObject({ status: 409, data: { bad: true, note: 'SYNTH', message: 'Not sent. Nobody can ask the fund now. The fault is on our side.' } }); expect(f.ask).not.toHaveBeenCalled();
   });
   it('a ticket or a course, his words of up to 300 letters, and a brother or none: handed on as he gave them', async () => {
     for (const what of ['ticket', 'course']) expect(await send('ask', { what, note: 'n'.repeat(300) })).toEqual({ bad: false, message: 'Sent. Only staff can see it.' });

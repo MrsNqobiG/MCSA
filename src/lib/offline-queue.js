@@ -332,6 +332,8 @@ export async function flush(send, owner) {
         const { tappedAt, ...rest } = body;
         body = { ...rest, attemptedSeconds: Math.max(0, Math.round((Date.now() - Number(tappedAt || msg.queuedAt || Date.now())) / 1000)) };
       }
+      // L942: taken off the phone since this round read the list (he took his yes back): not sent. Never asked of a request for help
+      if (msg.path !== '/api/crisis/tickets' && !(await done(db.transaction(ITEMS).objectStore(ITEMS).get(it.id)))) continue;
       const answer = await send(msg.path, body, false, msg.told === true);
       if (answer === 'retry') { stopped = true; break; }
       if (answer === 'kept') continue; // L942: our own server said, by name, that it can't store THIS one now. It stays; what is behind it still goes

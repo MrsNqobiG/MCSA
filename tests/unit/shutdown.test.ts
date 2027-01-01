@@ -75,4 +75,14 @@ describe('a clean stop', () => {
       expect(exit).toHaveBeenCalledWith(0);
     } finally { vi.doUnmock('../../src/lib/server/db'); }
   });
+  it('L942: the line about a Yes that nobody waits for is written before the database closes: one in the moment, and one from the switches', async () => {
+    const lines: (() => void)[] = [], ok = { rows: [{ granted: true }], rowCount: 1 };
+    vi.doMock('../../src/lib/server/db', () => ({ closePools: async () => {}, getPool: () => ({ query: async () => ok, connect: async () => ({ query: async () => ok, release: () => {} }) }) }));
+    vi.doMock('../../src/lib/server/audit', () => ({ auditEvent: () => new Promise<void>((r) => { lines.push(r); }) }));
+    try {
+      vi.resetModules(); mod = await import('../../src/lib/server/shutdown'); const { recordOnceConsent, recordConsent } = await import('../../src/lib/server/identity');
+      mod.stopCleanly(); expect(await recordOnceConsent('a', 'crisis_request_once', 'ref', null)).toBe(true); await recordConsent('a', 'crisis_features', true, {}); expect(lines).toHaveLength(2);
+      signals.SIGTERM(); webServerClosed(); await vi.advanceTimersByTimeAsync(5000); expect(exit).not.toHaveBeenCalled(); lines[0](); await vi.advanceTimersByTimeAsync(50); expect(exit, 'the second one still waits').not.toHaveBeenCalled(); lines[1](); await vi.advanceTimersByTimeAsync(50); expect(exit).toHaveBeenCalledWith(0);
+    } finally { vi.doUnmock('../../src/lib/server/db'); vi.doUnmock('../../src/lib/server/audit'); }
+  });
 });

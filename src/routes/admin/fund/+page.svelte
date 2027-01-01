@@ -11,6 +11,8 @@
   let busy = $state(false), lost = $state(false);
   // the words typed for each request stay until that request is answered
   const words = $state<Record<string, string>>(untrack(() => (form && 'id' in form && form.id ? { [form.id]: form.answer } : {})));
+  /** L942: an answer that was typed and has no box any more (no key here, or his words stopped opening): shown, never dropped */
+  const unboxed = $derived(Object.entries(words).filter(([id, w]) => w?.trim() && form?.bad && 'id' in form && form.id === id && !data.requests.some((r) => r.id === id && data.canAnswer && !(r.lost && r.named))).map(([, w]) => w));
   const send: SubmitFunction = ({ cancel }) => {
     if (busy) { cancel(); return; }
     busy = true; lost = false;
@@ -33,6 +35,8 @@
   {#if lost}<p id="desk-said" class="said" role="alert" tabindex="-1">MCSA didn't answer, so we can't say if that was saved. Your words are still here. Load this page again and check before you try again.</p>
   {:else if form?.message}<p id="desk-said" class="said" role={form.bad ? 'alert' : 'status'} tabindex="-1">{form.message}</p>{/if}
 
+  {#each unboxed as w, i (i)}<p>What you wrote:</p><p class="note">{w}</p>{/each}<!-- L942 ⟦COPY-UNREVIEWED⟧ -->
+
   <section aria-labelledby="money-h">
     <h2 id="money-h">Balance</h2>
     <p class="sum">R{data.balance}</p>
@@ -52,7 +56,7 @@
   <h2 id="asks-h">Waiting for an answer</h2>
   {#if data.requests.length === 0}<p>Nobody is waiting.</p>
   {:else}
-    {#if !data.canAnswer}<p class="notice" role="note">This server has no field key, so no answer can be saved now. The key has to be put back first: ask whoever runs the server.</p>{/if}<!-- L942 ⟦COPY-UNREVIEWED⟧ -->
+    {#if !data.canAnswer}<p class="notice" role="note">This server has no field key, so no answer with words can be saved now. The only answer it can save is a no to a request that names a man and has no note. The key has to be put back first: ask whoever runs the server.</p>{/if}<!-- L942 ⟦COPY-UNREVIEWED⟧ -->
     <ul aria-labelledby="asks-h">
       {#each data.requests as r (r.id)}
         <li>

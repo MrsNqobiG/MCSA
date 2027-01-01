@@ -51,9 +51,8 @@ export function getPool(store: Store): pg.Pool {
   // after it fails at once, the pool throws it away, and PostgreSQL takes the open transaction back. For every transaction here.
   pool.on('connect', (client) => {
     client.on('error', dropped);
-    const ask = client.query.bind(client) as (...a: unknown[]) => unknown;
     (client as { query: unknown }).query = (...a: unknown[]) => {
-      const answer = ask(...a);
+      const answer = Reflect.apply(Object.getPrototypeOf(client).query, client, a); // looked up at each call, so the driver's own stays the one in charge
       if (answer instanceof Promise) answer.catch((e: unknown) => { if (e instanceof Error && e.message === 'Query read timeout') void client.end().catch(() => {}); });
       return answer;
     };

@@ -1,3 +1,13 @@
+# Crisis and security: 1 January, 11:15 UTC: both branches now stand on main `1a59cd86`; being measured again before reviews 19 and 17
+
+**Limits first:** nothing new is merged or passed. The browsers have to run again on the joined code.
+
+- **Sign-in and help-request branch (L941 to L949), `3f859c9b`:** joined with main and with `gemini/request-outlives-tap` `96c2d53d`, which holds the five approved repairs (PR 169, F323, F320, F319, F318). **It lands after those five.** Full run: 4,868 passed, 1 failed (a test on main that expects a repeated request to read like a new one; repaired, and it passes alone); 99.9 % of the changed lines; 27 of 27 audits. WebKit is running, then Chromium, phone-size Chrome and review 19.
+- **For the owner of F320:** in WebKit three tests lost the handle on /signin with the first version of `typed-by.js` (`91d4d984`): a tab that was signed in from before, and a man who types before the page's code runs. `52df16ea` reads as if it repairs this. WebKit on the joined code will show it.
+- **Key-change branch (L942), `ec62e0be`:** joined with main. Full run: 4,250 passed, 11 failed, all in one test file whose made-up request named no route (main's new staff check reads it); repaired, and they pass alone. 99.8 % of the changed lines; 27 of 27 audits. Then the three browsers and review 17.
+- **Both branches change the same files** (`checkin.ts`, `triage.ts`, `MockupApp.svelte` and more): whichever lands second needs a careful join by me.
+- Still waiting for the operator: whether both phone-storage rules stay as built. My advice: keep both.
+
 # Crisis and security: 1 January, 08:20 UTC: review 16 blocked the key-change branch; its 34 findings are repaired, now being measured
 
 **Limits first:** nothing new is merged or passed. The repairs are committed and backed up, and the tests that go with them pass; the full run, planted faults, browsers and review 17 still have to come.

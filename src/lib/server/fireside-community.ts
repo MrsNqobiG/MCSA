@@ -34,13 +34,21 @@ export async function requestFireside(accountId: string, r: { name: string; purp
   if (name.length < 3 || name.length > 40 || !NAME.test(name)) return { ok: false, reason: 'bad_name' };
   const purpose = String(r.purpose ?? '').trim(), language = String(r.language ?? '').trim();
   if (!purpose || purpose.length > 300 || !language || language.length > 20) return { ok: false, reason: 'bad_request' };
-  const op = getPool('operational');
-  const open = (await op.query(`SELECT count(*)::int n FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId])).rows[0].n;
-  if (open >= MAX_OPEN) return { ok: false, reason: 'too_many_open' };
-  const { rows } = await op.query(
-    `INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language]);
-  await auditEvent(accountId, 'fireside.requested', { requestId: rows[0].id }); // ids only
-  return { ok: true, id: rows[0].id };
+  // L1604: one request at a time per man. The same one, still waiting, asked again (his phone heard no answer) is that request: a yes, written once
+  const client = await getPool('operational').connect();
+  let id = '';
+  try {
+    await client.query('BEGIN');
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('fireside-ask:' || $1::text))`, [accountId]);
+    const waiting = (await client.query(`SELECT id, name = $2 AND purpose = $3 AND language = $4 AS same FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId, name, purpose, language])).rows as { id: string; same: boolean }[];
+    const his = waiting.find((w) => w.same);
+    if (his || waiting.length >= MAX_OPEN) { await client.query('ROLLBACK'); return his ? { ok: true, id: his.id } : { ok: false, reason: 'too_many_open' }; }
+    id = (await client.query(
+      `INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language])).rows[0].id;
+    await client.query('COMMIT');
+  } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
+  await auditEvent(accountId, 'fireside.requested', { requestId: id }); // ids only
+  return { ok: true, id };
 }
 
 export async function myRequests(accountId: string) {

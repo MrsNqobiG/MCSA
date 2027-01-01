@@ -81,6 +81,19 @@ describe.skipIf(!HAVE_DB)('Firesides: request, rules and pins, weekly banner, si
     expect(await fc.requestFireside(a.accountId, { name: 'One more room', purpose: 'x', language: 'English' })).toEqual({ ok: false, reason: 'too_many_open' });
   });
 
+  it('L1604: the same request asked again, also at the same moment and also as his third, is one request; after a no it can be asked anew', async () => {
+    const a = await join(), mod = await moderator(), x = randomBytes(2).toString('hex');
+    const ask = (name: string, purpose = 'x') => fc.requestFireside(a.accountId, { name, purpose, language: 'English' });
+    const [one, two] = await Promise.all([ask('Again ' + x), ask('Again ' + x)]);
+    expect(one.ok).toBe(true); expect(two).toEqual(one);
+    await ask('Again ' + x, 'another purpose'); await ask('Third ' + x);
+    expect(await ask('Again ' + x)).toEqual(one);
+    expect(await fc.myRequests(a.accountId)).toHaveLength(3);
+    await fc.decideRequest({ accountId: mod.accountId, role: 'moderator' }, (one as { id: string }).id, { decision: 'declined', note: 'no' });
+    const anew = await ask('Again ' + x);
+    expect([anew.ok, (anew as { id: string }).id === (one as { id: string }).id]).toEqual([true, false]);
+  });
+
   it('MJ-04: house rules until the room moderator writes his own; only he (or staff) may; anyone reads them', async () => {
     const a = await join(), mod = await moderator(), other = await moderator();
     const r = await fc.requestFireside(a.accountId, { name: 'Shift Workers ' + randomBytes(2).toString('hex'), purpose: 'Night shift men.', language: 'English' });

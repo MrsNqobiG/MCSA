@@ -8337,11 +8337,14 @@ GUARD: `tests/e2e/signed-out-help.spec.ts` ("F317": red 6 of 6 without the fix, 
 
 **DEFECT (in main):** he asks for a person and then calls a number at once, as the page tells him to. WebKit cuts off whatever is on its way at such a tap, so MCSA didn't have his request until the next try, about five seconds later; on an iPhone the page may be asleep behind the call by then. On a small page with a slow line (3 tries each) WebKit lost it 3 of 3. Leaving the page lost it in all three engines.
 
-**Now:** his request is sent so that it outlives the tap and the page (`keepalive`), also when it goes from what the phone kept. 3 of 3 arrived. The call is never held back for it. Safari then never tells the page what came of it, so after a tap on a number the page asks again five seconds later, beside the first; MCSA keeps one request however often it comes, and he reads "Sent" only on MCSA's word.
+**Now:** his request is sent so that it outlives the tap and the page (`keepalive`), also when it goes from what the phone kept. 3 of 3 arrived. The call is never held back for it. Safari then never tells the page what came of it, so after a tap on a number, a text line or WhatsApp the page asks again five seconds later, beside the first; MCSA keeps one request however often it comes, and he reads "Sent" only on MCSA's word.
 
 **Weight:** with F300 to F321 also in, this went 96 bytes over Home's 140 kB. The error page comes with Home and needs two check notes; with them came every word of `/help/write` and `/help/someone-else`. Those words now stand, unchanged and still unsigned, in `config/help-pages.v0.json`, and load with their own pages. Home is 139.38 kB with all of it in.
 
+**WhatsApp (31 Dec):** only calls and texts were covered at first. After a tap on WhatsApp, "Sent" could wait for the 12-second limit and the next try. The request itself already went. Whether Safari cuts the page's answer off at that tap was not measured.
+
 GUARD: `tests/e2e/signed-out-help.spec.ts` ("F318": a slow line outside the browser; red in WebKit without the change)
+GUARD: `tests/unit/help-request-answers.test.ts` (a call, a text, WhatsApp; red for WhatsApp without the change)
 
 ### F310 — Just signed in, no signal: the phone did not know him, or took him for the last man (27 Dec 2026)
 **Limits first:**
@@ -8400,15 +8403,21 @@ GUARD: `tests/e2e/log-out-two-men.spec.ts` ("F321: a full phone never wrote down
 
 GUARD: `tests/e2e/logged-out-kept.spec.ts` ("a full phone": red 2 of 2 without the fix)
 
-### F322 — Help from "Describe your avatar" failed once in WebKit: cause not found (28 Dec)
+### F322 — Help from "Describe your avatar" failed twice in WebKit: cause not found (28 and 31 Dec)
 
-**Limits first:** the cause is **not known**. The failure happened once, on a computer, in a run of 586 tests. No real phone was tried.
+**Limits first:** the cause is **not known**. The failure happened twice, on a computer, both times on this one of 37 screens: once in a run of 586 tests (28 Dec) and once in 728 (31 Dec), when too much ran on the machine. No real phone was tried.
 
 **What it said:** the tap on Help worked, then the test saw neither the numbers nor a button.
 
 **Looked for in the app, not found:** 24 taps recorded at every change of the page (the Help screen and the numbers always came in the same step), 24 taps before the app had started (half with slow scripts; the plain help page and its numbers opened in about 30 ms), 60 taps at moments 5 ms apart, and 230 more tries of the test, 180 of them on an overloaded machine. None failed.
 
-**DEFECT (the test):** it gave up reading the screen's name after 0.1 s. That came back empty 6 times in 180 on a busy machine, and any screen then counted as "the next one". It is read in full now. That this caused the failure is not shown. A next failure also says what was on screen.
+**DEFECT (the test):** it gave up reading the screen's name after 0.1 s. That came back empty 6 times in 180 on a busy machine, and any screen then counted as "the next one". It is read in full now. That this caused the failure is not shown: it came back after that repair. A next failure also says what was on screen.
+
+**The second time (31 Dec):** the app was on its Help screen, and the first help line was in the page's words at the next read. The test looks for the numbers once after the tap and doesn't wait. A wait there could hide a real gap, so none was added.
+
+**Tried since, none failed:** the whole test file 5 times (255 tests); 40 and 90 taps recorded at every change of the page; 90 taps with slow scripts, some before the app had started. This screen is the only one that fetches a panel of its own as it opens, so that file was held back and let go from 60 ms before the tap to 60 ms after it (93 taps; in 45 the panel came before the tap, in 48 the app had already moved to Help), never sent (8), and sent once Help was up (8). Help and the numbers came in the same step every time, at most 38 ms after the tap, and nothing covered them.
+
+**A lead, not proven:** the test stopped after one tap, so for a moment it saw neither the numbers nor Back, though Help has both. Playwright's `isVisible()` answers "no" when its own read fails, for example while the page changes underneath. So the test may have been blind while the page was right. A next failure also records where the first number and Back were, read from the page itself; the test is as strict as before.
 
 GUARD: `tests/e2e/crisis-path.spec.ts` (every screen, three engines; it stays as strict as it was)
 

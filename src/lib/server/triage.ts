@@ -41,6 +41,8 @@ export type RaiseOpts = {
   meta?: { queuedSeconds?: number; attemptedSeconds?: number; ageUnknown?: boolean; floodGroup?: string };
   /** L91 DG1: a one-time uuid from the phone; the same ref sent twice is one ticket (absent: never de-duplicated) */
   clientRef?: string;
+  /** F336: it goes without his name only because nobody can tell just now who he is; putNameTo() may add it later */
+  nameWaits?: boolean;
 };
 export type Raised = { ticketId: string; tier: number | null; broadcast: boolean; created: boolean };
 type Q = Pick<pg.PoolClient, 'query'>;
@@ -61,15 +63,15 @@ export async function insertTicket(q: Q, opts: RaiseOpts): Promise<Raised> {
   // (L948), and a repeat would answer "already here" without it. Tier-1 broadcast: top-priority, all on-call experts, first-to-claim (NODE A7).
   const { rows } = await q.query(
     `WITH t AS (
-       INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       INSERT INTO clinical.crisis_tickets (raised_by, source, severity_tier, content_enc, status, timeout_at, client_ref, name_waits)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $9)
        ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id
      ), e AS (
        INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
        SELECT t.id, k.kind, k.meta FROM t, (VALUES (1, 'created', $8::jsonb), (2, 'broadcast', '{}'::jsonb)) AS k(n, kind, meta) WHERE k.n = 1 OR $5 = 'broadcast' ORDER BY k.n
      ) SELECT id FROM t`,
     [opts.raisedBy, opts.source, tier, contentEnc, isTier1 ? 'broadcast' : 'open', timeoutAt, ref,
-      JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(opts.meta ?? {}) })] // #44: the hint, so a care thread opens only for his own not_safe
+      JSON.stringify({ source: opts.source, tier, ...(opts.hint ? { hint: opts.hint } : {}), ...(opts.meta ?? {}) }), Boolean(opts.nameWaits && ref && !opts.raisedBy)] // #44: the hint, so a care thread opens only for his own not_safe
   );
   if (!rows.length) {
     // the same request again (a retry, a lost reply, a second tab): answer with the ticket that already exists
@@ -92,9 +94,25 @@ export async function auditRaised(raisedBy: string | null, r: Raised): Promise<v
 }
 
 /** F43: the request this phone has already sent (its own one-time ref), if any. */
-export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null } | null> {
-  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
-  return r ? { raisedBy: r.raised_by, tier: r.severity_tier } : null;
+export async function ticketByRef(ref: string): Promise<{ raisedBy: string | null; tier: number | null; nameWaits: boolean; closed: boolean } | null> {
+  const r = (await getPool('clinical').query(`SELECT raised_by, severity_tier, name_waits, status FROM clinical.crisis_tickets WHERE client_ref = $1`, [ref])).rows[0];
+  return r ? { raisedBy: r.raised_by, tier: r.severity_tier, nameWaits: r.name_waits, closed: r.status === 'closed' } : null;
+}
+/**
+ * F336 ("do both"): it went at once, without his name, while the sign-in check was failing. The same phone sends it again (its one-time
+ * reference), he is known by then and agrees: his name goes on that same request. Only while it is open and waits for a name, and never on one
+ * that this same man, as a professional, holds. Its place in the queue, its time and its alerts stay as they are.
+ */
+export async function putNameTo(ref: string, accountId: string): Promise<boolean> {
+  const r = await getPool('clinical').query(
+    `UPDATE clinical.crisis_tickets SET raised_by = $2, name_waits = false
+      WHERE client_ref = $1 AND name_waits AND raised_by IS NULL AND status <> 'closed' AND claimed_by IS DISTINCT FROM $2 RETURNING id`, [ref, accountId]);
+  if (r.rowCount) await auditEvent(accountId, 'ticket.named_late', { ticketId: r.rows[0].id });
+  return (r.rowCount ?? 0) > 0;
+}
+/** F336: "I'm not him" wins over a name that comes later, whoever is signed in and in whatever order they arrive. */
+export async function noNameLater(ref: string): Promise<void> {
+  await getPool('clinical').query(`UPDATE clinical.crisis_tickets SET name_waits = false WHERE client_ref = $1 AND name_waits`, [ref]);
 }
 /**
  * N20: "I'm not <handle>". The request on this phone went under the signed-in man's name; the man who pressed it says he is
@@ -138,8 +156,8 @@ export async function raiseTicket(opts: RaiseOpts): Promise<Raised> {
 const NOTE_PRESS_MS = 1000;
 /**
  * He pressed again, and the team has the request already (the answer to the first press was lost): when he pressed is written beside it, for the
- * professional to read. -1: his phone could not say when. The same press sent again, or one within a minute of another, is not written twice
- * (config/crisis-retry.v0.json: from how long a wait is said, and how many presses are kept: the newest). Never who; the audit log hears nothing.
+ * professional to read. -1: his phone could not say when. The same press sent again, or one too soon after another, is not written twice
+ * (config/crisis-retry.v0.json: secondPressSeconds, and pressesKept: the newest). Never who; the audit log hears nothing.
  * Never a reason to answer him "not sent": one that can't be written is counted, and background_failures tells a person.
  */
 export async function notePress(ref: string, secondsAgo: number): Promise<void> {
@@ -160,7 +178,7 @@ export async function notePress(ref: string, secondsAgo: number): Promise<void> 
        DELETE FROM clinical.ticket_events WHERE id IN (
          SELECT o.id FROM clinical.ticket_events o JOIN added ON added.ticket_id = o.ticket_id WHERE o.kind = 'pressed_again'
           ORDER BY o.at - make_interval(secs => greatest((o.meta->>'pressedSeconds')::int, 0)) DESC, o.id DESC OFFSET $4)`,
-      [ref, secondsAgo, retryCfg.sayLateFromSeconds, retryCfg.pressesKept - 1]))()).catch(() => { log.error('press_not_noted', {}); recordFailOpen('press_not_noted'); });
+      [ref, secondsAgo, retryCfg.secondPressSeconds, retryCfg.pressesKept - 1]))()).catch(() => { log.error('press_not_noted', {}); recordFailOpen('press_not_noted'); });
   await Promise.race([writing, new Promise<void>((ok) => { t = setTimeout(ok, NOTE_PRESS_MS); })]);
   clearTimeout(t);
 }

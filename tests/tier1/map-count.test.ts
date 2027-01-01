@@ -180,7 +180,7 @@ describe.skipIf(!HAVE_DB)('the Majita map counts only men who opted in', () => {
       await map.setMap(a, { on: true, province: 'Gauteng' });
       const spy = vi.spyOn(db.getPool('analytics'), 'query').mockImplementation(broken as never);
       const t = Date.now();
-      expect(await checkin.storeCheckin(a, triageCfg.checkinEscalates[0])).toEqual({ ok: true });
+      expect(await checkin.storeCheckin(a, triageCfg.checkinEscalates[0])).toEqual({ ok: true, inList: true });
       expect(Date.now() - t).toBeLessThan(3000);
       await settle();
       expect(spy).toHaveBeenCalled();

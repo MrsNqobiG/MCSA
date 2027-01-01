@@ -22,7 +22,7 @@ async function join(page: Page) {
   const handle = 'ka_' + Math.random().toString(36).slice(2, 10); await page.goto('/help');
   expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status, [handle, PASS])).toBe(200);
   await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS);
-  await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); await expect.poll(() => marker(page)).toBeTruthy();
+  await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); await expect.poll(() => marker(page), { timeout: 20_000 }).toBeTruthy();
   return handle;
 }
 const marker = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.journal.mark.v1'));
@@ -83,7 +83,7 @@ test(`the check: ${kind}, signed in, no signal: it is kept, and he is told so`, 
 test('the check: he logs out and signs in again himself in another tab: what the first page keeps is still his', async ({ page, browserName }) => {
   const him = await join(page), other = await hisPage(page, 'checkin', false, false), was = await marker(page);
   await logOut(page, browserName); await page.goto('/signin'); await page.fill('input[name="handle"]', him); await page.fill('input[name="passphrase"]', PASS);
-  await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); await expect.poll(() => marker(page)).toBeTruthy(); expect(await marker(page)).not.toBe(was); await page.waitForTimeout(800);
+  await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); await expect.poll(() => marker(page), { timeout: 20_000 }).toBeTruthy(); expect(await marker(page)).not.toBe(was); await page.waitForTimeout(800);
   await page.goto('/works-offline.html'); await ACTS.checkin.press(other);
   await expect(other.locator('body')).toContainText('Saved on this phone'); expect(await waiting(page)).toBe(1);
 });

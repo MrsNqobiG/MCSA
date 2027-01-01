@@ -34,7 +34,7 @@ export async function noteYes(accountId: string, ref: string, askedAt: Date | nu
   clearTimeout(t);
 }
 
-export async function ticketIdentity(input: { accountId: string | null; consented: boolean; askedNow: boolean; saidNo?: boolean; ref?: string | null; askedAt?: Date | null; ageUnknown?: boolean; wordingVersion?: string }): Promise<TicketIdentity> {
+export async function ticketIdentity(input: { accountId: string | null; consented: boolean; askedNow: boolean; saidNo?: boolean; ref?: string | null; askedAt?: Date | null; overNo?: string; ageUnknown?: boolean; wordingVersion?: string }): Promise<TicketIdentity> {
   const { accountId, consented, askedNow } = input;
   if (!accountId) return consented || askedNow ? { ok: false, reason: 'signed_out' } : { ok: true, raisedBy: null };
   if (input.saidNo && (consented || askedNow)) return { ok: false, reason: 'consent_required' }; // his newest word is no: he is asked again (LAWYER)
@@ -50,7 +50,8 @@ export async function ticketIdentity(input: { accountId: string | null; consente
     if (!input.ref) return { ok: true, raisedBy: null };
     // a yes whose time we know never undoes a no he gave after it: he is asked again. One whose time nobody can say (his phone's clock was changed) still counts,
     // for this one request only, even where he switched Crisis features off after it: we can't tell, and nearly every man who is asked has an older no (LAWYER)
-    if (input.askedAt) try { if (await saidNoSince(accountId, 'crisis_features', input.askedAt)) return { ok: false, reason: 'consent_required' }; } catch { return { ok: false, reason: 'store_unavailable' }; }
+    // overNo: the one no that his phone knows came before this yes, though it reached us later (a slow line). Only used to leave that one out: never stored, never logged
+    if (input.askedAt) try { if (await saidNoSince(accountId, 'crisis_features', input.askedAt, input.overNo)) return { ok: false, reason: 'consent_required' }; } catch { return { ok: false, reason: 'store_unavailable' }; }
     // one record per answer, stamped when he said Yes — retries, a kept copy and a race never add another
     try { await recordOnceConsent(accountId, 'crisis_request_once', input.ref, input.askedAt ?? null, input.ageUnknown === true, input.wordingVersion); } catch { return { ok: false, reason: 'store_unavailable' }; }
     return { ok: true, raisedBy: accountId };

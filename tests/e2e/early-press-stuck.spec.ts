@@ -100,7 +100,10 @@ test('a log-out takes it with everything else of his', async ({ page, context })
   const a = name(); await stuck(page, context, a); await signIn(page, a); await settle(page, '/?screen=settings');
   await page.waitForTimeout(4000); // this page looks for an early press once, as it starts, and is slow while the old queue is stuck: one found then is asked about, which other tests cover
   const other = await context.newPage(); await pressEarly(other); expect(await beside(page)).toBe(true);
-  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click(); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+  await page.locator('[data-action="logOut"]').click(); await page.locator('[data-action="logOutNow"]').click();
+  // F338 (operator: "Ask him"): the last man's queue is still being deleted, so the phone can't say if a request of his waits
+  await expect(page.getByRole('heading', { name: 'Did you ask for help in the last few minutes?' })).toBeVisible({ timeout: 20_000 }); await page.getByRole('button', { name: 'No, log out' }).click();
+  await page.waitForURL((u) => u.pathname === '/' && !u.search);
   await expect.poll(() => beside(page)).toBe(false);
 });
 

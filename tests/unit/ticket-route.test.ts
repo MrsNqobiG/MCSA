@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /** The route a request for a person comes in by (L93, L948, F41, F43, N20): what it hands on, exactly, and what it answers. Only its neighbours are stand-ins. */
-const f = vi.hoisted(() => ({ store: vi.fn(), raise: vi.fn(), off: vi.fn(), byRef: vi.fn(), who: vi.fn(), noteYes: vi.fn(), flood: vi.fn(), tick: vi.fn(), press: vi.fn() }));
-vi.mock('$lib/server/triage', () => ({ raiseTicket: f.raise, takeNameOff: f.off, ticketByRef: f.byRef, notePress: f.press }));
+const f = vi.hoisted(() => ({ store: vi.fn(), raise: vi.fn(), off: vi.fn(), byRef: vi.fn(), who: vi.fn(), noteYes: vi.fn(), flood: vi.fn(), tick: vi.fn(), press: vi.fn(), put: vi.fn(), noName: vi.fn() }));
+vi.mock('$lib/server/triage', () => ({ raiseTicket: f.raise, takeNameOff: f.off, ticketByRef: f.byRef, notePress: f.press, putNameTo: f.put, noNameLater: f.noName }));
 vi.mock('$lib/server/db', () => ({ storeConfigured: f.store }));
 vi.mock('$lib/server/crisis-consent', () => ({ ticketIdentity: f.who, noteYes: f.noteYes }));
 vi.mock('$lib/server/flood', () => ({ floodMark: f.flood }));
@@ -26,7 +26,7 @@ describe('what is handed on', () => {
   it('his own, pressed now: his name is asked for with this request, and the team is told at once', async () => {
     expect(await ask(help({ consented: true, hint: 'not_safe', text: 'hey' }))).toEqual([200, { ok: true, ticketId: 't1', tier: 1, helpUrl: '/help' }]);
     expect(f.who.mock.calls).toEqual([[{ accountId: 'me', consented: true, askedNow: false, saidNo: false, ref: REF, askedAt: null, ageUnknown: false }]]);
-    expect(raised()).toEqual([{ raisedBy: 'me', source: 'help', hint: 'not_safe', text: 'hey', clientRef: REF, meta: {} }]); expect([f.tick.mock.calls.length, f.off.mock.calls, f.store.mock.calls]).toEqual([1, [], [['clinical']]]);
+    expect(raised()).toEqual([{ nameWaits: false, raisedBy: 'me', source: 'help', hint: 'not_safe', text: 'hey', clientRef: REF, meta: {} }]); expect([f.tick.mock.calls.length, f.off.mock.calls, f.store.mock.calls]).toEqual([1, [], [['clinical']]]);
   });
   it('his no is on its way behind the request: handed on; a word we do not know never stops it', async () => {
     await ask(help({ consented: true, saidNo: true })); expect(f.who.mock.lastCall![0].saidNo, 'his no is on its way').toBe(true); await ask(help({ consented: true, saidNo: 'yes' })); expect(f.who.mock.lastCall![0].saidNo, 'a word we do not know never stops his request').toBe(false);
@@ -100,8 +100,9 @@ describe('without a name', () => {
     expect([f.who.mock.calls, raised().map((r) => r.raisedBy)]).toEqual([[], [null, null]]);
     f.who.mockResolvedValue({ ok: true, raisedBy: null }); await ask(help({ pageHandle: 'b_man' }), {}); expect(f.who, 'nobody is signed in: no other man').toHaveBeenCalledTimes(1);
   });
-  it('not known who is signed in: his own waits; one he says is not his goes', async () => {
-    const unknown = { session: null, sessionUnknown: true }; expect(await ask(help({ consented: true }), unknown)).toEqual(later); expect(await ask(help({ askedNow: true }), unknown)).toEqual(later);
+  it('not known who is signed in: his own goes at once without his name, and the phone is told to come back for that (operator, "do both", F336); one kept from before waits; one he says is not his has no name to come', async () => {
+    const unknown = { session: null, sessionUnknown: true }; for (const his of [{ consented: true }, { askedNow: true }]) { const [s, b] = await ask(help(his), unknown); expect([s, b]).toEqual([200, { ok: true, tier: 1, named: false, line: 'sentNoReply', again: true, helpUrl: '/help' }]); expect(raised().at(-1)).toMatchObject({ raisedBy: null, nameWaits: true }); }
+    expect(f.who).not.toHaveBeenCalled(); expect(await ask(help({ consented: true, queuedBy: 'a_man' }), unknown)).toEqual(later);
     expect(await ask(help({ consented: true, notHim: true }), unknown)).toEqual(nameless('sentNoReply'));
   });
   it('"not me": the name comes off before and after, only where there is one signed in and a reference; with another man here nothing of his is touched', async () => {

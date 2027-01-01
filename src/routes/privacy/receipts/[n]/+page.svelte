@@ -4,7 +4,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import LookPage from '$lib/look/LookPage.svelte';
   import ConsentWaits from '$lib/ConsentWaits.svelte';
-  import { asText, saveFile } from '$lib/receipt-file';
+  import { asText, saveFile, UNSEEN } from '$lib/receipt-file';
   let { data } = $props();
   const r = $derived(data.receipt);
   let said = $state('');
@@ -30,6 +30,7 @@
       </dl>
       <h2>The words we have for this answer</h2>
       <blockquote class="lk-card lk-pad">{r.wording}</blockquote>
+      {#if r.unseen}<p>{UNSEEN}</p>{/if}
       {#if r.canChange}<a class="lk-btn wide" href="/?screen=privacy" data-sveltekit-reload>Change this</a>{/if}
       <p class="lk-note">A file you download stays on this phone after you log out. Anyone using the phone can open it.</p>
       <button class="lk-btn ghost wide" onclick={() => { saveFile(`mcsa-receipt-${r.n}.txt`, asText(r)); said = `Your file should download now: mcsa-receipt-${r.n}.txt.`; }}>Download</button>

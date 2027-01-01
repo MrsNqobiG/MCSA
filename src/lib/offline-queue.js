@@ -497,6 +497,7 @@ export async function keptByPath() {
       try {
         const iv = /** @type {BufferSource} */ (/** @type {unknown} */ (it.iv)), ct = /** @type {BufferSource} */ (/** @type {unknown} */ (it.ct));
         const msg = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, k, ct)));
+        if (msg.body?.went) continue; // F336: the team has this one: only his name is still to come
         out[msg.path] = (out[msg.path] ?? 0) + 1;
       } catch { out['?'] = (out['?'] ?? 0) + 1; /* unreadable: counted, never taken as sent */ }
     }
@@ -509,14 +510,14 @@ export async function keptByPath() {
 /**
  * O6: which kept items count as a help request stuck on the phone, and how long each has waited since his first
  * tap.
- * Pure. @param {{ id: number, msg: { path?: string, queuedAt?: number, body?: { tappedAt?: number, clientRef?: string } } }[]} items
+ * Pure. @param {{ id: number, msg: { path?: string, queuedAt?: number, body?: { tappedAt?: number, clientRef?: string, went?: boolean } } }[]} items
  * @param {number} now @returns {{ ref: string, ageSeconds: number | null }[]}
  */
 export function helpAgesOf(items, now) {
   /** @type {{ ref: string, ageSeconds: number | null }[]} */
   const out = [];
   for (const { id, msg } of items) {
-    if (msg?.path !== '/api/crisis/tickets') continue;
+    if (msg?.path !== '/api/crisis/tickets' || msg.body?.went) continue; // F336: the team has that one, and only his name is still to come
     const at = Number(msg.body?.tappedAt || msg.queuedAt);
     const age = Math.round((now - at) / 1000);
     // ahead of the clock by more than the first step: the clock was changed, and the age is not known (help-stuck.js counts from there)

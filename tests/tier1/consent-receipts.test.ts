@@ -32,6 +32,14 @@ describe.skipIf(!HAVE_DB)('consent receipts (Tier 1)', () => {
     return async () => { await op.end(); };
   });
 
+  it('gate 19, 13: where his phone did not say which words it showed, the receipt and its file say so; where it did, they do not', async () => {
+    const { asText, UNSEEN } = await import('../../src/lib/receipt-file'), a = await join(), known = words.wordings().get('crisis_request_once')!.version;
+    await id.recordOnceConsent(a, 'crisis_request_once', randomUUID(), new Date()); await id.recordOnceConsent(a, 'crisis_request_once', randomUUID(), new Date(), false, known);
+    await id.recordConsent(a, 'research', false, { wordingVersion: 'never-published' });
+    const [late, told, not] = await receipts.receipts(a);
+    expect([not.unseen, told.unseen, late.unseen]).toEqual([true, false, true]); expect(asText(not)).toContain(UNSEEN); expect(asText(told)).not.toContain(UNSEEN);
+  });
+
   it('lists every record he has, newest first, each with the exact words of its wording version', async () => {
     const me = await join();
     const { rows } = await op.query(`SELECT count(*)::int AS n FROM operational.consent_records WHERE account_id = $1`, [me]);
@@ -73,6 +81,6 @@ describe.skipIf(!HAVE_DB)('consent receipts (Tier 1)', () => {
     expect(mine.length).toBe(rows[0].n);
     expect(JSON.stringify(mine)).not.toContain(a);
     expect(JSON.stringify(mine)).not.toContain(b);
-    for (const r of mine) expect(Object.keys(r).sort()).toEqual(['at', 'canChange', 'granted', 'listTitle', 'n', 'status', 'title', 'version', 'when', 'wording']);
+    for (const r of mine) expect(Object.keys(r).sort()).toEqual(['at', 'canChange', 'granted', 'listTitle', 'n', 'status', 'title', 'unseen', 'version', 'when', 'wording']);
   });
 });

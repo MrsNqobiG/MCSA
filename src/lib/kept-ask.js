@@ -1,6 +1,7 @@
 /**
  * Asking a man about a help request that this phone keeps and that has no yes behind it. The operator decided (23 Dec) that a request left on the
- * phone from an earlier visit is never sent without a name; that he is asked again before it goes as his is the build's own proposal, not decided yet.
+ * phone from an earlier visit is never sent without a name; where his yes is missing, "Take him to help" (operator, 28 Nov): the numbers, and the question under them.
+ * Once a visit, "No" deletes it, and no time limit: the build's own, still to be confirmed.
  *
  * One question at a time. An older request is asked about only when nothing else of his is going on, and once in a visit. A new press is always a new
  * request, with its own time: it is never the answer to an older one, and never deletes it. So the older one stays on the phone, and he is asked

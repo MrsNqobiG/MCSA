@@ -51,12 +51,12 @@ describe('a clock that jumped', () => {
       expect(await notice(session, { consented: true, pageHandle: 'another_man' })).toBe(`Your request for help from ${words} ago has reached the on-call team, without your name.`);
     } finally { raise.mockReset(); raise.mockImplementation(async () => { throw new Error('past the check'); }); }
   });
-  it('the server can not check who he is: his own request waits on his phone (503), so his name is kept; one that is not marked as his goes at once', async () => {
+  it('the server can not check who he is: his own request goes at once without his name, and his phone comes back with it (F336, "do both"); so does one that is not marked as his', async () => {
     raise.mockResolvedValue(ok);
     try {
       const { POST } = await import('../../src/routes/api/crisis/tickets/+server');
       const press = async (body: object, session: unknown = null) => { const r = await POST({ request: new Request('https://mcsa.test/x', { method: 'POST', body: JSON.stringify({ source: 'help', hint: 'not_safe', ...body }) }), locals: { session, sessionUnknown: true }, getClientAddress: () => '198.51.100.9' } as never); return [r.status, await r.json(), raise.mock.calls.length]; };
-      for (const his of [{ consented: true }, { askedNow: true }]) expect(await press(his)).toEqual([503, { ok: false, helpUrl: '/help', reason: 'store_unavailable' }, 0]);
+      for (const his of [{ consented: true }, { askedNow: true }]) expect(await press(his)).toEqual([200, { ok: true, tier: 1, named: false, line: 'sentNoReply', helpUrl: '/help' }, expect.any(Number)]);
       expect((await press({}))[0]).toBe(200);
       expect((raise.mock.calls[0][0] as { meta: object }).meta, 'pressed now, no age given: nothing is said about its age').not.toHaveProperty('ageUnknown');
       expect((await press({ consented: true }, session))[0], 'we do know him').toBe(200);

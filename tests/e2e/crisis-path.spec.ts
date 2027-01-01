@@ -90,7 +90,10 @@ for (const screen of MOCKUP_SCREENS) {
       path.push(tapped);
     }
     const seen = await numbersVisible(page);
-    const there = seen ? '' : await page.evaluate(() => `${location.pathname} ${document.readyState} ${document.querySelector('.phone')?.getAttribute('data-screen')} "${(document.body?.innerText ?? '').slice(0, 80)}"`).catch((e) => String(e)); // F322: a failure says what was there
+    const there = seen ? '' : await page.evaluate((sel) => { // F322: a failure says what was there, read from the page itself: isVisible() also answers false when its own read fails
+      const how = (e: Element | null) => { const r = e?.getBoundingClientRect(); return e && r ? `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} ${getComputedStyle(e).visibility}` : 'none'; };
+      return `${location.pathname} ${document.readyState} ${document.querySelector('.phone')?.getAttribute('data-screen')}; first number ${how(document.querySelector(sel))}; Back ${how(document.querySelector('[data-action="back"]'))}; "${(document.body?.innerText ?? '').slice(0, 80)}"`;
+    }, NUMBERS).catch((e) => String(e));
     expect(seen, `no route to the numbers within 3 taps from "${screen}" (tried: ${path.join(' → ') || 'nothing tappable'}; on screen: ${there})`).toBe(true);
   });
 }

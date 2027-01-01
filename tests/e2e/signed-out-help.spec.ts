@@ -5,6 +5,7 @@ import { BASE } from './base';
 import { NUMBERS } from './lines';
 import { submitForm } from './targets';
 import { saysNoSignal } from './offline';
+/* `hold`: WebKit forgets a stand-in put on `indexedDB` unless something keeps hold of it, and the test would check nothing (L1418) */
 
 /**
  * F43 (operator, 23 Dec, "Yes, send it"): his session has ended and he presses "I'm not safe". A person is told at once,
@@ -270,7 +271,7 @@ test('left on the phone from before, and a different man signs in: he sees nothi
 /** F67: the phone's own storage takes 3 seconds to answer each time it is opened, from the next page on. */
 const slowStorage = (page: Page) => page.addInitScript(() => {
   const open = indexedDB.open.bind(indexedDB);
-  indexedDB.open = ((...a: Parameters<typeof indexedDB.open>) => {
+  (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.open = ((...a: Parameters<typeof indexedDB.open>) => {
     const req = open(...a);
     let handler: ((e: Event) => void) | null = null;
     Object.defineProperty(req, 'onsuccess', { configurable: true, set: (h) => { handler = h; }, get: () => handler });

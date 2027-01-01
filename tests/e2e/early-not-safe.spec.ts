@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { NUMBERS } from './lines';
 import { leftOf } from './left';
+/* `hold`: WebKit forgets a stand-in put on `indexedDB` unless something keeps hold of it, and the test would check nothing (L1418) */
 
 /**
  * F63 (operator, 23 Dec): "I'm not safe right now" pressed before the app's code is running. The numbers open at once, as
@@ -162,7 +163,7 @@ test('nobody has signed in on this phone: the numbers, and nothing is kept or cr
 
 test('storage that never answers cannot hold up the numbers', async ({ page }) => {
   await join(page);
-  await page.addInitScript(() => { indexedDB.open = () => ({}) as IDBOpenDBRequest; });
+  await page.addInitScript(() => { (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.open = () => ({}) as IDBOpenDBRequest; });
   const t = Date.now();
   await pressEarly(page);
   expect(Date.now() - t).toBeLessThan(4000);

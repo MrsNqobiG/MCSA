@@ -1,17 +1,28 @@
 <svelte:options css="injected" />
 <!-- F36 (ST-23, N36): "Delete your data": his passphrase first (SG3), then still finding out, or done. Loaded when he asks. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
-  let { now, line = '', busy, press, again, close }: { now: string; line?: string; busy: boolean; press: (passphrase: string) => void; again: () => void; close: () => void } = $props();
+  let { now, line = '', busy, press, again, close, tryHelp }: { now: string; line?: string; busy: boolean; press: (passphrase: string) => void; again: () => void; close: () => void; tryHelp: () => Promise<Tried> } = $props();
   import { otherMenHere } from './private-wipe.js';
+  import HelpFirst from './HelpFirst.svelte';
+  import { helpFirst, type Tried } from './one-more-try.svelte';
+  const first = helpFirst(() => tryHelp()); // F337 (operator: "No, deletion waits"): until his request for a person was sent or refused
+  let looking = $state(false);
+  $effect(() => () => first.end());
   const others = otherMenHere();
   let his = $state(''); // only ever here: it goes when it is sent, and with this panel when he closes it or opens Help
   let field = $state<HTMLInputElement>(), head = $state<HTMLElement>();
   $effect(() => { void now; head?.focus(); }); // the button he pressed is gone, and the words changed
   $effect(() => { if (line) field?.focus(); });
-  function send(e: SubmitEvent) { e.preventDefault(); if (busy) return; const p = his; his = ''; press(p); }
+  const go = () => { if (busy) return; const p = his; his = ''; press(p); };
+  async function send(e?: SubmitEvent) {
+    e?.preventDefault(); if (busy || looking) return;
+    looking = true; const ok = await first.clear(); looking = false;
+    if (ok && now === 'confirm') go();
+  }
 </script>
 
-{#if now === 'confirm'}
+{#if now === 'confirm' && first.how && !line}<div class="lk leave"><HelpFirst {first} deleting busy={busy || looking} again={() => void send()} {go} stay={close} /></div>
+{:else if now === 'confirm'}
   <form class="lk leave" onsubmit={send}>
     <div>
       <h1 tabindex="-1" bind:this={head}>Delete your data</h1>
@@ -23,7 +34,7 @@
       {#if line}<p id="leave-line" role="alert"><strong>{line}</strong></p>{/if}
       <p>Lost it? <a href="/recover">Use a recovery code</a></p>
     </div>
-    <button class="lk-btn wide primary" aria-disabled={busy}>{busy ? 'One moment…' : 'Delete everything'}</button>
+    <button class="lk-btn wide primary" aria-disabled={busy || looking}>{busy || looking ? 'One moment…' : 'Delete everything'}</button>
     <button type="button" class="lk-btn wide ghost" onclick={close}>Keep my account</button>
   </form>
 {:else}

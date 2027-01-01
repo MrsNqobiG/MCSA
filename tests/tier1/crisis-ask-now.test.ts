@@ -52,6 +52,17 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" asked in the moment (N2, Tier 1)', ()
     expect(await id.hasConsent(a, 'crisis_features')).toBe(false);
   });
 
+  it('gate 19, 8: his phone names the one no that came before this yes, though we got it later: that one does not count; any other no does, and nothing of it is stored', async () => {
+    const a = await member(true), askedAt = new Date(Date.now() - 5000), first = crypto.randomUUID(), ref = crypto.randomUUID();
+    await id.recordConsent(a, 'crisis_features', false, { clientRef: first }); // dated when it came: after his yes
+    const ask = (overNo?: string) => cc.ticketIdentity({ accountId: a, consented: true, askedNow: true, ref, askedAt, overNo });
+    expect(await ask()).toEqual({ ok: false, reason: 'consent_required' }); expect(await ask(crypto.randomUUID()), 'another reference').toEqual({ ok: false, reason: 'consent_required' });
+    expect(await ask(first)).toEqual({ ok: true, raisedBy: a }); expect(await onceRecords(a)).toHaveLength(1);
+    await id.recordConsent(a, 'crisis_features', false, { clientRef: crypto.randomUUID() }); expect(await ask(first), 'a second no after it').toEqual({ ok: false, reason: 'consent_required' });
+    const b = await member(true); await id.recordConsent(b, 'crisis_features', false); expect(await cc.ticketIdentity({ accountId: b, consented: true, askedNow: true, ref: crypto.randomUUID(), askedAt, overNo: first }), 'one with no reference still counts').toEqual({ ok: false, reason: 'consent_required' });
+    expect(JSON.stringify((await op.query('SELECT * FROM operational.consent_records WHERE account_id = $1 AND purpose = $2', [a, 'crisis_request_once'])).rows)).not.toContain(first);
+  });
+
   it('his no is still on his phone, behind the request: refused as his though his switch reads on here, and nothing is recorded; nobody signed in is still "signed out"', async () => {
     const a = await member(true), ref = crypto.randomUUID();
     for (const askedNow of [false, true]) expect(await cc.ticketIdentity({ accountId: a, consented: true, askedNow, saidNo: true, ref })).toEqual({ ok: false, reason: 'consent_required' });

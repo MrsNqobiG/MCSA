@@ -2,8 +2,8 @@ import { getPool } from './db';
 import { FMT_DATE_TIME } from '$lib/sa-time';
 
 /**
- * F35 (N34, ST-19): his consent receipts. Read only: every row is what the consent records already hold, with the exact words he
- * saw. A receipt's number is his own count (1 is his first), so it says nothing about anyone else. Titles are ⟦COPY-UNREVIEWED⟧.
+ * F35 (N34, ST-19): his consent receipts. Read only: every row is what the consent records already hold, with our
+ * words of that day for each: where his phone did not say which words it showed, the receipt says so (`unseen`). A receipt's number is his own count (1 is his first), so it says nothing about anyone else. Titles are ⟦COPY-UNREVIEWED⟧.
  */
 const TITLE: Record<string, string> = {
   attest_18_plus: 'You are 18 or older', notice_read: 'You read the privacy notice', special_info_feelings: 'Information about how you feel',
@@ -19,11 +19,11 @@ const UNTIL: Record<string, string> = { fireside_private: 'Yes, until you leave 
 /** what he can change in the privacy centre */
 const SWITCHES = new Set(['special_info_feelings', 'app_experience', 'crisis_features', 'research', 'messages']);
 
-export interface Receipt { n: number; title: string; listTitle: string; at: string; when: string; granted: boolean; status: string; version: string; wording: string; canChange: boolean }
+export interface Receipt { n: number; title: string; listTitle: string; at: string; when: string; granted: boolean; status: string; version: string; wording: string; canChange: boolean; unseen: boolean }
 
 export async function receipts(accountId: string): Promise<Receipt[]> {
   const { rows } = await getPool('operational').query(
-    `SELECT r.purpose, r.granted, r.at, r.wording_version AS version, w.wording,
+    `SELECT r.purpose, r.granted, r.at, r.wording_version AS version, w.wording, concat(r.derived_from, r.source) LIKE '%words on his phone not known%' AS unseen,
             row_number() OVER (ORDER BY r.id)::int AS n, lead(r.at) OVER (PARTITION BY r.purpose ORDER BY r.id) AS next
        FROM operational.consent_records r JOIN operational.consent_wordings w ON w.version = r.wording_version
       WHERE r.account_id = $1 ORDER BY r.id DESC`, [accountId]);
@@ -37,6 +37,6 @@ export async function receipts(accountId: string): Promise<Receipt[]> {
   return rows.map((r) => ({
     n: r.n, title: title(r), listTitle: PRIVATE.has(r.purpose) ? 'A private choice' : title(r), at: (r.at as Date).toISOString(), when: FMT_DATE_TIME.format(r.at as Date), granted: r.granted,
     status: status(r),
-    version: r.version, wording: r.wording, canChange: SWITCHES.has(r.purpose) && !r.next
+    version: r.version, wording: r.wording, canChange: SWITCHES.has(r.purpose) && !r.next, unseen: r.unseen === true
   }));
 }

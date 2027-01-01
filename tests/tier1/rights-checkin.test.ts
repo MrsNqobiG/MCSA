@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
-import { randomBytes } from 'node:crypto';
+import crypto, { randomBytes } from 'node:crypto';
 
 /**
  * Tier-1 (CLAUDE.md §7): s23 access + s24 deletion endpoints' core, consent-gated check-in
@@ -42,6 +42,20 @@ describe.skipIf(!HAVE_DB)('data-subject rights + check-in (Tier 1)', () => {
     cl = new pg.Pool({ connectionString: process.env.PG_URL_CLINICAL });
     au = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
     return async () => { await Promise.all([op.end(), cl.end(), au.end()]); };
+  });
+
+  it('gate 19, 10: a heavy face sent again is "in the list" only while the request it raised is open; a light one never; a look that fails is not an error of his', async () => {
+    const a = await join(), b = await join(), ref = crypto.randomUUID(), other = crypto.randomUUID(), owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
+    try {
+      expect(await checkin.storeCheckin(a.accountId, 'heavy', undefined, ref)).toEqual({ ok: true, inList: true }); expect(await checkin.storeCheckin(a.accountId, 'heavy', undefined, ref)).toEqual({ ok: true, inList: true });
+      expect(await checkin.storeCheckin(a.accountId, 'good', undefined, other)).toEqual({ ok: true }); expect(await checkin.storeCheckin(a.accountId, 'good', undefined, other)).toEqual({ ok: true });
+      await checkin.storeCheckin(b.accountId, 'heavy', undefined, crypto.randomUUID());
+      const db = await import('../../src/lib/server/db'), pool = db.getPool('clinical'), down = vi.spyOn(pool, 'query').mockImplementation((() => Promise.reject(new Error('down'))) as never);
+      try { expect(await checkin.storeCheckin(a.accountId, 'heavy', undefined, ref)).toEqual({ ok: true }); } finally { down.mockRestore(); }
+      await owner.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE raised_by = $1`, [a.accountId]);
+      expect(await checkin.storeCheckin(a.accountId, 'heavy', undefined, ref), 'closed; the one of another man does not count').toEqual({ ok: true });
+      expect((await cl.query(`SELECT count(*)::int n FROM clinical.crisis_tickets WHERE raised_by = $1`, [a.accountId])).rows[0].n).toBe(1);
+    } finally { await owner.end(); }
   });
 
   it('check-in: "heavy" reaches the human queue as a ticket WITHOUT content; other moods do not', async () => {

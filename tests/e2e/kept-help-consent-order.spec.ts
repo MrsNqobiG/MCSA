@@ -103,11 +103,11 @@ async function opened(context: BrowserContext, days: number, before?: (p: Page) 
 const QUESTION = '[data-host="ask-now"]', OLDER = '[data-host="older-request"]';
 
 // L948: the clock is put back, or far ahead, while both wait. Nobody can say if his yes came before or after his own "no", so it does not count. A request kept from
-// before is never sent without his name (operator, 23 Dec). That he is asked again before it goes as his is the build's own proposal. It stays on the phone until he has answered.
+// before is never sent without his name (operator, 23 Dec). Where his yes is missing he is taken to the numbers, and asked there (operator, 28 Nov: "Take him to help"). It stays on the phone until he has answered.
 for (const [clock, days] of [['put back', -1], ['far ahead', 400]] as const) test(`his yes is not taken, the clock was ${clock}: he is asked about his request, and his Yes sends that very one, as his`, async ({ context, page }) => {
   await bothKept(page);
   const { p, answers } = await opened(context, days);
-  await expect(p.locator(QUESTION)).toContainText('It is still on this phone and has not been sent.', { timeout: 20_000 });
+  await expect(p.locator(QUESTION)).toContainText('Your saved request for help was not sent: Crisis features is switched off.', { timeout: 20_000 });
   await expect(p.locator('a[href^="tel:"]').first()).toBeVisible(); expect(await keptCount(p)).toBe(1);
   expect(answers.map(([s]) => s)).toEqual([403, 403]);
   await p.locator('[data-action="askNowYes"]').click();

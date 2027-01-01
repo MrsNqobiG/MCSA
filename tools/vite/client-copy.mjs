@@ -17,7 +17,7 @@ export const COPY_FILE = path.join('config', 'copy-overrides.v0.json');
 /** F40: notes for people in four more files the phone downloads. Named one by one: nothing else is ever left out. */
 export const NOTES = {
   'triage.v0.json': ['note', 'claimLeaseNote', 'checkinEscalatesNote'],
-  'crisis-retry.v0.json': ['_note', 'status', 'laterTries', 'samePressStatus', 'stillThatPressStatus', 'pressesKeptStatus', 'sameCheckinStatus', 'statusAtStatus', 'earlyTapStatus', 'sayLateStatus', 'lateTicketMaxAgeStatus'],
+  'crisis-retry.v0.json': ['_note', 'status', 'laterTries', 'samePressStatus', 'stillThatPressStatus', 'secondPressStatus', 'pressesKeptStatus', 'sameCheckinStatus', 'statusAtStatus', 'earlyTapStatus', 'sayLateStatus', 'keepWaitNote', 'lateTicketMaxAgeStatus'],
   // L1090: where each word list came from and what it is for; its words stay
   'lexicon.v2.json': ['note', 'categories.distress.source',
     'categories.gbv_experiencing.source', 'categories.gbv_experiencing.meaning',

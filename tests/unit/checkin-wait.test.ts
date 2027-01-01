@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 describe('storing a check-in', () => {
   it.each([[undefined, ['app', null, REF, 0], {}], [90, ['offline_queue', 'queued on device 90s', REF, 90], { meta: { queuedSeconds: 90 } }], [0, ['offline_queue', 'queued on device 0s', REF, 0], { meta: { queuedSeconds: 0 } }], ['unknown', ['offline_queue', 'queued on device, wait not known', REF, 0], { meta: { ageUnknown: true } }]] as const)('waited %s: the row and its request say so', async (waited, row, meta) => {
-    expect(await storeCheckin('me', heavy, waited, REF)).toEqual({ ok: true });
+    expect(await storeCheckin('me', heavy, waited, REF)).toEqual({ ok: true, inList: true });
     expect([steps(), f.release.mock.calls]).toEqual([['BEGIN', 'INSERT', 'COMMIT'], [[]]]);
     expect(f.q.mock.calls[1][1][0]).toBe('me'); expect(f.q.mock.calls[1][1].slice(2)).toEqual(row);
     expect(f.insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ query: f.q }), { raisedBy: 'me', source: 'checkin', hint: heavy, ...meta });

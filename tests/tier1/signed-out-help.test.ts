@@ -126,9 +126,81 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
     }
   });
 
-  it('the session check itself failed (a database fault): try again, never "signed out"', async () => {
-    const r = await press(null, {}, { sessionUnknown: true });
-    expect([r.status, r.body.reason, r.rows]).toEqual([503, 'store_unavailable', []]);
+  // operator, 30 Nov and 1 Dec, "do both": send it at once without his name, and keep trying as his
+  describe('the sign-in check itself failed (a database fault)', () => {
+    const down = { sessionUnknown: true };
+    const claim = (row: { id: string }, who: string) => cl.query(`UPDATE clinical.crisis_tickets SET status = 'claimed', claimed_by = $2 WHERE id = $1`, [row.id, who]);
+    it('goes at once, top tier, without a name, and the phone is told to go on trying as his', async () => {
+      const a = await man(), r = await press(null, { pageHandle: a.handle }, down);
+      expect(r.status).toBe(200); expect(r.rows).toEqual([expect.objectContaining({ raised_by: null, severity_tier: 1, status: 'broadcast' })]);
+      expect(r.body).toEqual({ ok: true, tier: 1, named: false, line: 'sentNoReply', again: true, helpUrl: '/help' });
+      const still = await press(null, { clientRef: r.clientRef, pageHandle: a.handle }, down);
+      expect([still.rows.length, still.body.again]).toEqual([1, true]);
+    });
+    it('the check works again: the same request gets his name, once, in its place, and he is told it is his', async () => {
+      const a = await man(), first = await press(null, { pageHandle: a.handle }, down);
+      const kept = await press(a, { clientRef: first.clientRef, queuedBy: a.handle, attemptedSeconds: 60 });
+      expect(kept.rows).toEqual([expect.objectContaining({ id: first.rows[0].id, raised_by: a.accountId, status: 'broadcast' })]);
+      expect(kept.body).toMatchObject({ ok: true, notice: 'Your request for help from 1 minute ago has reached the on-call team.' }); expect(kept.body.again).toBeUndefined();
+      const live = await press(a, { pageHandle: a.handle, clientRef: first.clientRef});
+      expect(live.rows).toEqual([expect.objectContaining({ raised_by: a.accountId })]); expect(live.body.named).not.toBe(false);
+      const b = await man(), other = await press(b, { clientRef: first.clientRef, pageHandle: a.handle });
+      expect(other.rows[0].raised_by, 'never moved to another man').toBe(a.accountId);
+    });
+    it('somebody has claimed it meanwhile: it still gets his name; one that is his own claim, or closed, does not', async () => {
+      const a = await man(), p = await man();
+      const x = await press(null, { pageHandle: a.handle }, down); await claim(x.rows[0], p.accountId);
+      expect((await press(a, { pageHandle: a.handle, clientRef: x.clientRef })).rows[0].raised_by).toBe(a.accountId);
+      const y = await press(null, { pageHandle: a.handle }, down); await claim(y.rows[0], a.accountId);
+      expect((await press(a, { pageHandle: a.handle, clientRef: y.clientRef })).rows[0].raised_by).toBeNull();
+      const z = await press(null, { pageHandle: a.handle }, down); await cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed', closed_at = now() WHERE id = $1`, [z.rows[0].id]).catch(() => cl.query(`UPDATE clinical.crisis_tickets SET status = 'closed' WHERE id = $1`, [z.rows[0].id]));
+      expect((await press(a, { pageHandle: a.handle, clientRef: z.clientRef })).rows[0].raised_by).toBeNull();
+    });
+    it('Crisis features is off: it stays with the team without his name, nothing is recorded, and the phone stops', async () => {
+      const a = await man(false), first = await press(null, { pageHandle: a.handle }, down);
+      const r = await press(a, { pageHandle: a.handle, clientRef: first.clientRef });
+      expect([r.status, r.rows[0].raised_by, r.body.line, r.body.again]).toEqual([200, null, 'sentNoReply', undefined]);
+      expect(await onceRecords(a.accountId)).toBe(0);
+    });
+    it('he had said Yes in the moment: that Yes is recorded when his name goes on', async () => {
+      const a = await man(false), first = await press(null, { askedNow: true, pageHandle: a.handle }, down);
+      expect((await press(a, { pageHandle: a.handle, clientRef: first.clientRef, askedNow: true })).rows[0].raised_by).toBe(a.accountId);
+      expect(await onceRecords(a.accountId)).toBe(1);
+    });
+    it('another man is signed in on this phone by then, or nobody is: it never gets a name', async () => {
+      const a = await man(), b = await man(), first = await press(null, { pageHandle: a.handle }, down);
+      expect((await press(b, { clientRef: first.clientRef, pageHandle: a.handle })).rows[0].raised_by).toBeNull();
+      expect((await press(b, { clientRef: first.clientRef, queuedBy: a.handle })).status).toBe(409);
+      const out = await press(null, { clientRef: first.clientRef });
+      expect([out.rows[0].raised_by, out.body.again]).toEqual([null, undefined]);
+    });
+    it('"I\'m not him" wins over a name that comes later, in every order', async () => {
+      const a = await man();
+      for (const locals of [down, {}]) { // said while the check still fails, or once somebody is signed in
+        const first = await press(null, { pageHandle: a.handle }, down);
+        expect((await press(locals === down ? null : a, { clientRef: first.clientRef, pageHandle: a.handle, notHim: true }, locals)).body.again).toBeUndefined();
+        for (const late of [{ pageHandle: a.handle }, { queuedBy: a.handle }]) expect((await press(a, { clientRef: first.clientRef, ...late })).rows).toEqual([expect.objectContaining({ raised_by: null })]);
+        expect(await auditOf(first.rows[0].id)).not.toContain(a.accountId);
+      }
+      const named = await press(null, { pageHandle: a.handle }, down);
+      expect((await press(a, { clientRef: named.clientRef, pageHandle: a.handle })).rows[0].raised_by).toBe(a.accountId);
+      expect((await press(a, { clientRef: named.clientRef, pageHandle: a.handle, notHim: true })).rows[0].raised_by).toBeNull();
+      expect((await press(a, { clientRef: named.clientRef, queuedBy: a.handle })).rows[0].raised_by, 'an old copy never puts it back').toBeNull();
+      const none = await press(null, { notHim: true }, down); expect([none.status, none.body.again]).toEqual([200, undefined]);
+      expect((await press(a, { clientRef: none.clientRef, pageHandle: a.handle })).rows[0].raised_by).toBeNull();
+    });
+    it('a page that does not say whose it is never gives it a name', async () => {
+      const a = await man(), first = await press(null, {}, down);
+      expect((await press(a, { clientRef: first.clientRef })).rows[0].raised_by).toBeNull();
+    });
+    it('the name and "I\'m not him" at the same moment, many times: the name never stays', async () => {
+      const a = await man();
+      for (let n = 0; n < 12; n++) { const first = await press(null, { pageHandle: a.handle }, down); await Promise.all([press(a, { clientRef: first.clientRef, pageHandle: a.handle }), press(a, { clientRef: first.clientRef, pageHandle: a.handle, notHim: true })]); expect((await cl.query('SELECT raised_by FROM clinical.crisis_tickets WHERE client_ref = $1', [first.clientRef])).rows[0].raised_by).toBeNull(); }
+    });
+    it('the check: one sent while he was simply signed out never gets his name later', async () => {
+      const a = await man(), first = await press(null);
+      expect((await press(a, { pageHandle: a.handle, clientRef: first.clientRef })).rows[0].raised_by).toBeNull();
+    });
   });
 
   it('kept from before, and he signs in: raised as his, and he is told how old it is', async () => {
@@ -157,5 +229,18 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
   it('F300: another man signed in still gets the 409, and nothing is stored', async () => {
     const [a, b] = [await man(), await man()], r = await press(b, { queuedBy: a.handle });
     expect([r.status, r.body.reason, r.rows]).toEqual([409, 'queued_by_someone_else', []]);
+  });
+
+  it('F335: the team has his request, its answer was lost, and he turned Crisis features off since: it was sent, as his, never "refused", and nothing is recorded', async () => {
+    const a = await man(), first = await press(a, { pageHandle: a.handle });
+    await id.recordConsent(a.accountId, 'crisis_features', false);
+    const audits = await auditOf(first.rows[0].id);
+    for (const again of [{ pageHandle: a.handle }, { queuedBy: a.handle, attemptedSeconds: 600 }]) {
+      const r = await press(a, { ...again, clientRef: first.clientRef });
+      expect([r.status, r.body.ok, r.body.named, r.body.ticketId]).toEqual([200, true, undefined, first.rows[0].id]);
+      expect(r.rows).toEqual(first.rows);
+    }
+    expect([await onceRecords(a.accountId), await auditOf(first.rows[0].id)]).toEqual([0, audits]);
+    expect((await press(a, { pageHandle: a.handle })).body.reason, 'a new request still asks him').toBe('consent_required');
   });
 });

@@ -171,13 +171,22 @@
       "value": "Not sent: you're signed out on this phone. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — L309: under the numbers, when he logs out while a request that surely has not gone is still waiting, or when a check-in could not go as his because nobody, or somebody else, is signed in here, or when another man is signed in here at the moment his request is tried (409). Where only his sign-in has ended, a request goes without his name (F43, operator, 23 Dec), and this line is not shown. Plain crisis voice, no kasi. Never promises contact."
     },
+    "ticketRefused": {
+      "value": "Your request did not reach the on-call team. Please call a number above now, or try again.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F335; the operator chose it: \"option 1 + or try again\", operator/OPERATOR_ANSWERS_2026-11-08.md): the line under the numbers when our server refused his request for a person. Plain crisis voice. Never promises contact."
+    },
+    "ticketNotYet": {
+      "value": "Not sent yet: no connection. Please use a number above now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (F334): the line under the numbers after \"I'm not safe\" while his phone has not said if it can keep the request. It says neither \"saved\" nor \"could not keep it\". Never promises contact."
+    },
+    "ticketNotYetOther": {"value": "Not sent yet. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L949, the build's own words): the same as ticketNotYet, where MCSA or something on the way answered and did not take it, so \"no connection\" would be untrue. Never promises contact."},
     "ticketNotSaved": {
       "value": "Not sent: no connection, and it is not kept on this phone. Please use a number above now.",
       "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L93, F-009): the line under the numbers on A8 after \"I'm not safe\". Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketNotTaken": {
-      "value": "Not sent, and it is not kept on this phone. Please use a number above now.",
-      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 27 Dec, the build's own words, not the operator's): the same place, when the server or something on the way answered and did not take it, so \"no connection\" would be untrue. Plain crisis voice, no kasi. Never promises contact."
+      "value": "Your request for help was not sent, and this phone could not keep it. The numbers above work now.",
+      "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — the operator's words (30 Nov 2026, \"Build + mark clinician-unsigned\", operator/OPERATOR_ANSWERS_2026-11-08.md; L949): the same place, when the server or something on the way answered and did not take it, so \"no connection\" would be untrue. Plain crisis voice, no kasi. Never promises contact."
     },
     "ticketNotSure": {
       "value": "We can't tell if it was sent, and it is not kept on this phone. Please use a number above now.",
@@ -193,7 +202,8 @@
     },
     "ticketQueuedOther": {"value": "Saved on this phone, not sent yet. Something on this connection stopped it. This phone tries again while the app is open. Please use a number above now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): the same place, kept on the phone, when something that is not our server answered (a Wi-Fi page, a filter)."},
     "ticketSentNamed": {"value": "The on-call team has your request. The name of the person who was signed in here may still be on it. Please use a number now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): he said it isn't him, the team has the request, and nothing is taking the name off any more."},
-    "askNowKept": {"value": "You pressed \"I'm not safe right now\" before. It is still on this phone and has not been sent.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): above the question, for a request kept on the phone whose yes was missing or not taken."},
+    "askNowKept": {"value": "Your saved request for help was not sent: Crisis features is switched off. The numbers above work now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — the operator's words, approved \"as written\" (28 Nov 2026, operator/OPERATOR_ANSWERS_2026-11-08.md; F335, L949): above the question, for a request kept on the phone whose yes was missing or not taken. The app takes him to the numbers for it (\"Take him to help\", the same day)."},
+    "helpRefused": {"value": "Your saved request for help was not sent. The numbers above work now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — the operator's words, approved \"as written\" (28 Nov 2026, operator/OPERATOR_ANSWERS_2026-11-08.md; L949): under the numbers, when our server refused a request kept from before for any other reason. On a page with no numbers he reads the build's own HELP_REFUSED_LINE (src/lib/MockupApp.svelte), which departs from it for that reason."},
     "askNowAgain": {"value": "You pressed \"I'm not safe right now\" before. It was not sent, because we couldn't check who is signed in here. Now we can.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, 28 Dec, the build's own words, not the operator's): above the question, once the sign-in check that failed has worked."},
     "helpDemo": {"value": "This is a demo: nothing here reaches a professional.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L946, tenth review, the build's own words): on a demo server, in the notice about an older request on every other screen."},
     "askNowLooking": {"value": "Nothing has been sent yet. We are checking who is signed in on this phone. Don't wait for it: call a number now.", "status": "COPY-UNREVIEWED and ⟦CLINICIAN-UNSIGNED⟧ — new (L949, fifteenth review, the build's own words): under the numbers after he pressed, while that check takes longer than a moment."},

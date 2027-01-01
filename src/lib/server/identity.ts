@@ -153,8 +153,8 @@ export async function recordConsent(accountId: string, purpose: string, granted:
 }
 
 /** Has he said no to this after that moment? */
-export async function saidNoSince(accountId: string, purpose: Purpose, at: Date): Promise<boolean> {
-  return Boolean((await getPool('operational').query('SELECT 1 FROM operational.consent_records WHERE account_id = $1 AND purpose = $2 AND NOT granted AND captured_at > $3 LIMIT 1', [accountId, purpose, at.toISOString()])).rowCount);
+export async function saidNoSince(accountId: string, purpose: Purpose, at: Date, but?: string): Promise<boolean> {
+  return Boolean((await getPool('operational').query('SELECT 1 FROM operational.consent_records WHERE account_id = $1 AND purpose = $2 AND NOT granted AND captured_at > $3 AND client_ref IS DISTINCT FROM $4::uuid LIMIT 1', [accountId, purpose, at.toISOString(), but ?? null])).rowCount);
 }
 
 /**

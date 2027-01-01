@@ -59,7 +59,7 @@ describe.skipIf(!HAVE_DB)('offline queue — server contract (Tier 1)', () => {
     expect([await checkinsOf(acct), await ticketsOf(acct)]).toEqual([[], []]);
     await id.recordConsent(acct, 'special_info_feelings', true);
     const map = vi.spyOn(await import('../../src/lib/server/majita-map'), 'countOnMap');
-    expect([await checkin.storeCheckin(acct, heavy, undefined, ref), await checkin.storeCheckin(acct, heavy, undefined, ref)]).toEqual([{ ok: true }, { ok: true }]);
+    expect([await checkin.storeCheckin(acct, heavy, undefined, ref), await checkin.storeCheckin(acct, heavy, undefined, ref)]).toEqual([{ ok: true, inList: true }, { ok: true, inList: true }]);
     expect([(await checkinsOf(acct)).length, (await ticketsOf(acct)).map((t) => [t.meta.source, t.meta.hint, 'ageUnknown' in t.meta, 'queuedSeconds' in t.meta])]).toEqual([1, [['checkin', heavy, false, false]]]);
     const row = (await cl.query('SELECT id FROM clinical.checkins WHERE account_ref = $1', [acct])).rows[0].id;
     expect(map.mock.calls.filter((c) => c[0] === acct), 'counted once, under its own id').toEqual([[acct, row]]);
@@ -83,7 +83,7 @@ describe.skipIf(!HAVE_DB)('offline queue — server contract (Tier 1)', () => {
   });
   it('L948: a heavy one like that still reaches a person, and tells them the same', async () => {
     const heavy = triageCfg.checkinEscalates[0], acct = await join();
-    expect(await checkin.storeCheckin(acct, heavy, 'unknown')).toEqual({ ok: true });
+    expect(await checkin.storeCheckin(acct, heavy, 'unknown')).toEqual({ ok: true, inList: true });
     const { rows } = await cl.query(`SELECT e.meta FROM clinical.ticket_events e JOIN clinical.crisis_tickets t ON t.id = e.ticket_id WHERE t.raised_by = $1 AND e.kind = 'created'`, [acct]);
     expect(rows).toHaveLength(1);
     expect(rows[0].meta.ageUnknown).toBe(true);

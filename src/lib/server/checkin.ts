@@ -56,5 +56,15 @@ export async function storeCheckin(accountId: string, moodId: string, waited?: n
   if (fresh && waited !== 'unknown') void countOnMap(accountId, checkinId); // nobody knows which day that one is. A13: he is saved by now; never waited for, never thrown
   if (fresh) await auditEvent(accountId, 'checkin.recorded', {}); // the event, never the value
   if (raised) await auditRaised(accountId, raised);
-  return { ok: true };
+  if (!(triageCfg.checkinEscalates as string[]).includes(moodId)) return { ok: true };
+  return { ok: true, ...(raised || (!fresh && clientRef && await stillInList(accountId, clientRef)) ? { inList: true } : {}) };
+}
+/** Sent again, and stored before: is the request that the first copy raised still open? Both rows were written in one transaction, so they carry the same time. A
+ *  look that fails is not an error of his check-in: he is only not told that it is in the list. */
+async function stillInList(accountId: string, clientRef: string): Promise<boolean> {
+  try {
+    return Boolean((await getPool('clinical').query(
+      `SELECT 1 FROM clinical.checkins c JOIN clinical.crisis_tickets t ON t.raised_by = c.account_ref AND t.source = 'checkin' AND t.created_at = c.at
+        WHERE c.client_ref = $1 AND c.account_ref = $2 AND t.status <> 'closed' LIMIT 1`, [clientRef, accountId])).rowCount);
+  } catch { return false; }
 }

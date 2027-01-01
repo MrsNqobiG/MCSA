@@ -273,6 +273,7 @@ export function beginClearing(everything = false, ended = false) {
       }
     }
     // the list first: if the app is closed half-way, this step is done again from the start and nothing has been forgotten
+    navigator.serviceWorker?.controller?.postMessage({ early: null }); // F339: a press the worker still holds for him
     mustGo([...names, MESSAGES, SPARE, ...(ended ? [] : [QUEUE])]);
     if (everything) localStorage.setItem(OUT, 'w');
     for (const k of Object.keys(localStorage)) if (!k.startsWith(LEFT) && k !== WHOSE && !keep.includes(k)) localStorage.removeItem(k);

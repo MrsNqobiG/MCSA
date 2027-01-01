@@ -9,12 +9,12 @@
   import { page } from '$app/state';
   let { data, form } = $props();
   const WORD = { cosigned: 'You co-signed', tweak: 'You suggested a tweak', declined: 'You passed' } as const;
-  let noAnswer = $state(''), going = $state('');
+  let noAnswer = $state(''), going = $state<string[]>([]); // two different copies can be on their way at once
   /** he is taken to it when it is the answer to his press, also after 15 s of silence; not for "Checking…", which would take him off the button he has just pressed */
   const say = (line: string) => { noAnswer = line; if (line === NO_ANSWER_BUTTON) void tick().then(() => document.getElementById('asks-said')?.focus()); };
   /** taking a copy back; his place moves to what MCSA said */
   const back = (id: string) => (input: Parameters<ReturnType<typeof keepWords>>[0]) => {
-    const then = keepWords(say, NO_ANSWER_BUTTON, (on) => { going = on ? id : ''; })(input);
+    const then = keepWords(say, NO_ANSWER_BUTTON, (on) => { going = on ? [...going, id] : going.filter((g) => g !== id); })(input);
     return then && (async (r: Parameters<typeof then>[0]) => { await then(r); await tick(); document.getElementById('asks-said')?.focus(); });
   };
 </script>
@@ -26,7 +26,7 @@
 <main class="asks" data-screen-code="N117" data-state={data.failed ? 'error' : 'ok'}>
   <h1>Plans to back</h1>
   {#if noAnswer}<p id="asks-said" class="said" role="alert" tabindex="-1">{noAnswer}</p><button type="button" class="lk-btn wide" onclick={() => void checkNow(say, async () => { await invalidateAll(); return !data.failed; })}>Check now</button>
-  {:else if form?.message}<p id="asks-said" class="said" role="status" tabindex="-1">{form.message}</p>
+  {:else if form?.message}{#if !going.length}<p id="asks-said" class="said" role="status" tabindex="-1">{form.message}</p>{/if}<!-- an earlier answer is not the answer to the press under way -->
   {:else if page.url.searchParams.has('left')}<p class="said" role="alert">The Plan is deleted from this phone, but a copy you shared may not be. If you see it below, take it back. If nothing shows here, sign in or try again, then look here once more.</p>{/if}
   {#if data.failed}<p role="alert">These didn't load. <a href="/cosign">Try again</a></p>
   {:else if data.asks.length === 0}<p role="status">No Plans waiting for you. When a brother from your crew asks, it shows here.</p>
@@ -42,7 +42,7 @@
     <ul>
       {#each data.mine as m (m.shareId)}
         <li class="mine"><p><b>{m.title}</b><span>{m.by ? `With ${m.by}` : "He can't see it now"}</span></p>
-          <form method="POST" action="?/takeBack" use:enhance={back(m.shareId)}><input type="hidden" name="shareId" value={m.shareId} /><button type="submit" class="lk-btn ghost sm" aria-disabled={going === m.shareId} aria-label="{going === m.shareId ? SENDING : 'Take it back'}: {m.title}">{going === m.shareId ? SENDING : 'Take it back'}</button></form></li>
+          <form method="POST" action="?/takeBack" use:enhance={back(m.shareId)}><input type="hidden" name="shareId" value={m.shareId} /><button type="submit" class="lk-btn ghost sm" aria-disabled={going.includes(m.shareId)} aria-label="{going.includes(m.shareId) ? SENDING : 'Take it back'}: {m.title}">{going.includes(m.shareId) ? SENDING : 'Take it back'}</button></form></li>
       {/each}
     </ul>
   {/if}

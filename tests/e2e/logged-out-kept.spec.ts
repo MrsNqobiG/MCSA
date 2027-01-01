@@ -140,7 +140,7 @@ test('a full phone, but his name cookie is there: his sign-in merely ended, so h
 for (const all of [false, true]) test(`a full phone${all ? ' that can write down nothing at all' : ''}, and he logged out in another tab: the name cookie goes, and his request with it`, async ({ page, context }) => {
   await page.addInitScript(() => { addEventListener('storage', (e) => e.stopImmediatePropagation(), true); (window as unknown as { BroadcastChannel: unknown }).BroadcastChannel = undefined; });
   await kept(page, context, all); const other = await context.newPage(); await open(other, '/?screen=settings'); await other.waitForLoadState('networkidle');
-  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await other.waitForURL((u) => u.pathname === '/' && !u.search);
+  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await other.getByRole('button', { name: 'Log out: my request will not be sent' }).click({ timeout: 25_000 }); /* F338 */ await other.waitForURL((u) => u.pathname === '/' && !u.search);
   expect((await context.cookies()).filter((c) => c.name === 'mcsa_named' && c.value)).toEqual([]);
   await signalBack(page, context); await expect.poll(() => waiting(page), { timeout: 15_000 }).toBe(0);
 });

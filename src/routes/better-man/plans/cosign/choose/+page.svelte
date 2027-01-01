@@ -53,7 +53,7 @@
 <main class="cs" data-screen-code="N116">
   <h1>Who'll back this Plan?</h1>
   {#if noAnswer}<p id="choose-said" class="err" role="alert" tabindex="-1">{noAnswer}</p><button type="button" class="lk-btn wide" onclick={() => void checkNow(say, async () => { await invalidateAll(); return !data.sharesFailed; })}>Check now</button>
-  {:else if form?.message}<p id="choose-said" class="err" role="alert" tabindex="-1">{form.message}</p>{/if}
+  {:else if form?.message && !busy}<p id="choose-said" class="err" role="alert" tabindex="-1">{form.message}</p>{/if}
 
   {#if !data.signedIn}
     <p>Sign in to ask someone to co-sign. Your Plan works without one. <a href="/signin">Sign in</a></p>

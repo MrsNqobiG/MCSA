@@ -267,7 +267,7 @@ for (const left of ['long after its message', 'within two seconds of it']) test(
   if (left.startsWith('within')) { await context.route('**/api/me', (r) => r.abort()); await old.evaluate(() => { localStorage.setItem('mcsa.out.v1', 's'); }); await old.reload(); await expect(old.getByText('nothing was deleted from this phone')).toBeVisible(); await old.evaluate(() => { dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); }); expect(await owed(old), 'it wrote its own').toBe('s'); await context.unroute('**/api/me'); }
   let go = () => {}; const held = new Promise<void>((ok) => { go = ok; });
   await context.route('**/api/auth/signout', async (r) => { await held; await r.continue().catch(() => {}); });
-  await begin(out); await out.locator('.help-badge').click(); await out.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => owed(out)).toBe('s');
+  await begin(out); await out.locator('.help-badge').click(); await saysNoSignal(out); /* so it is certain that nothing of it went */ await out.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => owed(out)).toBe('s');
   await old.evaluate(() => { dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); }); // what Back sends
   expect(await owed(out), 'the note of the log-out under way').toBe('s');
   go(); await expect(out.locator('.phone')).toContainText(/signed out/i); await goHome(out); await out.waitForURL((u) => u.pathname === '/' && !u.search);

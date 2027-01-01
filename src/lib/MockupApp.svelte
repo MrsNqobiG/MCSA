@@ -1119,7 +1119,7 @@ import { createRequestWatch } from './request-watch.js';
       if (logic.state.screen === 'saved') void loadSaved(); // U9: deep link straight into A17
     };
     document.addEventListener('visibilitychange', () => { void watch.look(); }); // N21: he is back in the app
-    window.addEventListener('pageshow', (e) => { if (e.persisted && sessionKnown) askAboutEarlyTap(); }); // F63: Back brought this page as it was, without a load
+    window.addEventListener('pageshow', (e) => { if (e.persisted) { joinAfresh(); if (sessionKnown) askAboutEarlyTap(); } }); // F63: Back brought this page as it was, without a load
     // no answer (no signal): numbers only, unless the hint says he was signed in here (L309: then his request is kept)
     askMe().then(onMe, afterFailedCheck).catch(() => {}); // L309 review: a fault in onMe is not a failed check
   });
@@ -1134,6 +1134,19 @@ import { createRequestWatch } from './request-watch.js';
     signup_closed: 'Joining is closed on this demo. The help button still works.' // L821
   };
 
+  /** F328: the consents of a man who has not joined yet, and whether he joins as a member or a professional, are only on this page. When the browser kept
+   *  the page and somebody comes Back to it with nobody signed in, he may be another man: joining starts from its beginning, the choice between the two.
+   *  Nothing is loaded, HELP and a waiting request stay as they are, and an account that is being made (busy) is left to finish first. */
+  const { popia, consents, pro, verif } = logic.state;
+  let begin = false;
+  function joinAfresh() {
+    if (signedIn || codes) return;
+    if (busy) { begin = true; return; }
+    join = null; handle = passphrase = error = '';
+    const part = ['role', 'popia', 'consent', 'pro1', 'pro2', 'pro3'], at = logic.state.hist.findIndex((/** @type {string} */ s) => part.includes(s)), here = part.includes(logic.state.screen);
+    const hist = at < 0 ? logic.state.hist : logic.state.hist.slice(0, at);
+    logic.setState({ popia, consents, pro, verif, role: 'member', consentFor: 'member', ...(here ? { screen: 'role', hist } : at < 0 ? {} : { hist: [...hist, 'role'] }) });
+  }
   async function submitJoin(e) {
     e.preventDefault();
     if (!join || busy) return;
@@ -1168,6 +1181,7 @@ import { createRequestWatch } from './request-watch.js';
       error = 'Could not reach us. Try again — the help button still works.';
     } finally {
       busy = false;
+      if (begin) { begin = false; joinAfresh(); }
     }
   }
 
@@ -1357,7 +1371,8 @@ import { createRequestWatch } from './request-watch.js';
       {:else}
         <div class="head"><h1>{v.feelingsCopy.grantTitle}</h1><p>{v.feelingsCopy.grantLead}</p></div>
         {#if v.feelingsPurposes}<p class="feelings-purposes">{v.feelingsPurposes}</p>{/if}
-        <label class="feelings-tick"><input type="checkbox" bind:checked={feelingsTicked} data-action="toggleFeelingsTick" /> <span>{v.feelingsSentence}</span></label>
+        <!-- a form of its own, so that typed-by.js can take the tick away when another man finds this page kept whole (F327) -->
+        <form onsubmit={(e) => e.preventDefault()}><label class="feelings-tick"><input type="checkbox" bind:checked={feelingsTicked} data-action="toggleFeelingsTick" /> <span>{v.feelingsSentence}</span></label></form>
         <div class="foot">
           <button class="primary" disabled={!feelingsTicked} data-action="confirmGrantFeelings" onclick={confirmGrantFeelings}>{v.feelingsCopy.grantConfirm}</button>
           <button class="ghost" data-action="cancelFeelings" onclick={cancelFeelings}>{v.feelingsCopy.notNow}</button>

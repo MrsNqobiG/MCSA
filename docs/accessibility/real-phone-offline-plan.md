@@ -33,6 +33,18 @@ Why: an alert that only makes a sound fails a Deaf man and fails anyone whose ph
 | B5 | iPhone, silent switch on | Repeat B4. | As B4. |
 | B6 | Either | `/access` → "Read the help numbers aloud", with the silent switch on. | Note whether the voice speaks on silent. The numbers stay on the help card either way. |
 
+## C. A shared phone: what the last man chose (F327)
+
+Why: a phone can keep a whole page alive and show it again on Back. None of the test browsers here does that, so it was only imitated. Two demo handles are needed, each with a Plan and a grootman.
+
+| # | Phone | Do | Expect |
+|---|---|---|---|
+| C1 | iPhone and Android | As the first man, open "Share with my grootman" on My goals and tick the consent. Do not send. Open Help, log out from Settings, sign in as the second man, then press Back until My goals shows. | Only the second man's goals or none. The consent is not ticked. |
+| C2 | iPhone and Android | The same with "Who'll back this Plan?" | As C1. No name the first man picked. |
+| C3 | iPhone and Android | The same with a new link-up (the venue tick), a new Plan (the theme) and the Brothers' Fund (what he needs, which brother). | Nothing the first man ticked or picked. |
+| C4 | iPhone and Android | Signed out. Join, tick the three boxes on the notice, change a switch, then go to another website in the same tab. Press Back until MCSA shows. | The choice between member and professional. On the notice no box is ticked; after ticking again, the switches as the app sets them. |
+| C5 | iPhone and Android | As C4, but press HELP before leaving for the other website. | The help numbers are still up. Leaving HELP shows the choice between member and professional, and the notice after it has no box ticked. |
+
 ## Results table
 
 | Phone, OS, browser | Date | Tester |

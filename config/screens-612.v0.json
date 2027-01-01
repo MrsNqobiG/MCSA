@@ -2132,12 +2132,12 @@
       "note": "not built; WhatsApp and USSD come last (CLAUDE.md §8)"
     },
     "HP-07": {
-      "status": "blocked",
-      "note": "not built: keeps a man's phone number, so the operator decides first"
+      "status": "closed",
+      "note": "not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: \"No, leave them out\")"
     },
     "CH-U03": {
-      "status": "blocked",
-      "note": "not built: keeps a man's phone number, so the operator decides first"
+      "status": "closed",
+      "note": "not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: \"No, leave them out\")"
     },
     "HP-08": {
       "status": "blocked",
@@ -2599,6 +2599,14 @@
       "status": "partly",
       "evidence": "/welcome/privacy — tests/e2e/pin-offer.spec.ts (chromium pass 27 Dec 2026)",
       "note": "L1103: the PIN half works; quick exit is the Crisis builder's and not built"
+    },
+    "ST-09": {
+      "status": "closed",
+      "note": "not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: \"No, leave them out\")"
+    },
+    "CH-U10": {
+      "status": "closed",
+      "note": "not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: \"No, leave them out\")"
     }
   }
 }

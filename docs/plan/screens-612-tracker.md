@@ -15,30 +15,29 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | named in code and tests (unchecked) | 4 |
 | named in code, no test (unchecked) | 5 |
 | named in a test only | 1 |
-| not found in code | 2 |
 | skeleton only: hidden, not built (still to do) | 2 |
 | not started (set by hand) | 31 |
-| blocked on a decision | 12 |
+| blocked on a decision | 10 |
 | roadmap, not in scope now | 4 |
-| removed or merged | 27 |
+| removed or merged | 31 |
 | **all** | **612** |
 
 ## By journey
 
-| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | not found in code | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §1 A man's first visit: install, welcome and onboarding | 26 | 12 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 |
-| §2 Majita: the brotherhood | 51 | 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
-| §3 Better Man: growth, learning and Man Power | 34 | 9 | 7 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 6 |
-| §4 Help: the human safety net | 25 | 9 | 0 | 0 | 2 | 1 | 1 | 0 | 0 | 11 | 4 | 0 | 2 |
-| §5 Messages and safety tools | 28 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
-| §6 Profile and Settings | 41 | 12 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 |
-| §7 Grootman (mentor) journey | 21 | 13 | 13 | 0 | 0 | 2 | 0 | 0 | 0 | 3 | 1 | 1 | 0 |
-| §8 Professional (pro) journey | 38 | 19 | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 7 | 2 | 2 | 2 |
-| §9 Moderators | 9 | 21 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
-| §10 Admin, partners, sponsors and research | 24 | 23 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 1 | 3 |
-| §11 Screens and states that cut across every journey | 30 | 16 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 1 | 0 | 0 |
+| Journey | works (checked) | partly works | demo only | built per the list on 1 Nov (unchecked since) | named in code and tests (unchecked) | named in code, no test (unchecked) | named in a test only | skeleton only: hidden, not built (still to do) | not started (set by hand) | blocked on a decision | roadmap, not in scope now | removed or merged |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| §1 A man's first visit: install, welcome and onboarding | 26 | 12 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 5 |
+| §2 Majita: the brotherhood | 51 | 5 | 0 | 1 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
+| §3 Better Man: growth, learning and Man Power | 34 | 9 | 7 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 6 |
+| §4 Help: the human safety net | 25 | 9 | 0 | 0 | 2 | 1 | 1 | 0 | 11 | 3 | 0 | 3 |
+| §5 Messages and safety tools | 28 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 2 |
+| §6 Profile and Settings | 41 | 12 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 |
+| §7 Grootman (mentor) journey | 21 | 13 | 13 | 0 | 0 | 2 | 0 | 0 | 3 | 1 | 1 | 0 |
+| §8 Professional (pro) journey | 38 | 19 | 3 | 1 | 0 | 2 | 0 | 0 | 7 | 2 | 2 | 2 |
+| §9 Moderators | 9 | 21 | 6 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 3 |
+| §10 Admin, partners, sponsors and research | 24 | 23 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 1 | 3 |
+| §11 Screens and states that cut across every journey | 30 | 16 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| §12 Channels outside the app: WhatsApp and USSD | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 2 |
 
 ## §1 A man's first visit: install, welcome and onboarding
 
@@ -237,7 +236,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | HP-04 | Saved on this phone (offline request) | [D] changed | works (checked) | set by hand | tests/e2e/help-card.spec.ts (chromium, firefox, webkit, 25 Dec 2026) — kept encrypted, never shown as sent, sent first when signal returns; the way to write a message himself opens with no signal; words unsigned |
 | HP-05 | Care thread | [D] changed | partly works | set by hand | tests/e2e/care-thread.spec.ts (chromium, 25 Dec 2026) — /care: numbers first, messages both ways, stop and start again; no voice input, call-back, or message kept with no signal |
 | HP-06 | Ask-first notice: "Someone from MCSA would like to check in" | [D] changed | not started (set by hand) | set by hand | server part built, tested and switched off on branch gemini/crisis-open-to-it, not merged; no page |
-| HP-07 | Call-back number for this request | [D] changed | blocked on a decision | set by hand | not built: keeps a man's phone number, so the operator decides first |
+| HP-07 | Call-back number for this request | [D] changed | removed or merged | set by hand | not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: "No, leave them out") |
 | HP-08 | One-time location share request | [D] changed | blocked on a decision | set by hand | not built: shares a man's location, so the operator decides first |
 | HP-09 | Location shared / not shared | [P] keep | blocked on a decision | set by hand | not built: shares a man's location, so the operator decides first |
 | HP-10 | Next-morning follow-up | [D] keep | not started (set by hand) | set by hand | not built |
@@ -353,7 +352,7 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | ST-07 | Turn off read receipts? | [D] keep | works (checked) | set by hand | /messages/receipts — tests/tier1/dm.test.ts, tests/e2e/dm.spec.ts (22 Dec 2026) — F18: asked on the read receipts page; the privacy page ST-06 is F19 |
 | ST-08 | Who sees my mood ring | [D] changed | demo only | set by hand | /demo/mood-ring — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, open page; nothing is sent or kept |
 | N32 | Notifications and quiet hours | [D] changed | partly works | set by hand | /settings/notifications, /settings/reminders — tests/e2e/recovered-batch-2.spec.ts, tests/e2e/my-reminders.spec.ts (28 Dec 2026) — F392: per-room switches, his phone, its time and his quiet hours are real. Supportive messages and SMS are named on the page as not built |
-| ST-09 | SMS reminders | [D] keep | not found in code | text search |  |
+| ST-09 | SMS reminders | [D] keep | removed or merged | set by hand | not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: "No, leave them out") |
 | S2 | Privacy centre | [B] changed | works (checked) | mock-up inventory | docs/plan/screen-inventory-2026-11-09.md |
 | ST-10 | Research: your say | [D] changed | works (checked) | set by hand | /privacy/research — tests/e2e/research-switch.spec.ts, tests/e2e/studies.spec.ts, tests/tier1/studies.test.ts (chromium, webkit, firefox, 29 Dec 2026) — F270, F429: the research switch with its exact words, the studies he can join and is in, none open says why. The same switch as in the privacy centre; a press needs signal here (the privacy centre's waits on the phone). The words of the switch wait for the lawyer's signature |
 | ST-11 | Join a study (Tier B) | [R] changed | works (checked) | set by hand | /privacy/research/[id] — tests/tier1/studies.test.ts, tests/e2e/studies.spec.ts — F270: plain words, what is collected, who sees it, how to leave, ethics reference, read aloud; yes with a receipt, no is never asked again. Wording waits for a lawyer and an ethics committee |
@@ -701,13 +700,13 @@ Source: `handoff/docs/claude/MCSA_Screens_List_v1.md` (612 entries). Generator: 
 | CH-U00 | USSD start [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-start — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U01 | USSD 1 Help now [D draft; R build] | [-] NEW | not started (set by hand) | set by hand | not built; WhatsApp and USSD come last (CLAUDE.md §8) |
 | CH-U02 | USSD 1.1 Show help numbers [D draft; R build] | [-] NEW | not started (set by hand) | set by hand | not built; WhatsApp and USSD come last (CLAUDE.md §8) |
-| CH-U03 | USSD 1.2 A counsellor calls me (+ done) [D draft; R build] | [-] NEW | blocked on a decision | set by hand | not built: keeps a man's phone number, so the operator decides first |
+| CH-U03 | USSD 1.2 A counsellor calls me (+ done) [D draft; R build] | [-] NEW | removed or merged | set by hand | not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: "No, leave them out") |
 | CH-U04 | USSD 1.3 Someone else is in danger [D draft; R build] | [-] NEW | not started (set by hand) | set by hand | not built; WhatsApp and USSD come last (CLAUDE.md §8) |
 | CH-U05 | USSD 1.4 Things are hard at home [D draft; R build] | [-] NEW | not started (set by hand) | set by hand | not built; WhatsApp and USSD come last (CLAUDE.md §8) |
 | CH-U06 | USSD 2 Meet-ups: pick province [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-province — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U07 | USSD 2 Meet-ups: town and events + SMS reminder [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-meetups — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U08 | USSD 3 A small step today [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-step — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U09 | USSD 4 Talk to a grootman [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-grootman — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
-| CH-U10 | USSD 4.1 Ask a grootman to call me [D draft; R build] | [-] NEW | not found in code | text search |  |
+| CH-U10 | USSD 4.1 Ask a grootman to call me [D draft; R build] | [-] NEW | removed or merged | set by hand | not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: "No, leave them out") |
 | CH-U11 | USSD 4.2 Crews that meet near me [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-crews — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |
 | CH-U12 | USSD 5 Language [D draft; R build] | [-] NEW | demo only | set by hand | /admin/demos/ussd-language — tests/e2e/demo-pages.spec.ts, tests/unit/demo-pages.test.ts (chromium pass 24 Dec 2026, Postgres 16) — made-up content, behind the admin check; nothing is sent or kept |

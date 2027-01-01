@@ -103,6 +103,27 @@ describe.skipIf(!HAVE_DB)('report control + enforcement queue (Tier 1)', () => {
     expect((await reports.openReports()).find((r) => r.id === item.id)).toBeUndefined();
   });
 
+  it('L1144 (MD-08): a reported reply comes with what it answered; never from a crew or private room, nor a post that is gone', async () => {
+    const author = await join(), him = await join(), a = await join();
+    const top = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'synthetic words he answered' }); if (!top.ok) throw new Error('post failed');
+    const re = await posts.createPost({ accountId: him.accountId, roomId: 'father', body: 'synthetic answer', parentId: top.postId }); if (!re.ok) throw new Error('reply failed');
+    const mod = { accountId: (await op.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0].id as string, role: 'moderator' };
+    const get = async () => { const r = await reports.openReportsWithSubjects(200); return { item: r.items.find((x) => x.ref === re.postId)!, subjects: r.subjects }; };
+    await owner.query('UPDATE operational.posts SET presort_due = false WHERE id = $1', [top.postId]);
+    await reports.fileReport(a.accountId, { kind: 'post', ref: re.postId, roomId: 'father' });
+    await owner.query(`INSERT INTO operational.post_edits (post_id, account_id, old_body) VALUES ($1, $2, 'synthetic words before his edit')`, [re.postId, him.accountId]);
+    let g = await get(); expect(g.item.target?.before).toEqual(['synthetic words before his edit']); // MD-15
+    expect(g.item).toMatchObject({ replyTo: { body: 'synthetic words he answered', handle: author.handle } });
+    expect(g.subjects).toEqual(expect.arrayContaining([author.accountId, him.accountId])); // both men see on their list that a moderator read it
+    expect(JSON.stringify(g.item)).not.toContain(author.accountId);
+    for (const [off, on] of [['presort_due = true', 'presort_due = false'], ['hidden = true', 'hidden = false'], ['deleted_at = now()', 'deleted_at = NULL']]) {
+      await owner.query(`UPDATE operational.posts SET ${off} WHERE id = $1`, [top.postId]); g = await get();
+      expect(g.item.replyTo, off).toBeNull(); expect(g.subjects, off).not.toContain(author.accountId); await owner.query(`UPDATE operational.posts SET ${on} WHERE id = $1`, [top.postId]);
+    }
+    const crew = 'k-' + randomBytes(5).toString('hex'); await owner.query(`INSERT INTO operational.rooms (id, name, description, tier, sensitive) VALUES ($1, 'synthetic crew', '', 'crew', true)`, [crew]);
+    await owner.query('UPDATE operational.posts SET room_id = $2 WHERE id = $1', [top.postId, crew]); expect((await get()).item.replyTo).toBeNull();
+    await reports.decideReport(mod, g.item.id, 'kept', 'tidy up (synthetic)');
+  });
   it('"kept" leaves the post visible; reporting a demo target is recorded as such; reporting nothing fails', async () => {
     const author = await join(), reporter = await join();
     const p = await posts.createPost({ accountId: author.accountId, roomId: 'father', body: 'synthetic post that stays' });

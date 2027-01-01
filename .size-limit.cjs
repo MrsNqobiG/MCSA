@@ -17,7 +17,8 @@ module.exports = [
   // Operator, 23 Dec 2026 ("Save only those pages"): the totals of 22 Dec (520 and 96 kB) now count what the service worker
   // saves on his phone: Home and every page that works with no signal (config/saved-pages.v0.json), with what those pages
   // load later. A page he never opens costs him nothing; bundle-budget still holds every page's own first load to 300 KB.
-  { name: 'Saved on his phone — JS', path: saved.js, gzip: true, limit: '520 kB' },
+  // Operator, 1 Jan 2027 ("Raise to 560 kB"): with every branch's real pages joined in, what is saved came to 544 kB (ledger L1164).
+  { name: 'Saved on his phone — JS', path: saved.js, gzip: true, limit: '560 kB' },
   { name: 'Saved on his phone — CSS', path: saved.css, gzip: true, limit: '96 kB' },
   { name: 'Crisis card (raw, LOCKED ≤50 KB)', path: 'src/lib/generated/crisis-card.html', gzip: false, brotli: false, limit: '50 kB' }
 ];

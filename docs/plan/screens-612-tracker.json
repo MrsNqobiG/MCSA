@@ -8,12 +8,12 @@
     "code+test": 4,
     "code-only": 5,
     "test-only": 1,
-    "not-found": 2,
+    "not-found": 0,
     "stub": 2,
     "not-started": 31,
-    "blocked": 12,
+    "blocked": 10,
     "roadmap": 4,
-    "closed": 27
+    "closed": 31
   },
   "rows": [
     {
@@ -1980,10 +1980,10 @@
       "tag": "D",
       "disposition": "changed",
       "section": "§4 Help: the human safety net",
-      "status": "blocked",
+      "status": "closed",
       "how": "set by hand",
       "evidence": "",
-      "note": "not built: keeps a man's phone number, so the operator decides first"
+      "note": "not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: \"No, leave them out\")"
     },
     {
       "code": "HP-08",
@@ -3146,10 +3146,10 @@
       "tag": "D",
       "disposition": "keep",
       "section": "§6 Profile and Settings",
-      "status": "not-found",
-      "how": "text search",
+      "status": "closed",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: \"No, leave them out\")"
     },
     {
       "code": "S2",
@@ -6644,10 +6644,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "blocked",
+      "status": "closed",
       "how": "set by hand",
       "evidence": "",
-      "note": "not built: keeps a man's phone number, so the operator decides first"
+      "note": "not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: \"No, leave them out\")"
     },
     {
       "code": "CH-U04",
@@ -6721,10 +6721,10 @@
       "tag": "-",
       "disposition": "NEW",
       "section": "§12 Channels outside the app: WhatsApp and USSD",
-      "status": "not-found",
-      "how": "text search",
+      "status": "closed",
+      "how": "set by hand",
       "evidence": "",
-      "note": ""
+      "note": "not built, and not to be: it would keep a man's phone number (operator, 1 Jan 2027: \"No, leave them out\")"
     },
     {
       "code": "CH-U11",

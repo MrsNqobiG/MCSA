@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import { getPool } from './db';
 import { encryptField, decryptField } from './crypto';
 import { auditEvent } from './audit';
@@ -38,19 +39,35 @@ export function sniff(buf: Buffer): 'application/pdf' | 'image/jpeg' | 'image/pn
 
 export type ProfileInput = { profession: string; years: string; registration: string; languages: string[] };
 
+/**
+ * L1147: what a person checked stays as they checked it. The account's row is held while its details or papers change, and a verified account
+ * can change neither; decideVerification holds the same row, so a change and a decision can't pass each other.
+ */
+async function whileUnchecked<T>(accountId: string, change: (c: PoolClient) => Promise<T>): Promise<T | { ok: false; reason: string }> {
+  const client = await getPool('operational').connect();
+  try {
+    await client.query('BEGIN');
+    const acc = (await client.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1 FOR UPDATE`, [accountId])).rows[0];
+    const no = !acc || acc.role !== 'expert' ? 'not_expert' : acc.expert_status === 'verified' ? 'already_verified' : null;
+    if (no) { await client.query('ROLLBACK'); return { ok: false, reason: no }; }
+    const done = await change(client);
+    await client.query('COMMIT');
+    return done;
+  } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
+}
+/** Changes whenever the details or a paper do: the reviewer's page carries it, and the decision must match it. */
+const SEEN = `md5(p.updated_at::text || coalesce((SELECT string_agg(c.id::text, ',' ORDER BY c.kind) FROM operational.expert_credentials c WHERE c.account_id = p.account_id), ''))`;
+
 export async function saveProfile(accountId: string, p: ProfileInput): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const op = getPool('operational');
-  const acc = (await op.query(`SELECT role FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
-  if (!acc || acc.role !== 'expert') return { ok: false, reason: 'not_expert' };
-  await op.query(
+  const res = await whileUnchecked(accountId, async (op) => { await op.query(
     `INSERT INTO operational.expert_profiles (account_id, profession, years_band, languages, registration_number_enc, updated_at)
      VALUES ($1, $2, $3, $4, $5, now())
      ON CONFLICT (account_id) DO UPDATE SET profession = EXCLUDED.profession, years_band = EXCLUDED.years_band, languages = EXCLUDED.languages,
        registration_number_enc = EXCLUDED.registration_number_enc, updated_at = now()`,
     [accountId, p.profession, p.years, p.languages, p.registration ? encryptField(p.registration) : null]
-  );
-  await auditEvent(accountId, 'expert.profile_saved', {}); // never the values
-  return { ok: true };
+  ); return { ok: true as const }; });
+  if (res.ok) await auditEvent(accountId, 'expert.profile_saved', {}); // never the values
+  return res;
 }
 
 /** F231 (s24): his papers on the disk; the database rows go with his account, the files do not. Throws when the disk refuses. */
@@ -64,17 +81,16 @@ export async function addCredential(accountId: string, kind: CredentialKind, ori
   const claimed = MIME_BY_EXT[ext];
   const actual = sniff(buf);
   if (!claimed || !actual || claimed !== actual) return { ok: false, reason: 'bad_type' };
-  const op = getPool('operational');
-  const acc = (await op.query(`SELECT role FROM operational.accounts WHERE id = $1`, [accountId])).rows[0];
-  if (!acc || acc.role !== 'expert') return { ok: false, reason: 'not_expert' };
   const id = randomUUID();
   const rel = path.join(accountId, `${id}.${ext === 'jpeg' ? 'jpg' : ext}`);
   const abs = path.join(credentialDir(), rel);
+  const sha256 = createHash('sha256').update(buf).digest('hex');
+  let prev: { storage_path: string } | undefined;
+  const res = await whileUnchecked(accountId, async (op) => {
   fs.mkdirSync(path.dirname(abs), { recursive: true });
   fs.writeFileSync(abs, buf, { mode: 0o600 });
-  const sha256 = createHash('sha256').update(buf).digest('hex');
   // one current document per kind: the previous row (and file) is replaced, never silently kept twice
-  const prev = (await op.query(`SELECT storage_path FROM operational.expert_credentials WHERE account_id = $1 AND kind = $2`, [accountId, kind])).rows[0];
+  prev = (await op.query(`SELECT storage_path FROM operational.expert_credentials WHERE account_id = $1 AND kind = $2`, [accountId, kind])).rows[0];
   await op.query(
     `INSERT INTO operational.expert_credentials (id, account_id, kind, original_name, mime, bytes, sha256, storage_path)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -82,6 +98,9 @@ export async function addCredential(accountId: string, kind: CredentialKind, ori
        bytes = EXCLUDED.bytes, sha256 = EXCLUDED.sha256, storage_path = EXCLUDED.storage_path, uploaded_at = now()`,
     [id, accountId, kind, originalName.slice(0, 200), actual, buf.length, sha256, rel]
   );
+  return { ok: true as const, id };
+  }).catch((e) => { fs.rmSync(abs, { force: true }); throw e; });
+  if (!res.ok) return res;
   if (prev?.storage_path && prev.storage_path !== rel) { try { fs.unlinkSync(path.join(credentialDir(), prev.storage_path)); } catch { /* already gone */ } }
   await auditEvent(accountId, 'expert.credential_uploaded', { kind, bytes: buf.length }); // never the name
   return { ok: true, id };
@@ -120,7 +139,7 @@ export async function pendingExpertCount(): Promise<number> {
 export async function pendingExperts() {
   const op = getPool('operational');
   const rows = (await op.query(
-    `SELECT a.id, a.handle, a.expert_status, p.profession, p.years_band, p.languages, p.registration_number_enc, p.submitted_at
+    `SELECT a.id, a.handle, a.expert_status, p.profession, p.years_band, p.languages, p.registration_number_enc, p.submitted_at, ${SEEN} AS seen
        FROM operational.accounts a JOIN operational.expert_profiles p ON p.account_id = a.id
       WHERE ${ON_LIST}
       ORDER BY (a.expert_status = 'pending') DESC, p.submitted_at LIMIT 50`)).rows;
@@ -128,7 +147,7 @@ export async function pendingExperts() {
   for (const r of rows) {
     const docs = (await op.query(`SELECT id, kind, mime, bytes, uploaded_at FROM operational.expert_credentials WHERE account_id = $1 ORDER BY kind`, [r.id])).rows;
     out.push({ accountId: r.id, handle: r.handle, status: r.expert_status, profession: r.profession, years: r.years_band, languages: r.languages,
-      hasRegistration: r.registration_number_enc != null, submittedAt: r.submitted_at, documents: docs }); // L362: nothing decrypted here
+      hasRegistration: r.registration_number_enc != null, submittedAt: r.submitted_at, seen: r.seen as string, documents: docs }); // L362: nothing decrypted here
   }
   return out;
 }
@@ -163,7 +182,7 @@ export async function credentialFile(id: string): Promise<{ mime: string; bytes:
 }
 
 /** A PERSON's decision. Rotates every session of the account (privilege change); on 'verified' the expert gets an inactive on-call row. */
-export async function decideVerification(staff: { accountId: string; role: string }, accountId: string, decision: 'verified' | 'declined', note: string)
+export async function decideVerification(staff: { accountId: string; role: string }, accountId: string, decision: 'verified' | 'declined', note: string, seen?: string)
   : Promise<{ ok: true } | { ok: false; reason: string }> {
   if (!['moderator', 'admin'].includes(staff.role)) return { ok: false, reason: 'forbidden' };
   if (!note.trim() || note.length > 300) return { ok: false, reason: 'note_required' };
@@ -173,6 +192,9 @@ export async function decideVerification(staff: { accountId: string; role: strin
     await client.query('BEGIN');
     const acc = (await client.query(`SELECT role, expert_status FROM operational.accounts WHERE id = $1 FOR UPDATE`, [accountId])).rows[0];
     if (!acc || acc.role !== 'expert') { await client.query('ROLLBACK'); return { ok: false, reason: 'not_expert' }; }
+    if (seen !== undefined && !(await client.query(`SELECT 1 FROM operational.expert_profiles p WHERE p.account_id = $1 AND p.submitted_at IS NOT NULL AND ${SEEN} = $2`, [accountId, seen])).rowCount) {
+      await client.query('ROLLBACK'); return { ok: false, reason: 'changed' }; // L1147: not what the reviewer had on the page
+    }
     await client.query(`INSERT INTO operational.verification_decisions (account_id, decided_by, decision, note) VALUES ($1, $2, $3, $4)`, [accountId, staff.accountId, decision, note.trim()]);
     await client.query(`UPDATE operational.accounts SET expert_status = $2 WHERE id = $1`, [accountId, decision]);
     await client.query(`DELETE FROM operational.sessions WHERE account_id = $1`, [accountId]); // sessions rotate on any privilege change (§2)

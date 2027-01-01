@@ -153,6 +153,32 @@ describe.skipIf(!HAVE_DB || !HAVE_KEY)('experts (Tier 1)', () => {
     expect((await ex.pendingExperts()).some((p) => p.accountId === e.accountId)).toBe(false);
   });
 
+  it('L1147: once a person has verified them, the profession, registration number and papers that were checked can\'t be changed', async () => {
+    const e = await newExpert(), row = async () => (await owner.query(`SELECT profession, years_band, languages, encode(registration_number_enc, 'hex') AS reg, updated_at FROM operational.expert_profiles WHERE account_id = $1`, [e.accountId])).rows[0];
+    const papers = async () => (await owner.query(`SELECT id, sha256 FROM operational.expert_credentials WHERE account_id = $1 ORDER BY kind`, [e.accountId])).rows;
+    await ex.saveProfile(e.accountId, { profession: 'Counsellor', years: '3–5', registration: REG, languages: ['English'] });
+    for (const k of ex.CREDENTIAL_KINDS) await ex.addCredential(e.accountId, k, `${k}.png`, PNG);
+    await ex.submitForReview(e.accountId);
+    const mod = { accountId: (await owner.query(`SELECT id FROM operational.accounts WHERE role = 'moderator' LIMIT 1`)).rows[0].id as string, role: 'moderator' };
+    const mine = async () => (await ex.pendingExperts()).find((p) => p.accountId === e.accountId)!;
+    // what the reviewer had on the page is what they decide on: details or a paper changed since then stop it
+    let seen = (await mine()).seen;
+    await ex.saveProfile(e.accountId, { profession: 'Psychiatrist', years: '3–5', registration: 'OTHER 1 SYNTHETIC', languages: ['English'] });
+    expect(await ex.decideVerification(mod, e.accountId, 'verified', 'checked (synthetic)', seen)).toEqual({ ok: false, reason: 'changed' });
+    seen = (await mine()).seen; await ex.addCredential(e.accountId, 'id_document', 'other.pdf', PDF);
+    expect(await ex.decideVerification(mod, e.accountId, 'verified', 'checked (synthetic)', seen)).toEqual({ ok: false, reason: 'changed' });
+    expect((await ex.myStatus(e.accountId))!.status).toBe('pending');
+    expect(await ex.decideVerification(mod, e.accountId, 'verified', 'checked (synthetic)', (await mine()).seen)).toEqual({ ok: true });
+
+    const was = [await row(), await papers()], files = fs.readdirSync(path.join(process.env.CREDENTIAL_DIR!, e.accountId)).sort();
+    expect(await ex.saveProfile(e.accountId, { profession: 'Surgeon', years: '20+', registration: 'FAKE SYNTHETIC', languages: ['English'] })).toEqual({ ok: false, reason: 'already_verified' });
+    expect(await ex.addCredential(e.accountId, 'certificate', 'swap.pdf', PDF)).toEqual({ ok: false, reason: 'already_verified' });
+    expect([await row(), await papers()]).toEqual(was); expect(fs.readdirSync(path.join(process.env.CREDENTIAL_DIR!, e.accountId)).sort()).toEqual(files);
+    // declined: they may put it right and send it again
+    expect(await ex.decideVerification(mod, e.accountId, 'declined', 'registration lapsed (synthetic)')).toEqual({ ok: true });
+    expect(await ex.saveProfile(e.accountId, { profession: 'Counsellor', years: '3–5', registration: REG, languages: ['English'] })).toEqual({ ok: true });
+  });
+
   it('a new expert is on the list however many were declined before him, and the count is of all of them (L794)', async () => {
     const tag = 'l794_' + randomBytes(4).toString('hex');
     const add = (n: number, status: string, when: string) => owner.query(

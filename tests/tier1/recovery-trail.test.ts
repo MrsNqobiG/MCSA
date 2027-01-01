@@ -127,6 +127,8 @@ describe.skipIf(!HAVE_DB)('recovery and the one-time yes (Tier 1)', () => {
     expect(await id.recordOnceConsent(me.accountId, 'crisis_request_once', ref, null)).toBe(false);
     await expect.poll(() => me.trail()).toEqual([{ event_type: 'consent.changed', meta: { purpose: 'crisis_request_once', granted: true, once: true } }]); // written after, never waited for
     await new Promise((ok) => setTimeout(ok, 300)); expect(await me.trail(), 'nor later, for the copy').toHaveLength(1);
+    const said = await owner.query('SELECT w.purpose, length(w.wording) > 0 AS words FROM operational.consent_records r JOIN operational.consent_wordings w ON w.version = r.wording_version WHERE r.derived_from = $1', [ref]);
+    expect(said.rows, 'the words he agreed to are kept with it').toEqual([{ purpose: 'crisis_request_once', words: true }]);
   });
 
   it('no record means no consent, and his avatar is saved as he made it', async () => {

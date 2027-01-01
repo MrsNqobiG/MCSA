@@ -32,6 +32,7 @@ The screens for logging out and deleting also show the first three helplines tha
 - If he presses again within ten minutes of his first press, it counts as the same request, unless the team has closed that one. Then it is a new request with a new alert.
 - A deletion waits until the request was sent or refused. There is no "delete anyway". The operator decided this.
 - A log-out can go ahead with the request unsent, on a button that says so: "Log out: my request will not be sent".
+  But if he has MCSA open in another tab, that page can still send it later, without his name.
 
 ## Why
 - He should never believe that somebody knows when nobody does.
@@ -58,6 +59,7 @@ A man who wants the app gone from a shared phone because somebody reads it may b
 | Is "Did you ask for help in the last few minutes?" the right question? | | |
 | What should he read when nobody answered, but the team may have his request? | | |
 | Is ten minutes right for "the same request"? | | |
+| The button says "Log out: my request will not be sent", but a page open in another tab can still send it later without his name. Is that wording right, or should it say that it may still go? | | |
 
 Name: 
 Date: 

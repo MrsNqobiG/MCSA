@@ -71,7 +71,7 @@ test('the reply is lost: it is sent again under the same one-time reference, and
   const refs: string[] = [];
   await page.route('**' + TICKET, async (r) => {
     const body = r.request().postDataJSON() as { clientRef: string; queuedBy?: string };
-    if (body.queuedBy) { await r.continue(); return; } // the kept copy, refused with a 409 while nobody is signed in
+    if (body.queuedBy) { await r.continue(); return; } // the kept copy, not taken while nobody is signed in
     refs.push(body.clientRef);
     if (refs.length > 1) { await r.continue(); return; }
     await r.fetch(); // it reached us
@@ -149,6 +149,58 @@ test('left on the phone from before: nothing says what it is until he has signed
   expect(sent.length, 'sent again, because the first answer was lost').toBe(2);
   expect(new Set(sent).size, 'under the same one-time reference: one request (signed-out-help.test.ts)').toBe(1);
   await expect.poll(() => kept(page)).toBe(0);
+});
+
+test('F317: signal comes back while an earlier try is still failing: his kept request is tried again at once, and goes once', async ({ page }) => {
+  await atHelp(page);
+  await page.route('**' + TICKET, (r) => r.abort());
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
+  await page.unroute('**' + TICKET);
+  let tries = 0, fail = () => {}; const held = new Promise<void>((ok) => { fail = ok; });
+  await page.route('**' + TICKET, async (r) => { if (r.request().method() !== 'POST') return r.fallback(); tries += 1; if (tries > 1) return r.continue(); await held; await r.abort(); });
+  await page.goto('/?screen=home');
+  await expect.poll(() => tries).toBe(1); // the try the app makes as it opens, still without an answer
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(300); fail();
+  await expect.poll(() => kept(page)).toBe(0);
+  expect(tries, 'one more try, not two').toBe(2);
+});
+
+test('F300: left on the phone from before, and his session ends with the page open: it stays on the phone, he is told the truth, and it goes once he signs in', async ({ page }) => {
+  const handle = await atHelp(page);
+  await page.route('**' + TICKET, (r) => r.abort());
+  await page.locator(BUTTON).click();
+  await expect(page.locator(STATUS)).toContainText("when there's signal and you're signed in");
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=home')]); // opened again, still signed in, still no answer
+  await expect.poll(() => kept(page)).toBe(1);
+  await endSession(page);
+  await page.unroute('**' + TICKET);
+  const answers: number[] = [];
+  page.on('response', (r) => { if (r.request().method() === 'POST' && r.url().endsWith(TICKET)) answers.push(r.status()); });
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => answers.length).toBeGreaterThan(0);
+  await expect(page.locator(NOTICE)).toContainText("Not sent: you're signed out. It's saved on this phone and goes only if you sign in here before anyone else does. Don't wait for it: call now.");
+  await expect(page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' })).toBeVisible();
+  await expect(page.locator(NOTICE).getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const size of ['1', '2']) { // the app's own text size: 100% and 200% (access-prefs.js)
+    await page.evaluate((s) => { document.documentElement.style.setProperty('--access-text', s); }, size);
+    expect(await page.locator(`${NOTICE} .head p`).evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), 'the line grows with it').toBe(16 * Number(size));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `320 px, text x${size}: no sideways scroll`).toBe(true);
+    for (const name of ['See the help numbers', 'Sign in']) { const b = page.locator(NOTICE).getByRole('button', { name }); await b.scrollIntoViewIfNeeded(); await expect(b, `${name}, text ${size}`).toBeInViewport({ ratio: 0.99 }); }
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kept-${size}.png` });
+  }
+  await page.evaluate(() => { document.documentElement.style.removeProperty('--access-text'); });
+  await page.waitForTimeout(4000);
+  expect(answers, 'asked once, not over and over').toEqual([401]);
+  expect(await kept(page), 'still on the phone').toBe(1);
+  await page.locator(NOTICE).getByRole('button', { name: 'See the help numbers' }).click();
+  await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await signIn(page, handle);
+  await page.goto('/?screen=home');
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toBe(0);
+  expect(answers.at(-1)).toBe(200);
 });
 
 test('left on the phone from before, and a different man signs in: he sees nothing about it, and it is never sent', async ({ page }) => {

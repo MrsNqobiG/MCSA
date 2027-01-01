@@ -178,6 +178,20 @@ for (const how of ['full before he asks', 'full only once he has asked']) test(`
   await onlyHisWent(page, context, m);
 });
 
+test('F321: a full phone never wrote down that he is here, and he logs out with no signal: the other man keeps his journal and goals', async ({ page, context }) => {
+  const b = name(), a = name(); await join(page, b); await write(page, 'Words of the other man'); const bGoals = await keepGoal(page); await context.clearCookies(); await page.goto('/works-offline.html');
+  const handle = await page.evaluate(async ([h, p]) => { // full first, then he joins: only the server's cookies know him
+    for (let n = 1 << 22; n >= 1; n = Math.floor(n / 2)) for (let i = 0; i < 12; i++) try { localStorage.setItem(`fill.${n}.${i}`, 'x'.repeat(n)); } catch { break; }
+    return (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, true, false, false] }) })).status;
+  }, [a, PASS]); expect(handle).toBe(200); expect((await context.cookies()).find((c) => c.name === 'mcsa_named')?.value).toBe(tag(a));
+  await context.route('**/api/**', (r) => r.abort()); await page.goto('/?screen=settings'); await page.locator('[data-action="logOut"]').click({ timeout: 15_000 });
+  expect(await page.evaluate(() => { const w = JSON.parse(localStorage.getItem('mcsa.whose.v1') ?? '{}'); return w.men[w.now]; }), 'the phone still names the other man').toBe(tag(b));
+  await page.locator('[data-action="logOutNow"]').click(); await expect(page.locator('body')).toContainText('This phone is cleared'); await page.waitForTimeout(500);
+  expect(await stores(page)).toEqual(expect.arrayContaining(['mcsa-journal', bGoals]));
+  expect((await context.cookies()).filter((c) => c.name === 'mcsa_named' && c.value)).toEqual([]);
+  await context.unroute('**/api/**'); await context.clearCookies(); await signIn(page, b); await page.goto('/journal'); await expect(main(page)).toContainText('Words of the other man');
+});
+
 for (const then of ['leaves HELP', 'closes the app']) test(`another tab has cleared the phone but one delete is still waiting when he asks for a person, and he ${then}: his sign-in is still ended, and nobody says nothing was deleted`, async ({ page, context }) => {
   const a = name(); await join(page, a); await write(page, 'Words of the man who leaves'); await consent(page);
   const holder = await context.newPage(); await holder.goto('/works-offline.html'); await holder.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-journal'); r.onsuccess = () => { (window as unknown as { held: IDBDatabase }).held = r.result; ok(); }; }));

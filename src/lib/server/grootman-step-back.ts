@@ -1,4 +1,5 @@
 import cfg from '../../../config/grootman.v0.json';
+import { eachInTurn } from './run-once';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
@@ -60,22 +61,23 @@ export async function stayAfterAll(grootmanId: string): Promise<void> {
 export async function finishStepBacks(): Promise<number> {
   const op = getPool('operational');
   // F462: he asked for his account to be deleted and the second step never came through
-  for (const { id } of (await op.query(`SELECT a.id FROM operational.accounts a WHERE a.deletion_requested_at IS NOT NULL AND NOT ${stepsBack('a.id')}
-    AND EXISTS (SELECT 1 FROM operational.mentorship m WHERE m.grootman_id = a.id AND m.status = 'active') LIMIT 100`)).rows) await stepBack(id, 'deletion');
-  const due = (await op.query('SELECT grootman_id FROM operational.grootman_step_backs WHERE done_at IS NULL AND takes_effect_at <= now() LIMIT 100')).rows as { grootman_id: string }[];
+  const leaving = (await op.query(`SELECT a.id FROM operational.accounts a WHERE a.deletion_requested_at IS NOT NULL AND NOT ${stepsBack('a.id')}
+    AND EXISTS (SELECT 1 FROM operational.mentorship m WHERE m.grootman_id = a.id AND m.status = 'active') LIMIT 100`)).rows as { id: string }[];
   let done = 0;
-  for (const { grootman_id: g } of due) {
+  const due = (await op.query('SELECT grootman_id FROM operational.grootman_step_backs WHERE done_at IS NULL AND takes_effect_at <= now() LIMIT 100')).rows as { grootman_id: string }[];
+  const finish = async ({ grootman_id: g }: { grootman_id: string }) => {
     // one statement: an undo that lands first leaves no row to finish, so nothing ends
     const r = await op.query(
       `WITH now_done AS (UPDATE operational.grootman_step_backs SET done_at = now() WHERE grootman_id = $1 AND done_at IS NULL AND takes_effect_at <= now() RETURNING grootman_id),
             over AS (UPDATE operational.mentorship m SET status = 'ended' FROM now_done d WHERE m.grootman_id = d.grootman_id AND m.status = 'active' RETURNING m.member_id),
             rest AS (UPDATE operational.grootman_breaks b SET ended_at = now() FROM now_done d WHERE b.grootman_id = d.grootman_id AND b.ended_at IS NULL)
        SELECT a.handle, (SELECT array_agg(member_id) FROM over) AS men FROM now_done d JOIN operational.accounts a ON a.id = d.grootman_id`, [g]);
-    if (!r.rowCount) continue;
+    if (!r.rowCount) return;
     done++;
     // from nobody: a mute must not hide that it is over
     for (const m of (r.rows[0].men ?? []) as string[]) void notify(m, 'Mentions', lines.grootStepped(r.rows[0].handle), null, 'grootStepped').catch(() => {});
-  }
+  };
+  await eachInTurn([() => eachInTurn(leaving, (x) => stepBack(x.id, 'deletion')), () => eachInTurn(due, finish)], (part) => part());
   return done;
 }
 
@@ -130,10 +132,13 @@ export async function giveRoleBack(admin: { accountId: string }, handle: string)
   void notify(r.rows[0].grootman_id, 'System', lines.grootOpenAgain(), null, 'grootOpenAgain').catch(() => {});
   return true;
 }
-export async function endedRoles(admin: { accountId: string; role: string }): Promise<{ grootman: string; on: string; by: string | null; note: string }[]> {
+/** Those who wait for a second look first, so newer endings never push one off the page. */
+export const ENDED_PAGE = 20;
+export async function endedRoles(admin: { accountId: string; role: string }, most = ENDED_PAGE): Promise<{ grootman: string; on: string; by: string | null; note: string }[]> {
   const { rows } = await getPool('operational').query(
     `SELECT s.grootman_id, g.handle, s.ended_at, s.ended_note_enc, b.handle AS by FROM operational.grootman_step_backs s JOIN operational.accounts g ON g.id = s.grootman_id AND g.deletion_requested_at IS NULL
-       LEFT JOIN operational.accounts b ON b.id = s.ended_by WHERE s.ended_at IS NOT NULL ORDER BY s.ended_at DESC LIMIT 100`);
+       LEFT JOIN operational.accounts b ON b.id = s.ended_by WHERE s.ended_at IS NOT NULL
+      ORDER BY EXISTS (SELECT 1 FROM operational.grootman_looks l WHERE l.grootman_id = s.grootman_id AND l.ended_at = s.ended_at AND l.outcome IS NULL) DESC, s.ended_at DESC, s.grootman_id LIMIT $1`, [most]);
   await recordStaffRead(admin, rows.map((r) => r.grootman_id), 'grootman_away');
   return rows.map((r) => ({ grootman: r.handle, on: r.ended_at.toISOString(), by: r.by, note: decryptField(r.ended_note_enc) }));
 }

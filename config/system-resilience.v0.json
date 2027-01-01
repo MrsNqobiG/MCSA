@@ -56,6 +56,22 @@
     "line": "A block, mute or report you made with no signal did not go through. Most often the man, or what you reported, is not here any more.",
     "later": "Close"
   },
+  "reactBar": {
+    "title": "Not sent yet",
+    "line": "MCSA did not answer. What you pressed is kept on this phone and goes once, by itself, when you have signal.",
+    "later": "Close"
+  },
+  "reactLostBar": {
+    "title": "That did not save",
+    "line": "That didn't save, so the button is back as it was. Try again in a while.",
+    "later": "Close"
+  },
+  "pictureLostBar": {
+    "title": "Your picture",
+    "line": "Your picture was not saved. The rest of your account is fine.",
+    "action": "Pick it again",
+    "later": "Later"
+  },
   "leavingBar": {
     "title": "Your account",
     "line": "Your account is set to be deleted. You can still keep it.",

@@ -27,7 +27,7 @@
 
     <div role="status" aria-live="polite">
       {#if result === null}
-        <p>Getting your list…<Slow /></p>
+        <p class="lk-wait">Getting your list…<Slow /></p>
       {:else if result.state === 'signed_out'}
         <p>Sign in to see your blocked list. Help never needs an account.</p>
       {:else if result.state === 'error'}

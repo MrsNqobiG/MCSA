@@ -15,7 +15,7 @@ describe('the moderator is told when the list is not all of it', () => {
 
   const room = { id: 'q', name: 'Crew', label: 'Crew', handle: 'man_1', author: 'a', wantsIt: true };
   const LISTS: [string, number, string, string][] = [ // list, where it stops, the file that stops it, its last words before that
-    ['crews', 50, 'crews', "w.status = 'requested'"], ['moves', 50, 'crews', 'ORDER BY m.wants_move_at'], ['crewsAlone', 50, 'crews', 'WHERE ${CREW_ALONE} ORDER BY w.name'],
+    ['crews', 50, 'crews', "w.status = 'requested'"], ['moves', 50, 'crews', 'ORDER BY m.wants_move_at'], ['crewsAlone', 50, 'crews', '${CREW_ALONE} ORDER BY w.name'], ['firesidesAlone', 50, 'fireside-community', '${FIRESIDE_ALONE} ORDER BY r.name'],
     ['requests', 50, 'fireside-community', "q.status = 'requested' ORDER BY"], ['rallies', 50, 'rally', 'p.rally_answered_at)'], ['words', 100, 'rally', 'function wordsInReview'], ['looks', 100, 'notices', 'NOT ${NOT_HIS} ORDER BY l.created_at']
   ];
   const LINE = (n: number) => `This list stops at ${n}, so more may be waiting. Decide some of these to see them.`;

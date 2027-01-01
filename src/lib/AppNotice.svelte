@@ -5,8 +5,8 @@
   import { onMount } from 'svelte';
   import { SYSTEM_RESILIENCE } from '$lib/system-resilience.js';
   import { neverAgain } from '$lib/battery';
-  let { kind, close, who }: { who?: { handle: string; news: boolean }; kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery' | 'pin' | 'back'; close: (went?: boolean) => void } = $props();
-  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : kind === 'install' ? 'installBar' : kind === 'refused' ? 'refusedBar' : kind === 'leaving' ? 'leavingBar' : kind === 'battery' ? 'batteryBar' : kind === 'pin' ? 'pinBar' : kind === 'back' ? 'backBar' : 'clearedBar']);
+  let { kind, close, who }: { who?: { handle: string; news: boolean }; kind: 'update' | 'cleared' | 'install' | 'refused' | 'leaving' | 'battery' | 'pin' | 'back' | 'react' | 'reactLost' | 'pictureLost'; close: (went?: boolean) => void } = $props();
+  const copy = $derived(SYSTEM_RESILIENCE[kind === 'update' ? 'updateBar' : kind === 'install' ? 'installBar' : kind === 'refused' ? 'refusedBar' : kind === 'leaving' ? 'leavingBar' : kind === 'battery' ? 'batteryBar' : kind === 'pin' ? 'pinBar' : kind === 'back' ? 'backBar' : kind === 'react' ? 'reactBar' : kind === 'reactLost' ? 'reactLostBar' : kind === 'pictureLost' ? 'pictureLostBar' : 'clearedBar']);
   let warned = $state('');
   let said = $state(''); // filled after the region exists, so a screen reader reads it out
   onMount(() => { const t = setTimeout(() => { said ||= who ? copy.line.replace('{handle}', who.handle) + (who.news ? ' ' + SYSTEM_RESILIENCE.backBar.news : '') : copy.line; }, 50); return () => clearTimeout(t); });
@@ -31,6 +31,7 @@
     {:else if kind === 'back'}{#if who?.news}<a class="go" href="/?screen=notifs" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.backBar.action}</a>{/if}
     {:else if kind === 'pin'}<a class="go" href="/lock/pin" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.pinBar.action}</a>
     {:else if kind === 'leaving'}<a class="go" href="/settings/keep-account" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.leavingBar.action}</a>
+    {:else if kind === 'pictureLost'}<a class="go" href="/profile/avatar" onclick={(e) => { if (hold()) e.preventDefault(); else close(true); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.pictureLostBar.action}</a>
     {:else if kind === 'cleared'}<a class="go" href="/system/storage-cleared" onclick={(e) => { if (hold()) e.preventDefault(); else close(); }} data-sveltekit-reload>{warned ? SYSTEM_RESILIENCE.clearedBar.anyway : SYSTEM_RESILIENCE.clearedBar.action}</a>{/if}
     <button type="button" onclick={() => close()}>{copy.later}</button>
   </div>

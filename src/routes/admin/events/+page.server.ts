@@ -2,7 +2,8 @@ import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
 import { requireStaff } from '$lib/server/authz';
-import { callOffEvent, EVENT_KINDS, postEvent, staffEvents, type EventKind } from '$lib/server/events';
+import { cut, pagesOf } from '$lib/server/http';
+import { callOffEvent, EVENT_KINDS, EVENTS_PAGE, postEvent, staffEvents, type EventKind } from '$lib/server/events';
 import { listed } from '$lib/server/partners';
 import { PROVINCES } from '$lib/profile-settings.js';
 
@@ -13,8 +14,8 @@ const admin = (locals: App.Locals) => requireStaff(locals, ['admin'], 'admin rol
 /** N12 (F173), the staff side: post an event, call one off. Counts only, never who. */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
   setHeaders({ 'cache-control': 'no-store' });
-  const me = admin(locals), base = { kinds: Object.entries(EVENT_KINDS), provinces: PROVINCES, saved: url.searchParams.get('saved') };
-  try { const [events, partners] = await Promise.all([staffEvents(me.role), listed()]); return { ...base, down: false, events, partners: partners.map((p) => ({ id: p.id, name: p.name })) }; } catch { return { ...base, down: true, events: [], partners: [] }; }
+  const me = admin(locals), pages = pagesOf(url), base = { pages, kinds: Object.entries(EVENT_KINDS), provinces: PROVINCES, saved: url.searchParams.get('saved') };
+  try { const [all, partners] = await Promise.all([staffEvents(me.role, EVENTS_PAGE * pages + 1), listed()]), { rows: events, next } = cut(all, pages, EVENTS_PAGE); return { ...base, down: false, events, next, partners: partners.map((p) => ({ id: p.id, name: p.name })) }; } catch { return { ...base, down: true, events: [], next: null, partners: [] }; }
 };
 const sast = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/, 'Give the day and time it starts and ends.').transform((s) => new Date(`${s}:00+02:00`)).refine((d) => !Number.isNaN(d.getTime()), 'Give the day and time it starts and ends.');
 const line = (min: number, max: number, say: string) => z.string().trim().min(min, say).max(max, say);
@@ -37,10 +38,10 @@ export const actions: Actions = {
     throw redirect(303, '/admin/events?saved=posted');
   },
   off: async ({ locals, request }) => {
-    const me = admin(locals), p = Off.safeParse(Object.fromEntries(await request.formData()));
-    if (!p.success) return fail(400, { message: 'Say why in 3 to 200 letters: the men read it. Nothing changed.' });
-    let ok; try { ok = await callOffEvent(me, p.data.id, p.data.reason); } catch { return fail(503, { message: 'MCSA could not save that. Open this page again to see if it went through.' }); }
-    if (!ok) return fail(409, { message: 'That event is over or was already called off.' });
+    const me = admin(locals), raw = Object.fromEntries(await request.formData()), off = { id: String(raw.id ?? ''), why: String(raw.reason ?? '').slice(0, 1000) }, p = Off.safeParse(raw); // F519: a no gives his words back
+    if (!p.success) return fail(400, { off, message: 'Say why in 3 to 200 letters: the men read it. Nothing changed.' });
+    let ok; try { ok = await callOffEvent(me, p.data.id, p.data.reason); } catch { return fail(503, { off, message: 'MCSA could not save that. Open this page again to see if it went through.' }); }
+    if (!ok) return fail(409, { off, message: 'That event is over or was already called off.' });
     throw redirect(303, '/admin/events?saved=off');
   }
 };

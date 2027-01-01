@@ -49,7 +49,7 @@
         <form method="POST" action="?/hide" use:enhance={once}><button type="submit" class="lk-btn ghost wide" disabled={busy}>Take this back</button></form>
       {:else}<p data-news>The goal, its step, and the days from when you shared it. Nothing since.</p>{/if}
     </section>
-    {#if here === 'loading'}<p role="status">Looking for this goal on your phone…</p>
+    {#if here === 'loading'}<p role="status" class="lk-wait">Looking for this goal on your phone…</p>
     {:else if here === 'ready' && goal}
       <form method="POST" action="?/show" use:enhance={once} class="send">
         <h3>He will see</h3>

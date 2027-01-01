@@ -65,7 +65,7 @@
     const mine = (kept = { prompt, text: his });
     running = keepDraft(kept).then(() => {}, () => {}); // storage refused: the box still has his words, and Save says so
     await running;
-    if (kept === mine) draft = 'kept';
+    if (kept === mine && his === (onlyStart() ? '' : text) && prompt === mine.prompt) draft = 'kept'; // F520: not when he has written on meanwhile
   }
   $effect(() => { void text; void prompt; if (!mounted) return; draft = 'waiting'; clearTimeout(timer); timer = setTimeout(keepNow, 300); });
   // F40: from "Want to talk about it?" the box has a start. On its own it is not his words: never kept, never saved, and not there again on Back or a reload.
@@ -82,7 +82,7 @@
   }
   async function leaveOut() {
     if (!shared) return;
-    text = shared.before; shared = null;
+    text = shared.before; shared = null; void keepNow(); // F520: at once, so what he left out can't come back
     await say('Left out. Nothing was saved.');
     box?.focus();
   }

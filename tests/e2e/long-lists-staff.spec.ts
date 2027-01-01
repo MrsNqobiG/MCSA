@@ -62,3 +62,21 @@ test('lessons (F507): a new one to publish is there however many are live, and e
     await pro.getByRole('link', { name: 'Show older ones' }).click(); await expect(row(pro, last)).toHaveCount(1); await expect(pro.locator(`[id="${at}"]`)).toBeInViewport(); await expect(his).toHaveCount(52); await clean(pro);
   } finally { await db.query('DELETE FROM operational.pro_lessons WHERE title LIKE $1', [`Lesson ${w} %`]); await db.end(); await boss.context().close(); }
 });
+
+test('events and studies (F510): every one can be reached, by a man and by an admin, and the filter he picked stays', async ({ page: man, browser, baseURL }) => {
+  test.setTimeout(180_000); const boss = await (await browser.newContext({ ignoreHTTPSErrors: true, baseURL })).newPage(); for (const p of [man, boss]) await small(p);
+  test.skip(!process.env.PG_URL_OWNER || !(await signInAsSyntheticAdmin(boss)), 'NO DATABASE / no SEED_MOD_PASSPHRASE — this test DID NOT RUN');
+  const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect(); const w = letters(), last = (what: string) => `Zz ${what} ${w} zz`;
+  try {
+    await db.query(`INSERT INTO operational.events (kind, title, about, host, province, place, starts_at, ends_at) SELECT 'walk', $1 || CASE i WHEN 51 THEN 'zz' ELSE 'n' || i END, 'A made-up walk for a test.', 'MCSA test', 'Limpopo', 'A made-up park', timestamptz '2098-01-01' + (i || ' days')::interval, timestamptz '2098-01-01 02:00' + (i || ' days')::interval FROM generate_series(1, 51) i`, [`Zz Walk ${w} `]);
+    const [a, b] = (await db.query(`SELECT id FROM operational.accounts WHERE role = 'admin' LIMIT 2`)).rows;
+    await db.query(`INSERT INTO operational.studies (tier, title, about, collects, ethics_by, ethics_ref, checked_how, status, made_by, opened_by, opened_at, closed_at, captured_at) SELECT 'B', $1 || CASE i WHEN 51 THEN 'zz' ELSE 'n' || i END, 'x', 'x', 'x', 'x', 'x', 'closed', $2, $3, timestamptz '2001-06-01', timestamptz '2001-06-01', timestamptz '2001-06-01' - (i || ' days')::interval FROM generate_series(1, 51) i`, [`Zz Study ${w} `, a.id, b.id]);
+    await reach(boss, '/admin/studies', 'li[id^="s-"]', last('Study'), 50);
+    await reach(boss, '/admin/events', 'li[id^="e-"]', last('Walk'), 50, 'Show later ones');
+    await reach(man, '/events', 'li[id^="e-"]', last('Walk'), 50, 'Show later ones');
+    await reach(man, '/events?province=Limpopo&type=walk', 'li[id^="e-"]', last('Walk'), 50, 'Show later ones'); expect(new URL(man.url()).searchParams.get('province')).toBe('Limpopo');
+    // the last one can be used: called off from the longer list, which stays when the words are missing
+    const row = boss.locator('li[id^="e-"]').filter({ hasText: last('Walk') }); await row.getByText('Call it off').click(); await row.locator('[name="reason"]').fill('Heavy rain.'); await row.getByRole('button').click(); await expect(boss.getByRole('status')).toContainText('Called off');
+    expect((await db.query('SELECT off_reason FROM operational.events WHERE title = $1', [last('Walk')])).rows).toEqual([{ off_reason: 'Heavy rain.' }]);
+  } finally { await db.query('DELETE FROM operational.events WHERE title LIKE $1', [`Zz Walk ${w} %`]); await db.query('DELETE FROM operational.studies WHERE title LIKE $1', [`Zz Study ${w} %`]); await db.end(); await boss.context().close(); }
+});

@@ -253,6 +253,7 @@ export function wire(logic, host) {
     // the check-in card said "Sharp" whatever mood he picked
     if (s.checkedIn) v.checkinTitle = copyOverrides.overrides.checkedInTitle.value;
     {
+      if (host) { v.join = { signedIn: host.signedIn(), who: s.x_who, role: s.x_role, x: s.x_expert, failed: s.x_expertDown, save: s.x_proSave }; v.goProStatus = () => logic.go('pro3'); } // F330: pro-joining.js
       const x = s.x_expert; // { status, hasProfile, submittedAt, attached[] } from /api/expert/status, or undefined
       v.e3Status = !x ? copyDefaults.e3Status
         : x.status === 'verified' ? copyOverrides.additions.e3Verified.value
@@ -265,10 +266,6 @@ export function wire(logic, host) {
         // (the design's own 'Attached' labels and button colours follow s.verif, which the host syncs from the server)
         v.verifDocs = v.verifDocs.map((d, i) => ({ ...d, toggle: () => host.pickCredential(KINDS[i]) }));
         v.goPro3 = () => host.submitExpert(() => logic.go('pro3')); // the server says what is still missing
-        if (x && Array.isArray(v.verifSteps)) {
-          const step = x.status === 'verified' || x.status === 'declined' ? 4 : x.submittedAt ? 2 : x.attached.length ? 1 : 0;
-          v.verifSteps = v.verifSteps.map((st, i) => ({ ...st, done: i < step || (i === step && step === 4), current: i === step - 1 }));
-        }
         // "Preview the expert view": only a verified expert has one — and it is the real claim view
         v.goExpert = () => { if (x?.status === 'verified') host.openExpertView(); else logic.go('pro3'); };
       }
@@ -999,8 +996,8 @@ export function wire(logic, host) {
       if (from === 'pro1' && screen === 'pro2') {
         const p = logic.state.pro ?? {};
         const profile = { profession: p.profession ?? '', years: p.years ?? '', registration: p.reg ?? '', languages: [...(p.langs ?? [])] };
-        if (!profile.profession || !profile.years) return baseGo(screen, extra); // the design lets him continue; the wall will say the file is incomplete
-        const go = () => { host.saveExpertProfile(profile); baseGo(screen, extra); };
+        if (!profile.profession || !profile.years) return; // F330: the form says which one is missing
+        const go = () => host.saveExpertProfile(profile, () => { if (logic.state.screen === 'pro1') baseGo(screen, extra); }); // the papers, once it is saved
         if (!host.signedIn()) { host.requestJoin({ role: 'expert', acks: [...logic.state.popia], consents: [false, false, false, false] }, go); return; }
         go();
         return;

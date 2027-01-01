@@ -32,7 +32,7 @@ export const NOTES = {
   'win-copy.v0.json': ['status'],
   'crew-circles.v0.json': ['status'],
   'brotherhood-map.v0.json': ['status', 'roundToStatus', 'minProvinceCountStatus'],
-  'crews-community.v0.json': ['status'],
+  'crews-community.v0.json': ['status', 'crews.themes.4.closedWhy'],
   'firesides-challenges.v0.json': ['status', 'n7.approvedNotice', 'n7.declinedNotice', '_refs'],
   'firesides.v0.json': ['status', 'tiers', 'operatorDecisions', 'opening.accessibilityGate', 'dmMetLine', 'words.sources', 'consent.status'],
   'goals.v0.json': ['status', 'source', 'notBuilt', 'sensitiveStarters'],

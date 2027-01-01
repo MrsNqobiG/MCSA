@@ -22,7 +22,7 @@
     <h1>Lists on this phone</h1>
     <p>For when you have no signal: your men, your bookings, events and partners, as you last saw them. Encrypted, and deleted when you log out.</p>
     <p role="status" tabindex="-1" bind:this={line}>{said}</p>
-    {#if view === 'loading'}<p role="status">Loading…</p>
+    {#if view === 'loading'}<p role="status" class="lk-wait">Loading…</p>
     {:else if view === 'error'}<p role="alert">This phone's storage didn't answer.</p><button class="lk-btn wide" onclick={() => void show()}>Try again</button>
     {:else if view === 'none'}<p>Nothing is kept here. Open one of those pages when you have signal, and it is here next time.</p>
     {:else}

@@ -50,11 +50,11 @@ export async function askLook(me: string, text: string): Promise<boolean> {
 
 export interface AskedLook { id: string; said: string | null; on: string; canAnswer: boolean; answer: { outcome: Outcome; reason: string | null } | null }
 /** For the admins' list of ended roles, by handle. Each man whose words are read has that in his own log. */
-export async function looksAsked(admin: { accountId: string; role: string }): Promise<Record<string, AskedLook>> {
+export async function looksAsked(admin: { accountId: string; role: string }, handles: string[]): Promise<Record<string, AskedLook>> {
   const { rows } = await getPool('operational').query(
     `SELECT l.*, a.handle, (s.ended_by IS DISTINCT FROM $1 AND l.grootman_id <> $1) AS can FROM operational.grootman_looks l
        JOIN operational.grootman_step_backs s ON s.grootman_id = l.grootman_id AND s.ended_at = l.ended_at JOIN operational.accounts a ON a.id = l.grootman_id AND a.deletion_requested_at IS NULL
-      ORDER BY l.asked_at DESC LIMIT 100`, [admin.accountId]);
+      WHERE a.handle = ANY($2)`, [admin.accountId, handles]);
   await recordStaffRead(admin, rows.map((r) => r.grootman_id), 'second_look');
   return Object.fromEntries(rows.map((r) => [r.handle, { id: r.id, said: words(r.words_enc), on: r.asked_at.toISOString(), canAnswer: r.can && !r.outcome, answer: r.outcome ? { outcome: r.outcome, reason: words(r.reason_enc) } : null }]));
 }

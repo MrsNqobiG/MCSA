@@ -291,6 +291,16 @@ describe.skipIf(!HAVE_DB)('a post, its replies, and its author (N8, MJ-10..13)',
       expect(await items(p)).toHaveLength(1);
     });
 
+    it('F513: one post that can\'t be sorted never keeps the ones after it from the pre-sort; the job still says that it failed', async () => {
+      const a = await join(true), [p, q] = await clinicalDown(async () => [await write(a, { body: HEAVY }), await write(a, { body: HEAVY })]);
+      await later(p); await later(p); await later(q); // p has waited longer, so it is always first in line
+      const cl = (await import('../../src/lib/server/db')).getPool('clinical'), real = cl.query.bind(cl) as (s: string, v: unknown[]) => Promise<pg.QueryResult>;
+      const bad = vi.spyOn(cl, 'query').mockImplementation(((s: string, v: unknown[]) => (s.includes('INSERT INTO clinical.review_items') && v[0] === p ? Promise.reject(new Error('synthetic')) : real(s, v))) as never);
+      try { await expect(one.retryPresort()).rejects.toThrow('synthetic'); } finally { bad.mockRestore(); }
+      expect(await items(q)).toHaveLength(1); expect(await items(p)).toHaveLength(0); expect((await row(p)).presort_due).toBe(true);
+      await one.retryPresort(); expect(await items(p)).toHaveLength(1);
+    });
+
     it('softened or deleted while it waits: the first words still reach a person, and are wiped only after', async () => {
       const a = await join(true);
       const [p, q] = await clinicalDown(async () => {

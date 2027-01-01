@@ -52,6 +52,7 @@
   <h2 id="asks-h">Waiting for an answer</h2>
   {#if data.requests.length === 0}<p>Nobody is waiting.</p>
   {:else}
+    {#if data.more}<p data-more>These are the {data.requests.length} who have waited longest. {data.more === 1 ? 'One more waits after them and shows' : `${data.more} more wait after them and show`} here as you answer these.</p>{/if}
     <ul aria-labelledby="asks-h">
       {#each data.requests as r (r.id)}
         <li>

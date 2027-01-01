@@ -28,3 +28,13 @@ export async function runOnce<T>(store: Parameters<typeof getPool>[0], job: stri
     client.release();
   }
 }
+
+/**
+ * F513: a job that goes down a list does each one, whatever happened to the ones before. Stopped at the first that fails, it would meet that same
+ * one first every time, and nobody after it would ever get a turn. The first fault is thrown at the end, so whoever runs the job still says it failed.
+ */
+export async function eachInTurn<T>(list: readonly T[], one: (x: T) => Promise<unknown>): Promise<void> {
+  const faults: unknown[] = [];
+  for (const x of list) try { await one(x); } catch (e) { faults.push(e); }
+  if (faults.length) throw faults[0];
+}

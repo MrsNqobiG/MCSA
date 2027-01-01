@@ -266,3 +266,5 @@ html[data-mode] .lk-photo-bg-scrim { display: none; }
 .lk-empty { display: flex; flex-direction: column; align-items: center; gap: var(--rel-sm); margin: 24px 16px; padding: 28px 24px; text-align: center; border-radius: var(--lk-radius-card); background: var(--t-surface); }
 .lk-empty .mark { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--t-wash); color: var(--w-ember-text); }
 .lk-empty p { max-width: 26ch; font-size: calc(16px * var(--lk-a)); line-height: 1.45; color: var(--t-text); text-wrap: balance; }
+/* F518: a page still waiting for its list. What stands under it starts below the screen, so nothing he can press moves when the list lands */
+.lk-page .lk-wait { min-height: 100vh; min-height: 100svh; }

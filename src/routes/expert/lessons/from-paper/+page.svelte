@@ -16,7 +16,7 @@
   {#if form && 'message' in form && form.message}<p class="box" role="alert">{form.message}</p>{/if}
   {#if !r}
     <p>Paste the words of your paper. The app finds its headings by fixed rules, and you make them into a lesson in your own words. No AI reads it, and the paper itself is not kept.</p>
-    <form method="POST" action="?/read" enctype="multipart/form-data" class="fields"><label>The words of the paper<textarea name="paper" rows="12" required maxlength={data.paper}></textarea></label><p>Leave out anything about a real person.</p><button>Find the headings</button></form>
+    <form method="POST" action="?/read" enctype="multipart/form-data" class="fields"><label>The words of the paper<textarea name="paper" rows="12" required>{form && 'paper' in form ? form.paper : ''}</textarea></label><p>At most {data.paper.toLocaleString('en-ZA')} letters.</p><p>Leave out anything about a real person.</p><button>Find the headings</button></form>
   {:else}
     {#if r.headings.length}<p role="status">Found {r.headings.length === 1 ? '1 heading' : `${r.headings.length} headings`}. Keep what a man can use and write under each one.</p>
     {:else if !form || !('message' in form)}<p class="box" role="status">No headings found. You can still write your outline below.</p>{/if}

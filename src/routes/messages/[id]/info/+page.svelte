@@ -64,7 +64,7 @@
     {:else}
       <h1>Conversation info</h1>
       <div role="status" aria-live="polite">
-        {#if info === null}<p>Getting the details…<Slow /></p>
+        {#if info === null}<p class="lk-wait">Getting the details…<Slow /></p>
         {:else if info.state === 'signed_out'}<p>Sign in to see your conversations. Help never needs an account.</p>
         {:else if info.state === 'not_found'}<p>We can't find that conversation.</p>
         {:else}<p>Couldn't get the details just now. Check your signal and try again.</p>{/if}

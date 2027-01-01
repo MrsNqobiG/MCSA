@@ -19,24 +19,11 @@
     <h1>Notifications</h1>
     <p class="lede">Notifications wait for you inside the app. Your phone's lock screen shows nothing unless you turn that on.</p>
 
-    <!-- F508: first, because the list of his rooms comes later and pushed this link away under his finger -->
+    <!-- F508, F517: what he hears about and his rooms are last, because those lists come later and pushed every link under it away from his finger -->
     <section aria-labelledby="n32-phone">
       <h2 id="n32-phone">On your phone</h2>
       <p class="small">One neutral line a day, at a time you pick, only if something is waiting.</p>
       <a class="lk-btn ghost" href="/settings/reminders">Tell me on my phone</a>
-    </section>
-
-    <section aria-labelledby="n32-kinds" hidden={view === 'signed_out'}>
-      <h2 id="n32-kinds">What you hear about</h2>
-      <KindSwitches />
-      <p class="small">Bookings, a moderator's decision, and anything waiting for your answer always come through.</p>
-    </section>
-
-    <section aria-labelledby="n32-rooms">
-      <h2 id="n32-rooms">Your rooms</h2>
-      <p class="small">When a room is on, you see replies and Respect on your posts there.</p>
-      <RoomSwitches key="notify" bind:view signedOut="Sign in to choose which rooms can reach you." empty="You haven't joined a room yet." />
-      <p class="small">Private Firesides are not listed here, so nobody reads their names over your shoulder.</p>
     </section>
 
     <section class="panel pad" aria-labelledby="n32-later" data-not-built>
@@ -52,6 +39,19 @@
     <p><a class="back" href="/messages/lock-preview">What a lock screen would show</a></p>
     <p><a class="back" href="/?screen=notifs">See your notifications</a></p>
     <p><a class="back" href="/?screen=settings">Back to Settings</a></p>
+
+    <section aria-labelledby="n32-kinds" hidden={view === 'signed_out'}>
+      <h2 id="n32-kinds">What you hear about</h2>
+      <KindSwitches />
+      <p class="small">Bookings, a moderator's decision, and anything waiting for your answer always come through.</p>
+    </section>
+
+    <section aria-labelledby="n32-rooms">
+      <h2 id="n32-rooms">Your rooms</h2>
+      <p class="small">When a room is on, you see replies and Respect on your posts there.</p>
+      <RoomSwitches key="notify" bind:view signedOut="Sign in to choose which rooms can reach you." empty="You haven't joined a room yet." />
+      <p class="small">Private Firesides are not listed here, so nobody reads their names over your shoulder.</p>
+    </section>
   </main>
 </LookPage>
 

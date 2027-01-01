@@ -1,5 +1,6 @@
 <!-- F1: the four states a page has before its data is there, said the same way everywhere: waiting, signed out, not found,
-     and "couldn't get it" with a way to try again. Always a sentence and one next step; never an empty page. -->
+     and "couldn't get it" with a way to try again. Always a sentence and one next step; never an empty page.
+     F518: while it waits it is as tall as the screen (.lk-wait), so a link under it can't jump away from his finger when the list lands. -->
 <script lang="ts">
   import Slow from '$lib/look/Slow.svelte';
   import { page } from '$app/state';
@@ -11,7 +12,7 @@
   const why = $derived(`/session-expired?reason=ended&next=${encodeURIComponent(page.url.pathname)}`);
 </script>
 
-<div class="page-state" role="status" aria-live="polite" data-page-state={st}>
+<div class="page-state" class:lk-wait={st === 'loading'} role="status" aria-live="polite" data-page-state={st}>
   {#if st === 'loading'}<p>Getting {what}…<Slow /></p>
   {:else if st === 'signed_out'}<p>Sign in to see {what}. Help never needs an account.</p>
   {:else if st === 'not_found'}<p>{gone}</p>

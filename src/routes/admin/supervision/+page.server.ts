@@ -25,8 +25,8 @@ export const actions: Actions = {
     if (!r.ok) return fail(409, { kept, message: SAY[r.reason] ?? DOWN }); throw redirect(303, '/admin/supervision?did=asked');
   },
   take: async ({ locals, request }) => {
-    const me = admin(locals), p = z.object({ reason: why }).safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(400, { message: 'Write why first. Nothing changed.' });
-    let r; try { r = await takeSupervision(me, p.data.reason); } catch { return fail(503, { message: DOWN }); }
+    const me = admin(locals), raw = Object.fromEntries(await request.formData()), take = String(raw.reason ?? '').slice(0, 1000), p = z.object({ reason: why }).safeParse(raw); if (!p.success) return fail(400, { take, message: 'Write why first. Nothing changed.' });
+    let r; try { r = await takeSupervision(me, p.data.reason); } catch { return fail(503, { take, message: DOWN }); }
     if (r !== 'ok') return fail(409, { message: 'Nobody has this job any more. Nothing changed.' }); throw redirect(303, '/admin/supervision?did=taken');
   }
 };

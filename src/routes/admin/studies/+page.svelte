@@ -15,7 +15,8 @@
   <p>An ethics committee approves every study first. One admin writes it down, and a different one opens it. The app collects nothing for a study yet.</p>
   {#if form?.message}<p class="box" role="alert">{form.message}</p>{:else if data.gone}<p class="box" role="status">The draft is deleted.</p>{/if}
   {#if !data.list}<p class="box" role="alert">The studies could not be loaded. Open this page again in a moment.</p>
-  {:else if data.list.length}<ul class="rows">{#each data.list as s (s.id)}<li data-study={s.status}><a class="back" href="/admin/studies/{s.id}">{s.title}</a><span>{STATE[s.status]}.</span></li>{/each}</ul>
+  {:else if data.list.length}<ul class="rows">{#each data.list as s (s.id)}<li id="s-{s.id}" data-study={s.status}><a class="back" href="/admin/studies/{s.id}">{s.title}</a><span>{STATE[s.status]}.</span></li>{/each}</ul>
+    {#if data.next}<a class="back" href="/admin/studies?pages={data.next}#s-{data.list.at(-1)?.id}">Show older ones</a>{/if}
   {:else}<p>No study yet.</p>{/if}
   <h2>Write one down</h2>
   <form method="POST" class="fields"><label>Name men will see<input name="title" required maxlength={data.most.title} value={form?.title ?? ''} /></label>

@@ -168,7 +168,7 @@
   {#if copyLeft}<p><a class="copies" href="/cosign">See the copies other men have</a></p>{/if}
 
   {#if view === 'loading'}
-    <p>Opening your goals on this phone…</p>
+    <p class="lk-wait">Opening your goals on this phone…</p>
   {:else if view === 'unavailable'}
     <p><StillClearing stores={['mcsa-goals']}>This browser won't let the app keep anything on the phone (private browsing can do this), so your goals can't open here. Nothing was sent anywhere.</StillClearing></p>
   {:else}

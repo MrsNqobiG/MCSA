@@ -63,7 +63,7 @@
     <p class="lede">Your sessions and the professionals you booked. Only you see this page.</p>
 
     <div role="status" aria-live="polite">
-      {#if result === null}<p>Getting your bookings…<Slow /></p>
+      {#if result === null}<p class="lk-wait">Getting your bookings…<Slow /></p>
       {:else if result.state === 'signed_out'}<p>Sign in to see your bookings. Help never needs an account.</p>
       {:else if result.state === 'error'}<p>Couldn't get your bookings just now. Check your signal and try again.</p>
       {:else if result.bookings.length === 0}<EmptyState icon="calendar" text="No sessions yet. Help and booking live in Help." />

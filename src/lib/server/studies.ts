@@ -71,9 +71,10 @@ export async function addSession(me: Me, id: string, at: Date, format: string, r
   await auditEvent(me.accountId, 'study.session_added', { study: id }); return { ok: true };
 }
 /** what an admin reads: the words and rounded totals, never who */
-export async function register(me: Me, id?: string): Promise<Study[]> {
+export const STUDIES_PAGE = 50;
+export async function register(me: Me, id?: string, most = STUDIES_PAGE): Promise<Study[]> {
   if (!(await isAdmin(me))) throw new Error('forbidden'); if (id !== undefined && !UUID.test(id)) return [];
-  const s = (await op().query(`SELECT * FROM operational.studies WHERE $1::uuid IS NULL OR id = $1 ORDER BY (status = 'draft') DESC, captured_at DESC LIMIT 200`, [id ?? null])).rows as Row[], ids = s.map((r) => r.id);
+  const s = (await op().query(`SELECT * FROM operational.studies WHERE $1::uuid IS NULL OR id = $1 ORDER BY (status = 'draft') DESC, captured_at DESC, id LIMIT $2`, [id ?? null, most])).rows as Row[], ids = s.map((r) => r.id);
   const [t, n] = await Promise.all([op().query('SELECT * FROM operational.study_sessions WHERE study_id = ANY($1) ORDER BY starts_at', [ids]), op().query(`SELECT study_id, session_id, count(*)::int AS n FROM operational.study_people WHERE study_id = ANY($1) AND said = 'yes' GROUP BY 1, 2`, [ids])]);
   const by = new Map(n.rows.map((r) => [`${r.study_id}|${r.session_id ?? ''}`, r.n as number]));
   return s.map((r) => ({ id: r.id, tier: r.tier, questions: r.questions, ...words(r), version: r.version, status: r.status, checkedHow: r.checked_how, mine: r.made_by === me.accountId, openedAt: r.opened_at?.toISOString() ?? null, joined: total(by.get(`${r.id}|`) ?? 0),

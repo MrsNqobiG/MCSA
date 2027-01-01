@@ -5,12 +5,16 @@
      SCREEN SEAM drift check (back, d.toggle, goPro3) and look-modes axe. -->
 <script>
   import '$lib/look/look.css';
+  import ProStop from '$lib/ProStop.svelte';
+  import { proStop } from '$lib/pro-joining.js';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  const stop = $derived(proStop(v.join, 'pro2')); // F330
   const attached = (/** @type {{ border?: string }} */ d) => d.border === 'var(--t-text)';
 </script>
 
 <div class="lk" data-screen-label="E2 Verify credentials">
+  {#if stop}<ProStop {v} {stop} title="Verify your credentials" />{:else}
   <div class="lk-bar back"><button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button></div>
   <div class="lk-scroll body" tabindex="0">
     <div class="head"><div class="lk-title" role="heading" aria-level="1">Verify your credentials</div><p class="lk-sub">{v.e2Retention}</p></div>
@@ -26,6 +30,7 @@
     <p class="lk-meta note">Only the verification team sees these. Nothing here ever reaches a room.</p>
   </div>
   <div class="foot"><p class="said" role="alert" data-pro-line>{v.proLine ?? ''}</p><button class="lk-btn wide" style:background={v.pro2Bg} style:color={v.pro2Fg} data-action="goPro3" onclick={v.goPro3}>Submit for review</button></div>
+  {/if}
 </div>
 
 <style>

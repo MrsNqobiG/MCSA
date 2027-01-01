@@ -85,13 +85,14 @@ const WAITING = `JOIN operational.accounts a ON a.id = r.asker_id LEFT JOIN oper
 export const fundWaiting = async () => (await getPool('operational').query(`SELECT count(*)::int AS n FROM operational.fund_requests r ${WAITING}`)).rows[0].n as number;
 
 /** AD-17. Oldest first. Each asker sees in his own log that staff read it; naming a brother is not shown to the brother. */
+export const FUND_LIST = 50;
 export async function fundDesk(admin: { accountId: string; role: string }) {
   const { rows } = await getPool('operational').query(
     `SELECT r.id, r.asker_id, a.handle, n.handle AS named, r.what, r.note_enc, r.captured_at FROM operational.fund_requests r
-       ${WAITING} ORDER BY r.captured_at LIMIT 100`);
+       ${WAITING} ORDER BY r.captured_at, r.id LIMIT ${FUND_LIST}`);
   await recordStaffRead(admin, rows.map((r) => r.asker_id), 'fund_request');
   const entries = (await getPool('operational').query('SELECT rand, captured_at FROM operational.fund_money ORDER BY captured_at DESC LIMIT 10')).rows;
-  return { balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests: rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, note: r.note_enc ? decryptField(r.note_enc) : null, at: (r.captured_at as Date).toISOString() })) };
+  return { more: rows.length < FUND_LIST ? 0 : Math.max(0, (await fundWaiting()) - rows.length), balance: await balance(), entries: entries.map((e) => ({ rand: e.rand as number, at: (e.captured_at as Date).toISOString() })), requests: rows.map((r) => ({ id: r.id as string, from: r.handle as string, named: r.named as string | null, what: r.what as FundFor, note: r.note_enc ? decryptField(r.note_enc) : null, at: (r.captured_at as Date).toISOString() })) };
 }
 
 /** A sponsor's money in, or a correction out. `ref` is the page's own: the same entry sent twice counts once. */

@@ -14,7 +14,7 @@ import { every, finishing, whenStopping } from './shutdown';
  * any page runs, so a staff page added later is refused to the wrong person even if it forgets to check. The pages keep
  * their own checks; the second-factor step stays with them.
  * The decision needs no database, no count and no log: if any of those is down, a verified expert still gets in and
- * everyone else is still turned away. A path outside the five areas (/help and the crisis routes among them) leaves at
+ * everyone else is still turned away. A path outside the areas (/help and the crisis routes among them) leaves at
  * the first line. What is recorded, and how much, is at the bottom of this file.
  */
 export const AREAS = {
@@ -26,9 +26,9 @@ export const AREAS = {
   staff: ['expert', 'moderator', 'admin']
 } as const satisfies Record<string, readonly StaffRole[]>;
 type Area = keyof typeof AREAS;
-/** Pages inside /expert that someone still waiting to be verified may use as well: what they are asked to do, and their own check. */
+/** Pages inside /expert that someone still waiting to be verified may use as well: his notice, his agreement, his check and the look round. */
 export const APPLICANTS: string[] = ['/expert/agreement', '/expert/check', '/expert/notice', '/expert/tour'];
-/** Pages inside a staff area that are for other people too and check for themselves who may use them: a man whose role ended, or who stepped back, reads his own, an invite link is for whoever holds it, and the huddle asks in its own code. */
+/** Pages inside a staff area that are for other people too and check for themselves who may use them: a man whose role ended or who has stepped back, a man with a joining link, and the huddle grootmen share with staff. */
 export const OWN_CHECK: string[] = ['/staff/ended', '/staff/goodbye', '/staff/huddle', '/staff/join/[code]'];
 /** Single pages open to more people than the rest of their area. */
 export const WIDER: Record<string, readonly StaffRole[]> = {

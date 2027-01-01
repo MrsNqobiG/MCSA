@@ -9,6 +9,7 @@
   const ROLE = { admin: 'Admins', moderator: 'Moderators', expert: 'Professionals' } as Record<string, string>;
   const FOUND = { same: 'still registered', changed: 'the entry had changed', missing: 'not found on the register' };
   const due = $derived(data.staff.filter((s) => s.check?.due));
+  const words = (at: string, id: string) => (form && 'kept' in form && form.kept?.at === at && form.kept.id === id ? form.kept.words : ''); // F519
   const shown = $derived(form && 'shown' in form ? form.shown : undefined);
 </script>
 
@@ -35,11 +36,11 @@
         {#if s.check?.paper}<p>{s.check.paper.fresh ? 'He sent a newer paper' : 'His newest paper came'} on {day(s.check.paper.on)}. <a class="paper" href={`/api/verify/credentials/${s.check.paper.id}`} target="_blank" rel="noopener noreferrer">Open the paper of {s.handle}</a> (opening it is logged)</p>{/if}
         {#if shown?.id === s.id}<p class="box" role="status">Registration number: <b>{shown.number}</b></p>
         {:else if s.check?.hasNumber}
-          <form method="POST" action="?/show" class="fields"><input type="hidden" name="id" value={s.id} /><label>Why you need his number (written down)<input name="why" required maxlength="200" /></label><button>Show the number of {s.handle}</button></form>
+          <form method="POST" action="?/show" class="fields"><input type="hidden" name="id" value={s.id} /><label>Why you need his number (written down)<input name="why" required maxlength="200" value={words('show', s.id)} /></label><button>Show the number of {s.handle}</button></form>
         {:else}<p>He gave no registration number.</p>{/if}
         <form method="POST" action="?/check" class="fields"><input type="hidden" name="id" value={s.id} />
           <fieldset><legend>What the register says</legend>{#each Object.entries(FOUND) as [v, w] (v)}<label class="tick"><input type="radio" name="result" value={v} required /> {w[0].toUpperCase() + w.slice(1)}</label>{/each}</fieldset>
-          <label>Note (he can read this; never the number)<input name="note" required maxlength="300" /></label>
+          <label>Note (he can read this; never the number)<input name="note" required maxlength="300" value={words('check', s.id)} /></label>
           <button>Save the check of {s.handle}</button></form>
       </section>
     {:else}<p>Nothing is due.</p>{/each}
@@ -54,14 +55,14 @@
         {#if data.leaving[s.id]}<span><b>Steps back on {day(data.leaving[s.id])}.</b></span>{/if}
         {#if s.quiet}<span><b>Not used in {data.quietDays} days.</b> Ask if this person still needs it.</span>{/if}
         {#if s.id === data.me}<span>This is you. Only another admin can take your role away.</span>
-        {:else}<details><summary>Stop or end the role of {s.handle}</summary>
+        {:else}<details open={!!words('remove', s.id)}><summary>Stop or end the role of {s.handle}</summary>
           <form method="POST" action="?/remove" class="fields"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="was" value={s.role} />
             <p>This happens at once. {s.handle} is signed out and gets no more staff alerts.{s.role === 'expert' ? ' Men with a session booked are told it can\'t happen.' : ''} The other admins are told. {s.role === 'expert' ? 'A person must check him again before he can come back.' : 'Giving it back needs two admins.'}</p>
             <fieldset><legend>What happens to {s.handle}?</legend>
               <label class="tick"><input type="radio" name="kind" value="paused" required /> Stop for now</label>
               {#if s.role === 'expert'}<label class="tick"><input type="radio" name="kind" value="lapsed" required /> His registration lapsed</label>{/if}
               <label class="tick"><input type="radio" name="kind" value="ended" required /> End the role</label></fieldset>
-            <label>Why ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} /></label><button>Save this for {s.handle}</button></form></details>{/if}
+            <label>Why ({s.handle} and the other admins can read this)<input name="reason" required maxlength={data.most} value={words('remove', s.id)} /></label><button>Save this for {s.handle}</button></form></details>{/if}
       </li>{/each}</ul>{:else}<p>Nobody.</p>{/if}
     {/each}
     <h2>Bring somebody in</h2>
@@ -81,10 +82,10 @@
         {:else}<form method="POST" action={act('look')} class="fields"><input type="hidden" name="id" value={t.id} />
           <fieldset><legend>What do you decide about {t.handle}?</legend><label class="tick"><input type="radio" name="outcome" value="stays" required /> It stays</label><label class="tick"><input type="radio" name="outcome" value="changes" required /> It changes</label></fieldset>
           <p>{t.was === 'professional' ? 'If it changes, a person checks the papers again before anything opens.' : 'If it changes, yet another admin must agree to give the role back.'}</p>
-          <label>Why (he reads this)<input name="reason" required maxlength={data.most} /></label><button aria-label="Send the answer to {t.handle}">Send the answer</button></form>{/if}</div>{/if}
-        {#if t.canLift}<details><summary>Lift the stop on {t.handle}</summary><form method="POST" action={act('lift')} class="fields"><input type="hidden" name="id" value={t.id} />
+          <label>Why (he reads this)<input name="reason" required maxlength={data.most} value={words('look', t.id)} /></label><button aria-label="Send the answer to {t.handle}">Send the answer</button></form>{/if}</div>{/if}
+        {#if t.canLift}<details open={!!words('lift', t.id)}><summary>Lift the stop on {t.handle}</summary><form method="POST" action={act('lift')} class="fields"><input type="hidden" name="id" value={t.id} />
           <p>{t.was === 'professional' ? 'A person checks his papers again before anything opens for him.' : 'Another admin must agree before the role comes back.'}</p>
-          <label>Why ({t.handle} reads this)<input name="reason" required maxlength={data.most} /></label><button>Lift the stop on {t.handle}</button></form></details>{/if}</li>{/each}</ul>
+          <label>Why ({t.handle} reads this)<input name="reason" required maxlength={data.most} value={words('lift', t.id)} /></label><button>Lift the stop on {t.handle}</button></form></details>{/if}</li>{/each}</ul>
       {#if data.next}<a class="back" href="/admin/access?pages={data.next}#t-{data.taken.at(-1)?.id}">Show older ones</a>{/if}{:else}<p>None.</p>{/if}
   {/if}
   <a class="back" href="/admin/roles">What each role can see</a>

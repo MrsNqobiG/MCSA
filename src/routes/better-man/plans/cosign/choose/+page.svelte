@@ -58,11 +58,11 @@
   {#if !data.signedIn}
     <p>Sign in to ask someone to co-sign. Your Plan works without one. <a href="/signin">Sign in</a></p>
   {:else if data.waiting}
-    <p role="status">Checking the co-sign news…<Slow /></p>
+    <p role="status" class="lk-wait">Checking the co-sign news…<Slow /></p>
   {:else if data.sharesFailed}
     <p role="alert">The co-sign news can't load right now, so a co-signer can't be asked. Your Plan carries on.</p>
   {:else if view === 'loading'}
-    <p role="status">Loading your Plan…</p>
+    <p role="status" class="lk-wait">Loading your Plan…</p>
   {:else if view === 'unavailable'}
     <p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing></p>
   {:else if view === 'missing' || !row}

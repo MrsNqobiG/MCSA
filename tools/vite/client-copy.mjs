@@ -29,9 +29,7 @@ export const NOTES = {
 export function withoutNotes(name, json) {
   const out = structuredClone(json);
   for (const k of NOTES[/** @type {keyof typeof NOTES} */ (name)] ?? []) {
-    const keys = k.split('.');
-    const last = /** @type {string} */ (keys.pop());
-    const at = keys.reduce((o, key) => o?.[key], out);
+    const keys = k.split('.'), last = /** @type {string} */ (keys.pop()), at = keys.reduce((o, key) => o?.[key], out);
     if (typeof at?.[last] !== 'string') throw new Error(`client-copy: "${k}" is not a note in config/${name}`);
     delete at[last];
   }

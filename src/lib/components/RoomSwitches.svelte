@@ -8,7 +8,8 @@
   import EmptyState from '$lib/look/EmptyState.svelte';
   import { loadRoomSwitches, saveRoomSwitch, type RoomSwitch, type SwitchKey } from '$lib/recovered-client';
 
-  let { key, signedOut, empty, view = $bindable('loading') }: { key: SwitchKey; signedOut: string; empty: string; view?: 'loading' | 'ok' | 'signed_out' | 'error' } = $props();
+  /** F517: `after`: what stands above it is there, so no switch moves under his finger */
+  let { key, signedOut, empty, after = true, view = $bindable('loading') }: { after?: boolean; key: SwitchKey; signedOut: string; empty: string; view?: 'loading' | 'ok' | 'signed_out' | 'error' } = $props();
   let rooms = $state<RoomSwitch[]>([]);
   let busy = $state('');
   let said = $state('');
@@ -38,7 +39,7 @@
   }
 </script>
 
-{#if view === 'loading'}<p role="status">Getting your rooms…<Slow /></p>
+{#if view === 'loading' || (view === 'ok' && !after)}<p role="status">Getting your rooms…<Slow /></p>
 {:else if view === 'signed_out'}
   <p role="status">{signedOut} Help never needs an account.</p>
   <a class="lk-btn wide" href="/signin">Sign in</a>

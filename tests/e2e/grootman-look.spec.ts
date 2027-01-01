@@ -46,6 +46,11 @@ test('he reads why his role ended and asks for a second look; an admin who did n
     await a.goto('/admin/grootmen'); const e = a.locator(`[data-ended="${hg}"]`); await expect(e).toContainText('I was in hospital.'); await expect(e).toContainText('so another admin answers'); await expect(e.getByRole('button', { name: /Send the answer/ })).toHaveCount(0);
     const look = (await db.query('SELECT l.id FROM operational.grootman_looks l JOIN operational.accounts x ON x.id = l.grootman_id WHERE x.handle = $1', [hg])).rows[0].id;
     expect((await ctxs[0].request.post('/admin/grootmen?/look', { headers: { origin }, form: { look, outcome: 'changes', reason: 'x' } })).status()).toBe(403);
+    // F510: 21 roles that ended after his, and nobody asked about: he is still on the first page, and the oldest of them can be reached
+    await db.query(`WITH n AS (INSERT INTO operational.accounts (handle, pass_hash, role) SELECT $2 || chr(96 + g), 'x', 'member' FROM generate_series(1, 21) g RETURNING id, handle)
+      INSERT INTO operational.grootman_step_backs (grootman_id, takes_effect_at, done_at, ended_at, ended_note_enc) SELECT n.id, s.takes_effect_at, s.done_at, s.ended_at + make_interval(secs => 0.001 * ascii(right(n.handle, 1))), s.ended_note_enc FROM n, operational.grootman_step_backs s WHERE s.grootman_id = (SELECT id FROM operational.accounts WHERE handle = $1)`, [hg, `lz_${tag}_`]);
+    await a.reload(); await expect(a.locator('[data-ended]')).toHaveCount(20); await expect(e).toBeVisible(); const oldest = a.locator(`[data-ended="lz_${tag}_a"]`); await expect(oldest).toHaveCount(0);
+    const at = await a.locator('[data-ended]').nth(19).getAttribute('id'); await a.getByRole('link', { name: 'Show older ones' }).click(); await expect(oldest).toHaveCount(1); await expect(a.locator(`[id="${at}"]`)).toBeInViewport(); await expect(e).toBeVisible();
     // the same admin now stands for another one: the role was ended by somebody else
     await db.query('UPDATE operational.grootman_step_backs SET ended_by = (SELECT id FROM operational.accounts WHERE handle = $2) WHERE grootman_id = (SELECT id FROM operational.accounts WHERE handle = $1)', [hg, hm]);
     await a.reload(); await clean(a); await e.getByLabel('The decision changes').check(); await e.getByLabel('Why. He reads this.').fill('He had told us. We were wrong.'); await e.getByRole('button', { name: `Send the answer: ${hg}` }).click();
@@ -54,5 +59,5 @@ test('he reads why his role ended and asks for a second look; an admin who did n
     await g.goto('/?screen=notifs'); await g.getByText('Your second look has an answer').first().click(); await g.waitForURL(/second-look$/);
     await expect(g.getByRole('status')).toContainText('The decision changes.'); await expect(g.locator('main')).toContainText('We were wrong.'); await expect(g.locator('main')).toContainText('it stays paused until that is done'); await clean(g);
     await g.goto('/grootman'); await expect(g.getByRole('heading', { name: 'Your grootman role has ended' })).toHaveCount(0);
-  } finally { await Promise.all(ctxs.map((c) => c.close())); await db.end(); }
+  } finally { await db.query('DELETE FROM operational.accounts WHERE handle LIKE $1', [`lz_${tag}_%`]); await Promise.all(ctxs.map((c) => c.close())); await db.end(); }
 });

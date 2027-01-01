@@ -169,7 +169,9 @@ describe('the list of areas and the pages themselves', () => {
   it('the hook asks the gate once, and still reads what was sent before it answers', () => {
     const hook = fs.readFileSync('src/hooks.server.ts', 'utf8');
     expect(hook.match(/staffGate\(/g)).toHaveLength(1);
-    expect(hook).toContain('const response = staffGate(event) ?? await resolve(event, '); // X-12 adds the idle warning to the page, only after the gate
+    expect(hook).toContain('const refused = staffGate(event);');
+    expect(hook).toMatch(/const response = refused \?\? await resolve\(event, /);
+    expect(hook.indexOf('staffGate(event)')).toBeLessThan(hook.indexOf('bannedNow(event')); // a banned man's tries are written down too
   });
 });
 

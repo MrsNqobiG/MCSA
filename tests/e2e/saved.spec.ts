@@ -44,10 +44,22 @@ test('A4 → A17: he saves a real post, finds it on Saved, and takes it out', as
 
 test('A4: a save the server refused says so and changes nothing', async ({ page }) => {
   const { card } = await realPost(page);
-  await page.route('**/api/saved', (r) => r.fulfill({ status: 500, json: { ok: false } }));
+  await page.route('**/api/saved', (r) => r.fulfill({ status: 404, json: { ok: false, reason: 'not_found' } })); // F516: a clear no; no answer at all waits on his phone (save-offline.spec.ts)
   await card.locator('[data-action="p.save"]').click();
   await expect(page.getByText("That didn't save. Try again when you have signal.")).toBeVisible();
   await expect(card.locator('[data-action="p.save"]')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('A17, F521: a post he took out with no answer from MCSA stays out while his press waits, and is really out once it has gone', async ({ page }) => {
+  const { card, body } = await realPost(page); await card.locator('[data-action="p.save"]').click(); await expect(card.locator('[data-action="p.save"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.route('**/api/saved', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue())); // the list can be read; his press can't get through
+  await page.goto('/?screen=saved'); const a17 = page.locator('[data-screen-label="A17 Saved"]'), row = a17.locator('article', { hasText: body });
+  await row.getByRole('button', { name: 'Remove' }).click(); await expect(a17.locator('[data-empty]')).toBeVisible();
+  const read = page.waitForResponse((r) => r.url().endsWith('/api/saved') && r.request().method() === 'GET'); await page.reload();
+  expect(JSON.stringify(await (await read).json())).toContain(body); // MCSA still has it
+  await expect(a17.locator('[data-empty]')).toContainText('Nothing saved yet.'); await expect(row).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'wait' }); await page.reload();
+  await expect.poll(async () => JSON.stringify(await (await page.request.get('/api/saved')).json())).not.toContain(body); await expect(row).toHaveCount(0);
 });
 
 test('A17: a list that cannot load says so, offers Try again, and recovers', async ({ page }) => {

@@ -64,7 +64,7 @@
   {#if data.ended.length}
     <h2>Roles that were ended</h2>
     <ul>{#each data.ended as e (e.grootman)}{@const l = data.looks[e.grootman]}
-      <li class="lk-card lk-pad" data-ended={e.grootman}>
+      <li class="lk-card lk-pad" id="ended-{e.grootman}" data-ended={e.grootman}>
         <h3>{e.grootman}</h3>
         <p>Ended on {FMT_DAY.format(new Date(e.on))}{e.by ? ` by ${e.by}` : ''}. {e.note}</p>
         {#if l}
@@ -87,6 +87,7 @@
         <form method="POST" action="?/back" use:enhance={send}><input type="hidden" name="grootman" value={e.grootman} /><button class="lk-btn wide ghost" aria-label="Give it back: {e.grootman}">Give it back</button></form>
       </li>
     {/each}</ul>
+    {#if data.next}<p><a class="next" href="/admin/grootmen?pages={data.next}#ended-{data.ended.at(-1)?.grootman}">Show older ones</a></p>{/if}
   {/if}
   <GrootWarnings warnings={data.warnings} {send} />
   <h2>Men who asked for a grootman</h2>

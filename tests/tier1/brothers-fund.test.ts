@@ -120,6 +120,15 @@ describe.skipIf(!HAVE_DB)("F15: the brother's fund", async () => {
     expect((await f.fundDesk({ accountId: admin.id, role: 'admin' })).balance).toBe(40);
   });
 
+  it('F510: the desk says how many more wait when it does not show them all', async () => {
+    await empty(); const admin = await man(), who = { accountId: admin.id, role: 'admin' }, tag = 'bf_many_' + randomBytes(4).toString('hex'), was = await f.fundWaiting();
+    const put = (n: number, name: string) => owner.query(`WITH a AS (INSERT INTO operational.accounts (handle, pass_hash, role) SELECT $1 || g, 'x', 'member' FROM generate_series(1, $2::int) g RETURNING id) INSERT INTO operational.fund_requests (asker_id, what) SELECT id, 'ticket' FROM a`, [`${tag}_${name}`, n]);
+    try {
+      await put(f.FUND_LIST - was, 'a'); let d = await f.fundDesk(who); expect([d.requests.length, d.more]).toEqual([f.FUND_LIST, 0]);
+      await put(3, 'b'); d = await f.fundDesk(who); expect([d.requests.length, d.more]).toEqual([f.FUND_LIST, 3]); expect(d.requests.some((r) => r.from.startsWith(`${tag}_b`))).toBe(false); // the newest are the ones behind
+    } finally { await owner.query('DELETE FROM operational.accounts WHERE handle LIKE $1', [tag + '%']); }
+  });
+
   it('the man who named him deletes his account: the yes stays with the man it is for, with nothing of the other man left', async () => {
     await empty();
     const a = await man(), b = await man(), admin = await man();

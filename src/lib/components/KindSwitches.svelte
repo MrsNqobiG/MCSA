@@ -25,7 +25,7 @@
   }
 </script>
 
-{#if view === 'loading'}<p role="status">Getting your choices…</p>
+{#if view === 'loading'}<p role="status" class="lk-wait">Getting your choices…</p>
 {:else if view === 'error'}
   <p role="status">Couldn't get your choices just now. Nothing was changed.</p>
   <button type="button" class="lk-btn ghost wide" onclick={load}>Try again</button>

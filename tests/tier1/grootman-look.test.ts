@@ -53,7 +53,7 @@ describe.skipIf(!HAVE_DB)('a second look at a grootman role', () => {
 
   it('only an admin who did not end it can answer, only once, and "stays" leaves the role ended; he is told and reads the reason', async () => {
     const [a, b] = [await admin(), await admin()], { man, g } = await ended(a); await L.askLook(g.id, 'synthetic words');
-    const mine = (await L.looksAsked(b))[g.handle]; expect(mine).toMatchObject({ said: 'synthetic words', canAnswer: true, answer: null }); expect((await L.looksAsked(a))[g.handle].canAnswer).toBe(false);
+    const mine = (await L.looksAsked(b, [g.handle]))[g.handle]; expect(mine).toMatchObject({ said: 'synthetic words', canAnswer: true, answer: null }); expect((await L.looksAsked(a, [g.handle]))[g.handle].canAnswer).toBe(false);
     expect((await log.accessLogFor(g.id)).map((k) => k.purpose).join(' ')).toContain('for your second look');
     const waits = await L.grootLooksWaiting(); expect(waits).toBeGreaterThan(0);
     expect(await L.answerLook(a, mine.id, 'changes', 'why')).toBe(false); expect(await L.answerLook({ accountId: man.id }, mine.id, 'changes', 'why')).toBe(false); expect(await L.answerLook({ accountId: g.id }, mine.id, 'changes', 'why')).toBe(false);
@@ -71,12 +71,12 @@ describe.skipIf(!HAVE_DB)('a second look at a grootman role', () => {
 
   it('"changes" gives the role back at once, with nobody, and he can still read the answer; ended again later, he may ask again', async () => {
     const [a, b] = [await admin(), await admin()], { man, g } = await ended(a); await L.askLook(g.id, 'first words');
-    expect(await L.answerLook(b, (await L.looksAsked(b))[g.handle].id, 'changes', 'synthetic: we were wrong')).toBe(true);
+    expect(await L.answerLook(b, (await L.looksAsked(b, [g.handle]))[g.handle].id, 'changes', 'synthetic: we were wrong')).toBe(true);
     expect(await sb.steppingBack(g.id)).toBeNull(); expect((await op.query(`SELECT 1 FROM operational.mentorship WHERE grootman_id = $1 AND status = 'active'`, [g.id])).rowCount).toBe(0);
     expect(await L.myLook(g.id)).toMatchObject({ ended: null, look: { answer: { outcome: 'changes', reason: 'synthetic: we were wrong' } } });
     expect(await sb.endRole(b, g.handle, 'a second time')).toBe(true); // the man's report is still open
     expect(await L.myLook(g.id)).toMatchObject({ ended: { note: 'a second time' }, look: null });
-    expect(await L.askLook(g.id, 'second words')).toBe(true); expect((await L.looksAsked(a))[g.handle]).toMatchObject({ said: 'second words', canAnswer: true });
+    expect(await L.askLook(g.id, 'second words')).toBe(true); expect((await L.looksAsked(a, [g.handle]))[g.handle]).toMatchObject({ said: 'second words', canAnswer: true });
     expect((await rights.exportData(g.id) as unknown as { grootman: { secondLooks: { youWrote: string }[] } }).grootman.secondLooks.map((x) => x.youWrote)).toEqual(['first words', 'second words']);
     expect(JSON.stringify(await rights.exportData(man.id))).not.toMatch(/first words|second words/);
   });
@@ -84,14 +84,24 @@ describe.skipIf(!HAVE_DB)('a second look at a grootman role', () => {
   it('given back without an answer, nothing waits any more; an answer and a "give it back" at the same moment do it once', async () => {
     const [a, b] = [await admin(), await admin()], one = (await ended(a)).g; await L.askLook(one.id, 'x'); const w = await L.grootLooksWaiting();
     expect(await sb.giveRoleBack(a, one.handle)).toBe(true); expect(await L.grootLooksWaiting()).toBe(w - 1); expect(await L.myLook(one.id)).toEqual({ ended: null, look: null });
-    const two = (await ended(a)).g; await L.askLook(two.id, 'x'); const look = (await L.looksAsked(b))[two.handle].id;
+    const two = (await ended(a)).g; await L.askLook(two.id, 'x'); const look = (await L.looksAsked(b, [two.handle]))[two.handle].id;
     expect((await Promise.all([L.answerLook(b, look, 'stays', 'why'), sb.giveRoleBack(a, two.handle)])).some(Boolean)).toBe(true);
     expect(await sb.steppingBack(two.id)).toBeNull();
   });
 
+  it('F510: a man who waits for a second look is on the first page however many roles ended after his', async () => {
+    const [a, b] = [await admin(), await admin()], { g } = await ended(a); await L.askLook(g.id, 'synthetic words');
+    // long ago: every role that ended since is newer than his
+    await op.query(`WITH s AS (UPDATE operational.grootman_step_backs SET ended_at = '2001-01-01' WHERE grootman_id = $1) UPDATE operational.grootman_looks SET ended_at = '2001-01-01' WHERE grootman_id = $1`, [g.id]);
+    const later = (await ended(a)).g; // nobody asked about this one
+    const all = (await sb.endedRoles(b, 10_000)).map((e) => e.grootman); expect(all.indexOf(g.handle)).toBeGreaterThan(-1); expect(all.indexOf(g.handle)).toBeLessThan(all.indexOf(later.handle));
+    expect(await L.answerLook(b, (await L.looksAsked(b, [g.handle]))[g.handle].id, 'stays', 'why')).toBe(true);
+    const after = (await sb.endedRoles(b, 10_000)).map((e) => e.grootman); expect(after.indexOf(g.handle)).toBeGreaterThan(after.indexOf(later.handle));
+  });
+
   it('his words and the reason are encrypted and never in the audit log, and go with his account', async () => {
     const [a, b] = [await admin(), await admin()], { g } = await ended(a), [w, r] = [0, 1].map(() => 'synthetic ' + randomBytes(5).toString('hex'));
-    await L.askLook(g.id, w); await L.answerLook(b, (await L.looksAsked(b))[g.handle].id, 'stays', r);
+    await L.askLook(g.id, w); await L.answerLook(b, (await L.looksAsked(b, [g.handle]))[g.handle].id, 'stays', r);
     const row = (await op.query('SELECT * FROM operational.grootman_looks WHERE grootman_id = $1', [g.id])).rows[0]; expect(row.words_enc.toString('latin1') + row.reason_enc.toString('latin1')).not.toMatch(/synthetic/);
     const chain = new pg.Pool({ connectionString: process.env.PG_URL_AUDIT });
     const l = (await chain.query(`SELECT event_type, meta::text AS meta FROM audit.log WHERE actor = ANY($1) AND event_type LIKE 'grootman.look%'`, [[g.id, b.accountId]])).rows; await chain.end();

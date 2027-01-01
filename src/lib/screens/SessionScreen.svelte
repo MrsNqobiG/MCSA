@@ -4,11 +4,15 @@
      have no handler in the design (On the fire: a demo thread). Only the look is new. -->
 <script>
   import '$lib/look/look.css';
+  import ProStop from '$lib/ProStop.svelte';
+  import { proStop } from '$lib/pro-joining.js';
   import Icon from '$lib/look/Icon.svelte';
   let { v } = $props();
+  const stop = $derived(proStop(v.join, 'session')); // F330
 </script>
 
 <div class="lk" data-screen-label="E5 Session thread">
+  {#if stop}<ProStop {v} {stop} title="Session" />{:else}
   <header class="head">
     <button class="lk-ibtn flat" data-action="back" onclick={v.back} aria-label={v.a11y.back}><Icon name="back" /></button>
     <img class="lk-av" src="/avatars/a5.png" alt="" width="40" height="40" />
@@ -29,6 +33,7 @@
     <input placeholder="Write to Zakes" />
     <button class="lk-ibtn fill" aria-label={v.a11y.send}><Icon name="send" /></button>
   </div>
+  {/if}
 </div>
 
 <style>

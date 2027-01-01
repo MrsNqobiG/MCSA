@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
 import cfg from '../../../config/grootman.v0.json';
+import { eachInTurn } from './run-once';
 import { getPool } from './db';
 import { auditEvent } from './audit';
 import { lines, notify } from './notifications';
@@ -53,18 +54,18 @@ export async function stayAsStaff(me: string): Promise<boolean> {
 export async function finishStaffStepBacks(): Promise<number> {
   const due = (await getPool('operational').query('SELECT account_id FROM operational.staff_step_backs WHERE done_at IS NULL AND takes_effect_at <= now() LIMIT 100')).rows as { account_id: string }[];
   let done = 0;
-  for (const { account_id: id } of due) {
+  await eachInTurn(due, async ({ account_id: id }) => {
     const c = await getPool('operational').connect(); let gone;
     try {
       await c.query('BEGIN'); await c.query(`SELECT pg_advisory_xact_lock(hashtext('staff-roles'))`);
       gone = await finish(c, id);
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
-    if (!gone) continue; // the other admins went first: he stays until there is another, and his page says so
+    if (!gone) return; // the other admins went first: he stays until there is another, and his page says so
     done++; tellLeft(gone.left, gone.handle, id);
     await auditEvent('system', 'staff.stepped_back', { accountId: id });
     void notify(id, 'System', lines.staffThanks(), null, 'staffThanks').catch(() => {});
-  }
+  });
   return done;
 }
 export interface Done { label: string; n: number }

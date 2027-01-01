@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { asVerifiedPro } from './made-up-pro';
 
 /**
  * U6a (UI audit 6 Dec, gap 7): E4's on-call switch is in the look's own colours and says its state in a dot, a word and
  * aria-pressed (never colour alone, never a black block beside brown buttons). D2's rally choices each fit on one line.
  */
 test('E4: on call is one stable name; aria-pressed, the dot and the fill carry the state and flip together', async ({ page }) => {
-  await page.goto('/?screen=expert');
+  await asVerifiedPro(page); await page.goto('/?screen=expert');
   const sw = page.locator('[data-action="toggleOnCall"]');
   await expect(sw).toHaveAttribute('aria-pressed', 'true');
   await expect(sw).toHaveAccessibleName('On call');
@@ -46,7 +47,7 @@ test('D1: every room says its state in a word; E5 keeps its message box and priv
   await page.goto('/?screen=health');
   const d1 = page.locator('[data-screen-label="D1 Room health"]');
   await expect(d1.locator('.state')).toHaveText(['Steady', 'Busy', 'Needs a visit', 'Quiet']);
-  await page.goto('/?screen=session');
+  await asVerifiedPro(page); await page.goto('/?screen=session');
   const e5 = page.locator('[data-screen-label="E5 Session thread"]');
   await expect(e5.getByPlaceholder('Write to Zakes')).toBeVisible();
   await expect(e5).toContainText('Private note · only you');

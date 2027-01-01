@@ -149,6 +149,7 @@
     {#if data.firesidesAlone.length}
       <!-- F458: their moderator has gone; men see that nobody holds them -->
       <h2 class="section">Firesides without a moderator</h2>
+      {@render full(data.firesidesAlone.length, 50)}
       {#each data.firesidesAlone as r (r.id)}
         <article class="item">
           <p>{r.name} has no moderator. Its weekly Fireside can't run until somebody holds it.</p>

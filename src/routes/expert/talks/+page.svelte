@@ -5,6 +5,7 @@
   import { WHEN } from '$lib/sa-time';
   import { TALK } from '$lib/talk-says';
   let { data, form } = $props();
+  const off = $derived(form && 'off' in form ? form.off : undefined);
   const act = (what: string) => (data.pages > 1 ? `?pages=${data.pages}&/${what}` : `?/${what}`); // a no keeps the longer list open (F494)
   const typed = $derived((form && 'typed' in form ? form.typed : {}) as Record<string, string>);
   const DID: Record<string, string> = { sent: 'Sent. An admin gives it a time.', back: 'Taken back. The talk is gone.', off: 'Called off. The men who said they were coming, or sent a question, are told.' };
@@ -29,7 +30,7 @@
       {#if t.event && t.questions && t.state !== 'off'}<a href="/expert/talks/{t.event}">Questions for {t.title}</a>{/if}
       {#if t.note}<span>“{t.note}”</span>{/if}
       {#if t.state === 'proposed' || t.state === 'returned'}<form method="POST" action={act('back')}><input type="hidden" name="id" value={t.id} /><button class="ghost">Take back {t.title}</button></form>
-      {:else if t.state === 'scheduled' || t.state === 'live'}<details><summary>Call it off</summary><form method="POST" action={act('back')} class="fields"><input type="hidden" name="id" value={t.id} /><label>Why (the men read this)<input name="why" required minlength="3" maxlength="200" /></label><button>Call off {t.title}</button></form></details>{/if}
+      {:else if t.state === 'scheduled' || t.state === 'live'}<details open={off?.id === t.id}><summary>Call it off</summary><form method="POST" action={act('back')} class="fields"><input type="hidden" name="id" value={t.id} /><label>Why (the men read this)<input name="why" required minlength="3" maxlength="200" value={off?.id === t.id ? off.why : ''} /></label><button>Call off {t.title}</button></form></details>{/if}
     </li>{/each}</ul>
     {#if data.next}<a class="back" href="/expert/talks?pages={data.next}#t-{data.talks.at(-1)?.id}">Show older ones</a>{/if}
   {:else}<p>No talks yet.</p>{/if}

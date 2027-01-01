@@ -127,7 +127,7 @@
 <main class="plan lk-open" data-screen-code="BM-09">
   <p class="sr" role="status" aria-live="polite">{said}</p>
   {#if view === 'loading'}
-    <h1>Plan</h1><p role="status">Loading…</p>
+    <h1>Plan</h1><p role="status" class="lk-wait">Loading…</p>
   {:else if view === 'unavailable'}
     <h1>Plan</h1><p role="alert"><StillClearing stores={['mcsa-goals']}>This phone's browser won't open its private storage, so the Plan can't load here.</StillClearing> <button type="button" class="lk-btn ghost sm" onclick={load}>Try again</button></p>
   {:else if deleted}

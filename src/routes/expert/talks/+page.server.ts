@@ -30,8 +30,8 @@ export const actions: Actions = {
     if (!r.ok) return fail(400, { typed, message: NO[r.reason] }); throw redirect(303, '/expert/talks?did=sent');
   },
   back: async ({ locals, request }) => {
-    const me = expert(locals), p = z.object({ id: z.uuid(), why: z.string().max(1000).default('') }).safeParse(Object.fromEntries(await request.formData())); if (!p.success) return fail(400, { message: NO.gone }); let r;
-    try { r = await withdraw(me, p.data.id, p.data.why); } catch { return fail(503, { message: 'MCSA could not save that. Look at the list to see if it went through.' }); }
-    if (!r.ok) return fail(r.reason === 'gone' ? 409 : 400, { message: NO[r.reason] }); throw redirect(303, `/expert/talks?did=${r.off ? 'off' : 'back'}`);
+    const me = expert(locals), raw = Object.fromEntries(await request.formData()), off = { id: String(raw.id ?? ''), why: String(raw.why ?? '').slice(0, 1000) }, p = z.object({ id: z.uuid(), why: z.string().max(1000).default('') }).safeParse(raw); if (!p.success) return fail(400, { off, message: NO.gone }); let r; // F519: a no gives the words back
+    try { r = await withdraw(me, p.data.id, p.data.why); } catch { return fail(503, { off, message: 'MCSA could not save that. Look at the list to see if it went through.' }); }
+    if (!r.ok) return fail(r.reason === 'gone' ? 409 : 400, { off, message: NO[r.reason] }); throw redirect(303, `/expert/talks?did=${r.off ? 'off' : 'back'}`);
   }
 };

@@ -1657,9 +1657,9 @@
       "note": "F246: offered, sent back or given a time and a link by an admin, shown to men under Events, called off with a reason. The app does not carry the talk itself: men join on the page the admin links to. No recording is kept in the app"
     },
     "X-04": {
-      "status": "partly",
-      "evidence": "tests/e2e/offline-queue.spec.ts, tests/e2e/post-offline.spec.ts, tests/tier1/offline-queue.test.ts, tests/e2e/dm.spec.ts",
-      "note": "Check-ins, consent, posts and private messages (F20) wait on the phone, encrypted, and go once; log-out wipes them. Reactions and reports are not kept to send later"
+      "status": "works",
+      "evidence": "tests/e2e/offline-queue.spec.ts, tests/e2e/post-offline.spec.ts, tests/tier1/offline-queue.test.ts, tests/e2e/dm.spec.ts, tests/e2e/protect-offline.spec.ts, tests/e2e/react-offline.spec.ts, tests/e2e/save-offline.spec.ts",
+      "note": "Check-ins, consent, posts, private messages (F20), reports, blocks and mutes (F30), Respect and Solidarity (F514), a post he saves (F516), and what he presses on the pages of F498 to F501 wait on the phone, encrypted, and go once; log-out wipes them"
     },
     "X-06": {
       "status": "partly",

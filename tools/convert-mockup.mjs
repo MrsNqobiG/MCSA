@@ -77,7 +77,7 @@ const SEAMS = [
   // no person has confirmed by phone (§12.4). Optional, so an empty override drops it with no gap.
   { bind: 'helpSubline', startsWith: 'Free. 24 hours.', optional: true },
   // L1426 (operator, 1 Jan 2027): A8's last line says the numbers were checked on a day nothing on file shows
-  { bind: 'helpNote', startsWith: 'Numbers checked' },
+  { bind: 'helpCheckedLine', startsWith: 'Numbers checked' },
   // L428 (session C, operator walkthrough 11 Nov): A14 and A18 showed the design's sample identity to a signed-in man.
   // wire.js (build/screens L620) supplies his handle, "@<handle> · here since <Month YYYY>" and the room's real holder.
   // fallback: until wire.js supplies a value the design's words render (signed out, demo), so nothing changes there.

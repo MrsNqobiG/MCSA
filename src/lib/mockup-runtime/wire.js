@@ -226,7 +226,7 @@ export function wire(logic, host) {
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
-    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline', 'helpNote'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline', 'helpCheckedLine'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
     // F25: his once he is signed in, or was here last and there is no signal: then nothing of the design's sample is shown as his
     const his = Boolean(host?.signedIn() || host?.hintedOffline?.());
     const face = v.heroAv; // the design's own picture of "me", also on his posts and reactions

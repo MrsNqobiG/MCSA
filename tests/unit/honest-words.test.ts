@@ -22,7 +22,7 @@ describe('a check that nobody has on file is not claimed', () => {
     expect(crisisCheckedDate).toBeNull();
     const rows = mergeCrisisLines(new Component().renderVals().lines, app) as { dash: string }[];
     expect(rows).toHaveLength(crisisLines.length); expect(rows.every((r) => r.dash.startsWith('0 '))).toBe(true);
-    const words = JSON.parse(read('config/copy-overrides.v0.json')).overrides.helpNote.value as string;
+    const words = JSON.parse(read('config/copy-overrides.v0.json')).overrides.helpCheckedLine.value as string;
     expect(words).toMatch(/^Not yet checked by phone\./); expect(words).not.toMatch(/2026|ring/);
     expect(read('src/lib/mockup/Phone.svelte')).not.toContain('Numbers checked');
   });

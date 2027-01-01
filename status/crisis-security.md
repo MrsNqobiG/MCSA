@@ -6,7 +6,7 @@
 - **For the owner of F320:** in WebKit three tests lost the handle on /signin with the first version of `typed-by.js` (`91d4d984`): a tab that was signed in from before, and a man who types before the page's code runs. `52df16ea` reads as if it repairs this. WebKit on the joined code will show it.
 - **Key-change branch (L942), `ec62e0be`:** joined with main. Full run: 4,250 passed, 11 failed, all in one test file whose made-up request named no route (main's new staff check reads it); repaired, and they pass alone. 99.8 % of the changed lines; 27 of 27 audits. Then the three browsers and review 17.
 - **Both branches change the same files** (`checkin.ts`, `triage.ts`, `MockupApp.svelte` and more): whichever lands second needs a careful join by me.
-- Still waiting for the operator: whether both phone-storage rules stay as built. My advice: keep both.
+- The operator answered on 1 January: both phone-storage rules stay as built (`status/operator-answers.md`).
 
 # Crisis and security: 1 January, 08:20 UTC: review 16 blocked the key-change branch; its 34 findings are repaired, now being measured
 

@@ -15,6 +15,7 @@ import { decryptField, open as openField } from './crypto';
 import { openMood } from './mood-cipher';
 import { auditEvent } from './audit';
 import { log } from './log';
+import { recordFailOpen } from './metrics';
 import { grootmanExport } from './grootman';
 import { myQuestions } from './ask-expert';
 import { forgetPapers } from './experts';
@@ -240,45 +241,49 @@ export async function cancelDeletion(accountId: string): Promise<boolean> {
  * there is nothing to find there. The audit log is append-only and keeps only events
  * against a now-meaningless uuid. Deletion is irreversible — hence the gate.
  */
-export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[] }> {
+export async function purgeDueDeletions(now: Date = new Date()): Promise<{ purged: string[]; held: string[]; failed: string[] }> {
   // L96: one purge at a time across every process. The lock is held by the OPERATIONAL transaction while the clinical
   // rows are removed on their own pool (two stores, two credentials); audit entries follow the commit, once each.
   const run = await runOnce('operational', 'deletion-purge', (op) => purgeOnce(op, now));
-  if (!run.ran) return { purged: [], held: [] };
-  const { purged, held } = run.result;
+  if (!run.ran) return { purged: [], held: [], failed: [] };
+  const { purged, held, failed } = run.result;
   for (const id of held) await auditEvent('system', 'subject.deletion_held', { accountRef: id, reason: 'open_crisis_ticket' });
   for (const id of purged) await auditEvent('system', 'subject.deleted', { accountRef: id });
   if (purged.length || held.length) log.info('deletion_sweep', { count: purged.length });
-  return { purged, held };
+  return { purged, held, failed };
 }
 
-async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[]; held: string[] }> {
+async function purgeOnce(op: pg.PoolClient, now: Date): Promise<{ purged: string[]; held: string[]; failed: string[] }> {
   const cl = getPool('clinical');
   const cutoff = new Date(now.getTime() - retention.deletionGraceDays * 24 * 60 * 60 * 1000);
   const due = (await op.query(
     `SELECT id FROM operational.accounts WHERE deletion_requested_at IS NOT NULL AND deletion_requested_at <= $1 FOR UPDATE`, [cutoff])).rows;
-  const purged: string[] = [], held: string[] = [];
+  const purged: string[] = [], held: string[] = [], failed: string[] = [];
   for (const { id } of due) {
-    if (retention.holds.openCrisisTicket) {
-      const live = await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id]);
-      if (live.rowCount) {
-        held.push(id);
-        continue;
-      }
-    }
-    // F231: his papers first. If the disk refuses, nothing of his is deleted yet and the next run tries again: his row is the only thing that knows where they are
-    try { forgetPapers(id); } catch { log.error('papers_not_deleted', { count: 1 }); continue; }
-    await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
-    await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
-    // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
-    await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);
-    await op.query(`UPDATE operational.crews SET extra_line = NULL WHERE requested_by = $1`, [id]);
-    await keepYesesOf(op, id); // F15
-    await forgetBookingNotices(op, id); // F21
-    await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
-    purged.push(id);
+    // F380: one man at a time. If something of his can't be deleted, his account stays, the others are still deleted, and the next run tries again.
+    // F504: the look for an open help request is part of it: when that fails nothing of his is deleted, and the men before him are not undone
+    await op.query('SAVEPOINT one_man');
+    try {
+      const live = retention.holds.openCrisisTicket && (await cl.query(`SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1 AND status <> 'closed' LIMIT 1`, [id])).rowCount;
+      if (!live) await eraseOne(op, cl, id);
+      await op.query('RELEASE SAVEPOINT one_man'); (live ? held : purged).push(id);
+    } catch { await op.query('ROLLBACK TO SAVEPOINT one_man'); log.error('deletion_sweep_failed', { count: 1, accountId: id }); recordFailOpen('deletion_sweep_failed'); failed.push(id); }
   }
-  return { purged, held };
+  return { purged, held, failed };
+}
+
+/** everything of one man, his account last */
+async function eraseOne(op: pg.PoolClient, cl: pg.Pool, id: string): Promise<void> {
+  // F231: his papers first. If the disk refuses, nothing of his is deleted yet and the next run tries again: his row is the only thing that knows where they are
+  try { forgetPapers(id); } catch (e) { log.error('papers_not_deleted', { count: 1 }); throw e; }
+  await cl.query(`DELETE FROM clinical.checkins WHERE account_ref = $1`, [id]);
+  await cl.query(`DELETE FROM clinical.review_items WHERE account_ref = $1`, [id]);
+  await cl.query(`DELETE FROM clinical.expert_questions WHERE asked_by = $1`, [id]);
+  await cl.query(`DELETE FROM clinical.crisis_tickets WHERE raised_by = $1`, [id]); // ticket_events cascade
+  // F7: a crew he asked for that never opened goes with him; an open one carries on without the line he wrote
+  await op.query(`DELETE FROM operational.crews WHERE requested_by = $1 AND status IN ('requested', 'declined')`, [id]);
+  await op.query(`UPDATE operational.crews SET extra_line = NULL WHERE requested_by = $1`, [id]);
+  await keepYesesOf(op, id); // F15
+  await forgetBookingNotices(op, id); // F21
+  await op.query(`DELETE FROM operational.accounts WHERE id = $1`, [id]);
 }

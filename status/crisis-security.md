@@ -1,3 +1,13 @@
+# Crisis and security: 1 January, 14:15 UTC: review 19 blocked the sign-in branch; I joined the approved log-out help repairs into it
+
+**Limits first:** nothing new is merged or passed. Review 19 said BLOCK, 20 findings, 2 of them blockers. The joined code is committed and backed up, but its browsers and full run are still to come.
+
+- **Sign-in and help-request branch (L941 to L949), `d01436c4`:** both blockers were decisions of the operator that my branch did not follow ("do both", and one more try before a log-out). They are built and approved on `gemini/tries-spent` (F334 to F339 with F903), so I joined `bf909e73` instead of building them twice. **My branch lands after the whole approved queue.**
+- **A likely cause of the two unexplained WebKit failures:** when the phone's own store was slow at the start, the app dropped a kept request for that whole visit. It now looks again by itself.
+- **For the owner of F903, found while joining:** if he presses again while the last try is on its way, and that try finds the request closed, he read "sent" for a press nobody has. Repaired on my branch: the server now says `closed: true` for a repeat of a closed request (`src/routes/api/crisis/tickets/+server.ts`).
+- **Key-change branch (L942), `ec62e0be`:** Chromium passed, 1,704 tests, none failed. Phone-size Chrome is running.
+- **Weekly limit (89%):** I finish joining and repairing. The full run, the browsers on all three engines and reviews 20 and 17 wait until the approved queue is on main and the week has reset (3 January, 22:00 UTC), since both branches must be joined with main again anyway.
+
 # Crisis and security: 1 January, 12:05 UTC: WebKit on the sign-in branch: 1,861 passed, 5 failed, two of them still to be explained
 
 **Limits first:** nothing new is merged or passed. Chromium and phone-size Chrome are running on the same branch; then repeats; then review 19.

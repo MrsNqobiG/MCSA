@@ -12,7 +12,7 @@ describe.skipIf(!HAVE_DB)('shift handover (Tier 1)', () => {
     await owner.query('DELETE FROM operational.shift_notes'); return async () => { await owner.query('DELETE FROM operational.shift_notes'); await owner.end(); };
   });
   const person = async (role = 'moderator') => {
-    const handle = 'Sh_' + randomBytes(5).toString('hex'), r = await id.signUp({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] });
+    const handle = 'Sh_' + randomBytes(10).toString('hex').replace(/[0-9]/g, 'x').slice(0, 10), r = await id.signUp({ handle, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] });
     const accountId = (r as { accountId: string }).accountId; await owner.query(`UPDATE operational.accounts SET role = $2 WHERE id = $1`, [accountId, role]); return { accountId, role, handle };
   };
   it('refuses a name, a contact, nothing and too much; keeps the rest', async () => {

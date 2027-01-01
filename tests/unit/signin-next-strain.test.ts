@@ -14,7 +14,7 @@ import { GET } from '../../src/routes/signin/next/+server';
 const LIMIT = cfg.tiers.at(-1)!.aboveLagMs;
 const land = async (role: string, lag: number, expertStatus = 'none') => {
   setLagGauge(() => ({ eventLoopLagMs: lag, maxLagMs: lag }));
-  try { await GET({ locals: { session: { accountId: 'a', handle: 'Any_man', role, expertStatus } }, cookies: { set() {} } } as never); } catch (e) { return (e as { location?: string }).location ?? String(e); }
+  try { await GET({ locals: { session: { accountId: 'a', handle: 'Any_man', role, expertStatus } }, cookies: { set() {} }, url: new URL('http://x/signin/next') } as never); } catch (e) { return (e as { location?: string }).location ?? String(e); }
   return 'no redirect';
 };
 afterEach(() => { planned.on = null; setLagGauge(() => ({ eventLoopLagMs: 0, maxLagMs: 0 })); });

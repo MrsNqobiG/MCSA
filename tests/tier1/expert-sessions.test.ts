@@ -38,7 +38,7 @@ describe.skipIf(!HAVE_DB)('/expert/sessions (Tier 1)', () => {
     return page.actions.decide({ locals: { session }, request: new Request('http://x/', { method: 'POST', body: form }) } as never) as Promise<{ done?: string; status?: number }>;
   };
   async function booked(m: NonNullable<Who>, ex: NonNullable<Who>) {
-    const r = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Text', day: 'Thu 18', time: '10:00' });
+    const r = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Text', day: 'Thu', time: '10:00' });
     expect(r.ok).toBe(true);
     return (r as { id: string }).id;
   }

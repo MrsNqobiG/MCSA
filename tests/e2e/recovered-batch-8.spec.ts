@@ -42,7 +42,7 @@ test('N46: a man asks, the professional confirms from his sessions page, and it 
   expect(await man.evaluate(async ([h, e]) => {
     const post = (u: string, b: unknown) => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.status);
     return [await post('/api/auth/signup', { handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, true, false, false] }),
-      await post('/api/bookings', { expertHandle: e, mode: 'Text', day: 'Thu 18', time: '10:00' })];
+      await post('/api/bookings', { expertHandle: e, mode: 'Text', day: 'Thu', time: '10:00' })];
   }, [handle, expert as string])).toEqual([200, 200]);
 
   await ex.goto('/expert');

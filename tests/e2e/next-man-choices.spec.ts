@@ -1,6 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
+import { test as signalTest } from './signal';
 
 /** F327: a browser also puts ticks, choices and lists back when somebody comes Back to a page. The next man must not find the first man's, nor send them. */
 test.use({ serviceWorkers: 'block' });
@@ -163,12 +164,11 @@ test('the app kept whole: a consent to keep feelings that the first man ticked i
 });
 
 test.describe('another man, no signal, a page the browser kept whole', () => {
-  test.use({ serviceWorkers: 'allow' });
-  test('the first man\'s page goes, once, and help is on whatever comes instead', async ({ page, context }, info) => {
-    test.skip(/webkit|safari/.test(info.project.name), 'WebKit here completes no page load without signal: a real iPhone has to show it (real-phone list, part C)');
+  signalTest.use({ serviceWorkers: 'allow' });
+  signalTest('the first man\'s page goes, once, and help is on whatever comes instead', async ({ page, context, signal }, info) => {
     await firstMan(page, context, '/events/linkups/new'); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(3000);
     await context.clearCookies({ name: 'mcsa_session' }); const next = await context.newPage(); await signUp(next); await next.close();
-    let loads = 0; page.on('load', () => { loads += 1; }); await context.setOffline(true); await keptWhole(page); await page.waitForTimeout(9000);
+    let loads = 0; page.on('load', () => { loads += 1; }); await signal.cut(page); await keptWhole(page); await page.waitForTimeout(9000);
     console.log(`AWAY ${info.project.name} at ${page.url()} loads ${loads} title ${await page.title()} text ${(await page.locator('body').innerText()).slice(0, 200).replace(/\n/g, ' / ')}`);
     expect(loads, 'it does not go round and round').toBeLessThanOrEqual(1); expect(await page.locator('input[name=publicVenue]:checked').count()).toBe(0); await expect(page.locator('a[href^="tel:"], a[href^="/help"]').first()).toBeAttached();
   });

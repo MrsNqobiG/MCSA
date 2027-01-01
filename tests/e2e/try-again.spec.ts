@@ -67,6 +67,17 @@ test('a file it shares with other pages was lost: one tap brings the page, and M
   expect(await marked(page)).toBe(true);
 });
 
+test('MCSA was opened on the page itself, and a shared file was lost: he has a page he can read, and one tap brings it', async ({ page }) => {
+  const net = await home(page, () => false);
+  net.lost = shared;
+  await page.goto('/?screen=notifs');
+  await notHere(page);
+  expect(net.stopped).toBeGreaterThan(0);
+  net.lost = () => false;
+  await again(page).click();
+  await expect(page.locator(NOTIFS)).toBeVisible({ timeout: 15_000 });
+});
+
 test('no signal at all, for several taps, then it is back: the next tap brings the page', async ({ page }) => {
   const net = await home(page, shared);
   await bell(page).click();
@@ -220,7 +231,8 @@ test('his request for a person is answered while his tap is at work: he is told 
   expect([seen.GET, await marked(page)]).toEqual([0, true]);
 });
 
-test('the answer to a booking comes after he tapped Help on this page: it never covers the numbers, and is there when he leaves them', async ({ page }) => {
+/** he asks for a session, which has no answer yet, and is on Home again; what comes back lets the answer go */
+const booked = async (page: Page) => {
   await page.route('**/api/experts', (r) => r.fulfill({ json: { ok: true, experts: [{ handle: 'ta_expert', profession: 'Counsellor', languages: ['English'] }] } }));
   await page.route('**/api/experts/*/availability', (r) => r.fulfill({ json: { ok: true, days: [{ date: '2027-03-01', dow: 'Mon', d: 1, times: [{ time: '10:00', at: '2027-03-01T08:00:00.000Z', off: false }] }] } }));
   await home(page, itsOwn);
@@ -234,6 +246,49 @@ test('the answer to a booking comes after he tapped Help on this page: it never 
   await expect.poll(() => asked).toBe(1);
   for (let i = 0; i < 2; i++) await page.locator('[data-action="back"]').first().click();
   await page.locator('[data-action="back"], [data-action="tb.go"]').first().click(); // to Home
+  await page.evaluate(() => { (window as unknown as { mark: number }).mark = 1; }); // this helper opened a page itself
+  return () => answer();
+};
+
+test('the answer to a booking comes while his tap is at work: MCSA does not open again over it', async ({ page }) => {
+  const answer = await booked(page);
+  await failed(page);
+  const seen = await opens(page, { HEAD: 2000 });
+  await again(page).click();
+  await expect.poll(() => seen.HEAD).toBe(1);
+  answer();
+  await expect(wait(page)).toContainText('Something you sent was still on its way', { timeout: 15_000 });
+  await expect(page.locator('[data-host-screen="booking"]')).toBeVisible();
+  expect([seen.GET, await marked(page)]).toEqual([0, true]);
+});
+
+test('he is unblocking a man: MCSA does not open again before that has an answer', async ({ page, browser }) => {
+  const ctx = await browser.newContext(), other = await ctx.newPage(), his = 'ta_' + Math.random().toString(36).slice(2, 10);
+  await other.goto('/help');
+  expect(await other.evaluate(async (h) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: 'correct horse battery', role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, his)).toBe(200);
+  const body = 'synthetic unblock check ' + his;
+  expect(await other.evaluate(async (b) => (await fetch('/api/posts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ roomId: 'father', body: b }) })).status, body)).toBe(200);
+  await ctx.close();
+  await page.route('**/api/members/' + his, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), blockedByMe: true } }); });
+  await home(page, itsOwn);
+  let answer = () => {}, asked = 0; const held = new Promise<void>((ok) => { answer = ok; });
+  await page.route('**/api/dm', async (r) => { if (r.request().method() !== 'POST') return r.fallback(); asked++; await held; await r.fallback().catch(() => {}); });
+  await page.locator('[data-screen-label="A4 Home feed"] .post', { hasText: body }).locator('[data-action="p.openMember"]').click();
+  await page.locator('[data-action="member.block"]', { hasText: 'Unblock' }).click();
+  await expect.poll(() => asked).toBe(1);
+  await page.locator('[data-action="back"]').first().click();
+  await failed(page);
+  const seen = await opens(page, {});
+  await again(page).click();
+  await expect.poll(() => seen.HEAD).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  answer();
+  await expect(wait(page)).toContainText('Something you sent was still on its way', { timeout: 15_000 });
+  expect([seen.GET, await marked(page)]).toEqual([0, true]);
+});
+
+test('the answer to a booking comes after he tapped Help on this page: it never covers the numbers, and is there when he leaves them', async ({ page }) => {
+  const answer = await booked(page);
   await failed(page);
   const seen = await opens(page, { HEAD: 3000 });
   await again(page).click();

@@ -479,7 +479,7 @@ import { createRequestWatch } from './request-watch.js';
       const mem = (/** @type {Record<string, unknown>} */ x) => { if (logic.state.x_member?.[handle]) logic.setState({ x_member: { ...logic.state.x_member, [handle]: { ...logic.state.x_member[handle], ...x } } }); };
       mem({ busy: true, said: '' });
       try {
-        const r = await (await import('./message-store')).actSafe(fetch, { kind: 'block', who: myHandle, at: Date.now(), handle, on: false });
+        const r = await going(import('./message-store').then((m) => m.actSafe(fetch, { kind: 'block', who: myHandle, at: Date.now(), handle, on: false })));
         mem({ busy: false });
         if (r.state === 'waits') { mem({ said: (await import('./safety-tools.js')).notYet(r.reason) + ' Until then he stays blocked.' }); return false; }
         if (r.state === 'done') {

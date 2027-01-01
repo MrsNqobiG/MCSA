@@ -8,7 +8,9 @@
   const sleep = (/** @type {number} */ ms) => new Promise((ok) => setTimeout(ok, ms));
   // his finger is on Help or Back as the screen arrives: it waits until he lets go, or the tap would be lost with the button
   const settled = async () => { while (document.querySelector('.wait :active')) await sleep(50); };
-  const late = () => Promise.race([shared().then(load).then(async (m) => { await settled(); return m; }), new Promise((_, no) => setTimeout(() => no('slow'), 12_000))]);
+  /** MCSA was opened on this page: its files all come at once, for asking in turn makes him wait longer. If one is lost his tap opens MCSA again */
+  let direct = typeof location !== 'undefined' && new URLSearchParams(location.search).get('screen') === v.screenId;
+  const late = () => Promise.race([(direct ? load() : shared().then(load)).then(async (m) => { await settled(); return m; }), new Promise((_, no) => setTimeout(() => no('slow'), 12_000))]);
   let screen = $state(late()), why = $state('');
   let gone = false, tried = false, opening = false, leaving = false;
   $effect(() => () => { gone = true; if (leaving) window.stop(); }); // he tapped Back or Help while MCSA was opening again: it does not
@@ -20,10 +22,11 @@
    *  one the browser won't ask for again), and MCSA opens again: never while a request for a person, or words he has not sent, would go with it. */
   const again = async () => {
     const had = waits(); // answered while he waits here: he is told before anything opens
-    why = ''; opening = tried = true;
+    let busy = !v.quiet(); // the same for anything else he sent: its answer may be a notice on this page
+    why = ''; opening = tried = true; direct = false;
     try {
       for (let n = 0; n < 2; n++) try { return await late(); } catch (e) { if (gone || !(await answers())) throw e; if (e === 'slow') break; } // one that hangs is never asked for again in this page
-      const busy = !v.quiet();
+      busy ||= !v.quiet();
       for (let n = 0; !v.quiet() && !gone && n < 240; n++) await sleep(50); // what he sent, or pressed, is still on its way
       const draft = await Promise.race([v.keepDraft(), sleep(4000)]);
       await settled();

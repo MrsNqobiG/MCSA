@@ -64,7 +64,7 @@ test('empty, then money: he asks, an admin says yes, the balance drops, he reads
     await a.getByRole('button', { name: 'Ask privately' }).click();
     await expect(a.locator('#fund-said')).toHaveText('Sent. Only staff can see it.');
     await expect(a.locator('#fund-said')).toBeFocused();
-    await expect(offer(a.getByRole('region', { name: 'Ask for yourself' }))).toContainText('A real person is one tap away'); // it stays, though the box is gone
+    await expect(offer(a.locator('main'))).toContainText('A real person is one tap away'); // it stays, though the box is gone
     await clean(a);
     await a.reload();
     await expect(a.getByRole('region', { name: 'For you', exact: true })).toContainText('With staff');

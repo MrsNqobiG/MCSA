@@ -1087,3 +1087,9 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Nothing is deleted,** and he gets his pages back when he signs in. Help and the numbers always work, whatever this does.
 - **Accepted, as told to the operator:** somebody who switches the phone's data off can open them too, and it hides, it does not lock.
 - Built as F319. This is not a yes to merge. The words on the page are COPY-UNREVIEWED.
+
+## 1 Jan 2027 — Two rules for what the phone keeps (operator, in chat with the Crisis and security builder)
+- **Asked:** "Keep both phone-storage rules as built?" **Answer: "Keep both as built".** The two, as put to the operator:
+  1. An early "I'm not safe" press: if we can't tell how old it is, the app may still ask him about it once (L948).
+  2. Requests he said "No, delete it" to: the phone keeps up to 20 random reference numbers for these, unencrypted, so they aren't sent later (L949).
+- **Not covered:** the other case marked ⟦OPERATOR TO CONFIRM⟧ in `docs/gate0/05-device-storage-policy.md` (L946), and the clinician's and lawyer's questions about these requests.

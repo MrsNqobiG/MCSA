@@ -222,6 +222,7 @@ test('his request for a person is answered while his tap is at work: he is told 
 
 test('the answer to a booking comes after he tapped Help on this page: it never covers the numbers, and is there when he leaves them', async ({ page }) => {
   await page.route('**/api/experts', (r) => r.fulfill({ json: { ok: true, experts: [{ handle: 'ta_expert', profession: 'Counsellor', languages: ['English'] }] } }));
+  await page.route('**/api/experts/*/availability', (r) => r.fulfill({ json: { ok: true, days: [{ date: '2027-03-01', dow: 'Mon', d: 1, times: [{ time: '10:00', at: '2027-03-01T08:00:00.000Z', off: false }] }] } }));
   await home(page, itsOwn);
   let answer = () => {}, asked = 0; const held = new Promise<void>((ok) => { answer = ok; });
   await page.route('**/api/bookings', async (r) => { if (r.request().method() !== 'POST') return r.fallback(); asked++; await held; await r.fulfill({ json: { ok: true } }).catch(() => {}); });

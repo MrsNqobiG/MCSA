@@ -14,7 +14,7 @@ export const MODES = ['Call', 'Video', 'Text'] as const;
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 /**
  * L97 — the SERVER's clock decides when a booking is (pre-mortem B11): the screen's weekday ("Thu 18" — the number is
- * the design's sample date and is ignored) and time ("10:00") become the next such moment in South African time that is
+ * ignored here; `sameDate` below checks it) and time ("10:00") become the next such moment in South African time that is
  * at least config leadMinutes away. The phone's clock is never asked. Returns null for anything it cannot read —
  * never a guess.
  */
@@ -35,11 +35,22 @@ export function nextSlot(day: string, time: string, now: Date = new Date()): Dat
 }
 export type Mode = (typeof MODES)[number];
 
-export async function requestBooking(memberId: string, expertHandle: string, slot: { mode: Mode; day: string; time: string })
+/**
+ * L967: is this the moment he saw? `at` is the exact moment on his screen. A page from before L967 sends only the words
+ * ("Thu 18"), so their number must at least be that day's date. A weekday alone names no date, so there is nothing to compare.
+ */
+export function sameDate(startsAt: Date, saw: { day: string; at?: string }): boolean {
+  if (saw.at !== undefined) return startsAt.getTime() === Date.parse(saw.at);
+  const number = /\d+/.exec(saw.day)?.[0];
+  return !number || Number(number) === new Date(startsAt.getTime() + timeCfg.utcOffsetMinutes * 60_000).getUTCDate();
+}
+
+export async function requestBooking(memberId: string, expertHandle: string, slot: { mode: Mode; day: string; time: string; at?: string })
   : Promise<{ ok: true; id: string; expertHandle: string } | { ok: false; reason: string }> {
   if (!(MODES as readonly string[]).includes(slot.mode)) return { ok: false, reason: 'bad_mode' };
   const startsAt = nextSlot(slot.day, slot.time);
   if (!startsAt) return { ok: false, reason: 'bad_slot' };
+  if (!sameDate(startsAt, slot)) return { ok: false, reason: 'other_date' }; // L967: never another day than the one he saw
   const op = getPool('operational');
   const ex = (await op.query(`SELECT id, handle FROM operational.accounts WHERE lower(handle) = lower($1) AND role = 'expert' AND expert_status = 'verified' AND deletion_requested_at IS NULL`, [expertHandle])).rows[0];
   if (!ex) return { ok: false, reason: 'no_such_expert' };
@@ -50,6 +61,9 @@ export async function requestBooking(memberId: string, expertHandle: string, slo
   try {
     await client.query('BEGIN');
     await client.query(`SELECT pg_advisory_xact_lock(hashtext('booking:' || $1::text))`, [memberId]);
+    // L1604: the very booking he already has (his phone heard no answer and he asks again): it is his, so yes; written and told once
+    const his = (await client.query(`SELECT id FROM operational.bookings WHERE member_account_id = $1 AND expert_account_id = $2 AND starts_at = $3 AND mode = $4 AND status IN ('requested', 'confirmed')`, [memberId, ex.id, startsAt, slot.mode])).rows[0];
+    if (his) { await client.query('ROLLBACK'); return { ok: true, id: his.id, expertHandle: ex.handle }; }
     // F21: one nobody answered in time no longer blocks him
     const open = (await client.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1 AND status = 'requested' AND (starts_at IS NULL OR starts_at > now())`, [memberId])).rows[0].n;
     if (open >= 3) { await client.query('ROLLBACK'); return { ok: false, reason: 'too_many_open' }; }

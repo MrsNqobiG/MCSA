@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { getPool } from './db';
+import { oneTurn } from './one-turn';
 import { auditEvent } from './audit';
 import { notify } from './notifications';
 import { rememberCommunityRoom } from './posts';
@@ -34,13 +35,19 @@ export async function requestFireside(accountId: string, r: { name: string; purp
   if (name.length < 3 || name.length > 40 || !NAME.test(name)) return { ok: false, reason: 'bad_name' };
   const purpose = String(r.purpose ?? '').trim(), language = String(r.language ?? '').trim();
   if (!purpose || purpose.length > 300 || !language || language.length > 20) return { ok: false, reason: 'bad_request' };
-  const op = getPool('operational');
-  const open = (await op.query(`SELECT count(*)::int n FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId])).rows[0].n;
-  if (open >= MAX_OPEN) return { ok: false, reason: 'too_many_open' };
-  const { rows } = await op.query(
-    `INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language]);
-  await auditEvent(accountId, 'fireside.requested', { requestId: rows[0].id }); // ids only
-  return { ok: true, id: rows[0].id };
+  // L1604: the same one, still waiting, asked again (his phone heard no answer) is that request: a yes, written once. One turn per man (L878)
+  const asked = await oneTurn('fireside-ask', accountId, async (q) => {
+    const waiting = (await q.query(`SELECT id, name = $2 AND purpose = $3 AND language = $4 AS same FROM operational.fireside_requests WHERE account_id = $1 AND status = 'requested'`, [accountId, name, purpose, language])).rows as { id: string; same: boolean }[];
+    const his = waiting.find((w) => w.same);
+    if (his) return { id: his.id, again: true };
+    return waiting.length >= MAX_OPEN ? null : { id: (await q.query(
+      `INSERT INTO operational.fireside_requests (account_id, name, purpose, language) VALUES ($1, $2, $3, $4) RETURNING id`, [accountId, name, purpose, language])).rows[0].id as string, again: false };
+  });
+  if (!asked) return { ok: false, reason: 'too_many_open' };
+  const { id } = asked;
+  if (asked.again) return { ok: true, id }; // written down when he first asked
+  await auditEvent(accountId, 'fireside.requested', { requestId: id }); // ids only
+  return { ok: true, id };
 }
 
 export async function myRequests(accountId: string) {

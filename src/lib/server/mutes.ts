@@ -15,8 +15,8 @@ export async function setMute(meId: string, handle: string, on: boolean): Promis
     await op.query(`DELETE FROM operational.mutes USING operational.accounts a WHERE muter_id = $1 AND muted_id = a.id AND lower(a.handle) = lower($2)`, [meId, handle]);
     return { ok: true, on }; // also for a man who has left: nothing of his is muted now
   }
-  const r = await op.query(
-    `INSERT INTO operational.mutes (muter_id, muted_id) SELECT $1, a.id FROM operational.accounts a WHERE lower(a.handle) = lower($2) AND a.id <> $1 AND a.deletion_requested_at IS NULL AND ${SEEN}
+  const r = await op.query( // L836: a man who is leaving too, so a refusal never tells that he is
+    `INSERT INTO operational.mutes (muter_id, muted_id) SELECT $1, a.id FROM operational.accounts a WHERE lower(a.handle) = lower($2) AND a.id <> $1 AND ${SEEN}
      ON CONFLICT (muter_id, muted_id) DO UPDATE SET muter_id = EXCLUDED.muter_id RETURNING 1`, [meId, handle]);
   if (!r.rowCount) return { ok: false, reason: 'not_found' };
   await op.query( // what is still waiting in his list from this man, where the line says whose it is

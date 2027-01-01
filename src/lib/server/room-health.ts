@@ -27,7 +27,7 @@ export async function roomHealth(): Promise<RoomHealth[]> {
           today AS (SELECT (now() AT TIME ZONE 'Africa/Johannesburg')::date AS t)
      SELECT r.id, r.name, r.sensitive,
             ARRAY(SELECT count(p.id)::int FROM d LEFT JOIN operational.posts p
-                     ON p.room_id = r.id AND p.parent_id IS NULL AND NOT p.is_demo
+                     ON p.room_id = r.id AND p.parent_id IS NULL AND NOT p.is_demo AND p.derived_from IS DISTINCT FROM 'held_unpublished' -- L831: never published
                     AND p.created_at >= now() - make_interval(days => $1 + 1) -- review U10: lets the room index cut the scan
                     AND (p.created_at AT TIME ZONE 'Africa/Johannesburg')::date = (SELECT t FROM today) - d.ago
                    GROUP BY d.ago ORDER BY d.ago DESC) AS days,

@@ -25,6 +25,14 @@ function urlFor(store: Store): string | undefined {
 
 const pools = new Map<Store, pg.Pool>();
 
+/**
+ * L819 (operator, 17 Dec): the DATABASE ends a statement at 8 s and an open transaction doing nothing at 15 s. The
+ * client's own query_timeout only stops waiting; without these the statement went on and could still write later.
+ * Work that needs longer says so for its own transaction (run-once.ts, chain-check.ts, monitor-core.js). Migrations
+ * use their own connection and have no limit.
+ */
+export const SERVER_LIMITS = { statement_timeout: 8000, idle_in_transaction_session_timeout: 15_000 };
+
 export function getPool(store: Store): pg.Pool {
   const existing = pools.get(store);
   if (existing) return existing;
@@ -33,7 +41,7 @@ export function getPool(store: Store): pg.Pool {
     throw new Error(`store '${store}' is not configured (set PG_URL_${store.toUpperCase()}); ` +
       `the crisis help path does not depend on this and keeps working`);
   }
-  const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 4000, query_timeout: 8000 });
+  const pool = new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 4000, query_timeout: 8000, ...SERVER_LIMITS });
   // L62: PostgreSQL ending an IDLE connection (restart, failover, pg_terminate_backend) makes the
   // pool emit 'error'. Unheard, Node treats it as fatal and the whole server exits. The pool
   // already discards that client and opens a new one on the next query — so: log the store and

@@ -2,7 +2,7 @@
 // phone keeps for no signal (src/service-worker.ts) never holds a goal's words: that page outlives a log-out.
 import { read, send } from '$lib/recovered-client';
 
-export type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null };
+export type Share = { shareId: string; title: string; cosignedAt: string | null; tweak: string | null; ended: boolean };
 export type Copies = { state: 'ok' | 'signed_out' | 'error'; hasGrootman: boolean; shares: Share[]; backers: { shareId: string; ref: string }[] };
 
 export async function loadCopies(): Promise<Copies> {
@@ -12,7 +12,7 @@ export async function loadCopies(): Promise<Copies> {
 }
 
 /** Every copy of this one goal. His grootman's is known by title only, so it is left out while another goal has the same one. */
-export function copiesOf(goal: { title: string; ref?: string }, others: { title: string }[], c: Pick<Copies, 'shares' | 'backers'>): string[] {
+export function copiesOf(goal: { title: string; ref?: string }, others: { title: string }[], c: { shares: Pick<Share, 'shareId' | 'title'>[]; backers: Copies['backers'] }): string[] {
   return [
     ...c.backers.filter((b) => goal.ref && b.ref === goal.ref).map((b) => b.shareId),
     ...(others.some((o) => o.title === goal.title) ? [] : c.shares.filter((s) => s.title === goal.title).map((s) => s.shareId))

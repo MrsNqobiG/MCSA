@@ -14,3 +14,5 @@
 .plain-page button.ghost { background: var(--white); color: var(--ink); border: 1.5px solid var(--ink); }
 .plain-page .back { min-height: 48px; display: flex; align-items: center; color: var(--ink); font-weight: 700; }
 .plain-page .msg { white-space: pre-wrap; }
+/* F333: read out, not seen */
+.plain-page .heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

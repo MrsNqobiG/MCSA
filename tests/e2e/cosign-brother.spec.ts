@@ -64,7 +64,7 @@ test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then on
     await expect(a.getByText('Status: waiting')).toBeVisible();
     await clean(a);
 
-    await a.goto(`${origin}/cosign`); await a.route('**/cosign?/takeBack', (r) => r.abort()); await a.getByRole('button', { name: /Take it back/ }).click();
+    await a.goto(`${origin}/cosign`); await expect(a.locator('html[data-ready]')).toBeAttached(); await a.route('**/cosign?/takeBack', (r) => r.abort()); await a.getByRole('button', { name: /Take it back/ }).click();
     await expect(a.getByRole('alert')).toBeFocused(); await expect(a.getByRole('alert')).toHaveText("We can't tell if that was saved. Check before you press it again."); await clean(a);
     // no answer at all: after 15 seconds he is taken to the same line, not left on a button far below it
     const slow = await ca.newPage(); await slow.clock.install(); await slow.route('**/cosign?/takeBack', () => {}); await slow.goto(`${origin}/cosign`); await expect(slow.locator('html[data-ready]')).toBeAttached(); await slow.getByRole('button', { name: /Take it back/ }).click(); await expect(slow.getByRole('button', { name: /^Sending/ })).toBeVisible(); await slow.clock.runFor(15_100); await expect(slow.getByRole('alert')).toBeFocused(); await slow.close();

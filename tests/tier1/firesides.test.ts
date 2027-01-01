@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { workDone } from '../../src/lib/server/shutdown';
 import pg from 'pg';
 import { randomBytes } from 'node:crypto';
@@ -293,5 +293,21 @@ describe.skipIf(!HAVE_DB)('private Firesides', () => {
     await workDone();
     const told = await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1 AND created_at > now() - interval '1 minute'`, [a.accountId]);
     expect(told.rowCount, "only b's real reply notified the author").toBe(1);
+  });
+
+  it('L1002: a reply whose author is still being looked up counts as work not done: the stop waits, and he is told', async () => {
+    const posts = await import('../../src/lib/server/posts');
+    const { getPool } = await import('../../src/lib/server/db');
+    const a = await join(), b = await join();
+    const parent = (await posts.createPost({ accountId: a.accountId, roomId: 'father', body: 'top' })) as { postId: string };
+    const pool = getPool('operational'), real = pool.query.bind(pool);
+    const slow = vi.spyOn(pool, 'query').mockImplementation(((...q: unknown[]) =>
+      String(q[0]).includes('AS replier') ? new Promise((r) => setTimeout(r, 700)).then(() => (real as (...x: unknown[]) => unknown)(...q)) : (real as (...x: unknown[]) => unknown)(...q)) as never);
+    try {
+      expect((await posts.createPost({ accountId: b.accountId, roomId: 'father', body: 'reply', parentId: parent.postId })).ok).toBe(true);
+      await workDone();
+      expect(slow.mock.calls.some((q) => String(q[0]).includes('AS replier')), 'the look-up was the slow one').toBe(true);
+    } finally { slow.mockRestore(); }
+    expect((await op.query(`SELECT 1 FROM operational.notifications WHERE account_id = $1`, [a.accountId])).rowCount).toBe(1);
   });
 });

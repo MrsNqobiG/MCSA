@@ -343,6 +343,15 @@ test('F305: the same, and signal never comes: after the last try he is taken to 
   await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
   await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
 });
+/** L1000: the page takes him to the numbers by itself. What was open on it goes, as when he presses HELP himself */
+test('L1000: "Log out?" is up when the page takes him to the numbers itself: nothing lies on top of them', async ({ page, context }) => {
+  await outThenAsks(page, context);
+  await page.locator('[data-action="tb.go"]', { hasText: 'You' }).click(); await page.locator('[data-action="goSettings"]').click(); await page.locator('[data-action="logOut"]').click();
+  await expect(page.locator('[data-host-screen="delete-logout"]')).toBeVisible(); await context.unroute('**/api/crisis/tickets');
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()), page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.panel')).toHaveCount(0);
+  await page.locator('a[href^="tel:"]').first().click({ trial: true, timeout: 2000 });
+});
 
 /** F307: the page was opened with no signal, so it never learnt whose it is; the phone passes to another man before the request goes. */
 const refs = (page: Page) => { const seen: { clientRef: string }[] = []; page.on('request', (r) => { if (r.url().endsWith('/api/crisis/tickets') && r.method() === 'POST') seen.push(r.postDataJSON()); }); return seen; };
@@ -376,4 +385,63 @@ for (const first of ['the open page', 'the queue']) test(`F307: the same page, h
   await expect.poll(() => waiting(page)).toBe(0); expect(new Set([...bodies, ...queued].map((b) => b.clientRef)).size, 'one reference').toBe(1);
   const db = new pg.Client({ connectionString: process.env.PG_URL_OWNER }); await db.connect();
   try { const { id } = (await db.query('SELECT id FROM operational.accounts WHERE handle = $1', [a])).rows[0]; expect(await raisedBy(bodies[0].clientRef)).toEqual([{ raised_by: id }]); expect((await db.query('SELECT 1 FROM clinical.crisis_tickets WHERE raised_by = $1', [id])).rowCount, 'once').toBe(1); } finally { await db.end(); }
+});
+
+/** F306 (operator, 27 Dec 2026: "Yes, let it wait"): his request WAS kept, and the log-out in another tab took that copy. The open page waits for it too. */
+const homeUp = (page: Page) => expect(page.locator('.phone[data-screen="home"]'), 'the page waits for his request').toBeVisible();
+async function takenThenBack(page: Page, context: BrowserContext) {
+  const bodies = refs(page); await askedThenOut(page, context); expect(await waiting(page)).toBe(0);
+  await goHome(page); await page.waitForTimeout(1500); await homeUp(page); return bodies;
+}
+const signal = async (page: Page, context: BrowserContext) => {
+  // listens before the way is open: the page tries by itself too, and that answer may be the one
+  const got = page.waitForResponse((r) => r.url().endsWith('/api/crisis/tickets') && r.ok()); await context.unroute('**/api/crisis/tickets');
+  const [answer] = await Promise.all([got, page.evaluate(() => window.dispatchEvent(new Event('online')))]);
+  expect((await answer.json()).ok).toBe(true);
+};
+test('F306: a log-out in another tab took the kept copy and he goes back from HELP: the page stays, the request goes without his name when signal is back, and he sees that it did', async ({ page, context }) => {
+  const bodies = await takenThenBack(page, context); await signal(page, context);
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Sent to the on-call team, without your name.'); await onceWithoutName(page, bodies);
+  await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+});
+test('F306: the same, and signal never comes: after the last try he is taken to the numbers once, with "Not sent", and the page leaves when he does', async ({ page, context }) => {
+  await takenThenBack(page, context);
+  for (let i = 0; i < 40 && !(await page.locator('.phone[data-screen="help"]').count()); i++) await page.clock.runFor(15_000);
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+});
+for (const end of ['signal comes back', 'signal never comes']) test(`F306: he is on Home when a log-out in another tab takes the kept copy: he reads "Not sent" with the numbers at once, the page goes on trying after he leaves HELP, and ${end}`, async ({ page, context }) => {
+  await join(page, name());
+  expect(await page.evaluate(async () => (await fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ purpose: 'crisis_features', granted: true }) })).status)).toBe(200);
+  const other = await context.newPage(); await open(other, 'settings'); await other.waitForLoadState('networkidle');
+  await open(page, 'help'); await page.waitForLoadState('networkidle'); await page.clock.install(); const bodies = refs(page);
+  await context.route('**/api/crisis/tickets', (r) => r.abort()); await page.getByRole('button', { name: /not safe/i }).first().click(); await expect.poll(() => waiting(page)).toBe(1); await goHome(page); await homeUp(page);
+  await other.locator('[data-action="logOut"]').click(); await other.locator('[data-action="logOutNow"]').click(); await other.waitForURL((u) => u.pathname === '/' && !u.search);
+  const told = async (words: string) => { await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText(words); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); };
+  await told('Not sent: no connection, and this phone could not keep it.'); expect(await waiting(page)).toBe(0); // at once: the clock has not been moved on
+  await goHome(page); await page.waitForTimeout(1500); await homeUp(page); // told once: he is not taken back while it tries
+  if (end === 'signal comes back') { await signal(page, context); await told('Sent to the on-call team, without your name.'); await onceWithoutName(page, bodies); }
+  else { for (let i = 0; i < 40 && !(await page.locator('.phone[data-screen="help"]').count()); i++) await page.clock.runFor(15_000); await told('Not sent: no connection, and this phone could not keep it.'); }
+  await goHome(page); await page.waitForURL((u) => u.pathname === '/' && !u.search);
+});
+/** remembers each screen but HELP that is drawn and not hidden, for a moment or longer */
+const watchHome = (page: Page) => page.evaluate(() => { const w = window as unknown as { saw: string[] }; w.saw = []; new MutationObserver(() => { const el = document.querySelector('.phone'); if (el && el.getAttribute('data-screen') !== 'help' && getComputedStyle(el).visibility !== 'hidden') w.saw.push(String(el.getAttribute('data-screen'))); }).observe(document.body, { subtree: true, childList: true, attributes: true }); });
+for (const from of ['Home', 'HELP']) test(`F306: another man signs in on the phone while the page waits on ${from}: it shows the numbers and nothing of the first man's, and his request goes once, under nobody's name`, async ({ page, context, browser }) => {
+  const b = name(), elsewhere = await browser.newContext(); const p = await elsewhere.newPage(); await join(p, b); await elsewhere.close();
+  const bodies = refs(page); await askedThenOut(page, context);
+  if (from === 'Home') { await goHome(page); await page.waitForTimeout(800); await homeUp(page); }
+  const other = await context.newPage(); await other.goto('/signin'); await other.fill('input[name="handle"]', b); await other.fill('input[name="passphrase"]', PASS); await submitForm(other, other.locator('form button')); await other.waitForURL(/screen=home/);
+  await expect(page.locator('.phone[data-screen="help"]')).toBeVisible({ timeout: 15_000 }); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(/sl_[a-z0-9]{4,}/);
+  await signal(page, context); await expect(page.locator('.phone')).toContainText('without your name'); await onceWithoutName(page, bodies); await expect(page.locator('body')).not.toContainText(/sl_[a-z0-9]{4,}/);
+  // off HELP: never his Home, not for a moment
+  await watchHome(page);
+  await goHome(page); const saw = await page.evaluate(() => (window as unknown as { saw?: string[] }).saw ?? []).catch(() => [] as string[]); expect(saw).toEqual([]);
+  await expect.poll(() => { const u = new URL(page.url()); return u.pathname === '/' && u.searchParams.get('screen') !== 'help'; }).toBe(true); // it may ask to go twice, and the browser drops the first
+});
+test('F306: another man has just signed in and only his cookie says so, nothing has told this page yet: off HELP, the first man\'s Home is not drawn for a moment', async ({ page, context }) => {
+  const bodies = refs(page); await askedThenOut(page, context); await signal(page, context); await expect(page.locator('.phone')).toContainText('without your name'); await onceWithoutName(page, bodies);
+  await page.evaluate(() => { document.cookie = 'mcsa_named=' + 'ab'.repeat(8) + '; path=/; secure; samesite=lax'; });
+  await watchHome(page); await goHome(page); const saw = await page.evaluate(() => (window as unknown as { saw?: string[] }).saw ?? []).catch(() => [] as string[]); expect(saw).toEqual([]);
+  await expect.poll(() => { const u = new URL(page.url()); return u.pathname === '/' && u.searchParams.get('screen') !== 'help'; }).toBe(true); // it may ask to go twice, and the browser drops the first
 });

@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import { limited } from '$lib/server/ratelimit';
 import { crewMan, crewNo as no } from '$lib/server/crew-http';
 import { myCrews, requestCrew } from '$lib/server/crews';
+import { leavingNo } from '$lib/server/leaving';
 
 const Ask = z.strictObject({ name: z.string().min(1).max(60), theme: z.string().min(1).max(60), language: z.string().min(1).max(60), time: z.string().min(1).max(60), province: z.string().min(1).max(60).nullable(), extraLine: z.string().max(200).optional(), agreed: z.literal(true) });
 
@@ -22,6 +23,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   if (await limited(`crew-ask:${me.id}`, 10, 60 * 60 * 1000)) return no('rate_limited');
   const b = Ask.safeParse(await request.json().catch(() => null));
   if (!b.success) return no('bad_request');
+  const leaving = (await leavingNo(me.id)); // L834
+  if (leaving) return leaving;
   const r = await requestCrew(me.id, b.data); // only with his yes to the charter
   return r.ok ? json(r) : no(r.reason);
 };

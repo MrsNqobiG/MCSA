@@ -134,6 +134,18 @@ describe.skipIf(!HAVE_DB)('Man Power and challenges (Tier 1)', () => {
     expect(ends.week).toBe(true);
   });
 
+  it('L1604: the challenge he sent, still waiting, sent again is that same one; anything else about it, or another man, is told the truth: busy', async () => {
+    const [a, mate, b] = [await man(), await man(), await man()], [ra, rb, rc] = [await room(), await room(), await room()];
+    await join(ra, a, mate); await join(rb, b);
+    const send = (m: Man, to = rb, theme = 'braai') => ch.sendChallenge(m.accountId, { from: ra, to, theme }, now);
+    const first = await send(a) as { ok: true; id: string };
+    expect(first.ok).toBe(true);
+    expect(await send(a)).toEqual(first);
+    for (const r of [await send(mate), await send(a, rc), await send(a, rb, 'rugby')]) expect(r).toEqual({ ok: false, reason: 'busy' });
+    expect((await owner.query(`SELECT count(*)::int n FROM audit.log WHERE actor = $1 AND event_type = 'challenge.sent'`, [a.accountId])).rows[0].n).toBe(1);
+    expect((await owner.query(`SELECT count(*)::int n FROM operational.fireside_challenges WHERE from_room = $1`, [ra])).rows[0].n).toBe(1);
+  });
+
   it('play counts in full, cheer counts half, a tie is a draw, and no number is ever stored or returned', async () => {
     // 20 play against 15 play + 10 cheer = 20: a draw
     const one = await running(20, 15), c = await man(10);

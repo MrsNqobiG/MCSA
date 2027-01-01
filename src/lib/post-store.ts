@@ -8,6 +8,7 @@
  */
 import { change, drop, later, mayKeep, mend, onlyFor, onPhone, put, rows, sendLater, sending, setLater, settle, type Draft, type Post } from './message-store';
 import { send } from './recovered-client';
+import { HELP_FIRST } from './leaving-words';
 import { notYet } from './safety-tools.js';
 export { keepPosts, showPosts } from './message-store';
 
@@ -19,7 +20,7 @@ type Words = Post['post'];
 
 const STOP = new Set(['offline', 'signed_out', 'other_man']);
 const LATER = new Set(['rate_limited', 'error', 'busy']); // the server could not do it now: it waits
-const WHY: Record<string, string> = { paused: 'A moderator paused your posting in this room for now.' };
+const WHY: Record<string, string> = { paused: 'A moderator paused your posting in this room for now.', leaving: 'You asked us to delete your account. To post again, cancel that under Privacy.' }; // L831
 const waiting = async (who: string) => (await rows()).flatMap((r) => (r.value.kind === 'post' && r.value.who === who ? [{ id: r.id, value: r.value }] : [])).sort((a, b) => a.id - b.id);
 const isDraft = (v: { kind: string }) => v.kind === 'draft';
 /** a post as the composer holds it */
@@ -102,7 +103,7 @@ const ago = (at: number) => { const m = Math.max(0, Math.round((Date.now() - at)
 /** a post that waits, as Home shows it */
 const asRow = ({ id, value: { post, room, at, no } }: { id: number; value: Post }) => ({
   id: 'w:' + id, who: 'me', room, roomId: post.roomId, time: ago(at), text: post.body, rally: false, respectN: 0, solN: 0, respectAvs: [], solAvs: [],
-  pending: true, waits: id, says: no ? `Not posted. ${WHY[no] ?? 'MCSA could not take it.'}` : notYet('')
+  pending: true, waits: id, says: no ? `${no === 'leaving' ? HELP_FIRST + ' ' : ''}Not posted. ${WHY[no] ?? 'MCSA could not take it.'}` : notYet('')
 });
 /** F299: the phone has just kept what he shared on this page: that is said from the save itself, in the place of "Sending…". It is his own post, on his
  *  screen already; what else the phone keeps is shown by showWaiting(), which asks first whose it is. */

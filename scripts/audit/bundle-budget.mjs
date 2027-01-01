@@ -9,7 +9,7 @@
  *  - The total of all chunks is printed for information only (it grows with every lazily loaded screen).
  *  - Crisis card ≤ 50 KB raw with zero <script>, ABSOLUTE, for both the generated card and static/help-card.html.
  * Runs against the build output; loudly SKIPs (exit 2) when there is no build.
- * BUNDLE_CLIENT_DIR / BUNDLE_APP_JS override the build paths (tests/unit/bundle-budget.test.ts uses them).
+ * BUNDLE_CLIENT_DIR / BUNDLE_APP_JS override the build paths, BUNDLE_LATE_SHARED the file of L1700 (tests/unit/bundle-budget.test.ts uses them).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,6 +75,27 @@ for (const r of routes) {
   if (r.route === '/') home = size;
   if (size > worst.kb) worst = { route: r.route, kb: size };
   if (size > BUDGET_KB) failures.push(`first load of ${r.route} ${size.toFixed(1)} KB gz > ${BUDGET_KB} KB budget`);
+}
+
+// ---- L1700: a screen fetched later needs no file that can fail inside it ------------------------------------
+// WebKit never asks again for a file that failed inside another, so "Try again" could not work. Each file these screens share is
+// asked for by name first, in the steps shared() really has (src/lib/look/late-shared.js), or is in the first load.
+const sharedJs = fs.readFileSync(process.env.BUNDLE_LATE_SHARED || path.join(ROOT, 'src', 'lib', 'look', 'late-shared.js'), 'utf8');
+const steps = (/export const shared = (.*)/.exec(sharedJs)?.[1] ?? '').split('.then(').map((s) => [...s.matchAll(/import\('([^']+)'\)/g)].map((m) => path.basename(m[1], '.svelte')));
+const homeRoute = routes.find((r) => r.route === '/');
+const later = Object.keys(manifest).filter((k) => /^src\/lib\/screens\/.+\.svelte$/.test(k) && manifest[k].isDynamicEntry);
+const named = new Set(fs.readFileSync(path.join(ROOT, 'src', 'lib', 'mockup', 'Phone.svelte'), 'utf8').match(/(?<=<LaterScreen load=\{\(\) => import\('\.\.\/)screens\/\w+\.svelte/g));
+if (!process.env.BUNDLE_CLIENT_DIR || later.length) {
+  const missing = [...named].filter((n) => !later.includes('src/lib/' + n));
+  if (!process.env.BUNDLE_CLIENT_DIR && (!named.size || missing.length)) failures.push(`later screens not found in the build: ${missing.join(', ') || 'all'}`);
+  const have = g.routeLoad(homeRoute);
+  const inside = (k) => [...g.closure([k])].filter((x) => x !== k && !have.has(x)).map((x) => manifest[x].name ?? x);
+  for (const step of steps) { // files of one step start together, so none of them may need another
+    const keys = step.map((name) => [name, Object.keys(manifest).find((x) => manifest[x].name === name && !x.startsWith('node_modules/'))]);
+    for (const [name, k] of keys) if (k && inside(k).length) failures.push(`${name} needs ${inside(k).join(', ')}, not asked for before it in late-shared.js`);
+    for (const [, k] of keys) if (k) have.add(k);
+  }
+  for (const k of later) if (inside(k).length) failures.push(`${k} shares ${inside(k).join(', ')}: ask for it in shared(), late-shared.js`);
 }
 
 // ---- information only ------------------------------------------------------------------------------------

@@ -31,6 +31,7 @@ for (const [name, answer] of [['comes 2 s late', 'late'], ['does not come', 'nev
     await expect.poll(() => held).toBeGreaterThan(0); // L895: the waiting page can show before the route above has read the file
     if (answer === 'never') { await expect(wait).toContainText('We could not get this page'); open = true; await wait.getByRole('button', { name: 'Try again' }).click(); }
     await expect(page.locator(NOTIFS)).toBeVisible();
+    await page.unrouteAll({ behavior: 'ignoreErrors' }); // L1700: other files may still be on their way through the route above as the test ends
   });
 
 test.describe('with the offline worker', () => {

@@ -16,6 +16,8 @@ const running = new Set<Promise<unknown>>();
 const onStop = new Set<() => void>();
 let stopping = false;
 let installed = false;
+/** For a job that waits its turn: once the stop has begun it gives up the wait. */
+export const isStopping = (): boolean => stopping;
 
 /** Run one background job unless the server is stopping, and remember it until it ends. The job handles its own errors. */
 export function background(job: () => Promise<unknown>): void {

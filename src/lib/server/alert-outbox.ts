@@ -1,7 +1,7 @@
 import cfg from '../../../config/alerting.v0.json';
 import { getPool, storeConfigured } from './db';
 import { log } from './log';
-import { background } from './shutdown';
+import { background, isStopping } from './shutdown';
 import { runOnce } from './run-once';
 import { pushTo } from './staff-push';
 import { smsTo } from './staff-sms';
@@ -29,7 +29,7 @@ import { smsTo } from './staff-sms';
  *   - a flood of help requests (which are never refused) can never become a flood of alerts: each tick sends AT MOST
  *     ONE message per person per channel, saying how many are waiting ("12 people are waiting…"), covering every
  *     pending alert for them — so an old backlog cannot starve a new request either;
- *   - the immediate tick on a new request is debounced (requestTick).
+ *   - the immediate tick on a new request is spaced (requestTick), and never dropped (L848).
  * Honest limits: delivery is at-least-once across a crash between sending and the commit; the roster is read from the
  * operational store at each tick; escalation recipients are a placeholder role until people are named.
  */
@@ -43,13 +43,34 @@ const textFor = (n: number) => (n <= 1 ? cfg.alertText : cfg.alertTextMany.repla
 let ticksStarted = 0;
 /** For tests: how many ticks this process has started. */
 export const _ticksStarted = () => ticksStarted;
-let lastRequested = 0;
-/** L103: start a tick now unless one was asked for in the last 2 s (a burst of new requests starts at most one). */
+/**
+ * L103, L848: a new request starts a round now. Rounds asked for here begin at least 2 s apart, so a burst is a few messages,
+ * not one each; a request inside those 2 s is not dropped, it gets the round that begins when they end. If a round is
+ * running (here or on another server), this one takes its turn straight after it, never beside it (L96).
+ * Left for the 10 s timer (hooks.server.ts): the requests of a round that fails (the database refuses, say), or that gets no
+ * turn in 10 s. Times are on performance.now(): the server's own clock can be set back.
+ */
+const GAP_MS = 2000, TURN_MS = 200, GIVE_UP_MS = 10_000;
+let lastBegan = -Infinity; // when the last round asked for here had its turn, or gave up
+let due: ReturnType<typeof setTimeout> | undefined; // the round that begins when the 2 s end
+let waitsItsTurn: symbol | null = null; // a round is asked for and has not read who is waiting yet, so it will see every request kept by now
 export function requestTick(): void {
-  const now = Date.now();
-  if (now - lastRequested < 2000) return;
-  lastRequested = now;
-  background(() => outboxTick()); // F42: not while stopping; the request waits in the store for the next server
+  if (waitsItsTurn) return;
+  const wait = lastBegan + GAP_MS - performance.now();
+  if (wait > 0) { due ??= setTimeout(startRound, wait).unref(); return; }
+  startRound();
+}
+function startRound(): void {
+  clearTimeout(due); due = undefined;
+  if (waitsItsTurn) return;
+  background(async () => { // F42: not while stopping; the request waits in the store for the next server
+    const me = (waitsItsTurn = Symbol()), begun = () => { if (waitsItsTurn === me) { waitsItsTurn = null; lastBegan = performance.now(); } }; // only its own mark
+    try {
+      const until = performance.now() + GIVE_UP_MS;
+      while (!(await round(new Date(), begun)) && !isStopping() && performance.now() < until) await new Promise((r) => setTimeout(r, TURN_MS));
+    } catch { log.error('alert_outbox_failed', {}); // the timer tries again
+    } finally { begun(); }
+  });
 }
 
 const fakeSent: Delivery[] = [];
@@ -74,7 +95,14 @@ async function send(d: Delivery): Promise<boolean> {
   return false; // 'none': kept pending and counted
 }
 
-export async function outboxTick(now: Date = new Date()): Promise<{ planned: number; cancelled: number; sent: number }> {
+type Round = { planned: number; cancelled: number; sent: number };
+/** One round now, or nothing if one is running: the timer's way (hooks.server.ts). */
+export async function outboxTick(now: Date = new Date()): Promise<Round> {
+  return (await round(now)) ?? { planned: 0, cancelled: 0, sent: 0 };
+}
+
+/** null: another round is running, here or on another server. `begins` is called once this one has its turn, before it reads who waits. */
+async function round(now: Date, begins?: () => void): Promise<Round | null> {
   if (!storeConfigured('clinical') || !storeConfigured('operational')) return { planned: 0, cancelled: 0, sent: 0 };
   ticksStarted++;
   const op = getPool('operational');
@@ -88,6 +116,7 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
   const backups = roster.filter((r) => r.is_backup).map((r) => r.account_id);
 
   const run = await runOnce('clinical', 'alert-outbox', async (cl) => {
+    begins?.();
     let planned = 0;
     // every request still waiting for a person, however old (SG1); one statement per step, whatever the number waiting
     const slot = Math.floor(now.getTime() / 1000 / cfg.remindEverySeconds);
@@ -140,7 +169,7 @@ export async function outboxTick(now: Date = new Date()): Promise<{ planned: num
     }
     return { planned, cancelled, sent };
   });
-  if (!run.ran) return { planned: 0, cancelled: 0, sent: 0 };
+  if (!run.ran) return null;
   if (run.result.planned || run.result.sent) log.info('alert_outbox', { count: run.result.sent }); // counts only, never ids
   return run.result;
 }

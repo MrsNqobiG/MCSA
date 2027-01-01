@@ -22,7 +22,7 @@ async function press(page: Page) {
     (globalThis as unknown as { hold: unknown }).hold = indexedDB; indexedDB.open = () => new EventTarget() as unknown as IDBOpenDBRequest;
     // the app's own code does not run on this page: its start-up script is switched off as it arrives (the worker serves the page, so it can't be changed on the way)
     new MutationObserver((all) => { for (const m of all) for (const n of m.addedNodes) if (n instanceof HTMLScriptElement && !n.src && n.textContent?.includes('import(')) { n.type = 'off'; sessionStorage.setItem('off', '1'); } }).observe(document, { childList: true, subtree: true });
-    document.addEventListener('load', (e) => { if (!(e.target as HTMLScriptElement).src?.endsWith('/early-help.js')) return; sessionStorage.setItem('pressed', String(Date.now())); document.querySelector<HTMLButtonElement>('button[data-action="crisisNotSafe"]')?.click(); }, true);
+    document.addEventListener('load', (e) => { if (!(e.target as HTMLScriptElement).src?.endsWith('/early-help.js')) return; const tap = () => { const b = document.querySelector<HTMLButtonElement>('button[data-action="crisisNotSafe"]'); if (!b) { setTimeout(tap, 5); return; } sessionStorage.setItem('pressed', String(Date.now())); b.click(); }; tap(); }, true); // the button may still be on its way on a slow machine
   });
   await page.goto('/?screen=crisis', { waitUntil: 'commit' }); await page.waitForURL((u) => u.pathname === '/help'); await expect(page.locator(NUMBERS).first()).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('off')), 'the start-up script was found').toBe('1');

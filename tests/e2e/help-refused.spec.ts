@@ -47,10 +47,10 @@ for (const off of [true, false]) test('kept, and refused at a later open: he is 
   await page.goto('about:blank'); await page.unroute(TICKETS); if (!off) await no(page); // he leaves while there is no signal: a page still open tries again by itself, and hears the answer there
   await open(page, 'home');
   await expect(page.locator('.phone')).toHaveAttribute('data-screen', 'help'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
-  await expect(line(page)).toHaveText(off ? 'Your saved request for help was not sent: Crisis features is switched off. The numbers above work now.' : REFUSED);
-  await expect.poll(() => waiting(page)).toBe(0); expect(await tickets(handle)).toBe(0);
+  await expect(page.locator(off ? '[data-host="ask-now"]' : '.phone')).toContainText(off ? 'Your saved request for help was not sent: Crisis features is switched off. The numbers above work now.' : 'Your saved request for help was not sent. The numbers above work now.');
+  await expect.poll(() => waiting(page), 'L946: refused for his switch only, it stays until he has answered').toBe(off ? 1 : 0); expect(await tickets(handle)).toBe(0);
   if (!off) return;
-  await page.locator('[data-action="askNowYes"]').click(); await expect.poll(() => tickets(handle), { timeout: 15_000 }).toBe(1);
+  await page.locator('[data-action="askNowYes"]').click(); await expect.poll(() => tickets(handle), { timeout: 15_000 }).toBe(1); await expect.poll(() => waiting(page)).toBe(0);
 });
 
 test('a kept one that belongs to another man is refused: the man who is here is not taken anywhere and reads nothing of it', async ({ page }) => {

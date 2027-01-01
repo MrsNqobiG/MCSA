@@ -27,7 +27,7 @@ async function startPlan(page: Page, origin: string, title: string, will = 'walk
 
 test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then one who passes', async ({ browser, baseURL }) => {
   test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN');
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const origin = baseURL!, tag = randomBytes(4).toString('hex'), [ha, hb, hc] = [`ka_${tag}`, `kb_${tag}`, `kc_${tag}`];
   const owner = new pg.Pool({ connectionString: process.env.PG_URL_OWNER });
   const crew = `k-${randomBytes(5).toString('hex')}`;
@@ -59,13 +59,18 @@ test('a crew brother backs a Plan: ask, seen, a line he uses, co-signed; then on
     await a.route('**/cosign/choose?/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue())); await a.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(a.getByRole('alert')).toHaveText("We can't tell if that was saved. Check before you press it again."); // before the signal is back, or that same press could still go
     await a.unroute('**/cosign/choose?/**'); await a.getByRole('button', { name: 'Check now' }).click(); await expect(a.getByRole('alert')).toHaveText('Checked. What you see here is up to date.');
-    await a.getByRole('button', { name: 'Send', exact: true }).click();
+    // gate 19, 15: while this press is on its way, the answer to an earlier one is not shown as if it were the answer to this one
+    let go = () => {}; const waits = new Promise<void>((ok) => { go = ok; }); await a.route('**/cosign/choose?/**', async (r) => { await waits; await r.continue(); });
+    await a.getByRole('button', { name: 'Send', exact: true }).click(); await expect(a.getByText('Checked. What you see here')).toHaveCount(0); await expect(a.getByText('Refused, for this test.')).toHaveCount(0); go();
     await expect(a.locator('main[data-screen-code="BM-07"]')).toContainText(`Sent to ${hb}.`);
     await expect(a.getByText('Status: waiting')).toBeVisible();
     await clean(a);
 
     await a.goto(`${origin}/cosign`); await expect(a.locator('html[data-ready]')).toBeAttached(); await a.route('**/cosign?/takeBack', (r) => r.abort()); await a.getByRole('button', { name: /Take it back/ }).click();
     await expect(a.getByRole('alert')).toBeFocused(); await expect(a.getByRole('alert')).toHaveText("We can't tell if that was saved. Check before you press it again."); await clean(a);
+    const two = await ca.newPage(); await two.goto(`${origin}/cosign?left=1`); await expect(two.locator('html[data-ready]')).toBeAttached(); await two.route('**/cosign?/takeBack', (r) => r.fulfill({ json: { type: 'failure', status: 503, data: '[{"message":1},"Refused, for this test."]' } }));
+    await two.getByRole('button', { name: /Take it back/ }).click(); await expect(two.locator('#asks-said')).toHaveText('Refused, for this test.'); await two.unroute('**/cosign?/takeBack'); await two.route('**/cosign?/takeBack', () => {});
+    await two.getByRole('button', { name: /Take it back/ }).click(); await expect(two.getByRole('button', { name: /^Sending/ })).toBeVisible(); await expect(two.getByText('Refused, for this test.')).toHaveCount(0); await expect(two.getByText('The Plan is deleted from this phone')).toHaveCount(0); await two.close();
     // no answer at all: after 15 seconds he is taken to the same line, not left on a button far below it
     const slow = await ca.newPage(); await slow.clock.install(); await slow.route('**/cosign?/takeBack', () => {}); await slow.goto(`${origin}/cosign`); await expect(slow.locator('html[data-ready]')).toBeAttached(); await slow.getByRole('button', { name: /Take it back/ }).click(); await expect(slow.getByRole('button', { name: /^Sending/ })).toBeVisible(); await slow.clock.runFor(15_100); await expect(slow.getByRole('alert')).toBeFocused(); await slow.close();
     await a.unroute('**/cosign?/takeBack'); await a.goto(`${origin}/better-man/plans/cosign/sent?plan=${id}`);

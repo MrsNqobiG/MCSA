@@ -194,3 +194,7 @@ test('"you\'re signed out, something is saved" is on the screen of an open page,
     await post(page, '/api/auth/signout', {}); await page.goto('/help'); await page.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase('mcsa-queue'); r.onsuccess = r.onerror = r.onblocked = ok; }));
   }
 });
+test('gate 19, 6: every timed check failed, and he comes back to the app later: MCSA is asked once more, and the question he was left with is put right', async ({ page }) => {
+  const { bodies } = await asked(page, { out: true }); for (const s of [11_000, 31_000, 91_000]) await page.clock.runFor(s); await page.unroute('**/api/me');
+  await settled(page, () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))); await expect(page.locator(ASK)).toContainText('It goes without your name'); expect(bodies, 'never by itself').toEqual([]);
+});

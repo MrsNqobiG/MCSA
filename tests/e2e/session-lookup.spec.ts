@@ -40,9 +40,19 @@ test('it asks again after 10, 30 and 90 seconds, then stops; a good answer ends 
   }
   await page.clock.runFor(3600_000);
   expect(asked, 'no loop').toBe(4);
+  // gate 19, 6: he comes back to the app. Once, however often he looks, and not again within half a minute
+  const look = () => page.evaluate(() => { for (let i = 0; i < 3; i++) document.dispatchEvent(new Event('visibilitychange')); }); await look(); await settle(5); await look(); await page.clock.runFor(5000); expect(asked).toBe(5);
+  await page.clock.runFor(3600_000); expect(asked, 'and that is no loop either').toBe(5); asked = 4;
   ok = true;
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect.poll(() => asked).toBe(5);
   await page.clock.runFor(3600_000);
   expect(asked).toBe(5);
+});
+
+test('gate 19, 7: one more check that fails, because he came back to the app, does not call off the timed one that was still to come', async ({ page }) => {
+  await page.clock.install(); let asked = 0; await page.route('**/api/me', (r) => { asked++; return r.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' }); });
+  const settle = async (n: number) => { await expect.poll(() => asked).toBe(n); await page.clock.runFor(2_000); };
+  await page.goto('/?screen=home'); await settle(1); await page.clock.runFor(10_000); await settle(2); await page.clock.runFor(30_000); await settle(3);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await settle(4); await page.clock.runFor(90_000); await settle(5); await page.clock.runFor(3600_000); expect(asked).toBe(5);
 });

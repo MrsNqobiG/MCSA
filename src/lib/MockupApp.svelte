@@ -472,14 +472,14 @@ import { createRequestWatch } from './request-watch.js';
     // F17: a signed-in man's messages are their own pages (/messages); the server decides who may write to whom
     openInbox: () => { location.assign('/messages'); },
     openDm: (handle) => { if (!signedIn) { del = 'signin'; return; } location.assign('/messages/ask?handle=' + encodeURIComponent(handle)); },
-    blockDm: async (handle, on) => {
+    blockDm: (handle, on) => going((async () => {
       if (on) { location.assign('/safety/block?handle=' + encodeURIComponent(handle)); return true; } // F19: the block page says what it does, and asks about a crew they share (N10, MS-13)
       if (!myHandle) { location.assign('/settings/blocked/unblock?handle=' + encodeURIComponent(handle)); return true; } // F30: that page finds out who he is
       // review U11: A15 shows the block as busy while it travels (no second tap, no guessed label)
       const mem = (/** @type {Record<string, unknown>} */ x) => { if (logic.state.x_member?.[handle]) logic.setState({ x_member: { ...logic.state.x_member, [handle]: { ...logic.state.x_member[handle], ...x } } }); };
       mem({ busy: true, said: '' });
       try {
-        const r = await going(import('./message-store').then((m) => m.actSafe(fetch, { kind: 'block', who: myHandle, at: Date.now(), handle, on: false })));
+        const r = await (await import('./message-store')).actSafe(fetch, { kind: 'block', who: myHandle, at: Date.now(), handle, on: false });
         mem({ busy: false });
         if (r.state === 'waits') { mem({ said: (await import('./safety-tools.js')).notYet(r.reason) + ' Until then he stays blocked.' }); return false; }
         if (r.state === 'done') {
@@ -490,7 +490,7 @@ import { createRequestWatch } from './request-watch.js';
       } catch { /* unchanged */ }
       mem({ busy: false, said: copyOverrides.additions.memberBlockFailed.value });
       return false;
-    },
+    })()), // L1700: on its way until he can be told how it ended
     // M5.3: the majita rally — ask, read, write a word (words are ordinary replies: same path, same pre-sort)
     requestRally: async (postId, on, undo) => {
       if (!signedIn) { undo?.(); del = 'signin'; return; }

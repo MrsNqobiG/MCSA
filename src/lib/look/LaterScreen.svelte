@@ -25,7 +25,7 @@
     let busy = !v.quiet(); // the same for anything else he sent: its answer may be a notice on this page
     why = ''; opening = tried = true; direct = false;
     try {
-      for (let n = 0; n < 2; n++) try { return await late(); } catch (e) { if (gone || !(await answers())) throw e; if (e === 'slow') break; } // one that hangs is never asked for again in this page
+      for (let n = 0; n < 2; n++) try { const M = await late(); if (waits() === 'asked') v.askAgain(); return M; } catch (e) { if (gone || !(await answers())) throw e; if (e === 'slow') break; } // one that hangs is never asked for again in this page
       busy ||= !v.quiet();
       for (let n = 0; !v.quiet() && !gone && n < 240; n++) await sleep(50); // what he sent, or pressed, is still on its way
       const draft = await Promise.race([v.keepDraft(), sleep(4000)]);

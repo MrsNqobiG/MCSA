@@ -303,6 +303,21 @@ test('the answer to a booking comes after he tapped Help on this page: it never 
   await expect(panel).toBeVisible();
 });
 
+test('the page comes at his tap, and his request for a person has not gone: that tap sends it again too', async ({ page }) => {
+  const net = await home(page, shared);
+  const t = await tickets(page);
+  await notSafe(page);
+  await expect.poll(() => t.tries, { timeout: 30_000 }).toBeGreaterThanOrEqual(3); // the next one on the schedule is far off now
+  await page.locator('[data-action="back"]').first().click();
+  await failed(page);
+  const before = t.tries;
+  net.lost = () => false; t.open = true;
+  await again(page).click();
+  await expect(page.locator(NOTIFS)).toBeVisible();
+  await expect.poll(() => t.tries, { timeout: 2000 }).toBe(before + 1);
+  expect([t.sent, await marked(page)]).toEqual([1, true]);
+});
+
 test('a page that did come: "I need help now" is as it always was, also with a request for a person waiting', async ({ page }) => {
   await home(page, () => false);
   const t = await tickets(page);

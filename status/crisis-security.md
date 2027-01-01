@@ -1,3 +1,13 @@
+# Crisis and security: 1 January, 12:05 UTC: WebKit on the sign-in branch: 1,861 passed, 5 failed, two of them still to be explained
+
+**Limits first:** nothing new is merged or passed. Chromium and phone-size Chrome are running on the same branch; then repeats; then review 19.
+
+- **The handle lost on /signin in WebKit is gone** with the newer `typed-by.js` (`52df16ea`): all three tests that failed before pass on the joined code. Nothing for the owner of F320 to do.
+- **Two of the five (F316, `log-out-help-closed.spec.ts:261`) were the test:** my branch says "We can't tell if it was sent" of a request cut off while the phone says it has signal; the test expected the older words. Repaired on my branch only. Nothing to change in PR 169.
+- **One is on main:** the first "Try again" in `src/lib/look/LaterScreen.svelte`. It has been put to the operator as a task of its own.
+- **Two are not explained yet, once each:** after a sign-in the phone's marker was not there within 5 s (`kept-after-log-out.spec.ts:78`), and the question about a kept request did not come within 20 s (`kept-help-consent-order.spec.ts:161`). Both are repeated after the Chrome runs. Review 19 waits for the answer.
+- **F318's second send after a tapped number had no unit tests;** eight are added on my branch (`tests/unit/help-number-tap.test.ts`). They pass on F318's code as it is.
+
 # Crisis and security: 1 January, 11:15 UTC: both branches now stand on main `1a59cd86`; being measured again before reviews 19 and 17
 
 **Limits first:** nothing new is merged or passed. The browsers have to run again on the joined code.

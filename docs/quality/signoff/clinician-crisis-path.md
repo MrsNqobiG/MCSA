@@ -33,6 +33,7 @@ Raised by the 10 Nov review, for the clinician (and the operator, who approved t
 | `config/crisis-retry.v0.json` | How often the phone retries "I'm not safe" while open; `lateTicketMaxAgeSeconds` (whether a very late request is still raised) |
 | `config/crisis-ticket-lifecycle.v0.json` | The claim lease (600 s), what "first contact made" and "still with him" mean, and when a lapsed claim returns to the queue |
 | `config/copy-overrides.v0.json` | The plain lines a man sees on the crisis path ("Sent to the on-call team", "Saved on this phone, not sent yet", the heavy-day card) |
+| `src/lib/look/LaterScreen.svelte` (L1700) | Four lines on a page that did not arrive, when he has pressed "I'm not safe right now": "Your request for a person has not gone yet. Please use a number now: tap Help." · "Your request for a person was not sent. Please use a number now: tap Help." · "Before the on-call team can be told, you have to answer a question. Tap Help: the numbers and the question are there." · "Tap Help to see what happened to your request for a person. To get this page, try again." |
 
 Decide each value, in writing, with the date.
 

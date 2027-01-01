@@ -17,6 +17,7 @@
   import { attemptsAtSeconds, attemptTimeoutMs, earlyTapMinutes, jitterFraction, statusAtSeconds } from '../../config/crisis-retry.v0.json';
   import { enqueue, flush, removeWhere, rememberSignedIn, forgetSignedIn, signedInHint, keptByPath, takeEarlyTap } from './offline-queue.js';
   import { createSyncManager } from './sync-manager.js';
+  import { shared } from './look/late-shared.js';
   import { toWeek, beginClearing, clearRest, cookieMan, finishClearing, leavingMan, makeMark, makeRoom, markNow, clearingBegun, notCleared, whose } from './private-wipe.js';
   import { createHelpRequester } from './help-request.js';
 import { createRequestWatch } from './request-watch.js';
@@ -116,8 +117,12 @@ import { createRequestWatch } from './request-watch.js';
     queuedNotice = r.state === 'waits' ? QUEUED_LINE : r.reason === 'signed_out' ? 'Not posted yet. You are signed out. This post is kept on this phone and goes when you sign in again.' : why;
     return null;
   }
+  const helpNow = () => { del = null; infoNotice = ''; v.goHelp(); }; // nothing stays drawn over the numbers
+  let onWay = 0; // L1700: what he did that is on its way and not yet kept anywhere else
+  const going = (/** @type {Promise<any>} */ p) => { onWay++; return p.finally(() => { onWay--; }); };
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
+    if (body !== undefined) onWay++;
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     try {
@@ -126,6 +131,7 @@ import { createRequestWatch } from './request-watch.js';
       });
       return await res.json();
     } finally {
+      if (body !== undefined) onWay--;
       clearTimeout(t);
     }
   }
@@ -172,7 +178,8 @@ import { createRequestWatch } from './request-watch.js';
    * a timeout, signed out, a rate limit, a proxy's page: kept under his handle and said so. It goes with his handle
    * (queuedBy), so on a shared phone the server refuses to store it as the man signed in now.
    */
-  async function saveOrQueue(path, body, /** @type {((why: unknown) => void) | undefined} */ refused = undefined) {
+  const saveOrQueue = (/** @type {[string, any, ((why: unknown) => void)?]} */ ...a) => going(saveIt(...a));
+  async function saveIt(path, body, /** @type {((why: unknown) => void) | undefined} */ refused = undefined) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);
     let line = QUEUED_LINE;
@@ -363,7 +370,7 @@ import { createRequestWatch } from './request-watch.js';
     requestJoin: (payload, resume) => { error = ''; join = { payload, resume }; },
     // M3: the professional path. Profile → server (registration encrypted there); documents through a
     // real file picker (never a gesture, never a camera); status back into the design's E3 wall.
-    saveExpertProfile: (profile) => { api('/api/expert/profile', profile).then(() => loadExpertStatus()).catch(() => {}); },
+    saveExpertProfile: (profile) => { api('/api/expert/profile', profile).then((r) => { if (r?.ok) logic.setState({ x_regSaved: profile.registration }); return loadExpertStatus(); }).catch(() => {}); },
     pickCredential: (kind) => { if (!signedIn) { del = 'signin'; return; } credKind = kind; credInput?.click(); },
     submitExpert: async (resume) => {
       try { const r = await api('/api/expert/status', {}); if (r?.ok) { await loadExpertStatus(); resume?.(); } else notice = r?.reason === 'documents_missing' ? 'Attach all three documents first.' : 'Could not submit. Try again.'; }
@@ -496,7 +503,7 @@ import { createRequestWatch } from './request-watch.js';
     // the post appears in the feed at once (the mock-up's own behaviour) and is saved behind it. F1: if it was not saved
     // he is told, it leaves his feed, and his words go back in the box; sending again can't post it twice (clientRef).
     savePost: async (/** @type {any} */ post, /** @type {any} */ id, /** @type {any} */ said) => {
-      const mine = (/** @type {any} */ p) => p.id === id, sent = said ? await sendPost(post) : await keepAndSend(post, id);
+      const mine = (/** @type {any} */ p) => p.id === id, sent = said ? await sendPost(post) : await going(keepAndSend(post, id));
       if (sent === null) return; // it waits
       // F26: when it did not go, his words go back in the box they came from; if he is writing there again, it stays where it is, "Not posted", with Try again
       const room = post.roomId, kept = (/** @type {any} */ p, /** @type {any} */ busy) => (busy?.trim() ? [{ ...p, failed: post }] : []);
@@ -563,7 +570,7 @@ import { createRequestWatch } from './request-watch.js';
     // A7: a Tier-1 ticket alongside the numbers (never instead of them); best-effort, timed out, silent on failure
     // L93 (F-009 A+B): the numbers are already on screen; the request is kept encrypted on the phone and retried on a
     // bounded schedule with one ref, and the line under the numbers says where it is. Only "not_safe" reaches here.
-    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, requestOpen: () => helpRequester.open(), handle: () => myHandle, notHim: () => { void helpRequester.notHim(); }, lookAgain: () => { void watch.look(true); }, // L133: opts.askedNow — he said Yes in the moment
+    raiseTicket: (_hint, opts) => { helpRequester.start(opts); }, requestOpen: () => helpRequester.open(), requestWaits: () => helpRequester.unanswered(), requestAgain: () => helpRequester.tryNow(), helpNow, quiet: () => !onWay && !flushRun && !sessionWaiters.length, keepDraft: () => import('./post-store').then((m) => m.keepDraft(logic, myHandle)).catch(() => false), handle: () => myHandle, notHim: () => { void helpRequester.notHim(); }, lookAgain: () => { void watch.look(true); }, // L133: opts.askedNow — he said Yes in the moment
     loadExperts: () => { void loadExperts(); },
     openRoom: (roomId) => { if (roomId.startsWith('c-') && logic.state.x_rooms !== 'ok') void loadCommunity(); loadRoom(roomId); loadAbout(roomId); },
     openPost: (postId) => { location.assign('/posts/' + encodeURIComponent(postId)); },
@@ -822,7 +829,7 @@ import { createRequestWatch } from './request-watch.js';
   }
   /** what only the server knows about him; read at the start and again when he has just joined */
   function loadHis() {
-    (window.requestIdleCallback ?? setTimeout)(() => { import('./screens/NotifsScreen.svelte').catch(() => {}); }); // G102: not in the first visit; fetched while he looks at Home, so his first tap on the bell does not wait
+    (window.requestIdleCallback ?? setTimeout)(() => { shared().then(() => import('./screens/NotifsScreen.svelte')).catch(() => {}); }); // G102: not in the first visit; fetched while he looks at Home, so his first tap on the bell does not wait
     his = import('./post-store').then((m) => m.open(fetch, logic, myHandle, quietRoom).then(() => m)).catch(() => null);
     let first = false; // a block or mute that waits goes before Home is read, so he does not see that man again
     try { first = localStorage.getItem('mcsa.later.v1') !== null; } catch { /* storage may be blocked */ }
@@ -888,7 +895,7 @@ import { createRequestWatch } from './request-watch.js';
     // return the write so the feelings card can re-read AFTER the move lands (online: the POST; offline: the queue), never
     // before — otherwise the GET beats the POST and the card shows the pre-change state for the rest of the session.
     if (!granted && purpose === 'special_info_feelings' ) toWeek((m) => m.turnOff()); // F46; tried again when its page opens
-    return cleared.then(async () => saveOrQueue('/api/consent', { purpose, granted, clientRef, wordingVersion: await version }));
+    return going(cleared.then(async () => saveOrQueue('/api/consent', { purpose, granted, clientRef, wordingVersion: await version })));
   }
   // L709: the special-information "feelings" consent for the privacy centre — current state + the wording version he
   // agreed to + when (x_feelings). Fetched when S2 opens and after a withdraw/grant; null when he has no record.
@@ -909,7 +916,7 @@ import { createRequestWatch } from './request-watch.js';
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !credKind) return;
-    notice = await import('./phone-errands').then((m) => m.attachPaper(credKind, file)).catch(() => 'Could not reach us. Try again — the help button still works.');
+    notice = await going(import('./phone-errands').then((m) => m.attachPaper(credKind, file))).catch(() => 'Could not reach us. Try again — the help button still works.');
     if (!notice) await loadExpertStatus();
   }
 
@@ -1134,7 +1141,7 @@ import { createRequestWatch } from './request-watch.js';
 <!-- while his recovery codes show: Back keeps them, and any other way out asks first (never on the way to Help) -->
 <svelte:window
   onpopstate={() => { if (codes || (join && busy)) hold(); else held = false; }}
-  onclickcapture={(e) => { taps += 1; if (e.target instanceof Element && e.target.closest('a[href^="/help"]')) { toHelp = true; if (!signedIn || codes) quiet(true); } }}
+  onclickcapture={(e) => { taps += 1; if (e.target instanceof Element && e.target.closest('a[href^="/help"]')) { toHelp = true; setTimeout(() => { if (e.defaultPrevented) toHelp = false; }); if (!signedIn || codes) quiet(true); } }}
   onbeforeunload={(e) => { if (codes && !toHelp) e.preventDefault(); }}
 />
 
@@ -1170,7 +1177,7 @@ import { createRequestWatch } from './request-watch.js';
     <!-- the design's own tab-bar HELP badge, for screens that lack any help route. The join/codes
          panels sit on A2b (a badge screen) and are only HIDDEN while he is on the help screen —
          recovery codes are never discarded by asking for help. -->
-    <button class="help-badge" data-action="goHelp" form="help-now" onclick={() => { del = null; infoNotice = ''; v.goHelp(); }} aria-label="Help — talk to someone now">
+    <button class="help-badge" data-action="goHelp" form="help-now" onclick={helpNow} aria-label="Help — talk to someone now">
       <span>HELP</span>
     </button>
   {/if}
@@ -1202,7 +1209,7 @@ import { createRequestWatch } from './request-watch.js';
     </div>
   {/if}
 
-  {#if bookNotice}
+  {#if bookNotice && !onHelp()}
     <!-- M3.6: the design ends A24 without a confirmation; this is the one line he gets -->
     <div class="panel" data-host-screen="booking">
       <div class="head" role="status"><h1>Session</h1><p>{bookNotice}</p></div>

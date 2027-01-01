@@ -216,3 +216,30 @@ describe('N20 joined with F261: "it isn\'t me" on a page where another tab has l
     } finally { r.cancel(); g.window = was; }
   });
 });
+
+describe('L1700: a try now, because the server is known to be there', () => {
+  it('uses up none of the tries on the schedule, makes no second copy of the first, and stops once he is answered', async () => {
+    vi.useFakeTimers();
+    try {
+      let up = false, tries = 0, keep = () => {};
+      const r = createHelpRequester({ enqueue: () => new Promise<void>((ok) => { keep = ok; }), removeQueued: async () => {}, setState: () => {},
+        fetchImpl: (async () => { tries++; if (!up) throw new Error('no signal'); return json(200, { ok: true }); }) as typeof fetch });
+      const first = r.start();
+      r.tryNow(); // it is still being put away: start() sends it
+      expect(tries).toBe(0);
+      keep(); await first;
+      expect(tries).toBe(1);
+      for (let n = 0; n < 10; n++) { r.tryNow(); await vi.advanceTimersByTimeAsync(0); }
+      expect(tries).toBe(11);
+      expect(r.open(), 'the schedule goes on').toBe(true);
+      await vi.advanceTimersByTimeAsync(900_000);
+      expect(tries, 'all five that were left').toBe(16);
+      expect(r.open()).toBe(false);
+      up = true; r.tryNow(); await vi.advanceTimersByTimeAsync(0);
+      expect([tries, r.unanswered()]).toEqual([17, false]);
+      r.tryNow(); await vi.advanceTimersByTimeAsync(0);
+      expect(tries).toBe(17);
+      r.cancel();
+    } finally { vi.useRealTimers(); }
+  });
+});

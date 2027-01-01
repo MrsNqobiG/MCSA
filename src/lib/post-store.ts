@@ -133,21 +133,30 @@ export async function takePost(id: number): Promise<Omit<Words, 'clientRef'> | n
   return post;
 }
 
+let landed = ''; // L1700: the draft this page last wrote, once the phone had it
 let had = false, was = '', timer: ReturnType<typeof setTimeout> | undefined; // had: a draft of his may be on this phone; was: the one written last
 let hide: (room: string) => boolean = () => true, sure = false;
 let turn = 0, restored = false, shut = false, whose = ''; // once per visit; shut: signed out, nothing of his is touched; whose: whose words are on the screen
 /** called on every change on the screen; most of them are not in the box */
 export function typed(home: Home, who: string): void {
   clearTimeout(timer);
-  timer = setTimeout(async () => {
-    const by = who || (await onPhone().catch(() => null))?.who, s = home.state;
-    if (!by || shut || !restored || (!s.text.trim() && !had)) return; // before the old draft has been looked for, nothing is written over it
-    const now = JSON.stringify([by, s.text, s.roomPick, s.visibility, s.x_noReplies, s.reqRally]);
-    if (now === was) return;
-    was = now;
-    if (s.text.trim()) { had = true; await change(() => put(isDraft, { kind: 'draft', who: by, at: Date.now(), text: s.text, room: s.roomPick, visibility: s.visibility, closed: !!s.x_noReplies, rally: !!s.reqRally })).catch(() => { was = ''; }); }
-    else { had = false; await change(noDraft).catch(() => {}); }
-  }, home.state.text.trim() ? 500 : 0);
+  timer = setTimeout(() => void write(home, who), home.state.text.trim() ? 500 : 0);
+}
+/** L1700: MCSA is about to open again: the words in the box are written now, if they were not. true: they are on the phone (another tab may have
+ *  put its own draft there since), or there are none */
+export function keepDraft(home: Home, who: string): Promise<boolean> {
+  clearTimeout(timer);
+  was = had ? landed : ''; // `was` is set before its write has landed, so alone it proves nothing
+  return write(home, who).then(async (ok) => !home.state.text.trim() || (ok && (await rows()).some((r) => r.value.kind === 'draft' && r.value.text === home.state.text)));
+}
+async function write(home: Home, who: string): Promise<boolean> {
+  const by = who || (await onPhone().catch(() => null))?.who, s = home.state;
+  if (!by || shut || !restored || (!s.text.trim() && !had)) return false; // before the old draft has been looked for, nothing is written over it
+  const now = JSON.stringify([by, s.text, s.roomPick, s.visibility, s.x_noReplies, s.reqRally]);
+  if (now === was) return true;
+  was = now;
+  if (s.text.trim()) { had = true; await change(() => put(isDraft, { kind: 'draft', who: by, at: Date.now(), text: s.text, room: s.roomPick, visibility: s.visibility, closed: !!s.x_noReplies, rally: !!s.reqRally })).then(() => { landed = now; }, () => { was = landed = ''; }); return landed === now; }
+  had = false; await change(noDraft).catch(() => {}); return true;
 }
 /** The app opened, and who he is is known (or, with no signal, was known here): what waits goes, and what he had not finished is back in the box. */
 export async function open(f: typeof fetch, home: Home, who: string, hidden: (room: string) => boolean): Promise<void> {

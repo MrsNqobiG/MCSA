@@ -533,6 +533,10 @@ export function wire(logic, host) {
     }
     if (host && v.room?.msgs) v.room = { ...v.room, msgs: v.room.msgs.map((m) => (m.report ? m : { ...m, report: () => host.reportDemo() })) };
     v.unsent = [s.text, s.comment, s.dmText, ...Object.values(s.x_roomText ?? {}), ...Object.values(s.x_rallyText ?? {})].some((w) => w?.trim()) || [...s.posts, ...Object.values(s.x_roomPosts ?? {}).flat()].some((p) => p?.failed);
+    // L1700, for a page that did not arrive (LaterScreen): words of his that only this page has, and where. The unfinished post is kept on the phone (keepDraft)
+    const any = (/** @type {Record<string, any> | undefined} */ o) => Object.values(o ?? {}).some((w) => w?.trim());
+    v.unsentIn = any(s.x_roomText) || Object.values(s.x_roomPosts ?? {}).flat().some((p) => p?.failed) ? 'in a room' : any(s.x_rallyText) || s.comment?.trim() ? 'in a rally' : s.dmText?.trim() ? 'in a message' : s.posts.some((p) => p?.failed) ? 'on Home' : s.pro?.reg?.trim() && s.pro.reg !== s.x_regSaved ? 'on the form for professionals' : '';
+    v.askSent = String(s.x_ticket ?? '').startsWith('sent'); v.askAgain = () => host?.requestAgain?.(); v.quiet = () => host?.quiet?.() ?? true; v.helpNow = () => host?.helpNow?.(); v.keepDraft = () => !s.text?.trim() || (host?.keepDraft?.() ?? false);
     v.roomText = s.x_roomText?.[roomKey] ?? ''; // F26: each room has its own box; private words never sit in another room's
 
     // membership: the design's A18 button, with its label following his state
@@ -870,6 +874,7 @@ export function wire(logic, host) {
       // (help-request.js), so what he already said about the name stands.
       const raise = (/** @type {{ askedNow?: true, notHim?: true } | undefined} */ opts, /** @type {boolean} */ unasked) => {
         if (!host.requestOpen?.()) logic.setState({ x_off: Boolean(opts?.notHim), x_unasked: unasked });
+        logic.setState({ x_askNow: '' }); // L1700: whichever way it goes, the question is answered
         if (opts) host.raiseTicket('not_safe', opts); else host.raiseTicket('not_safe');
       };
       v.crisisNotSafe = () => {
@@ -890,7 +895,9 @@ export function wire(logic, host) {
       // never stale: only on the help screen, only while he is signed in and the switch is off
       // L309: known only by the hint (no signal at start-up), his switch is unknown, so the question stands
       const early = s.x_askNow === 'early'; // F63: pressed before the app was running, so he is asked whatever his switch says
-      v.askNow = (early || s.x_askNow === 'asking') && s.screen === 'help' && (host.signedIn() ? early || !(Array.isArray(s.consents) && s.consents[1]) : Boolean(host.hintedOffline?.()));
+      const asking = (early || s.x_askNow === 'asking') && (host.signedIn() ? early || !(Array.isArray(s.consents) && s.consents[1]) : Boolean(host.hintedOffline?.()));
+      v.askNow = asking && s.screen === 'help';
+      v.personWaits = () => (host.requestWaits?.() === true ? 'asked' : asking ? 'question' : ''); // L1700
       // L309 review: hidden while the question is SHOWN (not merely pending): if signal returns mid-question with his
       // switch on, the question goes and the button comes back, so HELP is never left with neither
       v.helpNotSafe = s.screen === 'help' && (host.signedIn() || Boolean(host.hintedOffline?.())) && s.x_ticket !== 'sending' && s.x_ticket !== 'queued' && !v.askNow;
@@ -902,7 +909,6 @@ export function wire(logic, host) {
       v.askNowNoLabel = askCopy.askNowNo.value;
       v.askNowYes = () => {
         const on = host.signedIn() && Array.isArray(s.consents) && s.consents[1]; // his standing consent: no one-time one is recorded
-        logic.setState({ x_askNow: '' });
         raise(on ? undefined : { askedNow: true }, false);
       };
       // N20: whose phone is this? With the question on screen it is one more answer; with his switch on the request has
@@ -911,7 +917,7 @@ export function wire(logic, host) {
       const named = (/** @type {string} */ t) => t.replace('{handle}', me);
       v.askNowWho = me ? named(askCopy.askNowWho.value) : '';
       v.askNowNotHimLabel = me ? named(askCopy.askNowNotHim.value) : askCopy.askNowNotHimUnknown.value;
-      v.askNowNotHim = () => { logic.setState({ x_askNow: '' }); raise({ notHim: true }, false); };
+      v.askNowNotHim = () => { raise({ notHim: true }, false); };
       v.askNowNo = () => { logic.setState({ x_askNow: '' }); };
       // L93 (F-009): one plain line under the numbers on A8 says where his request is. "Sent to the on-call team"
       // only after the server confirms (canonical 7 Nov). The host writes x_ticket; nothing here sends anything.

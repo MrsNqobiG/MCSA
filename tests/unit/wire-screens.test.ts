@@ -636,3 +636,33 @@ describe('E1: psychiatrists can sign up as professionals', () => {
     for (const kind of Object.keys(askExpert.types)) expect(labels).toContain(kind);
   });
 });
+
+describe('L1700: what opening MCSA again would lose', () => {
+  it.each([
+    ['nothing', {}, ''],
+    ['the unfinished post: the phone keeps it (keepDraft says if it could not)', { text: 'half' }, ''],
+    ['a room', { x_roomText: { money: 'half' } }, 'in a room'],
+    ['a room line that did not go', { x_roomPosts: { money: [{ body: 'x', failed: { body: 'x' } }] } }, 'in a room'],
+    ['a rally', { x_rallyText: { r1: 'half' } }, 'in a rally'],
+    ['the rally he was just in', { comment: 'half' }, 'in a rally'],
+    ['a message', { dmText: 'half' }, 'in a message'],
+    ['only spaces', { comment: '  ' }, ''],
+    ['a registration number not saved yet', { pro: { profession: null, years: null, reg: 'X1', langs: [] } }, 'on the form for professionals'],
+    ['one that is saved', { pro: { profession: null, years: null, reg: 'X1', langs: [] }, x_regSaved: 'X1' }, ''],
+    ['one he has changed since', { pro: { profession: null, years: null, reg: 'X2', langs: [] }, x_regSaved: 'X1' }, 'on the form for professionals']
+  ])('%s', (_, state, where) => {
+    const { logic, v } = harness();
+    logic.setState(state);
+    expect(v().unsentIn).toBe(where);
+  });
+  it('a question he has not answered counts only while it can still be asked, and a request sent any other way ends it', () => {
+    const { logic, v } = harness();
+    logic.setState({ consents: [true, false, true, false] });
+    v().crisisNotSafe();
+    expect(v().personWaits()).toBe('question');
+    logic.setState({ consents: [true, true, true, false] });
+    expect(v().personWaits(), 'his switch is on: the question is gone').toBe('');
+    v().crisisNotSafe();
+    expect(logic.state.x_askNow).toBe('');
+  });
+});

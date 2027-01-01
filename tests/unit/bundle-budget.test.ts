@@ -10,11 +10,11 @@ import crypto from 'node:crypto';
  * first visit downloads (shell + that route), every route is checked, and a lazy route's code pulled into the first load
  * fails. Built on a fake client build so each rule is shown to fail on its own.
  */
-type Chunk = { file: string; isEntry?: boolean; imports?: string[]; dynamicImports?: string[] };
+type Chunk = { file: string; isEntry?: boolean; name?: string; isDynamicEntry?: boolean; imports?: string[]; dynamicImports?: string[] };
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
 
-function build(manifest: Record<string, Chunk>, dictionary: string, sizes: Record<string, number> = {}) {
+function build(manifest: Record<string, Chunk>, dictionary: string, sizes: Record<string, number> = {}, lateShared = '') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bundle-'));
   dirs.push(dir);
   const client = path.join(dir, 'client');
@@ -28,7 +28,9 @@ function build(manifest: Record<string, Chunk>, dictionary: string, sizes: Recor
   }
   const app = path.join(dir, 'app.js');
   fs.writeFileSync(app, `export const nodes = [];\nexport const dictionary = ${dictionary};\n\nexport const hooks = {};\n`);
-  const r = spawnSync(process.execPath, ['scripts/audit/bundle-budget.mjs'], { env: { ...process.env, BUNDLE_CLIENT_DIR: client, BUNDLE_APP_JS: app }, encoding: 'utf8' });
+  const late = path.join(dir, 'late-shared.js');
+  if (lateShared) fs.writeFileSync(late, lateShared);
+  const r = spawnSync(process.execPath, ['scripts/audit/bundle-budget.mjs'], { env: { ...process.env, BUNDLE_CLIENT_DIR: client, BUNDLE_APP_JS: app, ...(lateShared ? { BUNDLE_LATE_SHARED: late } : {}) }, encoding: 'utf8' });
   return { code: r.status, out: r.stdout + r.stderr };
 }
 
@@ -86,5 +88,25 @@ describe('bundle-budget measures the first load (operator, 20 Dec 2026)', () => 
     expect(s).toMatch(/const BUDGET_KB = 300;/);
     expect(s).toContain("path.join('static', 'help-card.html')");
     expect(s).toMatch(/const CARD_MAX = 50 \* 1024;/);
+  });
+});
+
+describe('a later screen needs no file that can fail inside it (L1700)', () => {
+  const later = (): Record<string, Chunk> => ({ ...base(),
+    '_icon.js': { file: 'chunks/icon.js', name: 'Icon' },
+    '_empty.js': { file: 'chunks/empty.js', name: 'EmptyState', imports: ['_icon.js'] },
+    'src/lib/screens/NotifsScreen.svelte': { file: 'chunks/notifs.js', name: 'NotifsScreen', isDynamicEntry: true, imports: ['_rt.js', '_icon.js', '_empty.js'] } });
+  const js = (s: string) => `export const shared = () => ${s};\n`;
+  const ICON = "import('./Icon.svelte')", EMPTY = "import('./EmptyState.svelte')";
+  it.each([
+    ['each is asked for first, in order', `${ICON}.then(() => ${EMPTY})`, 0, 'bundle-budget OK'],
+    ['one is not asked for', ICON, 1, 'NotifsScreen.svelte shares EmptyState'],
+    ['the order is wrong', `${EMPTY}.then(() => ${ICON})`, 1, 'EmptyState needs Icon'],
+    ['two that need each other start together', `Promise.all([${ICON}, ${EMPTY}])`, 1, 'EmptyState needs Icon'],
+    ['none is asked for', 'null', 1, 'shares EmptyState, Icon']
+  ])('%s', (_, s, code, says) => {
+    const r = build(later(), DICT, {}, js(s));
+    expect(r.out).toContain(says);
+    expect(r.code).toBe(code);
   });
 });

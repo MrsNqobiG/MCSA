@@ -162,6 +162,13 @@ export function createHelpRequester(deps) {
       cur.done = false;
       void attempt(cur);
     },
+    /** L1700: the server is known to be there and his request is not answered: a try now, which uses up none of the ones on the schedule. Not while
+     *  one is on its way, or before the first (start() makes it) */
+    tryNow() {
+      if (!cur || cur.over || cur.busy || !cur.attempt) return;
+      cur.attempt--;
+      this.goNow();
+    },
     /** F261: another tab logged him out, and what this phone kept is gone with it. He is told so, never "saved"; this open page still
      *  tries, and again when signal is back. */
     keptIsGone() {

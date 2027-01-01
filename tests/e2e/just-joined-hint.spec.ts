@@ -146,7 +146,7 @@ test('he pressed, read that nothing was sent because we could not check who is h
   await page.goto('/?screen=popia'); await expect(page.locator('html[data-ready]')).toBeAttached(); await page.getByRole('button', { name: 'just show me the help numbers' }).click(); await expect(page.locator('[data-host="help-not-safe"] button')).toBeVisible();
   // the phone loses its note of a sign-in while HELP is open: the button is still there, and his press can only wait
   await page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const t = r.result.transaction('keys', 'readwrite'); t.objectStore('keys').delete('hint'); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
-  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.evaluate(() => dispatchEvent(new Event('online')))]); await page.waitForTimeout(1000); await press(page); await expect(status).toContainText("Not sent: we can't check who is signed in"); await expect(ask).toHaveCount(0);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.evaluate(() => dispatchEvent(new Event('online')))]); await page.waitForTimeout(300); await press(page); await expect(status).toContainText("Not sent: we can't check who is signed in"); await expect(ask).toHaveCount(0);
   await joinsHere(page, him); await expect(ask).toContainText('They will see that it came from you'); await expect(ask).not.toContainText('You pressed'); await expect(status).toHaveText(''); expect(sent).toEqual([]); await page.unroute('**/api/me');
   await yes(page).click(); await expect(status).toContainText('Sent to the on-call team'); expect(sent).toHaveLength(1); expect(await under(him)).toBe(1);
 });

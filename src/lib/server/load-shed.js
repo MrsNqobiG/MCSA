@@ -22,16 +22,21 @@ export const NEVER_SHED = Object.freeze(['/help', '/help-card.html', '/api/crisi
  * ('/expert' is not '/expertise'). The expert's claim view: under strain an expert must still reach the queue and claim
  * (claiming is a POST to /expert, so every method).
  */
-const NEVER_SHED_PAGES = Object.freeze(['/expert', '/care']);
+const NEVER_SHED_PAGES = Object.freeze(['/expert', '/care',
+  '/signin', '/mfa', '/api/passkeys/signin']); // L818 (operator, 20 Dec: "Exempt sign-in routes"): each has its own limit on tries, and nobody can claim a request who can't sign in
 /** L137: exact paths exempt for GET only. GET /api/me is the phone's "is he signed in?" check, which decides whether his
  * "I'm not safe" raises a ticket at all (L67). /api/me/export and any write still shed. */
 const NEVER_SHED_GET = Object.freeze(['/api/me']);
+/** L818 (operator, 20 Dec: "Never shed posts"): exact paths exempt for POST only. His words or his mood can be the first sign
+ * that he is in danger. NOT PROVEN BY A LOAD RUN: how many of these a strained server can take is not measured. */
+const NEVER_SHED_POST = Object.freeze(['/api/posts', '/api/checkin']);
 
 /** @param {string} pathname @param {string} [method] */
 function neverShed(pathname, method) {
   if (NEVER_SHED.some((p) => pathname === p || pathname.startsWith(p) || (p.endsWith('/') ? false : pathname.startsWith(p + '/')))) return true;
   if (NEVER_SHED_PAGES.some((p) => pathname === p || pathname.startsWith(p + '/'))) return true;
-  return (method || 'GET').toUpperCase() === 'GET' && NEVER_SHED_GET.includes(pathname);
+  const m = (method || 'GET').toUpperCase();
+  return (m === 'GET' && NEVER_SHED_GET.includes(pathname)) || (m === 'POST' && NEVER_SHED_POST.includes(pathname));
 }
 
 /** Validates the config: fixed order, ascending thresholds, and no tier may reach a never-shed path. Throws otherwise. */
@@ -49,7 +54,7 @@ export function loadShedConfig(cfg) {
       if (typeof p !== 'string' || !p.startsWith('/')) throw new Error(`load-shed config: bad prefix "${p}"`);
       // a tier prefix that would match a never-shed path is refused — except the catch-all "/", which is
       // handled by the never-shed check at decision time and is what "everything else" means
-      if (p !== '/' && [...NEVER_SHED, ...NEVER_SHED_PAGES, ...NEVER_SHED_GET].some((n) => n.startsWith(p) || p.startsWith(n))) throw new Error(`load-shed config: tier "${t.name}" prefix "${p}" reaches the man's path (${NEVER_SHED.join(', ')}) — refused`);
+      if (p !== '/' && ([...NEVER_SHED, ...NEVER_SHED_PAGES, ...NEVER_SHED_GET].some((n) => n.startsWith(p) || p.startsWith(n)) || NEVER_SHED_POST.some((n) => n.startsWith(p)))) throw new Error(`load-shed config: tier "${t.name}" prefix "${p}" reaches the man's path (${NEVER_SHED.join(', ')}) — refused`);
     }
   }
   return cfg;

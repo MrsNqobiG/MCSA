@@ -4,7 +4,7 @@
 
 **What you need:** a Fly.io account with a payment method; the `fly` CLI installed and signed in (`fly auth login`); this repo cloned at the frozen commit; Node 22.
 
-> **Render:** the operator chose Render (Frankfurt) on 6 Dec, as passed on by the supervisor (`operator/OPERATOR_DECISIONS_2026-10-19.md`). The steps below are written for Fly; what differs is under "On Render". Neither has been tried. Frankfurt is outside South Africa, so the cross-border question (s72) goes to the lawyer first.
+> **Render:** the operator chose Render (Frankfurt) on 6 Dec, as passed on by the supervisor (`operator/OPERATOR_DECISIONS_2026-10-19.md`). `render.yaml` is prepared, and nothing has been created. The steps below are written for Fly; what differs is under "On Render". Neither has been tried. Frankfurt is outside South Africa, so the cross-border question (s72) goes to the lawyer first.
 
 ## 1. Create the app (no deploy yet)
 

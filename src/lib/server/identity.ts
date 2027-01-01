@@ -1,3 +1,4 @@
+import { signupClosed } from './data-mode';
 import type pg from 'pg';
 import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
@@ -27,7 +28,7 @@ const normaliseCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 export type SignUpResult =
   | { ok: true; accountId: string; handle: string; sessionId: string; recoveryCodes: string[] }
-  | { ok: false; reason: 'bad_handle' | 'weak_passphrase' | 'long_passphrase' | 'attestation_required' | 'special_consent_required' | 'handle_taken' };
+  | { ok: false; reason: 'bad_handle' | 'weak_passphrase' | 'long_passphrase' | 'attestation_required' | 'special_consent_required' | 'handle_taken' | 'signup_closed' };
 
 export async function signUp(input: {
   handle: string;
@@ -36,6 +37,7 @@ export async function signUp(input: {
   acks: boolean[];
   consents: boolean[];
 }): Promise<SignUpResult> {
+  if (signupClosed()) return { ok: false, reason: 'signup_closed' }; // L821: a second lock behind the route's
   if (!HANDLE_RE.test(input.handle)) return { ok: false, reason: 'bad_handle' };
   if (input.passphrase.length < 8) return { ok: false, reason: 'weak_passphrase' };
   if (input.passphrase.length > MAX_PASSPHRASE) return { ok: false, reason: 'long_passphrase' };

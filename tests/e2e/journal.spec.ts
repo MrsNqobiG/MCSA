@@ -1,6 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { test as signalTest, openFresh } from './signal';
 import fs from 'node:fs';
+import { keptOnPhone } from './kept-on-phone';
 
 const lexicon = JSON.parse(fs.readFileSync(new URL('../../config/lexicon.v2.json', import.meta.url), 'utf8'));
 
@@ -204,6 +205,7 @@ test('F13: words he has not saved are kept, encrypted, until he saves or clears 
 });
 
 test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in one tab leaves another tab\'s words alone', async ({ page, context }) => {
+  const drafts = async (p: Page) => (await keptOnPhone(p, 'mcsa-journal')).filter((v) => v.draft).map((v) => v.text);
   const box = (p: Page) => p.getByLabel('Write what you want');
   const ready = (p: Page) => expect(p.getByRole('button', { name: 'Save to this phone' })).toBeEnabled();
   await page.goto('/journal'); await ready(page);
@@ -214,14 +216,14 @@ test('F13: clearing the box forgets the draft; "Leave now" keeps it; saving in o
   await page.goto('/journal'); await ready(page);
   await expect(box(page)).toHaveValue('first try');
   await box(page).fill('');
-  await page.waitForTimeout(900);
+  await expect.poll(() => drafts(page), { timeout: 15_000 }).toEqual([]); // L850: the phone has let go of it
   await page.reload(); await ready(page);
   await expect(box(page)).toHaveValue('');
 
   const other = await context.newPage();
   await other.goto('/journal'); await ready(other);
   await box(page).fill('half a line in the first tab');
-  await page.waitForTimeout(900);
+  await expect.poll(() => drafts(page), { timeout: 15_000 }).toEqual(['half a line in the first tab']);
   await box(other).fill('saved in the second');
   await other.getByRole('button', { name: 'Save to this phone' }).click();
   await expect(other.locator('li .text')).toHaveText(['saved in the second']);

@@ -125,7 +125,10 @@ function notifDot(logic) {
 function bookTimeStyles(/** @type {any} */ logic) {
   const probe = Object.getPrototypeOf(logic).renderVals.call({ state: { ...logic.state, screen: 'book', bookTime: 0 }, props: logic.props, go() {}, back() {}, setState() {} });
   const pick = (/** @type {any} */ t) => ({ bg: t.bg, fg: t.fg, border: t.border });
-  return { on: pick(probe.bookTimes[0]), free: pick(probe.bookTimes[1]), off: pick(probe.bookTimes[2]) };
+  const none = Object.getPrototypeOf(logic).renderVals.call({ state: { ...logic.state, screen: 'book', bookTime: null }, props: logic.props, go() {}, back() {}, setState() {} });
+  const foot = (/** @type {any} */ p) => ({ bookBg: p.bookBg, bookFg: p.bookFg, bookLabel: p.bookLabel });
+  const day = (/** @type {any} */ d) => ({ bg: d.bg, border: d.border }), on = Math.max(0, logic.state.bookDay ?? 0);
+  return { on: pick(probe.bookTimes[0]), free: pick(probe.bookTimes[1]), off: pick(probe.bookTimes[2]), ready: foot(probe), notYet: foot(none), dayOn: day(probe.bookDays[on]), dayFree: day(probe.bookDays[on ? 0 : 1]) };
 }
 
 /** The design's OWN bubble styles, borrowed by rendering its Fatherhood room — no colour is typed here. */
@@ -164,7 +167,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           hintedOffline?: () => boolean, loadFeed: () => void,
  *           saveExpertProfile: (profile: {profession: string, years: string, registration: string, languages: string[]}) => void,
  *           pickCredential: (kind: string) => void, submitExpert: (resume: () => void) => void, openExpertView: () => void,
- *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string}) => void,
+ *           requestBooking: (b: {expertHandle: string, mode: string, day: string, time: string, at?: string}) => void,
  *           setOnCall: (active: boolean) => void,
  *           openPost: (postId: string) => void, openInbox: () => void,
  *           loadRoomPrefs: (roomId: string) => void, saveRoomPref: (roomId: string, key: string, on: boolean) => void,
@@ -193,6 +196,9 @@ export function wire(logic, host) {
   /** L607: asked once per room / per member, deferred out of the render @type {Set<string>} */
   const asked = new Set();
   const askOnce = (/** @type {string} */ key, /** @type {() => void} */ fn) => { if (asked.has(key)) return; asked.add(key); queueMicrotask(fn); };
+  /** L834: Home shows a reaction at once; one the server refused because his deletion is planned comes off again (the host says why)
+   *  @param {any} sent @param {string | number} id @param {'respect' | 'sol'} kind */
+  const unReact = (sent, id, kind) => Promise.resolve(sent).then((r) => { if (r?.reason === 'leaving') logic.setState((/** @type {any} */ st) => ({ reacted: { ...st.reacted, [id]: { ...(st.reacted[id] ?? {}), [kind]: false } } })); });
   const baseRender = logic.renderVals.bind(logic);
   logic.renderVals = () => {
     // L602: the design's member card reads PEOPLE[memberId]; a real man reached by search or a deep link may not be there yet
@@ -333,7 +339,7 @@ export function wire(logic, host) {
         // (the design falls back to another post when the rally's post is not loaded; that one is never touched)
         if (v.rallyPost && v.rallyPost.id === s.rallyId && typeof v.rallyPost.solidarity === 'function') {
           const baseSol = v.rallyPost.solidarity;
-          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } }; // the count comes back from the server
+          v.rallyPost = { ...v.rallyPost, solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; baseSol(); unReact(host.react(postId, 'solidarity', on), s.rallyId, 'sol').then(() => host.openRally(postId)); } }; // the count comes back from the server
         } else if (v.rallyPost) {
           // the rally's post is not in the phone's feed (a deep link, an older post): the card shows the SERVER's post, never
           // the design's fallback post, and Solidarity is kept in the design's own `reacted` map under this rally's id
@@ -341,7 +347,7 @@ export function wire(logic, host) {
           v.rallyPost = {
             ...v.rallyPost, id: s.rallyId, name: x.post.handle, av: stockAvatar(x.post.handle), mood: STYLE.other.bg, room: x.post.room,
             time: shortAgo(x.post.createdAt), text: x.post.body, solN: x.post.solidarityN, solBg: mine ? 'var(--t-page)' : 'var(--t-surface)', // the design's own two Solidarity backgrounds (PAPER / surface)
-            solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; logic.setState({ reacted: { ...logic.state.reacted, [s.rallyId]: { ...(logic.state.reacted[s.rallyId] ?? {}), sol: on } } }); Promise.resolve(host.react(postId, 'solidarity', on)).then(() => host.openRally(postId)); } // the count comes back from the server
+            solidarity: () => { const on = !(logic.state.reacted[s.rallyId] ?? {}).sol; logic.setState({ reacted: { ...logic.state.reacted, [s.rallyId]: { ...(logic.state.reacted[s.rallyId] ?? {}), sol: on } } }); unReact(host.react(postId, 'solidarity', on), s.rallyId, 'sol').then(() => host.openRally(postId)); } // the count comes back from the server
           };
         }
         // G89: who stands with him in the picture. Only men the server names; his own man only once the server has saved it
@@ -371,9 +377,24 @@ export function wire(logic, host) {
     };
     // A24 (L611): a REAL expert's calendar from the server: the next five real days, and the times he cannot take marked off
     // (already booked, or too soon to reach). A demo expert keeps the design's sample days; Confirm books nothing for him.
+    // L967: for a real one nothing can be picked or sent until that calendar is there. x_avail[handle] = { state } while it
+    // loads or when it failed, { days } once it is there. His choice (x_pick) is kept by its date and moment, never by its place in the row.
     const realEx = typeof s.expertId === 'string' && s.expertId.startsWith('real:') ? s.expertId.slice(5) : null;
-    const cal = realEx ? own(s.x_avail, realEx) : null;
-    if (host && realEx && s.screen === 'book' && host.signedIn()) askOnce('avail:' + realEx, () => host.loadAvailability(realEx));
+    const cald = realEx ? own(s.x_avail, realEx) : null;
+    const cal = Array.isArray(cald?.days) && cald.days.length ? cald : null;
+    const pick = cal && s.x_pick?.ex === realEx ? s.x_pick : null; // another professional's choice is never his
+    const calDay = cal ? cal.days.find((/** @type {any} */ d) => d.date === pick?.date) ?? cal.days[Math.min(s.bookDay ?? 0, cal.days.length - 1)] : null;
+    const calTime = pick?.at ? calDay.times.find((/** @type {any} */ t) => t.at === pick.at && !t.off) ?? null : null;
+    if (host && realEx && s.screen === 'book') {
+      // the check of who is signed in may still be running; he may also sign in after he was told to
+      if (cald?.state !== 'signin' || host.signedIn()) askOnce('avail:' + realEx + (cald?.state === 'signin' ? ':in' : ''), () => host.whenSessionKnown(() => host.loadAvailability(realEx)));
+    }
+    if (realEx && !cal) {
+      const w = copyOverrides.additions, st = cald?.state;
+      v.bookDays = []; v.bookTimes = [];
+      v.bookWait = st === 'signin' ? { text: w.bookingDaysSignin.value, go: () => host?.needSignIn(), label: w.bookingDaysSigninGo.value } : st === 'gone' ? { text: w.bookingDaysGone.value }
+        : st === 'error' ? { text: w.bookingDaysError.value, go: () => host?.loadAvailability(realEx), label: w.bookingDaysRetry.value } : { text: w.bookingDaysLoading.value };
+    }
     // E1: psychiatrists are among the professionals (operator/SPEC_PROFESSIONAL_v1.md; 31 Oct) but not in the design's list
     if (Array.isArray(v.professions)) {
       const label = 'Psychiatrist', on = s.pro?.profession === label;
@@ -381,26 +402,22 @@ export function wire(logic, host) {
         bg: on ? 'var(--t-text)' : 'transparent', fg: on ? 'var(--t-surface)' : 'var(--t-muted)', border: on ? 'var(--t-text)' : 'var(--t-wash)' });
     }
     if (cal && Array.isArray(v.bookDays) && Array.isArray(v.bookTimes)) {
-      const di = Math.min(s.bookDay ?? 0, cal.days.length - 1);
-      const tpl = v.bookDays[0];
-      v.bookDays = cal.days.map((/** @type {any} */ d, /** @type {number} */ i) => ({ ...(v.bookDays[i] ?? tpl), dow: d.dow, d: d.d, pick: () => logic.setState({ bookDay: i, bookTime: null }) }));
-      v.bookTimes = cal.days[di].times.map((/** @type {any} */ t, /** @type {number} */ i) => ({
-        label: t.time, off: t.off, ...(t.off ? BOOK.off : s.bookTime === i ? BOOK.on : BOOK.free),
-        pick: () => { if (!t.off) logic.setState({ bookTime: i }); }
+      v.bookDays = cal.days.map((/** @type {any} */ d) => ({ ...(d === calDay ? BOOK.dayOn : BOOK.dayFree), dow: d.dow, d: d.d, pick: () => logic.setState({ x_pick: { ex: realEx, date: d.date, at: null } }) }));
+      v.bookTimes = calDay.times.map((/** @type {any} */ t) => ({
+        label: t.time, off: t.off, ...(t.off ? BOOK.off : t === calTime ? BOOK.on : BOOK.free),
+        pick: () => { if (!t.off) logic.setState({ x_pick: { ex: realEx, date: calDay.date, at: t.at } }); }
       }));
+      Object.assign(v, calTime && !s.x_booking ? BOOK.ready : BOOK.notYet, s.x_booking ? { bookLabel: copyOverrides.additions.bookingAsking.value } : {});
+      if (pick && (pick.date !== calDay.date || (pick.at && !calTime))) v.bookNote = copyOverrides.additions.bookingDaysLost.value;
     }
     // N49 (L1148): only the ways to talk this professional offers; when his pick is not one of them, the first that is
     const ways = realEx && v.expert.modes, mode = !ways || ways.includes(s.bookMode) ? s.bookMode : ways[0];
     if (ways) v.bookModes = v.bookModes.filter((m) => ways.includes(m.label)).map((m) => ({ ...m, border: m.label === mode ? 'var(--t-text)' : '' }));
     v.confirmBooking = () => {
+      // a real one: only a time that is open on his own calendar, with the exact moment he saw
+      if (realEx) { if (host && calTime && !s.x_booking) host.requestBooking({ expertHandle: realEx, mode: s.bookMode ?? 'Call', day: calDay.dow + ' ' + calDay.d, time: calTime.time, at: calTime.at }); return; }
       if (s.bookTime === null || s.bookTime === undefined) return; // the design's own rule: pick a time first
-      const ex = realEx;
-      const cd = cal?.days[Math.min(s.bookDay ?? 0, cal.days.length - 1)];
-      if (cd && cd.times[s.bookTime]?.off) return; // never a time the calendar says he cannot take
-      const day = cd ? cd.dow + ' ' + cd.d : ['Mon 15', 'Tue 16', 'Wed 17', 'Thu 18', 'Fri 19'][s.bookDay ?? 0];
-      const time = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'][s.bookTime];
-      if (host && ex) host.requestBooking({ expertHandle: ex, mode: mode ?? 'Call', day, time });
-      else if (host) host.reportDemo(); // a demo expert: nothing to book
+      if (host) host.reportDemo(); // a demo expert: nothing to book
     };
     // E4 (M3.7): the on-call switch is the server's; the design's label/colour logic follows it
     if (host && s.x_onCall) {
@@ -726,8 +743,8 @@ export function wire(logic, host) {
             ...po,
             ...(po.countsHidden ? { respectN: null, solN: null, respectAvs: [], solAvs: [], rallyAvs: [], rallyLabel: 'Majita have his back' } : {}),
             open: po.rally ? po.open : () => host.openPost(po.id.slice(2)), // F1 (N8): a post opens as a post, with its replies
-            respect: () => { po.respect(); host.react(po.id.slice(2), 'respect', !mine.respect); },
-            solidarity: () => { po.solidarity(); host.react(po.id.slice(2), 'solidarity', !mine.sol); },
+            respect: () => { po.respect(); unReact(host.react(po.id.slice(2), 'respect', !mine.respect), po.id, 'respect'); },
+            solidarity: () => { po.solidarity(); unReact(host.react(po.id.slice(2), 'solidarity', !mine.sol), po.id, 'sol'); },
             // U9: keep it to read again (A17). Saved only once the server says so; private to him.
             saved: !!(logic.state.savedIds ?? {})[po.id],
             save: () => host.setSaved(po.id.slice(2), !(logic.state.savedIds ?? {})[po.id]),

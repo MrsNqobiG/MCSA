@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { submitForm } from './targets';
 import { NUMBERS } from './lines';
-import { leftOf } from './left';
+import { homeIsDone, leftOf } from './left';
 
 /**
  * L795: a log-out whose delete takes over 3 s leaves "this phone still needs clearing" written down (F206), and every open of the app
@@ -125,8 +125,8 @@ test('nothing owed: "I\'m not safe" is kept, and still there at the next open (t
 // ---- the fix (F244): each store that must go is written down by name and deleted once, before anybody opens it again ----
 
 const quietJoin = async (page: Page, handle: string) => { await page.goto('/help'); expect(await page.evaluate(async ([h, p]) => (await fetch('/api/auth/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ handle: h, passphrase: p, role: 'member', acks: [true, true, true], consents: [true, false, false, false] }) })).status, [handle, PASS])).toBe(200); };
-/** through the real sign-in page; it ends on Home */
-const through = async (page: Page, handle: string) => { await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); };
+/** through the real sign-in page; it ends on Home, and (unless a clearing is still owed) with Home's own store open (F324) */
+const through = async (page: Page, handle: string) => { await page.goto('/signin'); await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await submitForm(page, page.locator('form button')); await page.waitForURL(/screen=home/); if ((await owed(page)) === null) await homeIsDone(page); };
 const settings = (page: Page) => Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.goto('/?screen=settings')]);
 const keep = async (page: Page, words: string) => { if (new URL(page.url()).pathname !== '/journal') await page.goto('/journal'); await page.getByLabel('Write what you want').fill(words); await page.getByRole('button', { name: 'Save to this phone' }).click(); await expect(page.getByRole('status')).toHaveText('Saved on this phone.'); };
 const main = (page: Page) => page.locator('main');
@@ -220,7 +220,7 @@ for (const same of [false, true]) test(`signal is back at the next open, the old
 });
 
 test('the last man\'s own kept "I\'m not safe" is never sent by the next man', async ({ page, context }) => {
-  const a = name(), b = name(); await join(page, b); await context.clearCookies(); await join(page, a); await notSafeKept(page); const go = await hold(context, ['mcsa-messages']); await slowOut(page);
+  const a = name(), b = name(); await join(page, b); await context.clearCookies(); await join(page, a); await homeIsDone(page); await notSafeKept(page); const go = await hold(context, ['mcsa-messages']); await slowOut(page);
   await page.unroute('**/api/crisis/tickets'); let posts = 0; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) posts++; });
   await signIn(page, b); await page.goto('/?screen=home'); await page.waitForTimeout(1000); expect([posts, await waiting(page)]).toEqual([0, 0]); await go(); await over(page);
 });
@@ -430,7 +430,12 @@ for (const how of ['goes', 'can not go']) test(`his request for a person is on i
   const other = await context.newPage(); await slowOut(other); await over(other); await page.waitForTimeout(700); expect(new URL(page.url()).search, 'it waits while the request is on its way').toContain('screen=home'); go();
   if (how !== 'goes') for (let i = 0; i < 30; i++) { await page.clock.runFor(15_000); if (await page.locator('.phone[data-screen="help"]').count()) break; }
   await expect(page.locator('.phone[data-screen="help"]')).toBeVisible(); await expect(page.locator('.phone')).toContainText(how === 'goes' ? /sent/i : 'Not sent: no connection, and this phone could not keep it.'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible();
-  await page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await outAt(page);
+  const leave = () => page.locator('.phone [data-action="back"], .phone [data-action="goHome"]').first().click(); await leave();
+  if (how !== 'goes') { // F306 (operator, 27 Dec 2026): it has tries left, so the page waits for it; the last one takes him back to HELP, once
+    await expect(homeOf(page)).toBeVisible(); for (let i = 0; i < 40 && !(await page.locator('.phone[data-screen="help"]').count()); i++) await page.clock.runFor(15_000);
+    await expect(page.locator('.phone')).toContainText('Not sent: no connection, and this phone could not keep it.'); await leave();
+  }
+  await outAt(page);
 });
 
 test('signing in for the first time does not move a man off what he is writing: it is his', async ({ page, context }) => {

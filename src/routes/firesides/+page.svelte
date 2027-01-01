@@ -1,6 +1,7 @@
 <!-- G115 (docs/design/fire-2026-12-25): open, without cards; only the look changed. -->
 <script lang="ts">
   import { fileReport } from '$lib/report-client';
+  import { LEAVING } from '$lib/leaving-words';
   import LookPage from '$lib/look/LookPage.svelte';
   // L407 — private Firesides: discover, join only after his explicit yes, leave. The tab title never names a Fireside.
   // No member counts. L415: members read and write the conversation here.
@@ -8,6 +9,7 @@
   import HelpLink from '$lib/HelpLink.svelte';
   import HeavyOffer from '$lib/look/HeavyOffer.svelte';
   import cfg from '../../../config/firesides.v0.json';
+  import { refForContent } from '$lib/client-ref.js';
 
   type F = { id: string; name: string; desc: string; rules: string[]; welcome: string };
   let list = $state<F[]>([]);
@@ -41,7 +43,7 @@
   async function join(f: F) {
     const r = await post('/api/firesides/join', { roomId: f.id, consented: true });
     asking = null;
-    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : 'That did not work. Nothing was saved.';
+    said = r.ok ? 'You joined. No member outside it can see that you are here.' : r.reason === 'leaving' ? LEAVING : r.reason === 'offline' ? 'No connection. Nothing was sent; try again when you have signal.' : 'That did not work. Nothing was saved.';
     await load();
   }
   // L415: the conversation, for members only (the server refuses anyone else). Sent means the server said so; nothing
@@ -51,6 +53,7 @@
   let posts = $state<P[]>([]);
   let threadPhase = $state<'loading' | 'ready' | 'error'>('loading');
   let draft = $state('');
+  let refFor = refForContent(); // L1604: the same words sent again after no answer land once; once they went, the same words are a new message
   async function openThread(f: F) {
     open = f.id; threadPhase = 'loading';
     try {
@@ -65,8 +68,8 @@
   async function send(f: F) {
     const body = draft.trim();
     if (!body) return;
-    const r = await post('/api/posts', { roomId: f.id, body });
-    if (r.ok) { draft = ''; said = 'Sent to the Fireside.'; await openThread(f); }
+    const r = await post('/api/posts', { roomId: f.id, body, clientRef: refFor(f.id, body) });
+    if (r.ok) { refFor = refForContent(); draft = ''; said = 'Sent to the Fireside.'; await openThread(f); }
     else said = r.reason === 'offline' ? 'Not sent: no connection. Your words are still in the box.' : 'Not sent. Your words are still in the box.';
   }
   async function report(postId: string, roomId: string) {

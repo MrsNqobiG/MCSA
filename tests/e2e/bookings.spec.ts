@@ -30,6 +30,7 @@ test('a member books a verified expert; the expert confirms and goes on call', a
   await page.getByRole('button', { name: 'Text' }).click();
   // L611: the days are the expert's real next five days (the design's 'Mon 15 … Fri 19' were sample dates); the fourth is booked
   const dayBtn = page.locator('[data-action="bd.pick"]').nth(3);
+  await expect(dayBtn).toBeVisible(); // L1003: since L967 there is no day at all until his calendar is there
   const shownDay = (await dayBtn.locator('span').allInnerTexts()).map((t) => t.trim()).join(' '); // weekday, then the date
   expect(shownDay).toMatch(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d{1,2}$/);
   await dayBtn.click();

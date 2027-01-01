@@ -1,6 +1,7 @@
 import type { PoolClient } from 'pg';
 import dmCfg from '../../../config/dm.v0.json';
 import { getPool } from './db';
+import { inTx, oneTurn } from './one-turn';
 import { auditEvent } from './audit';
 import { env } from './env';
 import { notifyMessage } from './notifications';
@@ -12,6 +13,7 @@ import { notifyMessage } from './notifications';
  *    (operator, 19 Oct: "No open DMs from men to pros"); a pro never starts one. Conversations that exist stay readable;
  *  - age: AGE_POLICY must be 18_PLUS and the account must hold the 18+ attestation record;
  *  - Block is easy and mutual in effect; rate limits on new threads and messages;
+ *  - a planned deletion (L836, operator 26 Dec 2026: "Keep, both ways") ends no conversation until the account is gone; nothing new opens;
  *  - bodies never reach the audit log (ids only), analytics or the crisis layer; the design's distress
  *    nudge on a draft runs on the phone, not here.
  */
@@ -87,13 +89,14 @@ async function needsSession(x: Acc, y: Acc): Promise<boolean> {
 export async function openTo(meId: string, other: Acc): Promise<{ ok: true; threadId: string | null } | { ok: false; reason: string }> {
   if (env().AGE_POLICY !== '18_PLUS') return { ok: false, reason: 'age_policy' };
   const me = await account('id', meId);
-  if (!me || me.deleted) return { ok: false, reason: 'not_found' };
+  if (!me) return { ok: false, reason: 'not_found' };
   if (!me.attested || !other.attested) return { ok: false, reason: 'age_attestation' };
-  if (other.deleted || other.id === me.id) return { ok: false, reason: 'not_found' };
+  if (other.id === me.id) return { ok: false, reason: 'not_found' };
   // G35: a man who was blocked gets the same answer as for a handle that does not exist
   if (await blocked(me.id, other.id)) return { ok: false, reason: (await blockedByMe(me.id, other.id)) ? 'blocked' : 'not_found' };
   const had = (await getPool('operational').query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [me.id, other.id])).rows[0];
   if (had) return { ok: true, threadId: had.id };
+  if (me.deleted || other.deleted) return { ok: false, reason: 'not_found' }; // L836: only what they already had carries on
   if (isExpert(other)) return me.role !== 'member' ? { ok: false, reason: 'staff_never_initiates' } : (await hasSession(me.id, other.id)) ? { ok: true, threadId: null } : { ok: false, reason: 'book_first' };
   if (isStaff(me)) return { ok: false, reason: 'staff_never_initiates' }; // MDR: OPEN; he answers a conversation the man opened
   if (!(await unlockState(me.id)).unlocked) return { ok: false, reason: 'locked' };
@@ -110,13 +113,18 @@ export async function openThread(meId: string, otherHandle: string): Promise<{ o
   const may = await openTo(meId, other);
   if (!may.ok) return may;
   if (may.threadId) return { ok: true, threadId: may.threadId, handle: other.handle };
-  const op = getPool('operational');
-  const today = (await op.query(`SELECT count(*)::int n FROM operational.dm_threads WHERE opened_by = $1 AND created_at > now() - interval '1 day'`, [meId])).rows[0].n;
-  if (today >= dmCfg.maxNewThreadsPerDay) return { ok: false, reason: 'rate_limited' };
-  const made = await op.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1) ON CONFLICT DO NOTHING RETURNING id`, [meId, other.id]);
-  if (made.rowCount) await auditEvent(meId, 'dm.thread_opened', { threadId: made.rows[0].id, withRole: other.role }); // ids and a role, never a handle or a word
-  const id = made.rows[0]?.id ?? (await op.query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [meId, other.id])).rows[0].id; // both opened it at once: one conversation
-  return { ok: true, threadId: id, handle: other.handle };
+  const r = await oneTurn('dm-open', meId, async (q) => {
+    const theirs = async () => (await q.query(`SELECT id FROM operational.dm_threads WHERE ${PAIR}`, [meId, other.id])).rows[0]?.id as string | undefined;
+    const had = await theirs(); // his other tap opened it: that is not one more
+    if (had) return { id: had, made: false };
+    const today = (await q.query(`SELECT count(*)::int n FROM operational.dm_threads WHERE opened_by = $1 AND created_at > now() - interval '1 day'`, [meId])).rows[0].n;
+    if (today >= dmCfg.maxNewThreadsPerDay) return null;
+    const made = await q.query(`INSERT INTO operational.dm_threads (a_id, b_id, opened_by) VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $1) ON CONFLICT DO NOTHING RETURNING id`, [meId, other.id]);
+    return made.rowCount ? { id: made.rows[0].id as string, made: true } : { id: (await theirs())!, made: false }; // both opened it at once: one conversation
+  });
+  if (!r) return { ok: false, reason: 'rate_limited' };
+  if (r.made) await auditEvent(meId, 'dm.thread_opened', { threadId: r.id, withRole: other.role }); // ids and a role, never a handle or a word
+  return { ok: true, threadId: r.id, handle: other.handle };
 }
 
 /** MS-05's words for how they know each other. */
@@ -138,7 +146,7 @@ export async function threads(meId: string) {
        LEFT JOIN operational.dm_removed d ON d.thread_id = t.id AND d.account_id = $1
        LEFT JOIN LATERAL (SELECT m.body, m.deleted_at, m.created_at FROM operational.dm_messages m WHERE m.thread_id = t.id AND (d.removed_at IS NULL OR m.created_at > d.removed_at)
                            ORDER BY m.created_at DESC, m.id DESC LIMIT 1) l ON true
-      WHERE ($1 = t.a_id OR $1 = t.b_id) AND a.deletion_requested_at IS NULL AND (d.removed_at IS NULL OR l.created_at IS NOT NULL)
+      WHERE ($1 = t.a_id OR $1 = t.b_id) AND (d.removed_at IS NULL OR l.created_at IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM operational.dm_blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = a.id) OR (b.blocker_id = a.id AND b.blocked_id = $1))
       ORDER BY 5 DESC LIMIT 50`, [meId]);
   return rows.map((r) => ({ id: r.id, handle: r.handle, expert: r.role === 'expert' && r.expertStatus === 'verified', lastAt: r.lastAt, last: r.gone ? 'Message deleted' : (r.last ?? ''), unread: r.unread, openedByMe: r.openedByMe }));
@@ -162,19 +170,6 @@ export async function receiptsOn(...ids: string[]): Promise<boolean> {
 export async function setReceipts(meId: string, on: boolean): Promise<void> {
   await getPool('operational').query(
     `INSERT INTO operational.message_settings (account_id, read_receipts) VALUES ($1, $2) ON CONFLICT (account_id) DO UPDATE SET read_receipts = EXCLUDED.read_receipts, changed_at = now()`, [meId, on]);
-}
-
-async function inTx<T>(job: (c: PoolClient) => Promise<T>): Promise<T> {
-  const client = await getPool('operational').connect();
-  try {
-    await client.query('BEGIN');
-    const out = await job(client);
-    await client.query('COMMIT');
-    return out;
-  } catch (e) {
-    await client.query('ROLLBACK').catch(() => {});
-    throw e;
-  } finally { client.release(); }
 }
 
 async function participant(meId: string, threadId: string) {
@@ -224,15 +219,15 @@ export async function threadInfo(meId: string, threadId: string): Promise<{ hand
   const t = await participant(meId, threadId);
   if (!t) return null;
   const other = await account('id', t.other_id);
-  if (!other) return null; // a man who is leaving still shows here: only one answer less would say who left and who blocked
+  if (!other) return null; // his account is gone, and the thread with it
   return { handle: other.handle, met: await metWord(meId, other), blockedByMe: await blockedByMe(meId, other.id) };
 }
 
-/** Why he can't write to this man now, if anything. G35: 'unavailable' is a block and a man who is leaving alike, so it does not say which. */
+/** Why he can't write to this man now, if anything. G35: 'unavailable' never says that he was blocked. L836: a man who is leaving can still be written to. */
 async function cannotWrite(meId: string, otherId: string): Promise<'blocked' | 'unavailable' | 'book_first' | null> {
   if (await blockedByMe(meId, otherId)) return 'blocked';
   const other = await account('id', otherId), me = await account('id', meId);
-  if (!other || !me || other.deleted || (await blocked(meId, otherId))) return 'unavailable';
+  if (!other || !me || (await blocked(meId, otherId))) return 'unavailable';
   return (await needsSession(me, other)) ? 'book_first' : null;
 }
 
@@ -295,23 +290,24 @@ export async function send(meId: string, threadId: string, body: string, clientR
   if (text.length > dmCfg.maxBody) return { ok: false, reason: 'too_long' };
   const t = await participant(meId, threadId);
   if (!t) return { ok: false, reason: 'not_found' };
-  const op = getPool('operational');
   // before anything that may have changed since: a message that already landed is never called "not sent"
-  const again = async () => (clientRef ? (await op.query(`SELECT id, thread_id AS "threadId" FROM operational.dm_messages WHERE sender_id = $1 AND client_ref = $2`, [meId, clientRef])).rows[0] : null);
+  const again = async (q: Pick<PoolClient, 'query'> = getPool('operational')) => (clientRef ? (await q.query(`SELECT id, thread_id AS "threadId" FROM operational.dm_messages WHERE sender_id = $1 AND client_ref = $2`, [meId, clientRef])).rows[0] : null);
   const same = (m: { id: string; threadId: string }) => (m.threadId === threadId ? { ok: true as const, id: m.id } : { ok: false as const, reason: 'bad_ref' });
   const landed = await again();
   if (landed) return same(landed);
   const no = await cannotWrite(meId, t.other_id);
   if (no) return { ok: false, reason: no };
-  const hour = (await op.query(`SELECT count(*)::int n FROM operational.dm_messages WHERE sender_id = $1 AND created_at > now() - interval '1 hour'`, [meId])).rows[0].n;
-  if (hour >= dmCfg.maxMessagesPerHour) return { ok: false, reason: 'rate_limited' };
-  const { rows, rowCount } = await inTx(async (tx) => {
+  const r = await oneTurn('dm-send', meId, async (tx) => {
+    const twin = await again(tx); // the same message twice at once: the other one has just landed
+    if (twin) return same(twin);
+    const hour = (await tx.query(`SELECT count(*)::int n FROM operational.dm_messages WHERE sender_id = $1 AND created_at > now() - interval '1 hour'`, [meId])).rows[0].n;
+    if (hour >= dmCfg.maxMessagesPerHour) return { ok: false as const, reason: 'rate_limited' };
     await tx.query(`UPDATE operational.dm_threads SET last_at = now() WHERE id = $1`, [threadId]); // the lock removeThread() waits for; the time is taken after it
-    return tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, created_at) VALUES ($1, $2, $3, $4, clock_timestamp()) ON CONFLICT (sender_id, client_ref) WHERE client_ref IS NOT NULL DO NOTHING RETURNING id`, [threadId, meId, text, clientRef]);
+    return { id: (await tx.query(`INSERT INTO operational.dm_messages (thread_id, sender_id, body, client_ref, created_at) VALUES ($1, $2, $3, $4, clock_timestamp()) RETURNING id`, [threadId, meId, text, clientRef])).rows[0].id as string };
   });
-  if (!rowCount) return same(await again()); // the same message twice at once
-  void notifyMessage(t.other_id, threadId, rows[0].id, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });
-  return { ok: true, id: rows[0].id }; // no audit entry per message: the audit log records events, never conversation volume per pair
+  if ('ok' in r) return r;
+  void notifyMessage(t.other_id, threadId, r.id, { id: meId, handle: (await account('id', meId))?.handle ?? 'A brother' });
+  return { ok: true, id: r.id }; // no audit entry per message: the audit log records events, never conversation volume per pair
 }
 
 /** Block / unblock — easy, immediate, both directions in effect; audited with ids only. */

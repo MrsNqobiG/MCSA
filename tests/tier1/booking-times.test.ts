@@ -59,7 +59,7 @@ describe.skipIf(!HAVE_DB)('booking times (Tier 1)', () => {
   it('a booking stores the real moment the server chose', async () => {
     const m = await account('member'), ex = await account('expert');
     const now = new Date();
-    const r = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day: 'Thu 18', time: '10:00' });
+    const r = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day: 'Thu', time: '10:00' });
     expect(r.ok).toBe(true);
     const at = await startsAt((r as { id: string }).id);
     expect(at.getTime()).toBe(bk.nextSlot('Thu 18', '10:00', now)!.getTime());
@@ -67,7 +67,7 @@ describe.skipIf(!HAVE_DB)('booking times (Tier 1)', () => {
 
   it('one expert, one moment: a second member is told the slot is taken — even when both ask at once', async () => {
     const a = await account('member'), b = await account('member'), c = await account('member'), ex = await account('expert');
-    const slot = { mode: 'Call' as const, day: 'Fri 19', time: '14:00' };
+    const slot = { mode: 'Call' as const, day: 'Fri', time: '14:00' };
     expect((await bk.requestBooking(a.accountId, ex.handle, slot)).ok).toBe(true);
     expect(await bk.requestBooking(b.accountId, ex.handle, slot)).toEqual({ ok: false, reason: 'slot_taken' });
     const ex2 = await account('expert');
@@ -76,22 +76,58 @@ describe.skipIf(!HAVE_DB)('booking times (Tier 1)', () => {
     expect(both.filter((r) => !r.ok && (r as { reason: string }).reason === 'slot_taken')).toHaveLength(1);
   });
 
+  it('L1604: the booking he already has, asked again, is a yes with the same id, also as his third; another way of meeting is not the same booking, and a cancelled one can be asked anew', async () => {
+    const m = await account('member'), ex = await account('expert'), at = (time: string, mode: 'Call' | 'Text' = 'Call') => bk.requestBooking(m.accountId, ex.handle, { mode, day: 'Tue', time });
+    const [first] = [await at('08:00'), await at('09:00'), await at('10:00')];
+    expect(first.ok).toBe(true);
+    expect(await at('08:00')).toEqual(first);
+    expect(await at('11:00')).toEqual({ ok: false, reason: 'too_many_open' });
+    await bk.cancelBooking(m.accountId, (first as { id: string }).id);
+    expect(await at('09:00', 'Text')).toEqual({ ok: false, reason: 'slot_taken' });
+    const anew = await at('08:00');
+    expect([anew.ok, (anew as { id: string }).id === (first as { id: string }).id]).toEqual([true, false]);
+  });
   it('one member cannot hold two sessions at the same moment', async () => {
     const m = await account('member'), ex1 = await account('expert'), ex2 = await account('expert');
-    const slot = { mode: 'Video' as const, day: 'Tue 16', time: '08:00' };
+    const slot = { mode: 'Video' as const, day: 'Tue', time: '08:00' };
     expect((await bk.requestBooking(m.accountId, ex1.handle, slot)).ok).toBe(true);
     expect(await bk.requestBooking(m.accountId, ex2.handle, slot)).toEqual({ ok: false, reason: 'slot_taken' });
   });
 
   it('a declined or cancelled booking frees its moment', async () => {
     const a = await account('member'), b = await account('member'), ex = await account('expert');
-    const slot = { mode: 'Call' as const, day: 'Mon 15', time: '18:00' };
+    const slot = { mode: 'Call' as const, day: 'Mon', time: '18:00' };
     const r = await bk.requestBooking(a.accountId, ex.handle, slot);
     expect(await bk.decideBooking(ex.accountId, (r as { id: string }).id, 'declined')).toEqual({ ok: true });
     const r2 = await bk.requestBooking(b.accountId, ex.handle, slot);
     expect(r2.ok).toBe(true);
     expect(await bk.cancelBooking(b.accountId, (r2 as { id: string }).id)).toEqual({ ok: true });
     expect((await bk.requestBooking(a.accountId, ex.handle, slot)).ok).toBe(true);
+  });
+
+  it('L967: a booking is only ever for the date he saw; another date is refused and nothing is saved', async () => {
+    const m = await account('member'), ex = await account('expert');
+    const cal = await bk.availability(ex.handle);
+    if (!cal.ok) throw new Error('no calendar');
+    const day = cal.days[2], t = day.times[1], week = 7 * 86_400_000;
+    const no = { ok: false, reason: 'other_date' };
+    const ask = (x: { day: string; at?: string }) => bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', time: t.time, ...x });
+    // the design's made-up days, sent by a page left open from before: the right weekday, another date
+    expect(await ask({ day: `${day.dow} ${(Number(day.d) % 28) + 1}` })).toEqual(no);
+    // the right words, but the moment on his screen was a week earlier or later
+    for (const d of [-week, week]) expect(await ask({ day: `${day.dow} ${day.d}`, at: new Date(Date.parse(t.at) + d).toISOString() })).toEqual(no);
+    expect((await owner.query(`SELECT count(*)::int n FROM operational.bookings WHERE member_account_id = $1`, [m.accountId])).rows[0].n).toBe(0);
+    const yes = await ask({ day: `${day.dow} ${day.d}`, at: t.at });
+    expect(yes.ok, JSON.stringify(yes)).toBe(true);
+    expect((await startsAt((yes as { id: string }).id)).toISOString()).toBe(t.at);
+  });
+  it('L967: an old page that sends the right words and no moment still books', async () => {
+    const m = await account('member'), ex = await account('expert');
+    const cal = await bk.availability(ex.handle);
+    if (!cal.ok) throw new Error('no calendar');
+    const day = cal.days[3], r = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day: `${day.dow} ${day.d}`, time: '10:00' });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    expect((await startsAt((r as { id: string }).id)).toISOString()).toBe(day.times[1].at);
   });
 
   it('a day or time the server cannot read is refused, never guessed', async () => {

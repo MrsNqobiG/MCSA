@@ -7,8 +7,9 @@ import { clientCopy } from './tools/vite/client-copy.mjs';
 import { clientNotes } from './tools/vite/client-notes.mjs';
 import { savedFilesPlugin } from './tools/vite/saved-files.mjs';
 import { shortNames } from './tools/vite/short-names.mjs';
-import { knownFiles } from './tools/vite/known-files.mjs';
 import { mockupLean } from './tools/vite/mockup-lean.mjs';
+import { firstLookPlugin } from './tools/vite/first-look.mjs';
+import { earlyFilesPlugin } from './tools/vite/early-files.mjs';
 import { requestLines } from './tools/vite/request-lines.mjs';
 
 // L77: the browser tests run over HTTPS (WebKit drops Secure cookies on http://localhost). Set only by
@@ -25,8 +26,9 @@ export default defineConfig({
     clientNotes(), // G39: nor the internal notes in the config files it names
     savedFilesPlugin(), // which scripts and styles the phone saves (config/saved-pages.v0.json)
     shortNames(), // L1122
-    knownFiles(), // L1126
     mockupLean(), // L1126
+    firstLookPlugin(), // L1602: what a man sent is kept, even when his phone gives up before his turn
+    earlyFilesPlugin(), // F390: Home's list names a page's style files, not its scripts
     // L739: off unless the browser tests ask for it
     requestLines(),
     // SvelteKit 3 (L722): svelte.config.js is gone; its settings are passed to the plugin, with no `kit` wrapper.

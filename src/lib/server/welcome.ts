@@ -1,3 +1,4 @@
+import { finishing } from './shutdown';
 import cfg from '../../../config/welcome-card.v0.json';
 import { getPool } from './db';
 import { auditEvent } from './audit';
@@ -70,10 +71,10 @@ export async function sayWelcome(from: string, handle: string): Promise<{ ok: tr
   const said = await op.query(`INSERT INTO operational.welcome_says (to_id, from_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [to, from]);
   if (said.rowCount) {
     await auditEvent(from, 'welcome.said', {}); // never to whom
-    void (async () => {
+    void finishing((async () => {
       const h = (await op.query(`SELECT handle FROM operational.accounts WHERE id = $1`, [from])).rows[0];
       if (h) await notify(to, 'Mentions', lines.welcome(h.handle), null, 'welcome', from);
-    })().catch(() => {});
+    })()).catch(() => {});
   }
   return { ok: true };
 }

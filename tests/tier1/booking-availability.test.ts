@@ -53,7 +53,7 @@ describe.skipIf(!HAVE_DB)('booking availability (A24)', () => {
 
   it('a time he is already booked for is off; a declined one frees it', async () => {
     const m = await account('member'), ex = await account('expert');
-    const b = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day: 'Fri 6', time: '14:00' });
+    const b = await bk.requestBooking(m.accountId, ex.handle, { mode: 'Call', day: 'Fri', time: '14:00' });
     if (!b.ok) throw new Error('booking failed');
     const at = (await owner.query(`SELECT starts_at FROM operational.bookings WHERE id = $1`, [b.id])).rows[0].starts_at as Date;
     const now = new Date(at.getTime() - 2 * 86400000); // two days before, so the day is in the window

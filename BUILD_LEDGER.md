@@ -8335,6 +8335,22 @@ GUARD: `tests/e2e/just-joined-hint.spec.ts`
 **FIX (`TabBar.svelte`):** HELP takes the room its word needs, at the size he asked for and in its usual place; the other four share the rest.
 GUARD: `tests/e2e/help-tab-large-text.spec.ts`
 
+### F306 — The page also waits for a request whose kept copy a log-out in another tab took (27 Dec 2026)
+**Limits first:**
+- Decided by the operator, 27 Dec 2026: "Yes, let it wait" (passed on by the supervisor session). The clinician has not seen the behaviour or the words: ⟦CLINICIAN-UNSIGNED⟧.
+- The page he left open stays open longer after the log-out: until the request is answered, and at most as long as F305 waits (about six minutes). Whoever holds the phone without signing in sees that open page meanwhile.
+- The first time, he is taken to HELP at once and reads "Not sent" with the numbers in front of him, as before. After he leaves HELP nothing more is said until it is answered or the last try is over; then he is taken there again, once.
+- If somebody else signs in and leaves HELP, the page goes and the request ends, if it has not gone by then.
+- If he closes the page, the request is gone. Nothing is written back on the phone.
+
+**DEFECT:** his request was kept, a log-out in another tab took that copy, and when he left HELP the page left too, with tries left: the live request was lost.
+**FIX (`MockupApp.svelte`):** the page waits for any unanswered request, however it lost its copy. The request goes without his name, once, under the same reference.
+- **Somebody else signs in on the phone meanwhile:** the page goes to the numbers at once, shows nothing of the first man's, and leaves when they leave HELP. His Home is not shown for a moment. Recovery codes that are up stay until they are put away, as before.
+- **One older test was changed, its last step only**, as the operator was told: `slow-log-out.spec.ts`, "his request for a person is on its way when he is logged out in another tab, and it can not go". Old: he leaves HELP after "Not sent", and the page leaves with him. New: he leaves HELP, the page waits while it has tries left, takes him to HELP once more with "Not sent", and leaves when he does. The same test where the request goes is unchanged, and so is every older test in `log-out-help-closed.spec.ts`.
+- **DEFECT, found in this fix before it was pushed (WebKit, 4 of 10 runs from HELP):** the page heard of the other man's sign-in only when the browser told it, and his cookie was there some moments earlier. Leaving HELP in between drew the first man's Home for a moment. The page now asks whose phone it is each time its screen changes. A new test sets the cookie and tells the page nothing: red 3 of 3 before; the group is 40 of 40 in WebKit after.
+- Two waits in the tests were repaired: the answer to his request is listened for before the way is open, and the last address is looked at instead of waited for (the page may ask to go twice).
+GUARD: `tests/e2e/log-out-help-closed.spec.ts`, `tests/e2e/slow-log-out.spec.ts`
+
 ### F134 — The profile test's scan waits for the screen to finish easing in (25 Dec 2026)
 Limits first: not reproduced here, so the cause is read from the styles and from the same fault found before (F106, F127), not shown on this test. Seen once: PR 5, `9a5b258c`, webkit part 2 of 2, `profile-details.spec.ts:27`: axe reported contrast on the first button of the brother's profile; 614 other tests passed.
 A screen eases in over 180 ms (`look.css`), and text read half-way is paler than it ends. `look-modes.spec.ts` and `log-out.spec.ts` already wait for the ease to end before the scan; this test's helper did not. It now does. No limit is longer and nothing is retried: the scan reads the colours he ends up seeing. After the change: 18 of 18 on the Safari engine (the file, three times), 6 of 6 on Chromium. (My first local runs used a build left over from another branch and are not counted.)
@@ -8526,6 +8542,20 @@ GUARD: `tests/e2e/log-out.spec.ts`
 - **FIX (`src/lib/MockupApp.svelte`):** when the deletes are not done in time the note stays until they are, on this page or at the next open of the app. The same for deleting an account. My first version kept the note until the next open even when the delete ended a moment later; that failed `log-out.spec.ts:90` once in 11 runs in Firefox on a busy machine.
 GUARD: `tests/e2e/log-out.spec.ts` (failed before), `tests/e2e/dm.spec.ts`
 
+### L840 — The branches on leaving, joined as one batch (26 Dec 2026)
+Asked for by the supervisor session: L835 (with L830 and L833), then L837 (with L831 and L834), then L836, copied onto main in that order. The source branches stay as they are; this branch replaces them. It is not a yes to merge.
+- **Limits first:** the browser tests were not run. L832 (moderators land on review) is not in here.
+- **What clashed:** only the text of this ledger (all entries kept). L834's note that the other man can't answer was made untrue by L836, so that comment is changed.
+- One L830 test makes 24 accounts and ran out of its 20 seconds when three test runs shared this machine. Alone it takes about 9 seconds, and 24 sign-ups by themselves take 7.6 (the passphrase and codes are hashed), so it is not a wait in the database: it has 60 seconds now. What it checks is the same.
+- **Checked together:** a leaving man and his crew brother go on writing to each other, he can't post, reply or share a Plan, the Plans between them ended both ways, and a cancel shares nothing again by itself.
+GUARD: `tests/tier1/leaving-together.test.ts`
+
+### L836 — Private messages keep working, both ways, while a deletion is planned (26 Dec 2026)
+Operator, 26 Dec 2026, asked "Should private messages keep working, both ways, for a man whose deletion is planned?": **"Keep, both ways"**. The supervisor session relays the same day's answer there, "Yes, let him reply" (`operator/OPERATOR_ANSWERS_2026-11-08.md`, 26 Dec). This settles the earlier "Refuse them all" for messages.
+- **Limits first:** the browser tests were not run. It covers conversations they already have: opening a new one, with him or by him, stays refused, and so does a new "Can we talk?" to him. When the account is really deleted the conversation goes for both, and nothing warns the other man beforehand. **A block is easier to guess now:** "You can't message this person now." used to mean blocked or leaving; a man who is leaving can be answered, so in practice it now means a block. The words are unchanged; this is a question for the operator.
+- **DEFECT (on main):** a leaving man's message was sent, but the conversation was missing from the other man's inbox and an answer was refused.
+- **FIX:** `dm.ts`: the inbox, sending and editing no longer look at the deletion date; `openTo` looks at it only when there is no conversation yet. `mutes.ts`: muting a man who is leaving was refused as "not found", which would have told that he is; it now works as for anyone. No new wording, no migration.
+GUARD: `tests/tier1/dm.test.ts` (the L836 test failed before)
 
 ## L775 — fifteen public pages now say in one line what they are (25 Dec 2026)
 **Limits first:** the 15 lines are new wording built from what each page already says, and no one has signed them off (⟦COPY-UNREVIEWED⟧). English only. Pages behind a sign-in have none on purpose: they are not for search engines. Nothing a man sees on a page changes. **The help card (/help) still has none**, so Lighthouse still gives it 90 for search: its bytes are pinned and any change to it is its own reviewed step (L90).
@@ -9050,6 +9080,57 @@ GUARD: `tests/tier1/taken-requests.test.ts` — with 25 others taken, the Tier 1
 GUARD: `tests/e2e/crisis-path.spec.ts` — after each tap it waits for the numbers or for the app's next screen, and a tap that leads nowhere fails by name. Three taps is still the most allowed.
 - **Proof:** with a help page drawn half a second late, the old pause gave the same error from Search and the new wait passes. All 51 tests in the file pass in Chromium on a busy machine; Firefox and WebKit are not installed there and have not been run.
 
+### L835 — A shared Plan or goal that ended without him says so, in the same words whatever ended it (26 Dec 2026)
+Operator, 26 Dec 2026, "yep" to showing a neutral line; the answer reached this builder through the parent session and the supervisor session, not directly. It is not a yes to merge. Built on L830 and L833, which this branch holds.
+- **Limits first:** the browser tests were not run. (1) The line needed a small record, because the copy itself is deleted at once: migration 0182 keeps the owner's OWN title, field-encrypted, and the Plan's random number. It has no other man, no reason and no time it ended. It goes when he asks someone else, clears it, deletes the Plan, or asks for his own account to be deleted. (2) If a block or a left crew is undone, his Plan shows the brother again; after a deletion it never does. (3) His data download still holds everything kept about him (s23): after a block it names the man he asked, after a deletion there is no such copy left. (4) A grootman's list of men loses a man who is leaving (L830); no line says why. (5) A deletion asked for before 0180 and 0181 leaves no line once the account is gone.
+- **BEFORE:** after a deletion the Plan read as never asked; after a block or a left crew it said "He can't answer this one any more" or kept the old answer; the supporter read "He may have cancelled it", "Not one of your men" or "no longer shared", depending on why.
+- **NOW:** the man who asked: "This plan is no longer shared. You can ask someone else."; the man he asked: "This plan is no longer shared."; "goal" for a goal. An answer the other man had given (a co-sign, a pass, a suggestion) is no longer shown once the share has ended, because keeping it after a block but not after a deletion would tell the two apart.
+- **DEFECT found by the tests:** with a foreign key on the new record, two men asking for deletion at the same moment blocked each other in the database and one failed. It has no foreign key now; a trigger removes it with the account.
+- ⟦COPY-UNREVIEWED⟧: the four lines in `src/lib/share-ended.ts`; "No longer shared" (My plans); "What you shared"; "Taken back. No copy is left."; "You have already co-signed this one."
+GUARD: `tests/tier1/share-ended.test.ts` (20 cases of a Plan's ending must read the same; fails with the change switched off), and the same-moment tests in `tests/tier1/cosign.test.ts` and `tests/tier1/goal-share-deletion.test.ts`
+
+### L830 — Goal sharing with a grootman stops the moment either man asks for his account to be deleted (26 Dec 2026)
+Operator, 1 and 8 Dec 2026: "Stop sharing at once", "Refuse new shares", "Grootman deleting too", "Stay stopped on cancel"; 17 Dec, default 4: when a grootman cancels, the men's shares stay hidden from him until each man shares again. The lawyer still confirms the first (⟦LAWYER⟧).
+- **Limits first:** the browser tests were not run. Plans shared with a brother from his crew (F12, `plan-backers.ts`) are not changed: the brother stops seeing them while the owner's deletion is planned, but a new ask is still accepted, and a cancel shows them again. The answers name the grootman only, so this is a question for the operator. A man whose grootman leaves loses the server's copy with its co-sign and suggestion, and nothing tells him so; his goal stays on his phone, no longer marked as shared.
+- **DEFECT (on main):** nothing looked at the deletion date. For the 30 days his grootman went on reading, co-signing and writing on his goals, and new shares were taken.
+- **FIX:** migration 0180, a trigger on the deletion date: when it is set or cleared the server's copies go, whichever of the two men it is. His own yes is recorded as withdrawn, once. A man whose grootman leaves has withdrawn nothing, so nothing is recorded in his name. In the database, so `rights.ts` is untouched and no other way of asking can miss it. `grootman.ts` also refuses every read and write while either man's deletion is planned, which covers one asked for before 0180, and refuses a new share. Undo: the two DROP lines in 0180; copies already deleted do not come back.
+- **Found while testing:** "Stop sharing" and his deletion at the same moment blocked each other in the database and one failed (2 of 2 runs). "Stop sharing" now takes its locks in the deletion's order.
+- New wording, ⟦COPY-UNREVIEWED⟧: "You asked us to delete your account, so nothing was sent. If you want to stay, you can cancel that under Privacy."
+GUARD: `tests/tier1/goal-share-deletion.test.ts` (8 of 9 failed before)
+
+### L833 — A Plan shared with a crew brother stops the moment either man asks for his account to be deleted (26 Dec 2026)
+The operator's answers on goal sharing: 1 Dec, asking for deletion "stops all goal sharing straight away"; 8 Dec, "Refuse new shares", "Stay stopped on cancel"; 17 Dec, the same when the other man leaves. **Limits first:** those answers were given about the grootman. **Operator, 26 Dec 2026**, asked "Do your goal-sharing answers also cover a plan shared with a crew brother?": **"Yes, crew brothers too"** (it was first built on the supervisor session's reading of "all goal sharing"). The browser tests were not run. A man whose brother leaves loses the server's copy with its co-sign and suggestion and is not told; before, his Plan said the brother could not answer any more. Now it reads as not asked, and he can ask someone else.
+- **DEFECT (on main):** a man whose deletion was planned could still ask a brother, who was then told so by name; a cancel showed the old copies again; and a brother who was leaving himself went on reading.
+- **FIX:** migration 0181, a trigger on the deletion date, as L830 does for a grootman: when it is set or cleared, the copies go. `plan-backers.ts` refuses a new ask, and a brother who is leaving reads nothing. The audit log holds his yes and his deletion; no separate "taken back" entry is written, because the database can't write to that store.
+- `tests/tier1/cosign.test.ts` expected the row to stay with nobody's name on it after a cancel; it now expects the copy to be gone.
+- New wording, ⟦COPY-UNREVIEWED⟧: "You asked us to delete your account, so nothing was sent. If you want to stay, you can cancel that under Privacy." (the same line as L830).
+GUARD: `tests/tier1/cosign.test.ts` (the five L833 tests failed before)
+
+### L831 — No community writing while his deletion is planned (26 Dec 2026)
+Operator, 16 Dec 2026, "Accept all ten", no. 5: "A post (any community write) while deletion is pending is refused, with a line pointing to Privacy."
+- **Limits first:** the browser tests were not run. Covered: a post, a reply, a win, a question, a message to his crew, a change to his own post, and a shoutout. **Not covered, a question for the operator:** reactions, stickers, private messages, asking for or joining a crew, challenges and welcomes. Home shows a reaction before the server has answered and says nothing when one is refused, so that needs work on the page too. The refusal names Privacy but is not a link. Heavy words he was told were not posted are kept until a person has read them. **Operator, 26 Dec 2026**, asked "May heavy words from a refused post be kept until a person has read them?": **"Keep heavy words"**. ⟦LAWYER⟧ has not seen it. They are in his copy of his data as a deleted post, without a note that they were never published (`rights.ts` was not ours to change). A shoutout is not read by the heavy-words check, refused or not, as before.
+- **DEFECT (on main):** he could go on posting for the 30 days. Every list leaves him out, so he read "Posted" about words nobody could see.
+- **FIX:** `isLeaving` in `post-access.ts`, asked by `createPost`, `editPost` and `sendShoutout`. A post that landed before he asked, sent again after a lost answer, still counts as posted. His words stay in the box. If he cancels the deletion it all works again. Help, his check-in, reading and deleting his own post never ask it.
+- **HEAVY WORDS (found in review, 26 Dec):** the first version refused before the heavy-words check, so a man in danger reached nobody. Now `holdForReview` in `posts.ts` runs the same check on the same consent for a refused post, reply, win, question, crew message or edit. No consent or no hit: nothing is kept. A hit is kept as a post that is deleted from its first moment (`derived_from` = 'held_unpublished', no migration), so no list shows it and a cancel never publishes it. It is one item in the same queue; `/review` says it was never published. The hourly sweep wipes the words once it is reviewed, and his account deletion takes the rest. The answer is the same for heavy and light words, and says help is open before it says no. The room figures for staff leave held words out.
+- New wording, ⟦COPY-UNREVIEWED⟧: "If you need help now, it is open to you as always." (first, before each line below), "Help is open" (the heading on Home), "This was never published. He wrote it while his account was waiting to be deleted, and he was told it was not posted. Only this queue holds it, until you mark it reviewed." (staff), "Not posted: you asked us to delete your account. Your words are still here. To post again, cancel that under Privacy." and "You asked us to delete your account. To write here again, cancel that under Privacy."
+GUARD: `tests/tier1/no-posts-while-leaving.test.ts` (2 of the first 4 failed before the refusal was built; the heavy-words tests are the four added after review)
+
+### L837 — The community actions L834 left out are refused too while a deletion is planned (26 Dec 2026)
+Operator, 16 Dec 2026, no. 5 (any community write) and 26 Dec, "Refuse them all"; the list below came from the supervisor session.
+- **Limits first:** the browser tests were not run. His profile is not changed: other men still see it as before. A man who opens his crew's huddle can still read and join the call; he is just not counted as there, and the page says so.
+- **NOW refused, nothing stored:** joining a room or a private Fireside (no yes is recorded either), asking for a new Fireside (the address and the page's own form), "Try this too" on a win, and "here" at a huddle. Leaving, reading a room he is in, and saying he can't open a huddle go on.
+- New wording, ⟦COPY-UNREVIEWED⟧: "You are not counted." The rest are L831's and L834's lines, help first.
+GUARD: `tests/tier1/no-community-writes-while-leaving.test.ts` (the L837 test failed before)
+
+### L834 — The other community actions are refused while his deletion is planned (26 Dec 2026)
+On top of L831 (`2061f0c8`). Operator, 16 Dec 2026, no. 5: "A post (any community write) while deletion is pending is refused, with a line pointing to Privacy." Asked in the helper session on 26 Dec, "Should reactions, private messages and the other community actions be refused while a deletion is planned?", the operator answered **"Refuse them all"**. Private messages: the supervisor session passes on the operator's answer of the same day to "Should private messages keep working while a man's account deletion is planned?": **"Keep private messages"**, and a later "yep" to keeping them. The two disagree about messages, so they stay exactly as they were and the operator is asked to confirm.
+- **Limits first:** the browser tests were not run. **Found, not changed:** his private message goes, but the other man's inbox leaves out a man who is leaving, and he can't answer him (`dm.ts`, on main before this). So "keep" today means one way only: a question for the operator. Not covered: joining a room or a private Fireside, asking for a new Fireside, trying another man's win, being "here" at a huddle, his profile. A reaction is only corrected on Home and on a rally; the other pages already waited for the server. His data copy (`rights.ts`) lists held words from L831 as a deleted post, which is not accurate: for `gemini/export-complete`.
+- **REFUSED:** a reaction, a sticker, a welcome and sharing his welcome card, asking for, matching with or joining a crew, moving to another crew, "Missed you", the crew's goal, award suggestions, sending, accepting or taking part in a challenge, "this helped me", and asking for or agreeing to a rally. One guard, `leavingNo` in `leaving.ts`, in each route, after the request is read and before anything is written.
+- **GOES ON:** taking any of these back, leaving a crew or a wait list, saying no, blocking, reporting, private messages, help, check-ins and reading.
+- **DEFECT (on main):** Home showed a reaction as done whatever the server said. For this refusal it now comes off again and he is told why.
+- New wording, ⟦COPY-UNREVIEWED⟧: "If you need help now, it is open to you as always. That was not sent: you asked us to delete your account. To take part again, cancel that under Privacy."
+GUARD: `tests/tier1/no-community-writes-while-leaving.test.ts`, `tests/unit/wire-screens.test.ts` (L834)
+
 ## L815 — a guard: a deleted account is gone from every table, also new ones (26 Dec 2026)
 **Limits first:** a test and this entry only; the app is unchanged. It reads id columns, not free text: a handle inside another man's words is not found by it.
 - **New:** `tests/tier1/deletion-covers.test.ts` — every id column in the database must go with the account, be emptied, be removed by the deletion job, or be listed with the reason it may stay. Nothing is missing today. Two made-up tables, one with no link and one whose link would stop the deletion, both made it fail.
@@ -9204,10 +9285,10 @@ GUARD: `tests/unit/source-checks.test.ts` — both checks are here now, word for
 GUARD: `tests/tier1/shared-limits-edges.test.ts` — the same with forty different people; it fails when the limit is taken out.
 - **Also new there:** a limit of one still allows one; a check that breaks is not counted as a wrong guess; refused attempts are not counted; a late success gives nothing back to the next window; with no room left to count, other people's help requests never make his look like a flood. Seven of the thirteen planted bugs got past the older tests; these catch all seven.
 
-## L814 — OPEN: four limits can be passed by asking several times at the same moment (26 Dec 2026)
-**Nothing is changed yet.** Found by reading the code; no test shows it yet.
+## L814 — FIXED in L878: four limits could be passed by asking several times at the same moment (26 Dec 2026)
+**Fixed in L878 (26 Dec).** Found by reading the code.
 - REVIEW-FOUND: opening a conversation (5 a day), sending a message (40 an hour), asking for a rally (3 a day) and asking for a Fireside (3 open) each count first and save in a separate step. Requests sent at the same moment can all pass the count, up to the route's own limit (30 an hour, 60 an hour, 30 an hour, 5 a day).
-- **To do, once the message and rally branches are in main:** one small fix that counts and saves in one turn per man, the way "Can we talk?" does in `src/lib/server/talk.ts`, with a same-moment test for each of the four.
+- **The plan, done in L878:** one small fix that counts and saves in one turn per man, the way "Can we talk?" does in `src/lib/server/talk.ts`, with a same-moment test for each of the four.
 
 ## L816 — Operator answers that never reached main, listed (26 Dec 2026)
 **Limits first:** a list only, read by eye and by search; nothing was fixed or run. `docs/plan/operator-answers-not-on-main-2026-12-26.md` compares every operator file on every branch, and the vault's, with main f873c290. The ones that matter most: a help request still sending is stopped by a log-out ("Let it complete"), a failed sign-in lookup sends nothing ("do both"), deleting an account also deletes the offline crisis card until the next page he opens with signal ("Yes, deletion keeps it"), and his grootman still reads his goals during the 30 days ("Stop sharing at once").
@@ -9243,7 +9324,7 @@ GUARD: `tests/tier1/triage-edges.test.ts`
 - **Fix:** `tests/e2e/store-gone.ts` opens each of a store's places: the open waits for a running delete, then finds nothing, or finds the store and says what is in it. The week and shared-phone log-out checks use it after the page has reached "/", and the week check then opens the app again and finds nothing owed. Joined with L793 (26 Dec): its own one-store helper gave way to this one, and the messages log-out check uses it too.
 - **New check:** two men each keep a week on one phone; one logs out, his week goes and the other man's stays.
 - **26 Dec, from L842:** in Firefox a store that a page left still opening is emptied, not deleted. The check lets a store off only with the app's own "emptied" mark and nothing else in any table. Until F276 is in, the queue alone may also have an unused key beside the mark. One shared helper should then replace this one and the one in `slow-log-out.spec.ts`.
-GUARD: `tests/e2e/left.spec.ts` (a store left behind is found; a delete not yet finished is waited for; moved there by L884), `tests/e2e/week-checkins.spec.ts`
+GUARD: `tests/e2e/left.spec.ts` (a store left behind is found; a delete not yet finished is waited for; moved there by L896), `tests/e2e/week-checkins.spec.ts`
 
 ## L881 — a "nothing is left on this phone" check says what stayed (26 Dec 2026)
 **Limits first:** run in Chromium only; Firefox and Safari run it in CI. Tests only, no app code.
@@ -9253,7 +9334,7 @@ GUARD: `tests/e2e/left.spec.ts` (a store left behind is found; a delete not yet 
 - With the journal's delete switched off both tests fail, and name what stayed ("mcsa-journal: entries 1, keys 2 (k, mark)").
 GUARD: `tests/e2e/left.spec.ts`, `tests/e2e/log-out-help-closed.spec.ts`, `tests/e2e/shared-phone.spec.ts`
 
-## L884 — one check for "nothing is left after a log-out", not two (27 Dec 2026)
+## L896 — one check for "nothing is left after a log-out", not two (27 Dec 2026; was numbered L884, which another entry has)
 **Limits first:** tests only; the app is not changed. Run in Chromium only: Firefox, where the difference between the two mattered, and WebKit still have to be run.
 - L792's `tests/e2e/store-gone.ts` and the log-out fix's `tests/e2e/left.ts` asked the same question with two rules. `store-gone.ts` is gone. Its tests for messages, the shared phone and the check-in week now ask `leftOf()`.
 - Its own cases moved to `tests/e2e/left.spec.ts`: a record beside the "emptied" mark, a key without the mark, another key beside it, and a delete that has not finished. Two men's weeks on one phone stay tested.
@@ -9511,6 +9592,42 @@ GUARD: `tests/unit/first-visit-notes.test.ts` (reads the built files of the firs
 - No assertion changed. Both files as they stand, ten times over: 80 of 80.
 GUARD: `tests/e2e/feel-craft.spec.ts`, `tests/e2e/notifs-later.spec.ts`
 
+## L819 — The database itself ends what runs too long (26 Dec 2026)
+**Limits first:** the two numbers are a recommendation the operator asked for (17 Dec), not measured on a real load. A background job killed at 2 minutes starts again at its next turn; alerts it had already sent by then would be sent again. The first build of this (aad9444) is lost; this one is new.
+- **DEFECT:** the app stopped *waiting* for a statement after 8 seconds, but the database went on with it, so a request that had answered "failed" could still write later, even after a man's data was deleted. An open transaction doing nothing had no limit at all.
+- **Now:** on every connection the app opens, the attempt counter's included, the database ends a statement at 8 seconds and an open transaction doing nothing at 15. Migrations and tools use their own connections and keep no limit.
+- **Room given:** a background job may hold its lock for 2 minutes while it works on another store or waits for the push service.
+- **DEFECT:** the admin's chain check was meant to have 2 minutes, but the app stopped waiting at 8 seconds. The monitor's own walk of the same chain also had 8 seconds; past that size the whole monitor round, and every alert after it, would have failed. Both now get the full 2 minutes.
+- **DEFECT (review of this entry):** when the chain really was broken, the monitor walked it a second time for the evidence pack, still under 8 seconds. With a long log that ended the round and took the tamper alert with it. The first walk's answer is now used, so there is one walk.
+- **The walk has its own round.** It runs after every other alert has been saved, under its own lock (`monitor-chain`). Before, all alerts were saved together at the end, so each one could wait 2 minutes for the walk, or be lost with it.
+- **Locks checked:** no other job waits for the monitor's lock or uses its connection, and the walk itself takes no lock. A walking connection is busy, not idle, so the 2-minute idle limit does not apply to it.
+- GUARD: `tests/tier1/db-server-timeouts.test.ts`
+
+### L966 — A line about a share that ended goes with the man who shared, and only with him (27 Dec 2026)
+Tests only; the app is unchanged. Asked for by the supervisor session: L815's test (merged in here from `gemini/deletion-guard`) didn't know `operational.ended_shares.owner_id` and `plan_ref` (L835).
+- **Limits first:** the line has no database link to the account. A trigger removes it (migration 0182 says why), so the test below is what proves that it goes.
+- **The man who shared deletes his account:** his lines go the moment he asks. One written after that goes with the account when the deletion job runs.
+- **The man it was shared with deletes his:** the line stays, because it is the owner's: his own title, encrypted, so his page can say "no longer shared". It holds neither the other man's number nor his name. It goes when the owner asks for his own deletion.
+- Tried on synthetic accounts with the real deletion job, for a Plan with a crew brother and a goal with a grootman. With the trigger off, the test fails.
+- Both columns are on L815's list, each with its reason.
+GUARD: `tests/tier1/share-ended.test.ts`, `tests/tier1/deletion-covers.test.ts`
+
+## L809 — paging through the expert's queue no longer skips a waiting man (26 Dec 2026)
+**Limits first:** Chromium only here. The Crisis builder, whose page this is, has not reviewed it. "Previous" still counts places, so it can show some tickets again. A ticket whose tier rises, or that comes back to the queue ahead of him, is still found on page 1, as the page says.
+- **DEFECT:** the queue shows 50 tickets a page, and "Next" went to a place in the list. When tickets he had already passed were claimed or closed, the rest moved up and as many men were on no page he saw. Known since L301 and written on the page ("check page 1 again"), not fixed. Found again because `expert-refresh.spec.ts` failed once when another spec closed 55 tickets while it paged.
+- **Review, same day (found by the Crisis builder):** the first version (`c6d6a7d2`) looked the last ticket up by its id. If that man had deleted his account the lookup found nothing, the page went back to counting places, and 8 waiting men were missed.
+- **Now:** "Next" carries the last ticket he saw (its tier then, when it came to the microsecond, and its id), looks nothing up, and goes on from there. The page number and "tickets 46 to 95" are worked out from what is really ahead. A link to a ticket that is gone, or nonsense, still gives a real page.
+- Tests: with 60 requests raised and those he had seen closed before each "Next", the old build missed 7 men who had waited the whole time; the new one misses none. The same with the last man he saw deleted (8 missed by the first version), and with all 60 in one millisecond.
+- GUARD: `tests/e2e/expert-queue-paging.spec.ts`, `tests/unit/queue-page.test.ts`
+
+## L884 — a professional's paper over 1 MB was refused by the live server, while the app told him 5 MB is fine (26 Dec 2026)
+**Limits first:** tried on the built server with the image's own limit, on this machine, not in the container and not behind the host's proxy. No real slow phone line: the time is worked out, not measured. On main the app still shows him nothing when a paper fails; that is fixed on another builder's branch (`sayPro`) and left to it.
+- **DEFECT 1:** `BODY_SIZE_LIMIT` in the Dockerfile was 1 MB. A photo or scan between 1 and 5 MB got `400 bad_request`, however often he tried. The browser tests could not see it: their server has another limit. Listed in the ASVS map (5.1.1) and worklist #72.
+- **DEFECT 2:** the phone gave up after 30 seconds. 5 MB in 30 s needs about 1.4 Mbit/s up; on a slower line he could never finish. Now 4 minutes, enough at 200 kbit/s.
+- **FIX:** the image takes 6 MB; `src/lib/server/body-cap.ts` holds every other request at 1 MB, before anything reads it, and answers `413 too_big` with the way to help. A request that does not say its size is read up to 1 MB and goes on whole. The papers route is as strict as it was: signed in, an expert, 12 an hour, 5 MB, checked by its first bytes.
+- **To check at the first deployment:** a 5 MB paper on a slow line through Render.
+GUARD: `tests/tier1/upload-size-real.test.ts` (reads the limit from the Dockerfile; 4 of 5 failed before) and `tests/unit/paper-time.test.ts`
+
 ### L1091 — a test wrote over the app's own note, so a log-out sometimes looked unfinished (27 Dec 2026)
 **Limits first:** Chromium was not run for this change (the note is written in Firefox only). Test only; no app change, no longer wait, no check loosened.
 - Run at `85e14595`: the same moment forced fails 3 of 3 with the old helper and passes 3 of 3 with this one (Firefox); the test itself 40 of 40 (Firefox); the whole file 53 of 53 in Firefox 53 of 53 in WebKit and 53 of 53 in mobile Safari.
@@ -9539,3 +9656,39 @@ Test only. Noted in L965, asked for by the supervisor session.
 - **RED first:** 55 requests ahead of his leave just as the page with his row is loaded. The old helper fails with "is on no page of the open queue"; the new one finds it. The same test shows that a request that isn't in the queue still fails after one walk.
 - **Limits:** Chromium only here.
 GUARD: `tests/e2e/expert-queue-paging.spec.ts`, `tests/e2e/expert-queue.ts`
+
+## L970 — the live banner speaks for every request that starts waiting (27 Dec 2026)
+**Limits first:** browser tests ran in Chromium only. One gap is left, and it is small: between the page's list and the stream's first event only short values are compared. If in that same gap one is saved late, another is claimed, and an account with an old request is deleted, the banner can stay silent until the next arrival or a reload. Within an open stream nothing like that is left. No database change.
+- **DEFECT (found on a real database, L965's follow-up):** the banner compared how many requests wait and the newest one's time, cut to milliseconds. A request saved a moment late, or in the same millisecond as the newest, didn't look newer; with another claimed between the same two checks, 5 s apart, the number stayed the same too. The banner said nothing until a reload or another arrival. The request itself was in the queue all the time.
+- **FIX, an open stream (`expert-stream.ts`, `queue-watch.ts`):** each check reads which requests wait (id and the time each entered) and every stream compares that with what it last saw. One who left is forgotten, so one who comes back is new. The sets stay in the server's memory: no id, tier, source or word is in an event, a page or a log.
+- **FIX, between the list and "hello":** the mark has one more number, how many times a request has ever entered the queue, returns included. A late save raises it. A claim or a timeout round does not. The page's own rule (`ExpertLiveBanner.svelte`) has the same line; the `/expert` files are unchanged.
+- **What he may notice:** if a request came in while his tab was hidden and somebody else has claimed it since, the banner now says that one arrived, when others are still waiting. Before, it could say nothing. The words are true and his list is old.
+- **Cost, one query per check for the whole process, as before:** at 1,000 waiting 3.2 ms (0.7 before). With 100,000 closed ones beside them it is the same. The page's mark then takes 14 ms and a stream's start 17, once each, because they count every request there has been.
+- **RED first:** the late-save, same-millisecond and page-to-"hello" tests failed on `8de74a1e`. "Comes back" and "only a claim stays silent" held before and still do.
+GUARD: `tests/tier1/expert-live.test.ts`, `tests/e2e/expert-live-gap.spec.ts`
+
+## L967 — booking a real professional: no made-up days, and never another date than the one he saw (27 Dec 2026)
+**Limits first:** browser tests ran in Chromium only. Added 30 Dec 2026: booking-own-days, bookings and honest-pages also ran on this fix by itself, on its old base, 5 times each with a fresh database: Firefox 75 of 75, WebKit 75 of 75, Mobile Safari 75 of 75. Mobile Chrome was not run. The new wording is ⟦COPY-UNREVIEWED⟧. A calendar left open on the screen is not refreshed by itself; the server refuses instead. A page open from before this change shows its old general line ("Could not send that"), then the right days. If no answer comes back after he presses Confirm, the screen still says "Could not send that", though it may have been saved: seen, not changed here.
+- **DEFECT (found by the CI builder):** until his calendar came, A24 offered the design's made-up days (Mon 15 to Fri 19) for a real, verified professional. When it came, his choice stayed on the same place in the row, so another day. When it never came nothing was said, and "Thu 18" was sent; the server ignores the number and booked the next Thursday.
+- **FIX, the screen:** no day, time or Confirm for a real professional until the real calendar is there. It says it is loading; after a failure or 12 seconds without an answer it says so and offers "Try again"; a man who isn't signed in is asked to sign in. His choice is kept by its date and exact moment, and belongs to that one professional. If it is no longer open it is cleared and the screen says so. After a booking or a refusal the calendar is read again in the same way.
+- **FIX, the server:** the page sends the exact moment he saw. If that isn't the one it would book, it answers `other_date` and saves nothing. Without a moment (an older page) the number in "Thu 18" must be that day's date. A weekday alone names no date and still works. Moving a booking already sent the exact moment and was already refused; it is unchanged.
+- The sample professionals keep their labelled sample days, and `logic.js` is untouched. Older database tests that sent the made-up numbers now send the weekday alone.
+- **RED first:** the 6 new browser tests all failed on `f0496a3d` and pass here.
+GUARD: `tests/e2e/booking-own-days.spec.ts`, `tests/tier1/booking-times.test.ts`, `tests/unit/wire-screens.test.ts`
+
+## L968 — no answer after Confirm: his bookings are read before anything is said (27 Dec 2026)
+**Limits first:** browser tests ran in Chromium only. Added 30 Dec 2026: booking-own-days, bookings and honest-pages also ran on this fix by itself, on its old base, 5 times each with a fresh database: Firefox 75 of 75, WebKit 75 of 75, Mobile Safari 75 of 75. Mobile Chrome was not run. The new wording is ⟦COPY-UNREVIEWED⟧. That a request got no answer is kept in memory only: after closing or reloading the app it is not looked up first, though the same time still can't be booked twice (0026). A request can, rarely, still arrive after his bookings were read; that is why it is looked up again before the next one is sent.
+- **DEFECT (seen in L967):** when no answer came back after he pressed Confirm, or the server broke off half-way, A24 said "Could not send that", though it may have been saved. He could then pick another time and hold two bookings without knowing.
+- **FIX, as HP-28 does for a cancel:** his bookings are read first. If the request is there, it says so. If not, it says it wasn't booked. If they can't be read either, it says we can't say, in HP-28's own words, with a link to his bookings.
+- **Pressing again:** a request that never got a clear answer is looked up before another goes to that professional. If it did arrive, or that can't be known, nothing is sent. The button says "Asking…" while one is on its way, and a second press then does nothing.
+- "That time was just taken" is no longer said when it was his own request that took it.
+- **RED first:** both browser tests failed on `90a41e6e` and pass here.
+GUARD: `tests/unit/ask-to-book.test.ts`, `tests/e2e/booking-own-days.spec.ts`, `tests/unit/wire-screens.test.ts`
+
+## L832 — An overloaded server sends moderators and admins to the distress queue, and never turns that queue away (26 Dec 2026)
+**Limits first:** no load run was made and no browser test: the measured delay is set by hand in the tests. The delay is read when he signs in, on the server that answers him; if the strain starts or ends a moment later he may still meet "busy", or land on the queue on a normal day. The queue has no menu to his own desk that works while the server is strained. A member whose deletion is planned is still sent to `/settings/keep-account`, which can be turned away. AD2 also names the staff status strip as never turned away; not checked here.
+- **Operator, 21 Dec, word for word as recorded on `kb/vault`:** "Send to review queue" (asked: when the server is overloaded, where should moderators land after signing in?). The record adds that admins go there too. **AD2** (`operator/OPERATOR_RESILIENCE_v1.md`): "Never shed, under any load: ... the distress review queue."
+- **DEFECT (on main):** above 1 second of delay both `/moderate` and `/review` got "busy", so a moderator could sign in (L818) and reach nothing, and nobody could read the distress queue.
+- **Now:** `/review` is never turned away, and a config that names it is refused at start. `/signin/next` asks the same rule the server uses, so the two can't differ. Professionals and members go where they always go.
+- Built on `gemini/never-shed-posts-signin` (`ec257524`, L818): that one goes in first.
+- GUARD: `tests/unit/signin-next-strain.test.ts`, `tests/unit/load-shed.test.ts`

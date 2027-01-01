@@ -158,7 +158,7 @@
     <nav class="paging" aria-label="More tickets">
       <p class="showing">Page {data.queue.page} of {data.queue.pages}: tickets {data.queue.from} to {data.queue.to} of {data.queue.total}, Tier 1 first, then the longest waiting. The queue moves as tickets are claimed: check page 1 again.</p>
       {#if data.queue.page > 1}<a class="prev-page" href="?page={data.queue.page - 1}" data-sveltekit-reload>Previous {data.queue.size}</a>{/if}
-      {#if data.queue.page < data.queue.pages}<a class="next-page" href="?page={data.queue.page + 1}" data-sveltekit-reload>Next {data.queue.nextCount}</a>{/if}
+      {#if data.queue.page < data.queue.pages}<a class="next-page" href="?page={data.queue.page + 1}&after={data.queue.after}" data-sveltekit-reload>Next {data.queue.nextCount}</a>{/if}
     </nav>
   {/if}
   <AppLink />

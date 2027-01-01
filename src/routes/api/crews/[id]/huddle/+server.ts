@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
+import { leavingNo } from '$lib/server/leaving';
 import { limited } from '$lib/server/ratelimit';
 import { crewMan, crewNo as no } from '$lib/server/crew-http';
 import { cantOpen, closeHuddle, here, huddle } from '$lib/server/crew-huddles';
@@ -19,6 +20,6 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
   if (await limited(`crew-mine:${me.id}`, 60, 60 * 60 * 1000)) return no('rate_limited');
   const b = Act.safeParse(await request.json().catch(() => null));
   if (!b.success) return no('bad_request');
-  if (b.data.act === 'here') { const r = await here(me.id, params.id); return r ? json({ ok: true, ...r }) : no('not_live'); }
+  if (b.data.act === 'here') { const stop = await leavingNo(me.id); if (stop) return stop; const r = await here(me.id, params.id); return r ? json({ ok: true, ...r }) : no('not_live'); }
   return (await (b.data.act === 'close' ? closeHuddle : cantOpen)(me.id, params.id)) ? json({ ok: true }) : no('not_yours');
 };

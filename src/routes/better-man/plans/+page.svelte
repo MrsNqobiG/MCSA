@@ -31,7 +31,8 @@
     if (s.state === 'cosigned') return 'Co-signed';
     if (s.state === 'tweak') return 'Your co-signer suggested a tweak';
     if (s.state === 'waiting') return 'Waiting for your co-signer';
-    if (s.state === 'declined' || s.state === 'gone') return 'Your co-signer can\'t this time';
+    if (s.state === 'gone') return 'No longer shared';
+    if (s.state === 'declined') return 'Your co-signer can\'t this time';
     return 'Not co-signed';
   }
 </script>

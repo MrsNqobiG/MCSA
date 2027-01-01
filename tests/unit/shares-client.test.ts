@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { copiesOf, loadCopies } from '../../src/lib/shares-client';
 
 describe('F13: which copies go when he deletes a goal', () => {
-  const c = { shares: [{ shareId: 'g', title: 'Walk', cosignedAt: null, tweak: null }], backers: [{ shareId: 'b', ref: 'r1' }] };
+  const c = { shares: [{ shareId: 'g', title: 'Walk', cosignedAt: null, tweak: null, ended: false }], backers: [{ shareId: 'b', ref: 'r1' }] };
   it("a brother's and his grootman's both go", () => expect(copiesOf({ title: 'Walk', ref: 'r1' }, [], c)).toEqual(['b', 'g']));
   it("another goal with the same title keeps his grootman's copy", () => expect(copiesOf({ title: 'Walk', ref: 'r1' }, [{ title: 'Walk' }], c)).toEqual(['b']));
   it('a goal never shared takes nothing', () => expect(copiesOf({ title: 'Read' }, [], c)).toEqual([]));

@@ -74,7 +74,7 @@ test('a Fireside message with no answer, sent again: there once. The same words 
   } finally { await rows(`UPDATE operational.rooms SET held_by = NULL WHERE id = 'fs-lgbtq'`, []); }
 });
 
-test('a booking with no answer, asked again: he reads that it is asked, not that the time is taken', async ({ page, browser }) => {
+test('a booking with no answer, asked again: he reads that it is there, not that the time is taken, and it is there once', async ({ page, browser }) => {
   test.skip(!process.env.SEED_MOD_PASSPHRASE, 'no SEED_MOD_PASSPHRASE — this leg DID NOT RUN');
   const ctx = await browser.newContext(), pro = await signInAsSyntheticExpert(await ctx.newPage()) as string;
   await ctx.close();
@@ -86,11 +86,13 @@ test('a booking with no answer, asked again: he reads that it is asked, not that
   await page.locator('[data-action="bd.pick"]').nth(3).click();
   await page.getByRole('button', { name: '08:00' }).click();
   await lose(page, '**/api/bookings');
+  const sent = page.waitForRequest((r) => r.url().endsWith('/api/bookings') && r.method() === 'POST');
   await page.getByRole('button', { name: 'Confirm session' }).click();
-  await expect(page.getByText(/^Could not send that\. Try again/).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Sharp' }).click();
-  await page.getByRole('button', { name: 'Confirm session' }).click();
-  await expect(page.getByText(/^Asked\. He confirms from his side/).first()).toBeVisible();
+  // L968 looks at his bookings by itself, so he reads that it is there and needs no second press (L1020)
+  await expect(page.getByText(/but when we looked, your request is there/).first()).toBeVisible();
+  // the very same request once more, as a page from before L968 sends it: a yes, and still one
+  const same = (await sent).postData();
+  expect(await page.evaluate((body) => fetch('/api/bookings', { method: 'POST', headers: { 'content-type': 'application/json' }, body }).then((r) => r.json()), same)).toMatchObject({ ok: true });
   expect((await rows(`SELECT b.id FROM operational.bookings b JOIN operational.accounts a ON a.id = b.member_account_id WHERE a.handle = $1`, [handle])).length).toBe(1);
 });
 

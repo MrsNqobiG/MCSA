@@ -3,6 +3,8 @@
      LOCKED rules: plain system fonts, high contrast, numbers first, one-tap tel:/wa.me (no confirm sheet, Δ097),
      honest check notes (Δ195), honest Δ096 audio note, zero typed helpline numbers, zero external UI library. -->
 <script lang="ts">
+  import { onDestroy } from 'svelte';
+  import { copied } from './copy-state.svelte';
   import { crisisLines } from '$lib/generated/crisis-lines';
   import { checkNoteForLine, HELP_SAFETY, type CrisisLineItem } from '$lib/help-lines.js';
 
@@ -18,22 +20,21 @@
     showAudioNote?: boolean;
   } = $props();
 
-  let copiedHref = $state('');
-  let copyMessage = $state('');
+  // L999: one "Copied" and one status line for the whole page, however many blocks it has
+  const me = $props.id();
+  const rowKey = (line: CrisisLineItem) => `${me} ${line.href}`;
+  onDestroy(() => { if (copied.block === me) Object.assign(copied, { key: '', message: '', block: '', tap: copied.tap + 1 }); });
 
   async function copyNumber(line: CrisisLineItem) {
-    copyMessage = '';
+    const tap = copied.tap + 1;
+    Object.assign(copied, { key: '', message: '', block: me, tap });
+    let ok = false;
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(line.number);
-        copiedHref = line.href;
-        copyMessage = `${line.name}: ${HELP_SAFETY.hp01.copiedLabel}.`;
-      } else {
-        copyMessage = HELP_SAFETY.hp01.copyFailedLabel;
-      }
-    } catch {
-      copyMessage = HELP_SAFETY.hp01.copyFailedLabel;
-    }
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(line.number); ok = true; }
+    } catch { /* refused: he is told below */ }
+    if (copied.tap !== tap) return; // he has tapped another number since: that one has the word now
+    copied.key = ok ? rowKey(line) : '';
+    copied.message = ok ? `${line.name}: ${HELP_SAFETY.hp01.copiedLabel}.` : HELP_SAFETY.hp01.copyFailedLabel;
   }
 </script>
 
@@ -60,7 +61,7 @@
         {#if showCopy}
           <div class="pn-tools">
             <button type="button" class="pn-copy" onclick={() => copyNumber(line)}>
-              {copiedHref === line.href ? HELP_SAFETY.hp01.copiedLabel : HELP_SAFETY.hp01.copyLabel}
+              {copied.key === rowKey(line) ? HELP_SAFETY.hp01.copiedLabel : HELP_SAFETY.hp01.copyLabel}
             </button>
           </div>
         {/if}
@@ -68,8 +69,8 @@
     {/each}
   </ul>
 
-  {#if copyMessage}
-    <p class="pn-status" role="status" aria-live="polite">{copyMessage}</p>
+  {#if copied.block === me && copied.message}
+    <p class="pn-status" role="status" aria-live="polite">{copied.message}</p>
   {/if}
 
   {#if showAudioNote}

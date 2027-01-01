@@ -177,6 +177,9 @@ describe.skipIf(!HAVE_DB)('Tier-1 alert outbox (Tier 1)', () => {
     for (let i = 0; i < 50; i++) outbox.requestTick();
     await new Promise((r) => setTimeout(r, 300));
     expect(outbox._ticksStarted() - before).toBeLessThanOrEqual(1);
+    // L848: and one more when the two seconds end, for the ones the first round did not see; then no more
+    await new Promise((r) => setTimeout(r, 2500));
+    expect(outbox._ticksStarted() - before).toBeLessThanOrEqual(2);
     // GC18: that tick runs on its own; the next test's tick would be skipped (L96) if it still held the lock
     await expect.poll(async () => (await cl.query(`SELECT pg_try_advisory_xact_lock(hashtext('mcsa.job.alert-outbox')) AS free`)).rows[0].free, { timeout: 15_000 }).toBe(true);
   });

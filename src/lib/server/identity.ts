@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
+import { onceRef } from './security/ref';
 import { createSession, MAX_PASSPHRASE } from './auth';
 import { ACK_PURPOSES, SWITCH_PURPOSES, ONCE_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
 
@@ -161,7 +162,7 @@ export async function saidNoSince(accountId: string, purpose: Purpose, at: Date)
  * not when a kept copy finally arrived. A time we can't use is not made up: it is dated when it came, and `source` says so. Returns whether a row was written (the audit event only then).
  */
 export async function recordOnceConsent(accountId: string, purpose: 'crisis_request_once', ref: string, askedAt: Date | null, ageUnknown = false, shown?: string): Promise<boolean> {
-  const word = wordings().get(purpose)!;
+  const word = wordings().get(purpose)!, key = onceRef(accountId, ref); // never the request's own reference: the ticket has that
   const op = getPool('operational');
   await op.query(`INSERT INTO operational.consent_wordings (version, purpose, wording) VALUES ($1, $2, $3) ON CONFLICT (version) DO NOTHING`, [word.version, purpose, word.wording]);
   const ago = askedAt === null ? 0 : Date.now() - askedAt.getTime(), unknown = ageUnknown || ago < 0 || ago > (MAX_QUEUED_SECONDS + 60) * 1000; // a minute: his wait was read a moment before this
@@ -172,13 +173,13 @@ export async function recordOnceConsent(accountId: string, purpose: 'crisis_requ
   // the no that lies between his last yes to this request and this one, if there is one: it keeps the two apart, however often either is sent
   const no = (await op.query(
     `SELECT n.id FROM operational.consent_records n WHERE n.account_id = $1 AND n.purpose = 'crisis_features' AND NOT n.granted AND n.captured_at <= $3
-        AND n.captured_at > (SELECT max(y.captured_at) FROM operational.consent_records y WHERE y.account_id = $1 AND y.purpose = $2 AND split_part(y.derived_from, '#', 1) = $4)
-      ORDER BY n.captured_at DESC, n.id DESC LIMIT 1`, [accountId, purpose, at.toISOString(), ref])).rows[0]?.id;
+        AND n.captured_at > (SELECT max(y.captured_at) FROM operational.consent_records y WHERE y.account_id = $1 AND y.purpose = $2 AND split_part(y.derived_from, '#', 1) = ANY($4::text[]))
+      ORDER BY n.captured_at DESC, n.id DESC LIMIT 1`, [accountId, purpose, at.toISOString(), [key, ref]])).rows[0]?.id, mark = no === undefined ? '' : `#${no}`;
   const { rowCount } = await op.query(
     `INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, derived_from, source)
-     VALUES ($1, $2, true, $3, $4, $5, $6)
+     SELECT $1, $2, true, $3, $4, $5, $6 WHERE NOT EXISTS (SELECT 1 FROM operational.consent_records WHERE account_id = $1 AND purpose = $2 AND derived_from = $7)
      ON CONFLICT (account_id, purpose, derived_from) WHERE purpose = 'crisis_request_once' AND derived_from IS NOT NULL DO NOTHING`,
-    [accountId, purpose, known ? shown : word.version, at.toISOString(), no === undefined ? ref : `${ref}#${no}`, `asked-in-the-moment${known ? '' : ', words on his phone not known'}${unknown ? ', time not known' : ''}`]
+    [accountId, purpose, known ? shown : word.version, at.toISOString(), key + mark, `asked-in-the-moment${known ? '' : ', words on his phone not known'}${unknown ? ', time not known' : ''}`, ref + mark] // $7: one written down before the eighteenth review
   );
   if (rowCount) await auditEvent(accountId, 'consent.changed', { purpose, granted: true, once: true });
   return Boolean(rowCount);

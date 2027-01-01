@@ -1,3 +1,4 @@
+import { onceRef } from '../../src/lib/server/security/ref';
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -115,7 +116,7 @@ describe.skipIf(!HAVE_DB)('recovery and the one-time yes (Tier 1)', () => {
     for (const [said, kept] of [[now - 2 * hour, now - 2 * hour], [now - 23 * hour, now - 23 * hour], [now - 48 * hour, now - 48 * hour], [now - 367 * 24 * hour, now], [now + 5 * hour, now], [null, now]] as const) {
       const ref = randomUUID();
       expect(await id.recordOnceConsent(me.accountId, 'crisis_request_once', ref, said === null ? null : new Date(said))).toBe(true);
-      const { rows } = await owner.query('SELECT captured_at FROM operational.consent_records WHERE account_id = $1 AND derived_from = $2', [me.accountId, ref]);
+      const { rows } = await owner.query('SELECT captured_at FROM operational.consent_records WHERE account_id = $1 AND derived_from = $2', [me.accountId, onceRef(me.accountId, ref)]);
       expect(Math.abs(rows[0].captured_at.getTime() - kept)).toBeLessThan(60_000);
     }
   });

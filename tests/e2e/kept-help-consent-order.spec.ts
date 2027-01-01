@@ -428,11 +428,11 @@ test('he pressed before the app was ready, while an older request waits too, and
   const early = /\/\?screen=crisis$/; await p.route(early, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/<script\b[^>]*>(?:(?!<\/script>)[\s\S])*?import\((?:(?!<\/script>)[\s\S])*<\/script>/, '') }); }); // the page before the app's code runs
   await p.goto('/?screen=crisis'); await p.getByRole('button', { name: "I'm not safe right now" }).click(); await p.waitForURL((u) => u.pathname === '/help'); await p.unroute(early);
   const answers: [number, Sent][] = []; p.on('response', (r) => { if (new URL(r.url()).pathname === TICKET && r.request().method() === 'POST') answers.push([r.status(), r.request().postDataJSON() ?? {}]); });
-  await Promise.all([p.waitForResponse((r) => r.url().endsWith('/api/me')), p.goto('/')]); await expect(p.locator(QUESTION)).toContainText('Nobody has been told', { timeout: 20_000 }); await expect.poll(() => answers.length, { timeout: 20_000 }).toBeGreaterThan(1);
+  await Promise.all([p.waitForResponse((r) => r.url().endsWith('/api/me')), p.goto('/')]); await expect(p.locator(QUESTION)).toContainText('That press has not been sent', { timeout: 20_000 }); await expect.poll(() => answers.length, { timeout: 20_000 }).toBeGreaterThan(1);
   await toSettings(p); await p.locator('[data-action="goPrivacy"]:visible').first().click(); on = true; await p.locator(SWITCH).nth(CRISIS_FEATURES).click();
   await expect.poll(() => answers.filter(([s]) => s === 200).length, { timeout: 20_000 }).toBe(1); await expect.poll(() => keptCount(p)).toBe(0);
   const panel = p.locator('[data-host-screen="queued"]'); if (await panel.isVisible()) await panel.locator('button', { hasText: /help/i }).click(); else { await p.locator('[data-action="back"]:visible').first().click(); await p.locator('[data-action="tb.go"]', { hasText: /help/i }).first().click(); }
-  await expect(p.locator(QUESTION), 'the press of tonight has not gone, and is still asked about').toContainText('Nobody has been told');
+  await expect(p.locator(QUESTION), 'the press of tonight has not gone, and is still asked about').toContainText('That press has not been sent');
 });
 
 /** the phone's store as it fails: it never answers again, or does not open */

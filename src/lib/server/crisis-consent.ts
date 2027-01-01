@@ -9,7 +9,7 @@ import { finishing } from './shutdown';
  * Identity is attached to a crisis ticket ONLY with his specific consent (POPIA s26/s27; operator 23 Sep):
  *   - his standing Crisis-features switch, read live at every attempt (L93); or
  *   - a Yes to the question asked in the moment, recorded FIRST as a single-use consent ('crisis_request_once') with
- *     the exact words he saw. It never turns his standing switch on, and nothing but this route can record it.
+ *     the words his phone says it showed (ours of that day where it can't say). It never turns his standing switch on, and nothing but this route can record it.
  * Signed out, there is nothing to consent to: the request goes without his name (operator, 23 Dec).
  * A failed lookup or a failed record is "try again" (store_unavailable), never a silent "no" (L93).
  * The question's words, and whether a Yes in the moment is valid consent for special personal information, are

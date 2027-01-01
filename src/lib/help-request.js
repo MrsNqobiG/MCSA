@@ -46,6 +46,7 @@ const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameS
  *   yeses?: () => number,
  *   noAfter?: (at: number | undefined, yes?: boolean) => boolean,
  *   notDeleted?: (ref: string | undefined) => void,
+ *   parted?: () => void,
  *   fetchImpl?: typeof fetch,
  * }} deps
  */
@@ -53,14 +54,42 @@ export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
   /** @typedef {{ ref: string | undefined, tappedAt: number | undefined, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, wentAt?: number, line?: unknown, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean, page?: string, by?: string, yesAt?: number, answeredAt?: number, pressedAt?: number, shown?: string, ended?: boolean, late?: boolean, saving?: Promise<void>, going?: Promise<void>, wordingVersion?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } Run */
   let cur = /** @type {Run | null} */ (null);
+  /** L949, eighteenth review: requests of a man who is not the one here now. Each goes on without a name, with its own tries, and nobody is told anything of it @type {Set<Run>} */
+  const apart = new Set();
+  /** the last of them, also once it is answered: a press of that man, which waited for "who is here", is told beside it */
+  let theirs = /** @type {Run | null} */ (null);
+  const live = (/** @type {Run | null} */ run) => run !== null && (run === cur || apart.has(run));
+  /** the one with that reference, his or not @param {string | undefined} ref */
+  const byRef = (ref) => (cur?.ref === ref ? cur : [...apart].find((r) => r.ref === ref)) ?? null;
+  /** what the man here reads: only about the request that is his @param {Run} run @param {Parameters<typeof deps.setState>[0]} st */
+  const say = (run, st) => { if (run === cur) deps.setState(st); };
+  /** Somebody else is named on this phone than when this request was made. Not where nobody was named then: he may have signed in himself. And not on a page that
+   *  knows whose it is: MCSA tells that one @param {Run | null} run */
+  const strange = (run) => { const now = run && !run.page && run.by ? deps.whoIsHere?.() : ''; return Boolean(now && now !== run?.by); };
+  /** That one goes on by itself from here, without a name, and the man here starts with nothing of his own @param {Run} run */
+  function part(run) {
+    theirs = run;
+    if (run === cur) { cur = null; (deps.parted ?? (() => deps.setState('')))(); }
+    if (run.over) return; // answered: nothing is left to go
+    run.notHim = true; run.askedNow = run.kept = false; // the copy on the phone is the other man's: the queue deletes it, and this page has to send it
+    apart.add(run);
+    window.addEventListener('online', run.onOnline);
+    if (run.done && !run.busy) { run.done = false; run.attempt = 0; void attempt(run); } // its tries were spent, and it waited for the queue
+  }
   /** the ones he said no to: a copy that is written after that goes again @type {Set<string | undefined>} */
   const refused = new Set();
   /** what goes with every try, live or kept */
   const marks = (run) => ({ source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true, ...(run.wordingVersion ? { wordingVersion: run.wordingVersion } : {}) } : {}) });
 
+  /** what one try says @param {Run} run @param {boolean} asHim */
+  const said = (run, asHim) => {
+    const ago = secondsSince(run.tappedAt);
+    return { ...marks(run), ...(asHim ? saidAt(run.yesAt) : { notHim: true, ...answeredFor(run.answeredAt) }), ...(asHim && deps.noAfter?.(run.yesAt ?? run.tappedAt, run.askedNow || run.yesAt !== undefined) ? { saidNo: true } : {}), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), ...pressedAgo(run.pressedAt), pageHandle: run.page || deps.pageHandle?.() || undefined };
+  };
+
   /** One try now, and what has to follow it at once. Who waits for it waits for all of that. @param {Run} run @returns {Promise<void>} */
   function attempt(run) {
-    if (run !== cur || run.done) return Promise.resolve();
+    if (!live(run) || run.done) return Promise.resolve();
     clearTimeout(run.timer);
     return run.going = tryNow(run);
   }
@@ -73,11 +102,11 @@ export function createHelpRequester(deps) {
     // F307: a page opened with no signal never learnt his name, so it can't tell MCSA whose request this is. Somebody else is named on this phone since he
     // pressed: it goes without a name, never as that man's. Asked at every try, with no wait
     const now = run.page ? '' : deps.whoIsHere?.();
-    if (now && now !== run.by) { run.notHim = true; run.askedNow = false; }
+    if (strange(run)) part(run);
+    else if (now && now !== run.by) { run.notHim = true; run.askedNow = false; }
     const asHim = !run.notHim, askedThen = run.askedNow;
     try {
-      const ago = secondsSince(run.tappedAt);
-      const body = { ...marks(run), ...(asHim ? saidAt(run.yesAt) : { notHim: true, ...answeredFor(run.answeredAt) }), ...(asHim && deps.noAfter?.(run.yesAt ?? run.tappedAt, run.askedNow || run.yesAt !== undefined) ? { saidNo: true } : {}), ...(ago === undefined ? { ageUnknown: true } : { attemptedSeconds: ago }), ...pressedAgo(run.pressedAt), pageHandle: run.page || deps.pageHandle?.() || undefined };
+      const body = said(run, asHim);
       const res = await doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
       status = res.status;
       json = await res.json().catch(() => null);
@@ -88,7 +117,7 @@ export function createHelpRequester(deps) {
       else if (answer === 'refused') outcome = 'refused'; // a definite no from OUR server: never retried, never kept
     } catch { /* no signal, a timeout: try again on schedule */ }
     finally { clearTimeout(t); run.busy = false; }
-    if (run !== cur || run.done) return;
+    if (!live(run) || run.done) return;
     run.heard = status !== undefined;
     run.ours = json?.ok === false; // MCSA itself said no; anything else was something on the way there
     if (outcome === 'sent') arrived(run, line);
@@ -102,9 +131,10 @@ export function createHelpRequester(deps) {
       run.ended = outcome !== 'ask'; // a copy that is written after this goes again
       finish(run);
       if (run.shown) { await unkeep(run).catch(() => {}); return; } // the team has it, and he has read that. Only his last press was still to be told
-      deps.setState(outcome === 'sent' ? (line ?? 'sent') : outcome === 'ask' ? '' : 'notTaken');
+      const his = run === cur;
+      say(run, outcome === 'sent' ? (line ?? 'sent') : outcome === 'ask' ? '' : 'notTaken');
       // L133: he is asked in the moment instead of falling silent. What is kept on the phone stays until he has answered
-      if (outcome === 'ask') deps.askNow?.({ clientRef: run.ref, tappedAt: run.tappedAt, kept: run.kept, unsure: run.unsure === true, ...(run.pressedAt === undefined ? {} : { pressedAt: run.pressedAt }), ...(deps.yeses?.() !== yesesThen ? { crossed: true } : {}) }); // crossed: his yes was taken while this try was under way
+      if (outcome === 'ask' && his) deps.askNow?.({ clientRef: run.ref, tappedAt: run.tappedAt, kept: run.kept, unsure: run.unsure === true, ...(run.pressedAt === undefined ? {} : { pressedAt: run.pressedAt }), ...(deps.yeses?.() !== yesesThen ? { crossed: true } : {}) }); // crossed: his yes was taken while this try was under way
       else await unkeep(run).catch(() => {});
       return;
     }
@@ -115,14 +145,16 @@ export function createHelpRequester(deps) {
   }
 
   /** what he reads while it has no answer @param {Run} run */
-  const tell = (run) => { if (!run.shown) deps.setState(lineOf(run)); };
+  const tell = (run) => { if (!run.shown) say(run, lineOf(run)); };
   /** The team has his request, but not that he pressed again since: he reads that it was sent, whatever becomes of that, and it goes once more, with all its tries.
    *  @param {Run} run @param {any} [line] */
-  function pressToTell(run, line) { run.told = true; run.attempt = 0; run.done = false; if (!run.shown) { run.shown = line ?? 'sent'; deps.setState(line ?? 'sent'); } }
+  function pressToTell(run, line) { run.told = true; run.attempt = 0; run.done = false; if (!run.shown) { run.shown = line ?? 'sent'; say(run, line ?? 'sent'); } }
   /** the team has it, since when, and what he reads @param {Run} run @param {any} line */
   function arrived(run, line) { run.told = true; run.wentAt = Date.now(); run.line = line; }
   /** It went after that press, which was still waiting for "who is signed in here": nobody has been told of the press. @param {number | undefined} at */
-  const wentSince = (at) => Boolean(cur?.over && cur.told && cur.ref && at !== undefined && (cur.wentAt ?? -Infinity) >= at && (cur.pressedAt ?? -Infinity) < at);
+  const wentSince = (at, run = cur) => Boolean(run?.over && run.told && run.ref && at !== undefined && (run.wentAt ?? -Infinity) >= at && (run.pressedAt ?? -Infinity) < at);
+  /** where a press of the man who is not here any more belongs */
+  const hisRun = () => (cur && (strange(cur) || !theirs) ? cur : theirs);
   /** he pressed once more, now or at `at`. Not while its first try is under way: that is the same moment, also for two taps that both waited for who is here @param {Run} run @param {number} [at] */
   const pressed = (run, at) => { if (!run.attempt && !run.done && (at === undefined || Math.abs(at - (run.tappedAt ?? -Infinity)) < cfg.attemptTimeoutMs)) return false; run.pressedAt = at ?? Date.now(); run.attempt = 0; return true; };
 
@@ -134,8 +166,9 @@ export function createHelpRequester(deps) {
 
   function finish(run) {
     run.done = true;
+    if (run.over) apart.delete(run);
     clearTimeout(run.timer);
-    if (run.kept || run.over || run !== cur) window.removeEventListener('online', run.onOnline);
+    if (run.kept || run.over || !live(run)) window.removeEventListener('online', run.onOnline);
   }
 
   /** the copy on the phone */
@@ -156,7 +189,7 @@ export function createHelpRequester(deps) {
     if (run.gone || run.ended) { await unkeep(run); return; }
     if (refused.has(run.ref)) { if (await unkeep(run).catch(() => -1) === -1) deps.notDeleted?.(run.ref); return; }
     if (run.notHim && !marked) return; // he has said meanwhile that it isn't him: notHim() takes this copy out, and keeps a marked one
-    run.kept = true;
+    if (!apart.has(run)) run.kept = true;
     if (run.late && run === cur && !run.over && !run.busy) tell(run); // he had read that it isn't saved
   }
 
@@ -172,7 +205,7 @@ export function createHelpRequester(deps) {
   }
 
   /** its tries were spent, and it has no answer: once more */
-  const again = () => { if (cur && cur.done && !cur.over) { cur.done = false; void attempt(cur); } };
+  const again = (/** @type {Run} */ run) => { if (run.done && !run.over) { run.done = false; void attempt(run); } };
 
   /** the words of the question he said yes to; never waited for longer than a moment, and never a reason not to send */
   const wording = () => Promise.race([Promise.resolve().then(() => deps.version?.()).catch(() => undefined), new Promise((ok) => setTimeout(() => ok(undefined), 200))]);
@@ -185,7 +218,7 @@ export function createHelpRequester(deps) {
     /** F305: a request on this page that MCSA has not answered, its tries spent or not: this page still sends it when signal is back */
     unanswered: () => Boolean(cur && !cur.over && !cur.shown),
     /** it can still take a press made at `at` with it: it has no answer, or it went after that press and could not say so @param {number | undefined} at */
-    carries: (at) => Boolean(cur && !cur.over && !cur.shown) || wentSince(at),
+    carries: (at) => [cur, theirs].some((run) => (run && !run.over && !run.shown) || wentSince(at, run)),
     /** F305: it was kept on the phone, and a log-out in another tab took that copy (keptIsGone) */
     taken: () => Boolean(cur?.taken),
     /**
@@ -204,7 +237,7 @@ export function createHelpRequester(deps) {
       // once another tab has logged him out (keptIsGone), nothing is kept on this phone again. The first copy may still be being written: this comes after it
       run.saving = Promise.resolve(run.saving).then(async () => { await unkeep(run); if (!run.gone && !run.ended) await save(run); }).catch(() => { run.kept = false; });
       run.late = !(await soonEnough(run.saving));
-      if (run !== cur) return;
+      if (!live(run)) return;
       run.done = false; // also while a copy is on its way: the queue may have delivered the first one meanwhile, and called it done
       window.addEventListener('online', run.onOnline); // finish() may have taken it away; added twice it still counts once
       if (run.busy) return; // the copy on its way sees the mark when it lands, and goes again without the name
@@ -213,6 +246,7 @@ export function createHelpRequester(deps) {
     /** Called right after the numbers are on screen. */
     /** @param {{ askedNow?: boolean, notHim?: boolean, at?: number }} [opts] at: when he pressed, where that was before now. L133: he said Yes to the question asked in the moment (no standing switch); N20: he is not the man signed in here */
     async start(opts = {}) {
+      if (cur && strange(cur)) part(cur); // the earlier one is another man's: this press is a request of its own
       if (cur && !cur.done) { // one request at a time: a second press is the same request, tried now
         if (opts.notHim === true && !cur.notHim) { pressed(cur, opts.at); return this.notHim(); }
         const run = cur;
@@ -253,53 +287,57 @@ export function createHelpRequester(deps) {
     /** The queue's own flush delivered or refused the kept copy (same ref): the in-app attempts stop. */
     /** @param {string | undefined} ref @param {boolean} sent @param {any} [line] @param {any} [body] the copy that was answered */
     settledByQueue(ref, sent, line, body) {
-      if (!cur || cur.ref !== ref) return false;
-      if (cur.notHim && !body?.notHim) { // N20: that was the first copy, under a name he has since said is not his: the marked one is still to go
-        if (sent && !cur.over) { cur.told = true; if (!cur.busy) tell(cur); } // the team has it now, and that name may be on it
+      const run = byRef(ref);
+      if (!run) return false;
+      if (run.notHim && !body?.notHim) { // N20: that was the first copy, under a name he has since said is not his: the marked one is still to go
+        if (sent && !run.over) { run.told = true; if (!run.busy) tell(run); } // the team has it now, and that name may be on it
         return true;
       }
       // that copy was read before he pressed again: his press is still to be told, from here
-      const had = body?.pressedSeconds;
-      if (sent && !cur.over && cur.ref && cur.pressedAt !== undefined && (had === undefined || had > (secondsSince(cur.pressedAt) ?? had))) {
-        cur.kept = false;
-        pressToTell(cur, line);
-        window.addEventListener('online', cur.onOnline);
-        if (!cur.busy) void attempt(cur);
+      const had = body?.pressedSeconds, ago = secondsSince(run.pressedAt); // -1: a press whose time that copy did not know; one we do know is another one
+      if (sent && !run.over && run.ref && run.pressedAt !== undefined && (had === undefined || (had < 0 ? ago !== undefined : had > (ago ?? had)))) {
+        run.kept = false;
+        pressToTell(run, line);
+        window.addEventListener('online', run.onOnline);
+        if (!run.busy) void attempt(run);
         return true;
       }
-      cur.over = cur.ended = true; // answered: never again when signal is back
-      if (sent) arrived(cur, line);
-      finish(cur);
-      if (!cur.shown) deps.setState(sent ? (line ?? 'sent') : 'notTaken');
+      run.over = run.ended = true; // answered: never again when signal is back
+      if (sent) arrived(run, line);
+      finish(run);
+      if (!run.shown) say(run, sent ? (line ?? 'sent') : 'notTaken');
       return true;
     },
     /** The kept copy was not taken for want of his yes. 'other': not this page's request. 'going': it is, and he has said it isn't him: it is on its way
      *  without the name. or the copy was read before his yes was written into it: his yes is on its way, or arrived. 'mine': its tries stop, and he is asked.
      *  @param {string | undefined} ref @param {any} [body] the copy that was answered @returns {'other' | 'going' | 'mine'} */
     noYes(ref, body) {
-      if (!cur || cur.ref !== ref) return 'other';
-      if ((cur.notHim && !cur.over) || (cur.askedNow && !body?.askedNow)) { again(); return 'going'; }
-      cur.over = true;
-      finish(cur);
-      deps.setState('');
+      const run = byRef(ref);
+      if (!run) return 'other';
+      if ((run.notHim && !run.over) || (run.askedNow && !body?.askedNow)) { again(run); return 'going'; }
+      run.over = true;
+      finish(run);
+      say(run, '');
       return 'mine';
     },
     /** F41: the kept copy was refused because another man is signed in now, and is gone. The live request, which goes without
      *  a name, is the one that counts: if its attempts were spent, it is tried once more. True = it was this page's request.
      *  @param {string | undefined} ref */
     notHisSession(ref) {
-      if (!cur || cur.ref !== ref || (cur.over && !cur.told)) return false; // answered, and by a no: this page sends it no more, so the older one's line tells him
-      if (cur.kept && !cur.over && !cur.shown) deps.setState(endOf(cur)); // F304: the copy is gone: never "saved" from here on
-      cur.kept = false;
-      again();
+      const run = byRef(ref);
+      if (!run || (run.over && !run.told)) return false; // answered, and by a no: this page sends it no more, so the older one's line tells him
+      if (run.kept && !run.over && !run.shown) say(run, endOf(run)); // F304: the copy is gone: never "saved" from here on
+      run.kept = false;
+      again(run);
       return true;
     },
     /** F300: the kept copy was not taken because nobody is signed in now. It stays on the phone. Pressed on this page: the live request,
      *  which goes without a name, is tried once more if its attempts were spent. True = it was this page's request.
      *  @param {string | undefined} ref */
     sessionOver(ref) {
-      if (!cur || cur.ref !== ref || (cur.over && !cur.told)) return false;
-      again();
+      const run = byRef(ref);
+      if (!run || (run.over && !run.told)) return false;
+      again(run);
       return true;
     },
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
@@ -344,19 +382,36 @@ export function createHelpRequester(deps) {
      *  @param {boolean} [always] however long ago its last try was: another man is here now, so that press can't become a request of its own
      *  @returns {boolean} false: there is none, so his press is a new request */
     tryAgain(nameless = false, at, always = false) {
-      if (cur && wentSince(at) && (!nameless || cur.notHim) && (always || (secondsSince(cur.tappedAt) ?? Infinity) < cfg.samePressMinutes * 60)) { // that press is told beside it
-        cur.pressedAt = at; cur.over = cur.ended = cur.kept = false; pressToTell(cur, cur.line); window.addEventListener('online', cur.onOnline); void attempt(cur); return true;
+      if (cur && !always && strange(cur)) { part(cur); return false; } // another man's: his press is not that request
+      const run = always ? hisRun() : cur;
+      if (run && wentSince(at, run) && (!nameless || run.notHim) && (always || (secondsSince(run.tappedAt) ?? Infinity) < cfg.samePressMinutes * 60)) { // that press is told beside it
+        run.pressedAt = at; run.over = run.ended = run.kept = run.done = false; if (always) part(run);
+        pressToTell(run, run.line); window.addEventListener('online', run.onOnline); void attempt(run); return true;
       }
-      if (!cur || cur.over || (!always && cur.done && (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60)) return false;
+      if (always) { // the press of the man who made it, told with it, and nobody here reads of it
+        if (!run || run.over) return false;
+        pressed(run, at); part(run);
+        if (!run.busy) { run.done = false; void attempt(run); }
+        return true;
+      }
+      if (!cur || cur.over || (cur.done && (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60)) return false;
       // all its tries again: who presses most must not get the fewest
       if (!pressed(cur, at) && (!nameless || cur.notHim)) { if (cur.askedNow) note(cur); return true; } // what he has just said is still written down
       if (nameless && !cur.notHim) void this.notHim();
       else { note(cur); void this.goNow(); }
       return true;
     },
-    /** Sign-out, deletion, wipe: nothing more is sent. @returns {'sentNamed' | 'sentOnly' | 'notSure' | 'signedOut'} what is true of it then */
+    /** Another man is here than the one who made this page's request: it goes on by itself, and he reads nothing of it. @param {boolean} [joined] he has just made his account here */
+    notHis(joined = false) { if (cur && (joined ? !cur.page && cur.by : strange(cur))) part(cur); },
+    /** Sign-out, deletion, wipe: nothing more is sent, but for one last try of a request that is another man's: the man who logs out knows nothing of it, and the
+     *  browser finishes that try also when the page goes. @returns {'sentNamed' | 'sentOnly' | 'notSure' | 'signedOut'} what is true of it then */
     cancel() {
       const was = cur;
+      for (const run of apart) {
+        run.ended = true;
+        if (!run.over) void Promise.resolve().then(() => doFetch(TICKET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...said(run, false), pageHandle: undefined }), keepalive: true })).catch(() => {});
+      }
+      const rest = [...apart]; apart.clear(); theirs = null; rest.forEach(finish);
       cur = null; // nothing of it listens for signal any more
       if (was) { was.ended = true; finish(was); }
       deps.setState('');

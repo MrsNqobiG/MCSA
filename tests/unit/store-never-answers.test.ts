@@ -84,6 +84,10 @@ describe('a round of the queue', () => {
     await press('one'); await press('two'); await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true }, MAN); let n = 0; hold.step = (w) => (w === 'delete' && !n++ ? fails('broken') : undefined); const went: unknown[] = [];
     const r = await q.flush(async (p, b, last) => { if (b.clientRef === 'one') return 'drop'; if (p === HELP && !last) return 'after_consent'; went.push(b.clientRef ?? p); return 'sent'; }, MAN); expect(r).toEqual({ sent: 2, asked: 0, left: 0, broken: true }); expect(went).toEqual(['/api/consent', 'two']); hold.step = () => undefined; await turns(); expect(await q.keptByPath()).toEqual({ [HELP]: 1 });
   });
+  it('the one he said no to can not be deleted, and the next one could not be sent: that one is still to go and is counted, and the store is called broken all the same', async () => {
+    await press('one'); await press('two'); let n = 0; hold.step = (w) => (w === 'delete' && !n++ ? fails('broken') : undefined);
+    expect(await q.flush(async (_p, b) => (b.clientRef === 'one' ? 'drop' : 'retry'), MAN)).toEqual({ sent: 0, asked: 0, left: 1, broken: true }); hold.step = () => undefined; await turns();
+  });
   it('he said no to it: it goes off the phone and is not counted as sent; the rest goes on', async () => {
     await press('one'); await press('two'); const r = await q.flush(async (_p, b) => (b.clientRef === 'one' ? 'drop' : 'sent'), MAN); expect(r).toEqual({ sent: 1, asked: 0, dropped: 1, left: 0 }); expect(await q.keptByPath()).toEqual({});
   });

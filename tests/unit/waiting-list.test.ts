@@ -18,8 +18,8 @@ const both = async () => { const { look } = await import('../../src/lib/waiting-
 
 it('one still to go is a request for a person, with the way to the numbers', async () => { expect(await both()).toEqual({ rows: [['Your request for a person', true, false, '/?screen=home']], asked: true, unsent: 1 }); });
 it('the only one is one he said no to: listed as that, with nothing to press to send it, and log-out does not say that it may not have gone', async () => {
-  await no('r1'); expect(await both()).toEqual({ rows: [['A request for a person that you said no to', false, true, '']], asked: false, unsent: 1 });
+  await no('r1'); expect(await both()).toEqual({ rows: [['A request for a person that you said no to', false, true, '']], asked: false, unsent: 0 });
 });
-it('one he said no to and one still to go: the one that matters is named', async () => { await no('r1'); f.ages.mockResolvedValue([{ ref: 'r1', ageSeconds: 9 }, { ref: 'r2', ageSeconds: 9 }]); expect(await both()).toMatchObject({ rows: [['Your request for a person', true, false, '/?screen=home']], asked: true }); });
-it('the phone can\'t say which it is: it counts as still to go', async () => { await no('r1'); f.ages.mockRejectedValue(new Error('x')); expect(await both()).toMatchObject({ asked: true, rows: [['Your request for a person', true, false, '/?screen=home']] }); });
+it('one he said no to and one still to go: the one that matters is named', async () => { await no('r1'); f.ages.mockResolvedValue([{ ref: 'r1', ageSeconds: 9 }, { ref: 'r2', ageSeconds: 9 }]); f.kinds.mockResolvedValue({ [HELP]: 2, '/api/checkin': 1 }); expect(await both()).toMatchObject({ asked: true, unsent: 2 }); f.kinds.mockResolvedValue({ [HELP]: 2 }); expect(await both()).toMatchObject({ rows: [['Your request for a person', true, false, '/?screen=home']], asked: true, unsent: 1 }); });
+it('the phone can\'t say which it is: it counts as still to go', async () => { await no('r1'); f.ages.mockRejectedValue(new Error('x')); expect(await both()).toMatchObject({ asked: true, unsent: 1, rows: [['Your request for a person', true, false, '/?screen=home']] }); });
 it('nothing kept: nothing said', async () => { f.kinds.mockResolvedValue({}); f.ages.mockResolvedValue([]); expect(await both()).toEqual({ rows: [], asked: false, unsent: 0 }); });

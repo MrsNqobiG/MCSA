@@ -39,6 +39,9 @@ describe('client copy: words only (L727)', () => {
     const app = walk('src').filter((f) => /\.(js|ts|svelte)$/.test(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
     for (const [name, notes] of Object.entries(NOTES)) {
       const json = JSON.parse(fs.readFileSync(path.join('config', name), 'utf8'));
+      // a new note that nobody listed would go to every phone (one or two words, like "CLINICIAN-UNSIGNED", may)
+      const all = (o: Record<string, any>, at = ''): string[] => (Array.isArray(o) ? [] : Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? all(v, `${at}${k}.`) : typeof v === 'string' && v.length > 30 && /(note|status)$/i.test(k) ? [at + k] : [])));
+      expect(all(json).filter((k) => !notes.includes(k)), name).toEqual([]);
       const kept = withoutNotes(name, json);
       const back = structuredClone(kept);
       for (const k of notes) {

@@ -228,6 +228,16 @@ describe('nothing could be kept on his phone: the line says only what is known',
     for (const k of ['askNowKept', 'askNowEarly', 'askNowQuestion']) { expect(additions[k].value.length, k).toBeGreaterThan(10); if (k !== 'askNowQuestion') expect(bullet[0]).toContain(`"${additions[k].value}"`); }
     expect(sheet, 'nothing it says is shown may be a line that no longer exists').not.toContain('2 days ago. It is still on this phone');
   });
+  it('the sheet asks the lawyer about his Yes where consent stands, about a switch that sends an older request, and about what ties the two stores', async () => {
+    const sheet = (await import('node:fs')).readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'), lawyer = sheet.slice(sheet.indexOf('## 4.')).split('\n## ')[0].split('\n').filter((l) => l.startsWith('- For the lawyer: '));
+    for (const part of [['says Yes in the moment', 'noteYes'], ['"Lets the composer offer help when words get heavy."', '9(b) and 9(f)'], ['share no number', 'our own secret']]) expect(lawyer.filter((l) => part.every((p) => l.includes(p))), part[0]).toHaveLength(1);
+    for (const f of ['config/settings-account.v0.json', 'docs/submission/DECK_OUTLINE.md', 'docs/submission/DEMO_SCRIPT.md', 'docs/submission/HONESTY_REPORT.md', 'docs/submission/TECHNICAL_SUMMARY.md', 'config/copy-overrides.v0.json']) expect((await import('node:fs')).readFileSync(f, 'utf8'), `${f}: where his phone can't say, we only have our words of that day`).not.toMatch(/exact words (you|he) (agreed|saw)|those exact words|exact words of that switch/i);
+  });
+  it('every time on the crisis path that is marked unsigned stands in the sheet\'s table of values, by its own name', async () => {
+    const { readFileSync } = await import('node:fs'), cfg = JSON.parse(readFileSync('config/crisis-retry.v0.json', 'utf8')) as Record<string, unknown>, sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'), table = sheet.slice(sheet.indexOf('## 2.'), sheet.indexOf('## 3.'));
+    const unsigned = Object.keys(cfg).filter((k) => k.endsWith('Status') && String(cfg[k]).includes('CLINICIAN-UNSIGNED')); expect(unsigned.length).toBeGreaterThan(5);
+    for (const note of unsigned) { const its = Object.keys(cfg).filter((k) => !k.startsWith('_') && !k.endsWith('tatus') && k.toLowerCase().startsWith(note.slice(0, -6).toLowerCase())); expect(its, note).toHaveLength(1); expect(table, note).toContain(`\`${its[0]}\``); }
+  });
   it('goNow gives back its end, also when there is nothing to send, so the report waits for it', async () => {
     const r = createHelpRequester({ enqueue: async () => {}, removeQueued: async () => {}, setState: () => {}, fetchImpl: async () => html(502) });
     await expect(r.goNow()).resolves.toBeUndefined();

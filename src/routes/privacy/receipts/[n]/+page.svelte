@@ -1,4 +1,4 @@
-<!-- F35 (ST-19): one receipt, with the exact words he saw. ⟦COPY-UNREVIEWED⟧ -->
+<!-- F35 (ST-19): one receipt, with the words we have for it. ⟦COPY-UNREVIEWED⟧ -->
 <script lang="ts">
   import { page } from '$app/state';
   import HelpLink from '$lib/HelpLink.svelte';

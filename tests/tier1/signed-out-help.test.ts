@@ -54,8 +54,22 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
   });
 
   it('the database takes every kind of event that the code writes', async () => {
-    const { readdirSync, readFileSync } = await import('node:fs'), code = readdirSync('src/lib/server').filter((f) => f.endsWith('.ts')).map((f) => readFileSync(`src/lib/server/${f}`, 'utf8')).join('\n'), kinds = new Set([...code.matchAll(/INSERT INTO clinical\.ticket_events \(ticket_id, kind[^)]*\)\s*(?:VALUES \(|SELECT [\w.]+,)\s*\$?\d*,?\s*'(\w+)'|VALUES \(1, '(\w+)'[^)]*\)?\), \(2, '(\w+)'/g)].flatMap((m) => m.slice(1).filter(Boolean)));
-    expect([...kinds].sort()).toEqual(expect.arrayContaining(['created', 'broadcast', 'claimed', 'lease_lapsed', 'timeout', 'fallback', 'thread_closed', 'pressed_again'])); const t = (await press(null)).rows[0].id; for (const k of kinds) await cl.query('INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, $2)', [t, k]);
+    const { readdirSync, readFileSync } = await import('node:fs'), code = (readdirSync('src', { recursive: true }) as string[]).filter((f) => /\.(ts|js)$/.test(f)).map((f) => readFileSync(`src/${f}`, 'utf8')).join('\n'), kinds = new Set([...code.matchAll(/INSERT INTO clinical\.ticket_events \(ticket_id, kind[^)]*\)\s*(?:VALUES \(|SELECT [\w.]+,)\s*\$?\d*,?\s*'(\w+)'|VALUES \(1, '(\w+)'[^)]*\)?\), \(2, '(\w+)'/g)].flatMap((m) => m.slice(1).filter(Boolean)));
+    expect([...kinds].sort()).toEqual(expect.arrayContaining(['created', 'broadcast', 'claimed', 'lease_lapsed', 'timeout', 'fallback', 'thread_closed', 'pressed_again', 'decrypted', 'progress', 'thread_reopened'])); const t = (await press(null)).rows[0].id; for (const k of kinds) await cl.query('INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, $2)', [t, k]);
+  });
+  it.each([true, false])('his Yes is written down, the request can not be stored, and his sign-in ends before the next try: it goes without a name, and nothing in the two stores ties it to his account (switch on: %s)', async (on) => {
+    const a = await man(on), clientRef = randomUUID(), name = `no_store_${clientRef.slice(0, 8)}`;
+    await owner.query(`ALTER TABLE clinical.crisis_tickets ADD CONSTRAINT ${name} CHECK (client_ref::text <> '${clientRef}')`);
+    try { expect((await press(a, { clientRef, askedNow: true })).status).toBe(500); } finally { await owner.query(`ALTER TABLE clinical.crisis_tickets DROP CONSTRAINT ${name}`); }
+    expect(await onceRecords(a.accountId)).toBe(1);
+    const r = await press(null, { clientRef, askedNow: true, pageHandle: a.handle }); expect(r.rows).toEqual([expect.objectContaining({ raised_by: null, severity_tier: 1 })]);
+    const his = (await op.query(`SELECT * FROM operational.consent_records WHERE account_id = $1`, [a.accountId])).rows; expect(JSON.stringify(his)).not.toContain(clientRef); expect(await auditOf(r.rows[0].id)).not.toContain(a.accountId);
+  });
+  it('a Yes that was written down under the request\'s own reference, before that was changed, is not written down twice', async () => {
+    const a = await man(), ref = randomUUID(), at = new Date(Date.now() - 60_000); await id.recordOnceConsent(a.accountId, 'crisis_request_once', randomUUID(), at);
+    await owner.query(`INSERT INTO operational.consent_records (account_id, purpose, granted, wording_version, captured_at, derived_from, source) SELECT account_id, purpose, granted, wording_version, captured_at, $2, source FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_request_once'`, [a.accountId, ref]);
+    expect(await id.recordOnceConsent(a.accountId, 'crisis_request_once', ref, at)).toBe(false); expect(await onceRecords(a.accountId)).toBe(2);
+    await id.recordConsent(a.accountId, 'crisis_features', false, { queuedSeconds: 30, clientRef: randomUUID() }); expect(await id.recordOnceConsent(a.accountId, 'crisis_request_once', ref, new Date()), 'the no between it and a newer Yes is seen').toBe(true);
   });
   it('the team has it as his already, he switches Crisis features off, presses again and says Yes: that Yes is on his record, once; not where he says it isn\'t him, or nobody is signed in', async () => {
     const a = await man(), first = await press(a), again = (extra: object, who: typeof a | null = a) => press(who, { clientRef: first.clientRef, askedNow: true, pressedSeconds: 2, attemptedSeconds: 60, yesSeconds: 1, ...extra });

@@ -328,7 +328,7 @@ describe('pressed again while a try is on its way, or beside an answer that did 
     const b = await going(false); await b.land(took(), busy); void b.r.notHim(); await vi.advanceTimersByTimeAsync(0); expect(b.last()).toBe('nameStays'); expect(b.bodies.at(-1)).toMatchObject({ notHim: true, pressedSeconds: 0 });
   });
   it('the phone\'s queue sent a copy that it had read before he pressed again: his press goes from here, once; a copy that said it is enough', async () => {
-    for (const [said, more] of [[undefined, 1], [900, 1], [600, 0], [-1, 0]] as const) {
+    for (const [said, more] of [[undefined, 1], [900, 1], [600, 0], [-1, 1]] as const) {
       const a = make(); await a.r.start(); await vi.advanceTimersByTimeAsync(60_000); expect(a.r.tryAgain()).toBe(true); await a.spend(); const n = a.bodies.length; a.at.answer = took;
       expect(a.r.settledByQueue(a.r.ref(), true, 'sent', said === undefined ? {} : { pressedSeconds: said })).toBe(true); await vi.advanceTimersByTimeAsync(0);
       expect(a.bodies.length - n, String(said)).toBe(more); expect(a.last()).toBe('sent'); expect(a.listens()).toBe(0);

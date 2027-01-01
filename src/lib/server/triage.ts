@@ -7,6 +7,7 @@ import { log } from './log';
 import { recordFailOpen } from './metrics';
 import type pg from 'pg';
 import { runOnce } from './run-once';
+import { finishing } from './shutdown';
 
 /**
  * The crisis spine (M1). Human-gated by construction: the lexicon PRE-SORTS ONLY —
@@ -133,6 +134,8 @@ export async function raiseTicket(opts: RaiseOpts): Promise<Raised> {
   return r;
 }
 
+/** the team has his request already: nothing waits longer than this for the line beside it */
+const NOTE_PRESS_MS = 1000;
 /**
  * He pressed again, and the team has the request already (the answer to the first press was lost): when he pressed is written beside it, for the
  * professional to read. -1: his phone could not say when. The same press sent again, or one within a minute of another, is not written twice
@@ -140,8 +143,8 @@ export async function raiseTicket(opts: RaiseOpts): Promise<Raised> {
  * Never a reason to answer him "not sent": one that can't be written is counted, and background_failures tells a person.
  */
 export async function notePress(ref: string, secondsAgo: number): Promise<void> {
-  try {
-    await getPool('clinical').query(
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const writing = finishing((async () => getPool('clinical').query(
       `WITH his AS (SELECT id FROM clinical.crisis_tickets WHERE client_ref = $1),
             added AS (
        INSERT INTO clinical.ticket_events (ticket_id, kind, meta)
@@ -157,8 +160,9 @@ export async function notePress(ref: string, secondsAgo: number): Promise<void> 
        DELETE FROM clinical.ticket_events WHERE id IN (
          SELECT o.id FROM clinical.ticket_events o JOIN added ON added.ticket_id = o.ticket_id WHERE o.kind = 'pressed_again'
           ORDER BY o.at - make_interval(secs => greatest((o.meta->>'pressedSeconds')::int, 0)) DESC, o.id DESC OFFSET $4)`,
-      [ref, secondsAgo, retryCfg.sayLateFromSeconds, retryCfg.pressesKept - 1]);
-  } catch { log.error('press_not_noted', {}); recordFailOpen('press_not_noted'); }
+      [ref, secondsAgo, retryCfg.sayLateFromSeconds, retryCfg.pressesKept - 1]))()).catch(() => { log.error('press_not_noted', {}); recordFailOpen('press_not_noted'); });
+  await Promise.race([writing, new Promise<void>((ok) => { t = setTimeout(ok, NOTE_PRESS_MS); })]);
+  clearTimeout(t);
 }
 
 /** ST5: the claim lease length (CLINICIAN-UNSIGNED placeholder in config/triage.v0.json). */

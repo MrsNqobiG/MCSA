@@ -15,8 +15,8 @@ const spent = async (more: number) => { await r.start(); await vi.advanceTimersB
 
 it('an hour old, its tries spent: a new press is a new request, unless another man is here now: then it is told on this one, which goes without a name, with the time of the press', async () => {
   await spent(60 * MIN); const pressed = Date.now(); expect(r.tryAgain(false, pressed)).toBe(false); expect(sent).toEqual([]);
-  here = 'b'; await vi.advanceTimersByTimeAsync(4000); answer = () => json(200, { ok: true, line: 'sentNoName' }); expect(r.tryAgain(false, pressed, true)).toBe(true); await vi.advanceTimersByTimeAsync(0);
-  expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ notHim: true, clientRef: r.ref(), pressedSeconds: 4 }); expect(r.tryAgain(false, pressed, true), 'answered: never again').toBe(false);
+  const ref = r.ref(); here = 'b'; await vi.advanceTimersByTimeAsync(4000); answer = () => json(200, { ok: true, line: 'sentNoName' }); expect(r.tryAgain(false, pressed, true)).toBe(true); await vi.advanceTimersByTimeAsync(0);
+  expect(sent).toHaveLength(1); expect(sent[0]).toMatchObject({ notHim: true, clientRef: ref, pressedSeconds: 4 }); expect(r.tryAgain(false, pressed, true), 'answered: never again').toBe(false);
 });
 it('two taps that both waited for who is here are one moment, and not "pressed again"; one well after it is', async () => {
   let go = () => {}; answer = () => new Promise((ok) => { go = () => ok(new Response('{}', { status: 502 })); }); void r.start({ at: T - 5000 }); await vi.advanceTimersByTimeAsync(0);

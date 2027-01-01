@@ -1,3 +1,4 @@
+import { onceRef } from '../../src/lib/server/security/ref';
 import { describe, it, expect, beforeAll } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -100,7 +101,7 @@ describe.skipIf(!HAVE_DB)('consent records are evidence (Tier 1)', () => {
     const { ticketIdentity } = await import('../../src/lib/server/crisis-consent'), a = await join(), at = (s: number) => new Date(Date.now() - s * 1000), ask = (ref: string, askedAt: Date | null, ageUnknown = false) => ticketIdentity({ accountId: a, consented: true, askedNow: true, ref, askedAt, ageUnknown });
     await id.recordConsent(a, 'crisis_features', true); await id.recordConsent(a, 'crisis_features', false, { queuedSeconds: 60, clientRef: randomUUID() });
     const late = randomUUID(); expect(await ask(late, at(3600))).toEqual({ ok: false, reason: 'consent_required' });
-    expect((await owner.query("SELECT 1 FROM operational.consent_records WHERE account_id = $1 AND derived_from = $2", [a, late])).rowCount).toBe(0);
+    expect((await owner.query("SELECT 1 FROM operational.consent_records WHERE account_id = $1 AND derived_from = $2", [a, onceRef(a, late)])).rowCount).toBe(0);
     for (const [when, unknown] of [[at(5), false], [null, false], [null, true]] as const) expect(await ask(randomUUID(), when, unknown), 'after his no, now, or nobody can say when').toEqual({ ok: true, raisedBy: a });
   });
 
@@ -112,13 +113,13 @@ describe.skipIf(!HAVE_DB)('consent records are evidence (Tier 1)', () => {
     await no(2000); expect(await ask(one)).toEqual({ ok: false, reason: 'consent_required' });
     await Promise.all([ask(two), ask(two)]); await ask(two); expect(await said()).toHaveLength(2);
     await no(1000); await ask(three); await ask(three); await ask(null, true); const all = await said();
-    expect(all.map((r) => r.t.getTime())).toEqual([one, two, three].map((d) => d.getTime())); expect(all[0].d).toBe(ref); for (const r of all.slice(1)) expect(r.d).toMatch(new RegExp(`^${ref}#\\d+$`)); expect(new Set(all.map((r) => r.d)).size).toBe(3);
+    expect(all.map((r) => r.t.getTime())).toEqual([one, two, three].map((d) => d.getTime())); expect(all[0].d).toBe(onceRef(a, ref)); for (const r of all.slice(1)) expect(r.d).toMatch(new RegExp(`^${onceRef(a, ref)}#\\d+$`)); expect(new Set(all.map((r) => r.d)).size).toBe(3);
   });
   it('a yes whose time nobody knows, sent again after a later no, is written down again: it is relied on again', async () => {
     const { ticketIdentity } = await import('../../src/lib/server/crisis-consent'), a = await join(), ref = randomUUID(), ask = () => ticketIdentity({ accountId: a, consented: true, askedNow: true, ref, askedAt: null, ageUnknown: true }), rows = async () => (await owner.query("SELECT derived_from d, source s FROM operational.consent_records WHERE account_id = $1 AND purpose = 'crisis_request_once' ORDER BY id", [a])).rows;
     const no = () => id.recordConsent(a, 'crisis_features', false, { clientRef: randomUUID() }); await no(); await ask(); await ask(); expect(await rows()).toHaveLength(1);
     await no(); await ask(); await ask();
-    const all = await rows(); expect(all.map((r) => r.d)).toEqual([ref, expect.stringMatching(new RegExp(`^${ref}#\\d+$`))]); expect(all[1].s).toContain('time not known');
+    const all = await rows(); expect(all.map((r) => r.d)).toEqual([onceRef(a, ref), expect.stringMatching(new RegExp(`^${onceRef(a, ref)}#\\d+$`))]); expect(all[1].s).toContain('time not known');
   });
 
   it('a no always takes effect, however late or odd its time', async () => {

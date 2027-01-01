@@ -12,6 +12,8 @@
 
   let view = $state<'loading' | 'ok' | 'signed_out' | 'error'>('loading'), items = $state<Item[]>([]), who = $state('');
   let part = $state(false), busy = $state(false), said = $state(''), line = $state<HTMLElement>();
+  /** not where all of it is only waiting to be deleted: he said no to that, and signal changes nothing */
+  const toGo = $derived(items.some((i) => !i.held));
   const can = $derived(items.some((i) => i.key.startsWith('m') && !i.no));
   const out = () => view === 'signed_out'; // asked afresh each time: the answer can come while the phone is being read
   async function show() {
@@ -70,7 +72,7 @@
     {:else if !items.length}
       <p data-empty><Icon name="check" size={20} /> Nothing is waiting on this phone.</p>
     {:else}
-      <p>These are waiting on this phone. MCSA may not have them yet.</p>
+      {#if toGo}<p>These are waiting on this phone. MCSA may not have them yet.</p>{/if}
       <ul>
         {#each items as i (i.key)}
           <li class:help={i.help}>
@@ -84,7 +86,7 @@
       </ul>
       {#if part}<p>Some of what waits can't be read just now, so this list may be short.</p>{/if}
       {#if can}<button class="lk-btn wide" aria-disabled={busy} onclick={() => void send(true)}>{busy ? 'Sending…' : 'Send now'}</button>{/if}
-      <p>What is here needs signal{#if items.some((i) => i.help)}, and a request for a person may also need your yes{/if}. Logging out, or somebody else signing in here, deletes it.</p>
+      <p>{#if toGo}What is here needs signal{#if items.some((i) => i.help)}, and a request for a person may also need your yes{/if}. {/if}Logging out, or somebody else signing in here, deletes it.</p>
     {/if}
     <p class="said" role="status" tabindex="-1" bind:this={line}>{said}</p>
     <p><a class="go" href="/?screen=settings" data-sveltekit-reload>Back to Settings</a></p>

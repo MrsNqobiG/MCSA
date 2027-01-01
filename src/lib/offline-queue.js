@@ -373,8 +373,11 @@ export async function flush(send, owner) {
   let db;
   try { db = await open(); } catch { return { sent: 0, left: 0, broken: true }; }
   let sent = 0, asked = 0, dropped = 0, stuck = false;
+  /** the ones that are still to go, as far as this round could read. Not one that is over and that the phone can't delete @type {Set<number>} */
+  const toGo = new Set();
   /** One that the phone can't delete never holds back what waits behind it: his request for a person may be there. After the first such, no delete is waited for. @param {number} id */
   const gone = async (id) => {
+    toGo.delete(id);
     const going = (async () => written(/** @type {IDBDatabase} */ (db).transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id)))().catch(() => { stuck = true; });
     if (!stuck) await going;
   };
@@ -398,7 +401,7 @@ export async function flush(send, owner) {
       }
       if (msg.owner === undefined && typeof msg.ownerMan === 'string' && msg.path === '/api/crisis/tickets' && msg.ownerMan === await manTag(me)) msg.owner = me; // F310
       if (msg.owner !== me) { await gone(it.id); continue; }
-      readable.push({ id: it.id, path: msg.path, msg });
+      readable.push({ id: it.id, path: msg.path, msg }); toGo.add(it.id);
     }
     /** He has turned Crisis features off, before he pressed or after, and that has not gone yet. The request goes first and the server still holds his older yes, so
      *  the request says it: he is asked, as with signal. A yes he gave to it after that no counts; where the clock can't say which came first, the yes does, since he
@@ -437,10 +440,10 @@ export async function flush(send, owner) {
       await gone(it.id);
     }
     if (!stopped) await reask(); // nothing came after the consent moves (or there were none)
-    if (stuck) return { sent, asked, left: 0, broken: true };
+    if (stuck) return { sent, asked, left: toGo.size, broken: true };
     return { sent, asked, ...(dropped ? { dropped } : {}), left: await done(db.transaction(ITEMS).objectStore(ITEMS).count()) };
   } catch {
-    return { sent, asked, left: 0, broken: true };
+    return { sent, asked, left: toGo.size, broken: true };
   } finally {
     db.close();
   }

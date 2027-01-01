@@ -66,7 +66,7 @@ for (const crisisOn of [true, false]) {
     // L783: "tag" with its quotes, as it would stand if readable; three bare letters turn up in the scrambled bytes by chance
     expect(kept.text).not.toMatch(new RegExp(`${handle}|safe|crisis|"tag"|"at"|\\d{13}`, 'i'));
     await settle(page, '/');
-    await expect(ask(page)).toContainText('Nobody has been told');
+    await expect(ask(page)).toContainText('That press has not been sent');
     await expect(page.locator(NUMBERS).first()).toBeVisible();
     const [numY, askY] = await Promise.all([page.locator(NUMBERS).first().boundingBox(), ask(page).boundingBox()]);
     expect(numY!.y).toBeLessThan(askY!.y);
@@ -83,11 +83,11 @@ for (const crisisOn of [true, false]) {
 test('he pressed early, and again on the running app before it knew who he is: that press goes, once, and he never reads that nobody has been told', async ({ page }) => {
   await join(page); const sent = watchTickets(page); await pressEarly(page); let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await page.route('**/api/me', async (r) => { await held; await r.fallback(); });
   await page.goto('/?screen=crisis'); await expect(page.locator('html[data-ready]')).toBeAttached(); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(NUMBERS).first()).toBeVisible(); go();
-  await expect(page.locator('[data-host="ticket-status"]')).toContainText('Sent to the on-call team'); await page.waitForTimeout(1500); await expect(ask(page)).toHaveCount(0); await expect(page.locator('body')).not.toContainText('Nobody has been told'); expect(sent).toHaveLength(1); expect(await noteKept(page)).toBe(false);
+  await expect(page.locator('[data-host="ticket-status"]')).toContainText('Sent to the on-call team'); await page.waitForTimeout(1500); await expect(ask(page)).toHaveCount(0); await expect(page.locator('body')).not.toContainText('That press has not been sent'); expect(sent).toHaveLength(1); expect(await noteKept(page)).toBe(false);
 });
-test('"Sent" stands here from an earlier press, he presses early on another page and comes Back to this one: that newer press is asked about, and not with "Nobody has been told"', async ({ page, context }) => {
+test('"Sent" stands here from an earlier press, he presses early on another page and comes Back to this one: that newer press is asked about, and not with "That press has not been sent"', async ({ page, context }) => {
   await join(page); await settle(page, '/?screen=crisis'); const sent = watchTickets(page); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator('[data-host="ticket-status"]')).toContainText('Sent to the on-call team'); await page.waitForTimeout(1100);
-  await pressEarly(await context.newPage()); await page.bringToFront(); await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))); await expect(ask(page)).toBeVisible(); await expect(page.locator('body')).not.toContainText('Nobody has been told'); expect(sent).toHaveLength(1);
+  await pressEarly(await context.newPage()); await page.bringToFront(); await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))); await expect(ask(page)).toBeVisible(); await expect(page.locator('body')).not.toContainText('That press has not been sent'); expect(sent).toHaveLength(1);
 });
 test('Back brings the running page as it was, with no load: he is still asked', async ({ page, context }) => {
   await join(page);
@@ -96,7 +96,7 @@ test('Back brings the running page as it was, with no load: he is still asked', 
   await pressEarly(other);
   await expect(ask(page)).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
-  await expect(ask(page)).toContainText('Nobody has been told');
+  await expect(ask(page)).toContainText('That press has not been sent');
 });
 
 test('No: nothing is sent, and he is not asked again', async ({ page }) => {
@@ -121,7 +121,7 @@ test('a shared phone: the next man is not asked, sees nothing about it, and the 
   await settle(page, '/');
   await expect.poll(() => noteKept(page)).toBe(false);
   await expect(ask(page)).toHaveCount(0);
-  await expect(page.locator('body')).not.toContainText('Nobody has been told');
+  await expect(page.locator('body')).not.toContainText('That press has not been sent');
   expect(sent).toEqual([]);
 });
 
@@ -131,7 +131,7 @@ test('signed out when the app opens: whoever holds the phone is asked, without a
   await context.clearCookies();
   await settle(page, '/');
   await expect(ask(page)).toContainText('Nobody is signed in on this phone now.');
-  await expect(page.locator('body')).not.toContainText(/not safe|You pressed|Nobody has been told/i);
+  await expect(page.locator('body')).not.toContainText(/not safe|You pressed|That press has not been sent/i);
 });
 
 test('after its few minutes the note is deleted unasked', async ({ page }) => {

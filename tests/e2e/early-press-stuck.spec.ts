@@ -54,7 +54,7 @@ for (const still of [true, false]) test(`he is asked once, and only his Yes send
   expect(await beside(page)).toBe(true);
   if (!still) { await letGo(); await expect.poll(async () => { await page.goto('/signin'); await page.waitForTimeout(300); return page.evaluate(() => localStorage.getItem('mcsa.left.mcsa-queue')); }).toBeNull(); }
   await settle(page, '/');
-  await expect(ask(page)).toContainText('Nobody has been told'); await expect(page.locator(NUMBERS).first()).toBeVisible();
+  await expect(ask(page)).toContainText('That press has not been sent'); await expect(page.locator(NUMBERS).first()).toBeVisible();
   expect(sent, 'nothing goes before he answers').toEqual([]);
   await expect.poll(() => beside(page), 'nothing of it stays').toBe(false);
   await page.locator('[data-action="askNowYes"]').click();
@@ -80,13 +80,13 @@ test('another man is next: he is not asked, sees nothing of it, and it is delete
   await stuck(page, context, a); await signIn(page, a); await pressEarly(page); expect(await beside(page)).toBe(true);
   await context.clearCookies(); await signIn(page, b);
   await expect.poll(() => beside(page)).toBe(false);
-  await expect(ask(page)).toHaveCount(0); await expect(page.locator('body')).not.toContainText('Nobody has been told'); expect(sent).toEqual([]);
+  await expect(ask(page)).toHaveCount(0); await expect(page.locator('body')).not.toContainText('That press has not been sent'); expect(sent).toEqual([]);
 });
 
 test('his session has ended: whoever holds the phone is asked, without a word of who pressed or what', async ({ page, context }) => {
   const a = name(); await stuck(page, context, a); await signIn(page, a); await pressEarly(page); await context.clearCookies();
   await settle(page, '/'); await page.waitForTimeout(1500);
-  await expect(ask(page)).toContainText('Nobody is signed in on this phone now.'); await expect(page.locator('body')).not.toContainText(/not safe|You pressed|Nobody has been told/i);
+  await expect(ask(page)).toContainText('Nobody is signed in on this phone now.'); await expect(page.locator('body')).not.toContainText(/not safe|You pressed|That press has not been sent/i);
 });
 
 test('after its few minutes it is deleted unasked', async ({ page, context }) => {
@@ -139,7 +139,7 @@ test('he presses while his own log-out in another tab is still going: the number
   const other = await context.newPage(), sent = watchTickets(other); await pressEarly(other); // the numbers are checked there
   go(); await page.waitForURL((u) => u.pathname === '/' && !u.search);
   await signIn(other, b); await settle(other, '/'); await other.waitForTimeout(1500);
-  await expect(ask(other)).toHaveCount(0); await expect(other.locator('body')).not.toContainText('Nobody has been told'); expect(sent).toEqual([]);
+  await expect(ask(other)).toHaveCount(0); await expect(other.locator('body')).not.toContainText('That press has not been sent'); expect(sent).toEqual([]);
   expect(await beside(other)).toBe(false);
 });
 
@@ -168,7 +168,7 @@ for (const order of ['the question is up before MCSA says who is here', 'MCSA sa
   const a = name(), b = name(); await make(page, b); await context.clearCookies(); await make(page, a); await settle(page, '/?screen=home'); await named(page); await pressEarly(page); const sent = watchTickets(page);
   let down = true; await page.route('**/api/me', (r) => (down ? r.fulfill({ status: 503, json: { ok: false } }) : r.fallback())); const late = order.startsWith('MCSA');
   if (late) await page.addInitScript(() => { const real = IDBObjectStore.prototype.get; IDBObjectStore.prototype.get = function (this: IDBObjectStore, k: IDBValidKey) { const q = real.call(this, k); if (k === 'n') { let h: ((e: Event) => void) | null = null; Object.defineProperty(q, 'onsuccess', { configurable: true, set: (f) => { h = f; }, get: () => h }); const t0 = this; const alive = () => { if (!(window as unknown as { go?: boolean }).go) real.call(t0, 'k').onsuccess = alive; else h?.call(q, new Event('success')); }; q.addEventListener('success', alive); (window as unknown as { asked?: boolean }).asked = true; } return q; } as never; });
-  await page.goto('/'); if (late) await page.waitForFunction(() => (window as unknown as { asked?: boolean }).asked); else await expect(ask(page)).toContainText('Nobody has been told');
+  await page.goto('/'); if (late) await page.waitForFunction(() => (window as unknown as { asked?: boolean }).asked); else await expect(ask(page)).toContainText('That press has not been sent');
   const tab = await context.newPage(); await context.clearCookies({ name: 'mcsa_session' }); await signIn(tab, b); down = false; await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.evaluate(() => dispatchEvent(new Event('online')))]);
-  await page.evaluate(() => { (window as unknown as { go: boolean }).go = true; }); await page.waitForTimeout(2000); await expect(ask(page)).toHaveCount(0); await expect(page.locator('body')).not.toContainText(/You pressed|Nobody has been told/); expect(sent).toEqual([]);
+  await page.evaluate(() => { (window as unknown as { go: boolean }).go = true; }); await page.waitForTimeout(2000); await expect(ask(page)).toHaveCount(0); await expect(page.locator('body')).not.toContainText(/You pressed|That press has not been sent/); expect(sent).toEqual([]);
 });

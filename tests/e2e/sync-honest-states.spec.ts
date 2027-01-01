@@ -96,7 +96,7 @@ test('a consent answer kept on his phone, and his sign-in has ended: the line sa
 });
 test('one check-in that may have arrived, then his sign-in ends: the line says that he must sign in', async ({ page, context }) => {
   await join(page); await open(page, 'home'); await page.route('**/api/checkin', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"ok":false}' }));
-  await page.locator('[data-action="openCheckin"]').click(); await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await expect(page.locator(STATUS)).toContainText("We can't tell if it was sent yet. It goes again when MCSA can be reached.");
+  await page.locator('[data-action="openCheckin"]').click(); await page.locator('[data-action="m.pickAndClose"]').nth(2).click(); await expect(page.locator(STATUS)).toContainText("We can't tell if it was sent yet. It goes again when you open the app and MCSA can be reached.");
   await page.unroute('**/api/checkin'); await context.clearCookies({ name: 'mcsa_session' }); await page.evaluate(() => dispatchEvent(new Event('online')));
   await expect(page.locator(STATUS)).toContainText("We can't tell if it was sent yet. You're signed out: sign in here and it goes again.", { timeout: 20_000 });
 });

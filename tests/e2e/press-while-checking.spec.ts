@@ -63,13 +63,18 @@ for (const later of [false, true]) test(`the phone knew nobody when he pressed, 
   await page.clock.runFor(5000); await page.waitForTimeout(500); expect(bodies, 'never by itself').toEqual([]); await expect(page.locator('[data-action="askNowNotHim"]')).toContainText(handle); await page.locator('[data-action="askNowNotHim"]').click(); await expect.poll(() => bodies.length).toBe(1); expect(bodies[0].notHim).toBe(true);
 });
 /** He was asked and said Yes with no answer from anywhere, all its tries are spent, `wait` minutes have gone, and he presses again: he is asked once more */
-const spent = async (page: Page, wait = 0) => {
+/** the phone can keep nothing that waits to go */
+const keepsNothing = (page: Page) => page.addInitScript(() => { for (const m of ['add', 'put'] as const) { const real = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function (this: IDBObjectStore, ...a: [unknown]) { if (this.name === 'items') throw new Error('full'); return real.apply(this, a); } as never; } });
+/** the phone loses its note that somebody was signed in here */
+const forgets = (page: Page) => page.evaluate(() => new Promise<void>((ok) => { const r = indexedDB.open('mcsa-queue'); r.onsuccess = () => { const t = r.result.transaction('keys', 'readwrite'); t.objectStore('keys').delete('hint'); t.oncomplete = () => { r.result.close(); ok(); }; }; }));
+const spent = async (page: Page, wait = 0, lost = false) => {
   await page.route('**' + TICKET, (r) => r.abort('internetdisconnected')); const { bodies, handle } = await asked(page, { line: 'none' }); await page.locator('[data-action="askNowYes"]').click(); await expect.poll(() => bodies.length).toBeGreaterThan(0);
   // every try has gone, however slow this machine is: while one is still to come, a second press is heard by it and nothing is asked
   for (let i = 0; i < 38 || (bodies.length < RETRY.attemptsAtSeconds.length && i < 400); i++) { await page.clock.runFor(10_000); await page.waitForTimeout(25); } expect(bodies.length).toBeGreaterThanOrEqual(RETRY.attemptsAtSeconds.length); await page.waitForTimeout(200); if (wait) { await page.clock.runFor(wait * 60_000); await page.waitForTimeout(200); }
+  if (lost) await forgets(page);
   // the clock above runs on faster than the phone's store can answer, and the app gives that one second: so once more at its real pace, or it forgets that somebody was signed in here
   await page.evaluate(() => dispatchEvent(new Event('online'))); await page.waitForTimeout(1000);
-  await page.locator('[data-action="back"]:visible').first().click(); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(ASK)).toContainText('Send this to the on-call team?'); const n = bodies.length;
+  await page.locator('[data-action="back"]:visible').first().click(); await page.locator('[data-action="crisisNotSafe"]').click(); if (lost) await expect(page.locator(STATUS)).toContainText("Not sent: we can't check who is signed in"); else await expect(page.locator(ASK)).toContainText('Send this to the on-call team?'); const n = bodies.length;
   return { handle, first: bodies[0].clientRef, bodies, since: () => bodies.slice(n), answer: async (late = false) => { if (late) { await page.clock.runFor(31_000); await page.waitForTimeout(100); } await page.unroute('**' + TICKET); await page.unroute('**/api/me'); await online(page); } };
 };
 test('an earlier request of his is still unsent and he presses again: the same request goes, with both times, and never a second one', async ({ page }) => {
@@ -80,8 +85,32 @@ test('an earlier request of an hour ago is unsent, he presses again and the answ
   const s = await spent(page, 60); await s.answer(true); await expect.poll(() => s.since().length, LATE).toBeGreaterThan(0); await page.waitForTimeout(500); expect([...new Set(s.bodies.map((b) => b.clientRef))]).toEqual([s.first]); await expect(page.locator(ASK)).toContainText('They will see that it came from you');
 });
 for (const [how, wait, full] of [['moments ago', 0, false], ['of an hour ago', 60, false], ['that the phone could not keep', 60, true]] as const) test(`an earlier request ${how} is unsent, he presses again, and another man is signed in now: the team hears of that press on the earlier one, nothing goes under that name, and he is asked nothing`, async ({ page }) => {
-  if (full) await page.addInitScript(() => { for (const m of ['add', 'put'] as const) { const real = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function (this: IDBObjectStore, ...a: [unknown]) { if (this.name === 'items') throw new Error('full'); return real.apply(this, a); } as never; } });
+  if (full) await keepsNothing(page);
   const s = await spent(page, wait); await other(page); await s.answer(); await expect.poll(() => s.since().some((b) => b.clientRef === s.first && b.notHim === true && typeof b.pressedSeconds === 'number' && Number(b.pressedSeconds) < 60), LATE).toBe(true); await expect(page.locator(ASK)).toHaveCount(0); await page.clock.runFor(5000); await page.waitForTimeout(700); expect(s.since().filter((b) => !b.notHim && !b.queuedBy)).toEqual([]); expect([...new Set(s.bodies.map((b) => b.clientRef))]).toEqual([s.first]);
+});
+/** the team answers the earlier request first, and only then MCSA says who is here */
+const teamFirst = async (page: Page) => {
+  let say = () => {}; const held = new Promise<void>((ok) => { say = ok; }); await page.unroute('**/api/me'); await page.route('**/api/me', async (r) => { await held; await r.fallback(); }); await page.unroute('**' + TICKET);
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith(TICKET) && r.ok()), page.evaluate(() => dispatchEvent(new Event('online')))]); await page.waitForTimeout(300); await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), say()]);
+};
+test('the team answers his earlier request a moment before MCSA says that another man is here: his second press still reaches the team, on that request, and nobody is asked', async ({ page }) => {
+  await keepsNothing(page); const s = await spent(page, 60); await other(page); await teamFirst(page);
+  await expect.poll(() => s.since().filter((b) => b.clientRef === s.first && b.notHim === true && Number(b.pressedSeconds) < 60).length, LATE).toBe(1); await expect(page.locator(ASK)).toHaveCount(0); await expect(page.locator(STATUS)).toHaveText(''); expect([...new Set(s.bodies.map((b) => b.clientRef))]).toEqual([s.first]);
+});
+test('"Sent" comes for his earlier request while his second press waits for "who is here": that press is not lost behind it, and goes as a request of its own', async ({ page }) => {
+  await keepsNothing(page); const s = await spent(page, 60, true); await teamFirst(page);
+  await expect.poll(() => s.since().filter((b) => b.clientRef !== s.first).length, LATE).toBeGreaterThan(0); const own = s.since().filter((b) => b.clientRef !== s.first); expect(new Set(own.map((b) => b.clientRef)).size).toBe(1); expect(own[0].notHim).toBeUndefined(); await expect(page.locator(STATUS)).toContainText(HIS); await expect(page.locator(ASK)).toHaveCount(0);
+});
+for (const wait of [0, 60]) test(`another man is signed in now, and the first man's request (${wait} minutes old) goes on by itself: he reads nothing of it; he presses, and that is his own request, under his own name`, async ({ page }) => {
+  await keepsNothing(page); const s = await spent(page, wait); await other(page); await s.answer(); await expect.poll(() => s.since().some((b) => b.clientRef === s.first && b.notHim === true), LATE).toBe(true);
+  await expect(page.locator(STATUS)).toHaveText(''); await expect(page.locator('[data-host="ticket-whose"]')).toHaveCount(0); const n = s.bodies.length; await page.locator('[data-host="help-not-safe"] button').click(); await expect(page.locator(STATUS)).toContainText(HIS);
+  const his = s.bodies.slice(n).filter((b) => b.clientRef !== s.first); expect(his).toHaveLength(1); expect(his[0].notHim).toBeUndefined(); expect(s.bodies.slice(n).filter((b) => b.clientRef === s.first && !b.notHim)).toEqual([]);
+});
+test('MCSA keeps failing and he presses again and again: each press is checked at once and the last one has three timed checks after it, never an endless row', async ({ page }) => {
+  await page.clock.install(); await page.route('**/api/me', (r) => r.fulfill({ status: 503, json: { ok: false } })); let checks = 0; page.on('response', (r) => { if (r.url().endsWith('/api/me')) checks++; });
+  const on = async () => { for (let i = 0; i < 30; i++) { await page.clock.runFor(10_000); await page.waitForTimeout(40); } }, press = async () => { await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(STATUS)).toContainText("we can't check who is signed in"); await page.waitForTimeout(150); await page.locator('[data-action="back"]:visible').first().click(); };
+  await settled(page, () => page.goto('/?screen=crisis')); await expect(page.locator('html[data-ready]')).toBeAttached(); await on(); expect(checks, 'the start, and three').toBe(4);
+  for (const times of [1, 4]) { const was = checks; for (let i = 0; i < times; i++) await press(); const now = checks; expect(now - was).toBe(times); await on(); const more = checks - now; expect(more, `after ${times}`).toBeGreaterThanOrEqual(3); expect(more, 'the three, and the one that was already on its way').toBeLessThanOrEqual(times > 1 ? 4 : 3); }
 });
 for (const late of [false, true]) test(`an earlier request of an hour ago is unsent, he presses again, and his sign-in has ended: that press is ${late ? 'asked about' : 'sent at once'}, never dropped`, async ({ page }) => {
   const s = await spent(page, 60); await post(page, '/api/auth/signout', {}); await s.answer(late); await expect.poll(() => s.since().length, LATE).toBeGreaterThan(0);

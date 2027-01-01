@@ -2,6 +2,7 @@ import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { NUMBERS } from './lines';
+import { test as signalTest } from './signal';
 
 /** F329: the app's page is the first man's, his sign-in ended by itself, and another man has signed in on the same phone: in a second tab, or before
  *  somebody comes Back to the page. Nothing of the first man's may be read or pressed there; HELP, a request on its way and new recovery codes stay. */
@@ -192,11 +193,10 @@ test('choosing a picture on the first man\'s page is not saved as the next man\'
 });
 
 test.describe('with the copy of the app this phone keeps', () => {
-  test.use({ serviceWorkers: 'allow' });
-  test('no signal: MCSA opens again from that copy, without anything of the first man\'s, and the numbers are there', async ({ page, context, browserName }) => {
-    test.skip(browserName === 'webkit', 'WebKit here completes no page load without signal: on the real-phone list');
+  signalTest.use({ serviceWorkers: 'allow' });
+  signalTest('no signal: MCSA opens again from that copy, without anything of the first man\'s, and the numbers are there', async ({ page, context, browserName, signal }) => {
     const h1 = await first(page); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 20_000 }).toBe(true); await page.waitForTimeout(3000); await open(page, 'profile'); await expect(page.locator('.phone')).toContainText(h1, { ignoreCase: true });
-    await page.evaluate(() => window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true)); const { two } = await next(context); await two.close(); await context.setOffline(true); await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await page.evaluate(() => window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true)); const { two } = await next(context); await two.close(); await signal.cut(page); await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
     await page.waitForURL((u) => u.pathname === '/' && !u.search); await page.waitForTimeout(1500); const said = await page.locator('body').innerText(); console.log(`COPY ${browserName} ${said.replace(/\n+/g, ' / ').slice(0, 300)}`); expect(said).not.toContain(NOTICE);
     // his post is public, so it may stand in the next man's own kept Home; never as "You", as it stood for the first man
     expect(said).not.toMatch(/You\s+·\s+Fatherhood/);

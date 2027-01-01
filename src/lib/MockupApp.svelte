@@ -119,7 +119,8 @@ import { createRequestWatch } from './request-watch.js';
   }
   const helpNow = () => { del = null; infoNotice = ''; v.goHelp(); }; // nothing stays drawn over the numbers
   let onWay = 0; // L1700: what he did that is on its way and not yet kept anywhere else
-  const going = (/** @type {Promise<any>} */ p) => { onWay++; return p.finally(() => { onWay--; }); };
+  /** @template T @param {Promise<T>} p */
+  const going = (p) => { onWay++; return p.finally(() => { onWay--; }); };
   /** fetch with an explicit timeout (CLAUDE.md §4) */
   async function api(path, body) {
     if (body !== undefined) onWay++;
@@ -178,7 +179,7 @@ import { createRequestWatch } from './request-watch.js';
    * a timeout, signed out, a rate limit, a proxy's page: kept under his handle and said so. It goes with his handle
    * (queuedBy), so on a shared phone the server refuses to store it as the man signed in now.
    */
-  const saveOrQueue = (/** @type {[string, any, ((why: unknown) => void)?]} */ ...a) => going(saveIt(...a));
+  const saveOrQueue = (/** @type {Parameters<typeof saveIt>} */ ...a) => going(saveIt(...a));
   async function saveIt(path, body, /** @type {((why: unknown) => void) | undefined} */ refused = undefined) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 12000);

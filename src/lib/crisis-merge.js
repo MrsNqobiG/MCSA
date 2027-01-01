@@ -3,7 +3,7 @@
  * The in-app A8 help screen's rows: the design's own rows, with the card's provenance-carrying label corrections, the
  * operator-approved extra rows, and WITHOUT any row withdrawn after a recorded failed check (L132, S-153). Pure, so it
  * is unit-tested (tests/unit/crisis-merge.test.ts); the app and the card can never disagree about which rows exist.
- * @param {{ href: string, name?: string, what?: string }[]} designLines
+ * @param {{ href: string, name?: string, what?: string, dash?: string }[]} designLines
  * @param {{ labelOverrides: Record<string, { name?: string, what?: string }>, extraCrisisLines: readonly { href: string, what: string, age: number, insertAt: number }[], withdrawnLines: readonly string[], crisisCheckedDate?: string | null }} gen
  */
 export function mergeCrisisLines(designLines, { labelOverrides, extraCrisisLines, withdrawnLines, crisisCheckedDate }) {

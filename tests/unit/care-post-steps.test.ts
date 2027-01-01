@@ -8,7 +8,7 @@ vi.mock('../../src/lib/server/audit', () => ({ auditEvent: f.audit }));
 vi.mock('../../src/lib/server/triage', () => ({ recordProgress: f.progress }));
 vi.mock('../../src/lib/server/staff-push', () => ({ pushTo: f.push }));
 vi.mock('../../src/lib/server/log', () => ({ log: { warn: f.warn, info: vi.fn(), error: vi.fn() } }));
-const { postCareMessage, readCareThread, closeThread, OUR_SIDE } = await import('../../src/lib/server/care');
+const { postCareMessage, readCareThread, closeThread, careHeldBy, repeatRef, OUR_SIDE } = await import('../../src/lib/server/care');
 const never = () => new Promise<never>(() => {});
 const T = crypto.randomUUID(), REF = crypto.randomUUID(), PRIOR = crypto.randomUUID(), AT = new Date('2026-12-31T08:00:00Z');
 let row: Record<string, any>, prior: object[], stored: boolean, last: string, tell: ReturnType<typeof vi.fn>;
@@ -96,4 +96,14 @@ describe('the professional', () => {
     expect(await post({ senderId: 'pro' })).toEqual({ ok: false, reason: 'not_participant' }); expect(stores()).toHaveLength(1);
   });
   it('what stands in place of his words during a lockdown says why', () => { expect(OUR_SIDE).toMatch(/^\(An on-call professional wrote here\. It is not shown during a security lockdown/); });
+});
+describe('stopping the messages, and who holds the request', () => {
+  const closes = () => f.q.mock.calls.filter(([s]) => String(s).includes("'thread_closed')"));
+  it('he stops them: kept and logged, once; a second press changes nothing', async () => { expect(await closeThread(T, 'him')).toBe(true); expect([closes().map((c) => c[1]), f.audit.mock.calls]).toEqual([[[T]], [['him', 'clinical.care_closed', { ticketId: T }]]]); last = 'thread_closed'; expect(await closeThread(T, 'him')).toBe(true); expect([closes().length, f.audit.mock.calls.length]).toEqual([1, 1]); });
+  it('nobody else can, and not where there is no thread', async () => { expect(await closeThread(T, 'pro')).toBe(false); row.severity_tier = 2; expect(await closeThread(T, 'him')).toBe(false); expect([closes().length, f.audit.mock.calls.length]).toEqual([0, 0]); });
+  it('held since when, by the professional whose claim is live on a request with a thread, and by nobody else', async () => { expect(await careHeldBy(T, 'pro')).toEqual({ since: AT }); expect([await careHeldBy(T, 'him'), await careHeldBy(T, 'other')]).toEqual([null, null]); row.severity_tier = 2; expect(await careHeldBy(T, 'pro')).toBeNull(); });
+});
+it('what is stored for a second try: bound to the number, the request, the sender and the exact words; capital letters in the numbers make no difference', () => {
+  const r = repeatRef(REF, T, 'him', 'Words'); expect(r).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/); expect(r).not.toContain(REF.slice(0, 8)); expect(repeatRef(REF.toUpperCase(), T.toUpperCase(), 'HIM', 'Words')).toBe(r);
+  expect(repeatRef('a', 'b', 'c', 'd')).toBe('bb037af0-3d97-8ec8-8882-07ae0d6362cf'); expect(new Set([r, repeatRef(PRIOR, T, 'him', 'Words'), repeatRef(REF, PRIOR, 'him', 'Words'), repeatRef(REF, T, 'pro', 'Words'), repeatRef(REF, T, 'him', 'words')]).size).toBe(5);
 });

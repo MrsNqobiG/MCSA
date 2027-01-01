@@ -41,8 +41,8 @@ const namedIn = (page: Page, path: string) => page.waitForResponse((r) => r.url(
 
 async function passphraseStep(page: Page, handle: string) {
   await page.goto('/signin');
-  await page.locator('input[name="handle"]').fill(handle);
-  await page.locator('input[name="passphrase"]').fill('correct horse battery');
+  // the staff page he was on may still be on its way to /signin itself: that one can replace the page between the two boxes
+  await expect(async () => { await page.locator('input[name="handle"]').fill(handle); await page.locator('input[name="passphrase"]').fill('correct horse battery'); await page.waitForTimeout(200); await expect(page.locator('input[name="handle"]')).toHaveValue(handle, { timeout: 500 }); await expect(page.locator('input[name="passphrase"]')).not.toHaveValue('', { timeout: 500 }); }).toPass({ timeout: 20_000 });
   await page.locator('form button').first().click();
   await page.waitForURL(/\/mfa(\?|$)/);
 }

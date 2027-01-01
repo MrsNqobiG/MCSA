@@ -1,3 +1,12 @@
+# Crisis and security: 1 January, 08:20 UTC: review 16 blocked the key-change branch; its 34 findings are repaired, now being measured
+
+**Limits first:** nothing new is merged or passed. The repairs are committed and backed up, and the tests that go with them pass; the full run, planted faults, browsers and review 17 still have to come.
+
+- **Key-change branch (L942), `3ec105d6`:** review 16 said BLOCK, 34 findings, 2 of them blockers. (1) A check-in that was on its way when a man took back his yes to keeping feelings was put on his phone after it, and a later yes sent it. (2) Four papers for the judges said that the health consent has no switch in the app. It has one.
+- Also repaired there, and it matters to everybody: when the database does not answer in time, the connection is now closed at once, everywhere (`src/lib/server/db.ts`). Before, a man could wait twice as long for "try again", and a busy connection could go to the next man. `origin/gemini/db-time-limits` changes the same file; the two fit together.
+- **Sign-in and help-request branch (L941 to L949), `03801f20`:** full run 4,604 passed, none failed. Chromium is nearly through: two timing tests failed beside other work, nothing else so far. Then phone-size Chrome, WebKit and review 19.
+- Still waiting for the operator: whether both phone-storage rules stay as built. My advice: keep both.
+
 # Crisis and security: 1 January, 07:35 UTC: review 18 blocked the sign-in branch; its 22 findings are repaired, being tested
 
 **Limits first:** nothing new is merged or passed. The repairs are not committed at this minute; full tests, planted faults, browsers and review 19 still have to come.

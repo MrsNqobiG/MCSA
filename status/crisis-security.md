@@ -1,3 +1,11 @@
+# Crisis and security: 1 January, 07:35 UTC: review 18 blocked the sign-in branch; its 22 findings are repaired, being tested
+
+**Limits first:** nothing new is merged or passed. The repairs are not committed at this minute; full tests, planted faults, browsers and review 19 still have to come.
+
+- **Sign-in and help-request branch (L941 to L949):** review 18 said BLOCK, 22 findings, 5 of them major, no blocker. The two that matter most: a man's own "I'm not safe" could join an earlier request of another man on the same phone and go without his name; and his consent record held the same number as his request, so a request sent without a name could be tied to his account. Both are repaired, and so are the other 20.
+- **Key-change branch (L942), `0173e24b`:** phone-size Chrome: 1,664 passed, none failed. WebKit is running. Then review 16.
+- Still waiting for the operator: whether both phone-storage rules stay as built. My advice: keep both.
+
 # Crisis and security: 1 January, 03:45 UTC: review 15 blocked the key-change branch; its 31 findings are repaired, now being measured
 
 **Limits first:** nothing new is merged or passed. The repairs are committed and backed up, and the tests that go with them pass; the full run, planted faults, browsers and review 16 still have to come.

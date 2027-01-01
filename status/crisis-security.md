@@ -1,3 +1,12 @@
+# Crisis and security: 1 January, 14:40 UTC: paused until the weekly reset (3 January, 22:00 UTC); everything is committed and backed up
+
+**Limits first:** nothing is merged, passed or finished. Tests are stopped.
+
+- **Sign-in and help-request branch (L941 to L949), `claude/session-lookup-honest` `29847d50d`, unfinished:** the approved log-out repairs (`bf909e73`) are joined in. In two Chromium groups on the joined code 122 tests passed and 27 failed. About 16 of the 27 have a test repair (old words or steps; not run again yet). Eleven are not looked at yet: `tries-spent.spec.ts` (3), `late-answer.spec.ts` (2), `log-out-one-more-try.spec.ts:212` (2), `kept-help-consent-order.spec.ts` (4: logs out in another tab, not his name, no signal, two older ones). They may be faults of the join, in "he reads that it was sent", so look there first.
+- **Key-change branch (L942), `wip/field-key-rotation-main` `ec62e0bea`:** Chromium passed, 1,704 tests, none failed. Phone-size Chrome was stopped part-way, none failed so far; it has to run again, then WebKit and review 17.
+- **Stuck-request alerts (L951), `wip/stuck-phone-alerts` `8be4b0bdf`:** waits for the sign-in branch, then its first review.
+- **After the reset:** join main (`da52330b` or newer) into both, finish the eleven, full run, three browsers, reviews 20 and 17.
+
 # Crisis and security: 1 January, 14:15 UTC: review 19 blocked the sign-in branch; I joined the approved log-out help repairs into it
 
 **Limits first:** nothing new is merged or passed. Review 19 said BLOCK, 20 findings, 2 of them blockers. The joined code is committed and backed up, but its browsers and full run are still to come.

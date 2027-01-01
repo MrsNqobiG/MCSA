@@ -42,7 +42,7 @@
       </div>
     {/if}
     <div class="lk-card lk-rows">
-      <button class="lk-row" data-action="downloadData" onclick={v.downloadData}><span class="lead"><Icon name="book" /></span><span class="tx"><b>Download your data</b><small>A copy of everything, in plain files</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
+      <button class="lk-row" data-action="downloadData" onclick={v.downloadData}><span class="lead"><Icon name="book" /></span><span class="tx"><b>Download your data</b><small>A copy of what we hold, in a plain file</small></span><span class="chev"><Icon name="chevron" size={18} /></span></button>
       <a class="lk-row" href="/privacy/access"><span class="lead"><Icon name="eye" /></span><span class="tx"><b>Who has seen your record</b><small>What staff opened, why and when</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/privacy/receipts"><span class="lead"><Icon name="check" /></span><span class="tx"><b>Your receipts</b><small>Each yes and no you gave us, with the words</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>
       <a class="lk-row" href="/settings/blocked" data-blocked-link><span class="lead"><Icon name="shield" /></span><span class="tx"><b>Blocked</b><small>Majita you never want to hear from</small></span><span class="chev"><Icon name="chevron" size={18} /></span></a>

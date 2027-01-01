@@ -10,9 +10,9 @@
  * docs/extracted/tokens.json. Also emits src/lib/generated/crisis-lines.ts for the
  * in-app A8 screen so app and card can never drift apart.
  *
- * ⟦NEEDS-SOURCE: the "checked 4 September 2026" line is the mock-up's copy; the six
- * numbers remain UNVERIFIED until the §12.4 human re-dial. CHECKED_DATE below is the
- * single place to update after the re-dial.⟧
+ * ⟦NEEDS-SOURCE: nothing on file shows that anybody rang the numbers, so the card says "Not yet checked by phone"
+ * (operator, 1 Jan 2027, L1426). The design's own line named 4 September 2026. CHECKED_DATE below is the single place
+ * to update after the §12.4 human re-dial.⟧
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -114,7 +114,7 @@ const altHelp = i18n.locales.filter((l) => l.id !== 'EN' && i18n.strings[l.id]?.
 const anyUnreviewed = altHelp.some((s) => s.review !== 'REVIEWED');
 
 const { INK, MUTED, LINE, PAPER, WASH } = tokens.palette;
-const CHECKED_DATE = '4 September 2026'; // mock-up copy — update ONLY after the human re-dial (§12.4)
+const CHECKED_DATE = null; // the day a person rang them, in words — ONLY after the human re-dial (§12.4). null: the card says so, and every ring is empty
 
 // freshness ring, as in the mock-up: dash = (1-age)*44 of a 44-circumference circle
 const ring = (age) => {
@@ -124,7 +124,7 @@ const ring = (age) => {
 
 const row = (l) => `
     <a class="line" href="${l.href}">
-      <span class="ring">${ring(l.age)}</span>
+      <span class="ring">${ring(CHECKED_DATE ? l.age : 1)}</span>
       <span class="txt">
         <span class="name">${l.name}</span>
         <span class="what">${l.what}${l.pending ? ' <em class="pending">Not yet checked by phone.</em>' : ''}</span>
@@ -160,7 +160,7 @@ const html = `<!doctype html>
   <h1>${lang.EN.help}</h1>
   <p class="alt">${altHelp.map((s) => (s.bcp47 ? `<span lang="${s.bcp47}">${s.display}</span>` : s.display)).join(' · ')}</p>
 ${lines.map(row).join('\n')}
-  <p class="note">Numbers checked ${CHECKED_DATE}. The ring beside each one empties as that check ages. This page works without an account, without data and without signal.${anyUnreviewed ? ' ' + i18n.unreviewedMark + ' ' + i18n.unreviewedFootnote : ''}</p>
+  <p class="note">${CHECKED_DATE ? `Numbers checked ${CHECKED_DATE}. The ring beside each one empties as that check ages.` : 'Not yet checked by phone.'} This page works without an account, without data and without signal.${anyUnreviewed ? ' ' + i18n.unreviewedMark + ' ' + i18n.unreviewedFootnote : ''}</p>
 </main>
 </body>
 </html>
@@ -189,7 +189,8 @@ export const extraCrisisLines = ${JSON.stringify(gbvRow && !withdrawnHrefs.inclu
 export const withdrawnLines: readonly string[] = ${JSON.stringify(withdrawnHrefs)};
 /** Provenance-carrying label corrections (href -> fields), so the in-app A8 screen shows the SAME words as the card. */
 export const labelOverrides: Record<string, { name?: string; what?: string }> = ${JSON.stringify(labelOverrides, null, 2)};
-export const crisisCheckedDate = ${JSON.stringify(CHECKED_DATE)};
+/** the day a person rang them; null: nobody has, as far as anything on file shows (L1426) */
+export const crisisCheckedDate: string | null = ${JSON.stringify(CHECKED_DATE)};
 `;
 fs.mkdirSync(genDir, { recursive: true });
 fs.writeFileSync(path.join(genDir, 'crisis-lines.ts'), ts);

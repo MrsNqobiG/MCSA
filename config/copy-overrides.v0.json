@@ -42,6 +42,10 @@
       "value": "Read, download or delete your data at any time from Settings (correcting it is not built yet). Withdraw consent whenever you like — the help page keeps working. How long we keep your data is not decided yet: a lawyer sets it, and this notice will say.",
       "decision": "L134 (worklist N5; Amendment 02 A2-P1-12; Trust & Maintenance §6: \"a promise found false: change the words the same day\"). The design said \"our hosting is in South Africa\" (nothing is hosted: operator 8 Nov, no hosting), \"we keep data for 12 months after your last visit, then delete it\" (nothing deletes at 12 months; retention durations are OPEN for the lawyer, CLAUDE.md §5: never invent one) and \"Read, correct, download or delete\" (correcting is not built). These say only what is true today. COPY-UNREVIEWED."
     },
+    "helpNote": {
+      "value": "Not yet checked by phone. This page works without an account, without data and without signal.",
+      "decision": "L1426 (operator, 1 Jan 2027: \"sure\", asked whether \"Numbers checked 4 September 2026\" becomes \"Not yet checked by phone\"): nothing on file shows that check. The sentence about the ring goes with it, and the rings are drawn empty: they showed the age of a check nobody has on file. Same words as the help card (tools/gen-crisis-card.mjs). COPY-UNREVIEWED."
+    },
     "helpSubline": {
       "value": "",
       "decision": "L304 (operator, 10 Nov 2026: the help card's lines \"without hours\"): A8's \"Free. 24 hours.\" under the help heading claims hours and cost that no person has confirmed by phone (CLAUDE.md §12.4; HONESTY_REPORT.md lists it as unchecked). Empty: the line is dropped until a person confirms each line's hours and cost. COPY-UNREVIEWED."

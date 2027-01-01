@@ -4,15 +4,16 @@
  * operator-approved extra rows, and WITHOUT any row withdrawn after a recorded failed check (L132, S-153). Pure, so it
  * is unit-tested (tests/unit/crisis-merge.test.ts); the app and the card can never disagree about which rows exist.
  * @param {{ href: string, name?: string, what?: string }[]} designLines
- * @param {{ labelOverrides: Record<string, { name?: string, what?: string }>, extraCrisisLines: readonly { href: string, what: string, age: number, insertAt: number }[], withdrawnLines: readonly string[] }} gen
+ * @param {{ labelOverrides: Record<string, { name?: string, what?: string }>, extraCrisisLines: readonly { href: string, what: string, age: number, insertAt: number }[], withdrawnLines: readonly string[], crisisCheckedDate?: string | null }} gen
  */
-export function mergeCrisisLines(designLines, { labelOverrides, extraCrisisLines, withdrawnLines }) {
+export function mergeCrisisLines(designLines, { labelOverrides, extraCrisisLines, withdrawnLines, crisisCheckedDate }) {
   const lines = designLines.map((l) => (labelOverrides[l.href] ? { ...l, ...labelOverrides[l.href] } : l));
   for (const x of extraCrisisLines) {
     if (lines.some((l) => l.href === x.href)) continue;
     lines.splice(x.insertAt, 0, { ...x, what: `${x.what} Not yet checked by phone.`, dash: `${(1 - x.age) * 44} 44` });
   }
-  const kept = lines.filter((l) => !withdrawnLines.includes(l.href));
+  const kept = (crisisCheckedDate === null ? lines.map((l) => ({ ...l, dash: '0 44' })) : lines).filter( // L1426: no check on file, no ring that says so
+    (l) => !withdrawnLines.includes(l.href));
   // the card can never be empty, and neither can this screen: if something upstream ever withdrew every row, show them all
   return kept.length ? kept : lines;
 }

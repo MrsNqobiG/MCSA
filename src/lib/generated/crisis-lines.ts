@@ -85,4 +85,5 @@ export const labelOverrides: Record<string, { name?: string; what?: string }> = 
     "what": "Violence or abuse at home. Social workers answer and can connect you to the police."
   }
 };
-export const crisisCheckedDate = "4 September 2026";
+/** the day a person rang them; null: nobody has, as far as anything on file shows (L1426) */
+export const crisisCheckedDate: string | null = null;

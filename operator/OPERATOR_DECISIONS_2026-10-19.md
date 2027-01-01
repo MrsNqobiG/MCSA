@@ -1079,3 +1079,7 @@ Passed on by the supervisor session, which also recorded it on `kb/vault` (`stat
 - **Asked:** should the 47 unsigned suicide and self-harm phrases stay in the crisis word list until a clinician signs?
 - **Answer:** "Keep the longer list that's already in main, still marked as not signed by a clinician. Rewrite PR 115 as one list for the clinician to sign, and correct its description. This is not a yes to merge."
 - **What stays:** the launch gate `clinician-suicide-words` keeps the app closed to real men until a clinician signs.
+
+## 1 Jan 2027 — No claim that the help numbers were checked, and an honest line on the download (operator, in chat with the crisis builder)
+- **Asked:** should the help card say "Not yet checked by phone" instead of "Numbers checked 4 September 2026"? And should the privacy centre say "A copy of what we hold, in a plain file" instead of "A copy of everything, in plain files"? **Answer: "sure".**
+- **Follows from it:** the sentence about the ring is gone and the rings are empty, because they showed the age of that same check. Date and rings come back once a person has rung the numbers (§12.4). No number changed. Built as L1426. This is not a yes to merge.

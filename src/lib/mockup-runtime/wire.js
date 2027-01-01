@@ -64,7 +64,7 @@ import copyOverrides from '../../../config/copy-overrides.v0.json';
 import { categories } from '../../../config/lexicon.v2.json';
 import { checkinEscalates } from '../../../config/triage.v0.json';
 import { presortWith, termsIn } from '../lexicon.js';
-import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
+import { crisisCheckedDate, extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
 import { searchResults, SEARCH_HIDDEN_ROOMS, PAGE } from './search.js';
 import { expertFilters } from './expert-filters.js';
@@ -226,7 +226,7 @@ export function wire(logic, host) {
     // E2/E3 (M3): the copy follows the operator's SC5 decision and the REAL verification status
     v.e2Retention = copyOverrides.overrides.e2Retention?.value ?? copyDefaults.e2Retention;
     // L122 (honest copy): the notice's lead and footer, the moderator tag — the override wins, the design's words are the default
-    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
+    for (const k of /** @type {const} */ (['popiaLead', 'popiaFooter', 'moderatorTag', 'helpSubline', 'helpNote'])) v[k] = copyOverrides.overrides[k]?.value ?? copyDefaults[k];
     // F25: his once he is signed in, or was here last and there is no signal: then nothing of the design's sample is shown as his
     const his = Boolean(host?.signedIn() || host?.hintedOffline?.());
     const face = v.heroAv; // the design's own picture of "me", also on his posts and reactions
@@ -439,7 +439,7 @@ export function wire(logic, host) {
       // label corrections with provenance (docs/extracted/overrides/) — the in-app screen must
       // never say something the card no longer says
       // L132: and a row withdrawn after a recorded failed check is gone here too
-      v.lines = mergeCrisisLines(v.lines, { labelOverrides, extraCrisisLines, withdrawnLines });
+      v.lines = mergeCrisisLines(v.lines, { labelOverrides, extraCrisisLines, withdrawnLines, crisisCheckedDate });
       v.homeCard = kind && v.distress ? { lead: helpFirstCard[kind], lines: v.lines, room: copyOverrides.additions.cardRoom.value, openRoom: () => logic.go('room', { roomId: GBV_ROOM }) } : null;
     }
     // U9 (A17): signed in, his saved list is the server's, never the design's; with honest loading, error and empty

@@ -37,7 +37,7 @@ describe.skipIf(!HAVE_DB)('a key that stored words need is not on this server (T
     const { handle } = await import('../../src/hooks.server'), metrics = await import('../../src/lib/server/metrics'), { runDetectors } = await import('../../src/lib/server/monitor-core.js');
     metrics.snapshotAndReset();
     const url = new URL('http://localhost/tools');
-    const go = () => (handle as unknown as (a: unknown) => Promise<Response>)({ event: { url, locals: {}, cookies: { get: () => undefined }, request: new Request(url) }, resolve: async () => new Response('page') });
+    const go = () => (handle as unknown as (a: unknown) => Promise<Response>)({ event: { url, locals: {}, route: { id: null }, cookies: { get: () => undefined }, request: new Request(url) }, resolve: async () => new Response('page') });
     const status = (await go()).status; await go();
     const settle = async (n: number) => { await vi.waitFor(() => expect(keys.keyProblems).toHaveBeenCalledTimes(n)); await new Promise((r) => setTimeout(r, 20)); };
     await settle(1);

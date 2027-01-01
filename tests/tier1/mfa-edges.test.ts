@@ -52,15 +52,15 @@ describe.skipIf(!HAVE_DB)('the six-digit code, the edges (Tier 1)', () => {
   });
 
   it('the half-way token lasts ten minutes and not a moment more; without an end time, empty or broken it opens nothing', async () => {
-    const t = mfa.sealPending({ accountId: 'x', step: 2 });
-    expect(mfa.openPending(t)).toEqual({ accountId: 'x', step: 2, exp: start + 10 * MINUTE });
+    const t = mfa.sealPending('sign-in', { accountId: 'x', step: 2 });
+    expect(mfa.openPending('sign-in', t)).toEqual({ accountId: 'x', step: 2, exp: start + 10 * MINUTE });
     clock(start + 10 * MINUTE);
-    expect(mfa.openPending(t)).not.toBeNull();
+    expect(mfa.openPending('sign-in', t)).not.toBeNull();
     clock(start + 10 * MINUTE + 1);
-    expect(mfa.openPending(t)).toBeNull();
-    const { encryptField } = await import('../../src/lib/server/crypto');
-    expect(mfa.openPending(encryptField(JSON.stringify({ accountId: 'x' })).toString('base64url'))).toBeNull();
-    for (const nothing of [undefined, '', 'broken']) expect(mfa.openPending(nothing)).toBeNull();
+    expect(mfa.openPending('sign-in', t)).toBeNull();
+    const { seal } = await import('../../src/lib/server/crypto');
+    expect(mfa.openPending('sign-in', seal('auth.mfa_pending', 'mfa-pending:sign-in', JSON.stringify({ accountId: 'x' })).toString('base64url'))).toBeNull();
+    for (const nothing of [undefined, '', 'broken']) expect(mfa.openPending('sign-in', nothing)).toBeNull();
   });
 
   it('what his app shows: MCSA and his handle, and a new secret each time', () => {

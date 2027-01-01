@@ -1302,6 +1302,7 @@ import { createRequestWatch } from './request-watch.js';
       const useHint = (/** @type {boolean} */ yes) => {
         if (check !== failedChecks || !sessionFailed || signedIn || loggedOut) return;
         hinted = yes;
+        if (yes && logic.state.x_ticket === 'notTried' && justTried() && triedWho === namedHere()) logic.setState({ x_ticket: '', x_askNow: 'asking' }); // he pressed before this phone could say so: he is asked now, as he would have been
         if (hinted) { sayStopped(true); logic.setState({ x_feed: 'failed' }); void showKept(); his = import('./post-store').then((m) => m.open(fetch, logic, '', quietRoom).then(() => m)).catch(() => null); } // re-render: HELP's "I'm not safe" may now show
         askAboutEarlyTap();
       };

@@ -93,6 +93,16 @@ test('signed in with Crisis features on, on a phone that names him and kept no h
   await page.route('**/api/me', (r) => (down ? r.fulfill({ status: 503, json: { ok: false } }) : r.fallback())); const bodies = tickets(page); await settled(page, () => page.goto('/?screen=crisis')); await expect(page.locator('html[data-ready]')).toBeAttached(); await page.waitForTimeout(1700); down = false;
   await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(STATUS)).toContainText(HIS); await expect(page.locator(ASK)).toHaveCount(0); expect(bodies).toHaveLength(1); expect(bodies[0].notHim).toBeUndefined();
 });
+/** the phone's own store takes `ms` to say whether somebody was signed in here */
+const slowHint = (page: Page, ms: number) => page.addInitScript((ms) => { const open = indexedDB.open.bind(indexedDB); indexedDB.open = ((...a: Parameters<typeof indexedDB.open>) => {
+  const req = open(...a); let handler: ((e: Event) => void) | null = null; Object.defineProperty(req, 'onsuccess', { configurable: true, set: (h) => { handler = h; }, get: () => handler }); req.addEventListener('success', (e) => { setTimeout(() => handler?.call(req, e), ms); }); return req;
+}) as typeof indexedDB.open; }, ms);
+test('his phone is slow to say that somebody was signed in here: he reads that nothing went, and is asked as soon as it says so; his Yes sends it', async ({ page }) => {
+  const handle = await join(page); await slowHint(page, 4000); let down = true; await page.route('**/api/me', (r) => (down ? r.fulfill({ status: 503, json: { ok: false } }) : r.fallback())); const bodies = tickets(page);
+  await page.goto('/?screen=crisis'); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(NUMBERS).first()).toBeVisible(); await expect(page.locator(STATUS)).toContainText("Not sent: we can't check who is signed in"); await expect(page.locator(ASK)).toHaveCount(0);
+  await expect(page.locator(ASK)).toContainText('Send this to the on-call team?', { timeout: 12_000 }); await expect(page.locator(STATUS)).toHaveText(''); expect(bodies, 'never by itself').toEqual([]); down = false;
+  await page.locator('[data-action="askNowYes"]').click(); await expect(page.locator(STATUS)).toContainText(HIS, { timeout: 40_000 }); expect(new Set(bodies.map((b) => b.clientRef)).size).toBe(1); expect(bodies.every((b) => b.notHim === undefined)).toBe(true); expect(handle).toBeTruthy();
+});
 test('he has logged out in another tab, and this one could not check who is here: his press goes at once, without his name', async ({ page, context }) => {
   await join(page); await page.route('**/api/me', (r) => r.fulfill({ status: 503, json: { ok: false } })); await page.goto('/?screen=crisis'); await expect(page.locator('html[data-ready]')).toBeAttached(); await page.waitForTimeout(1700);
   const tab = await context.newPage(); await settled(tab, () => tab.goto('/?screen=settings')); await tab.locator('[data-action="logOut"]').click(); await tab.locator('[data-action="logOutNow"]').click(); await tab.waitForURL((u) => u.pathname === '/' && !u.search);

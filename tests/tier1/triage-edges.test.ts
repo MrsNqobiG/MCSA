@@ -44,8 +44,8 @@ describe.skipIf(!HAVE_DB)('triage, the edges (Tier 1)', () => {
     const top = { clientRef: randomUUID() }, low = { clientRef: randomUUID(), source: 'checkin' as const, hint: 'heavy' };
     const a = await notSafe(top), b = await notSafe(low);
     expect([a.tier, a.broadcast, b.tier === 1, b.broadcast]).toEqual([1, true, false, false]);
-    expect(await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', ...top })).toEqual(a);
-    expect(await triage.raiseTicket({ raisedBy: null, ...low })).toEqual(b);
+    expect(await triage.raiseTicket({ raisedBy: null, source: 'help', hint: 'not_safe', ...top })).toEqual({ ...a, created: false }); // L949: and it says that it was there already
+    expect(await triage.raiseTicket({ raisedBy: null, ...low })).toEqual({ ...b, created: false });
   });
 
   it('the facts kept for the human who picks it up are saved with the ticket', async () => {

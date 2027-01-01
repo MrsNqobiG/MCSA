@@ -10,8 +10,8 @@
 
 /* help is never dimmed or covered by a kit layer (LOCKED: help reachable from anywhere). Same rule the check-in sheet
    keeps: the layer sits over the screen, the help link over the layer; a tap on it closes the layer and goes to help. */
-body:has(.lk-layer .lk-scrimbg) .help-link { position: relative; z-index: 64; }
-body:has(.lk-layer .lk-scrimbg) .help-first { z-index: 64; }
+body:has(.lk-layer .lk-scrimbg) .help-link { position: relative; z-index: 64; pointer-events: auto; }
+body:has(.lk-layer .lk-scrimbg) .help-first { z-index: 64; pointer-events: auto; }
 
 /* scrim: a darkened page, never a blur (blur costs cheap phones) */
 .lk-scrimbg { position: fixed; inset: 0; z-index: 59; touch-action: none; /* a drag on the cover never moves the page behind (older iPhones) */ background: color-mix(in srgb, var(--z-ink) 58%, transparent); }

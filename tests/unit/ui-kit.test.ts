@@ -83,8 +83,8 @@ describe('kit layers keep the look when moved to <body> (defects found 13 Dec)',
   });
   it('a kit scrim never covers the help link (LOCKED: help reachable from anywhere)', () => {
     const css = read(`${KIT}kit.css`);
-    expect(css).toMatch(/body:has\(\.lk-layer \.lk-scrimbg\) \.help-link \{ position: relative; z-index: 64; \}/);
-    expect(css).toMatch(/body:has\(\.lk-layer \.lk-scrimbg\) \.help-first \{ z-index: 64; \}/);
+    expect(css).toMatch(/body:has\(\.lk-layer \.lk-scrimbg\) \.help-link \{ position: relative; z-index: 64; pointer-events: auto; \}/);
+    expect(css).toMatch(/body:has\(\.lk-layer \.lk-scrimbg\) \.help-first \{ z-index: 64; pointer-events: auto; \}/);
   });
 });
 

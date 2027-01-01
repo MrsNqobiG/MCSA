@@ -11,7 +11,7 @@ const many = (k: number, one: string, more: string) => (k === 1 ? one : `${k} ${
 
 const soon = <T>(job: Promise<T>): Promise<T | null> => Promise.race([job.catch(() => null), new Promise<null>((ok) => setTimeout(ok, 3000, null))]);
 /** Is one of the kept requests for a person still to go? Not one he said "No, delete it" to: that one is only waiting to be deleted. Can't be read: it counts as still to go. */
-export const helpToGo = async () => (await helpRefs())?.some((ref) => !saidNo(ref)) ?? true;
+const helpToGo = async () => (await helpRefs())?.some((ref) => !saidNo(ref)) ?? true;
 /** the references of the requests for a person that are on this phone; null: can't be read */
 export const helpRefs = async () => (await soon(keptHelpAges()))?.map((k) => k.ref) ?? null;
 /** `part`: one of the two stores gave no answer, so nobody may say that nothing (else) waits. With nobody known here it lists nothing. */

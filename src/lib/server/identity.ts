@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { getPool } from './db';
 import { env } from './env';
 import { auditEvent } from './audit';
-import { onceRef } from './security/ref';
+import { onceRef } from './once-ref';
 import { createSession, MAX_PASSPHRASE } from './auth';
 import { ACK_PURPOSES, SWITCH_PURPOSES, ONCE_PURPOSES, ALL_PURPOSES, wordings, type Purpose } from './consent-wording';
 

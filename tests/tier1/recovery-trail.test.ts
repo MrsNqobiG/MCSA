@@ -1,4 +1,4 @@
-import { onceRef } from '../../src/lib/server/security/ref';
+import { onceRef } from '../../src/lib/server/once-ref';
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import pg from 'pg';
 import { randomBytes, randomUUID } from 'node:crypto';

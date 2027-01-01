@@ -43,6 +43,7 @@ describe('about an older request, and what stands beside the line', () => {
   it('sent without being asked: whose name it carries, with the way to take it off, while there is one to take off', () => {
     const as = (o: object, host = {}) => page({ x_unasked: true, ...o }, host).v().helpMore.sentAs, his = { line: named('sentAs'), label: named('sentAsNot') };
     for (const x_ticket of ['sending', 'queued', 'sent']) expect(as({ x_ticket }), x_ticket).toEqual(his); for (const x_ticket of ['nameStays', 'notTaken', '', 'sentNoName']) expect(as({ x_ticket }), x_ticket).toBeNull();
+    for (const x_ticket of ['notSure', 'notSaved', 'notTaken']) { expect(as({ x_ticket }, { unanswered: () => true }), `${x_ticket}, still tried or perhaps there`).toEqual(his); expect(as({ x_ticket }, { unanswered: () => false }), `${x_ticket}, over`).toBeNull(); expect(as({ x_ticket, x_unasked: false }, { unanswered: () => true })).toBeNull(); } expect(as({ x_ticket: 'signedOut' }, { unanswered: () => true })).toBeNull();
     expect([as({ x_ticket: 'sent', x_unasked: false }) || null, as({ x_ticket: 'sent' }, { handle: () => '' }) || null]).toEqual([null, null]); expect(his.line).toContain(HE);
   });
   it('after a heavy check-in: "told" only where he was', () => {

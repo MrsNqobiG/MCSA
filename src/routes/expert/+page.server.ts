@@ -49,7 +49,9 @@ function lateLine(late: Late, source: string | undefined, created: Date, again: 
     : typeof late?.yes !== 'number' ? '' : late.yes < 0 ? ' He said yes to sending it after that.' : ` He said yes to sending it: ${at(late.yes)}, by the same clock.`;
   const s = late?.seconds ?? 0, p = late?.pressed;
   // pressed again before it had gone: a danger of this minute must not read as hours old. Under a minute after the first it says nothing new
-  const more = later ? then : typeof p !== 'number' ? '' : p < 0 ? ' The button was pressed again after that.' : late?.unknown === true || s - p >= retryCfg.sayLateFromSeconds ? ` The button was pressed again: ${at(p)}, by the same clock.` : '';
+  const known = typeof p === 'number' && p >= 0 && (late?.unknown === true || s - p >= retryCfg.sayLateFromSeconds);
+  // one with a time came with the request itself, and a later one has none: the time we do know is not lost
+  const more = later ? (known && !again?.at ? ` The button was pressed again: ${at(p as number)}, by the same clock. It may have been pressed again since. We can't tell when.` : then) : typeof p !== 'number' ? '' : p < 0 ? ' The button was pressed again after that.' : known ? ` The button was pressed again: ${at(p)}, by the same clock.` : '';
   if (late?.unknown === true) return `${what} waited on his phone before it reached us. We can't tell for how long.${yes}${more}`;
   return s < retryCfg.sayLateFromSeconds ? later : `${what} waited on his phone before it reached us. By his phone's clock it is from ${at(s)}.${yes}${more}`;
 }

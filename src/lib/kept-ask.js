@@ -12,7 +12,7 @@
  *
  * Once he has said yes, one made on this page goes by its live request (help-request.js), an older one by the phone's queue (kept-send.js).
  *
- * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined, kept?: boolean, unsure?: boolean, held?: boolean }} Kept kept: false: this phone could not keep it. held: an older one that only this page has, so the phone's list says nothing about it. unsure: a try of it may have arrived
+ * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined, kept?: boolean, unsure?: boolean, held?: boolean, pressedAt?: number }} Kept pressedAt: he pressed again while it had no answer, and when; -1: not known. kept: false: this phone could not keep it. held: an older one that only this page has, so the phone's list says nothing about it. unsure: a try of it may have arrived
  * @typedef {{ askedNow?: boolean, notHim?: boolean } | undefined} Said
  * @param {{ show: (how: 'asked' | 'kept') => void, free: () => boolean, send: (k: Kept, marks: Record<string, unknown>, own: boolean) => void, drop: (ref: string | undefined, never: boolean, older: boolean, noted: boolean) => void, saidNo?: (ref: string | undefined) => boolean, noteNo?: (ref: string | undefined) => boolean }} page
  *   drop: takes it off the phone; never: it was never on it, and MCSA has not taken it, so a missing copy means nothing. older: one from before, whose button says "delete it". noted: his no is written down on the phone (noteNo; saidNo reads it).
@@ -35,7 +35,7 @@ export function createKeptAsk(page) {
   /** the older one is not what he is answering now */
   const putBack = () => { if (on && !on.own) on = null; };
   /** what the page needs of a request to send it @param {Kept & { own: boolean }} k */
-  const it = (k) => ({ clientRef: k.clientRef, tappedAt: k.tappedAt, ...(k.own && k.kept === false ? { kept: false } : {}) });
+  const it = (k) => ({ clientRef: k.clientRef, tappedAt: k.tappedAt, ...(k.pressedAt === undefined ? {} : { pressedAt: k.pressedAt }), ...(k.own && k.kept === false ? { kept: false } : {}) });
   return {
     /** MCSA wants his yes for this one. @param {Kept} k @param {boolean} here pressed on this page */
     need(k, here) {
@@ -53,13 +53,14 @@ export function createKeptAsk(page) {
     /** it waits for his answer, so it is not sent now @param {string | undefined} ref */
     holds(ref) { if (!waiting.has(ref)) return false; offer(); return true; },
     /** "I'm not safe" pressed again: the same request while its own question is still open, with the time of this press; else a new one */
-    pressed() { if (on?.own) on.tappedAt = Date.now(); else putBack(); },
+    pressed() { if (on?.own) { on.tappedAt = Date.now(); if (on.pressedAt !== undefined) on.pressedAt = undefined; } else putBack(); },
     /** @param {Said} said @returns {boolean} false: it is a new request, and not about a kept one */
     yes(said) {
       const k = on; on = null;
       if (!k || (said?.notHim && !k.own)) return false;
       waiting.delete(k.clientRef); asked.delete(k.clientRef); // refused once more after his yes: he is told by being asked again, never left with nothing
-      page.send(it(k), { ...(k.tappedAt === undefined ? {} : { tappedAt: k.tappedAt }), ...(said?.notHim ? { notHim: true, askedNow: false, answeredAt: Date.now() } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) }, k.own);
+      page.send(it(k), { ...(k.tappedAt === undefined ? {} : { tappedAt: k.tappedAt }), ...(k.own && 'pressedAt' in k ? { pressedAt: k.pressedAt } : {}), // undefined: pressed after that, so its copy loses the older time
+        ...(said?.notHim ? { notHim: true, askedNow: false, answeredAt: Date.now() } : { ...(said?.askedNow ? { askedNow: true } : {}), yesAt: Date.now() }) }, k.own);
       return true;
     },
     /** The phone was looked at. @param {string[] | null} there the references it still keeps; null: it could not be read @returns {boolean} the one he is being asked about is gone: another tab sent it, or cleared the phone */

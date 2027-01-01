@@ -210,6 +210,18 @@ describe('nothing could be kept on his phone: the line says only what is known',
     for (const f of ['docs/submission/HONESTY_REPORT.md', 'docs/submission/DECK_OUTLINE.md', 'docs/submission/TECHNICAL_SUMMARY.md']) { const s = readFileSync(f, 'utf8'); expect(s, f).toMatch(/Nobody signed in: the numbers first, and his request goes at once without his name/); expect(s, f).toMatch(/could not check who is signed in, nothing goes/); expect(s, f).not.toMatch(/Signed out: (the )?numbers only|sees the numbers only/); for (const only of s.match(/[^."|]*reaches the on-call team[^."|]*only if[^."|]*\./g) ?? []) expect(only, `${f}: with nobody signed in it goes without a yes`).toMatch(/Signed in/); }
     const sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8'); expect(sheet).toContain('Where nobody is signed in, every press of "I\'m not safe" goes at once without his name'); expect(sheet).not.toContain('still sends nothing');
   });
+  it('a press while we could not check: each document that says it goes by itself within 30 seconds says under which condition; and none still says what was true before the request was kept', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    for (const f of readdirSync('docs/submission').filter((n) => n.endsWith('.md'))) {
+      const s = readFileSync(`docs/submission/${f}`, 'utf8'); expect(s, f).not.toMatch(/treated as signed out|F-009 \(open\)|sent once, with no retry/);
+      for (const m of s.matchAll(/within 30 seconds/g)) { const near = s.slice(m.index, m.index + 330); expect(near, f).toMatch(/nobody is/); expect(near, `${f}: as his only with the switch on`).toMatch(/Crisis features (are )?on/); }
+    }
+    for (const f of ['DECK_OUTLINE', 'TECHNICAL_SUMMARY', 'HONESTY_REPORT']) expect(readFileSync(`docs/submission/${f}.md`, 'utf8'), f).toContain('within 30 seconds');
+  });
+  it('what he reads about something kept on his phone is true while the app stays open too: it is tried again then, and not only the next time he opens it', async () => {
+    const app = (await import('node:fs')).readFileSync('src/lib/MockupApp.svelte', 'utf8'), said = [...app.matchAll(/^ {2}const (\w+_LINE) = (["'])(.*?)(?<!\\)\2;/gm)].map((m) => [m[1], m[3]] as const); expect(said.length).toBeGreaterThan(12); expect(said.map(([n]) => n)).toEqual(expect.arrayContaining(['QUEUED_LINE', 'LATER_LINE', 'MAYBE_LINE']));
+    for (const [name, words] of said) expect(words, name).not.toMatch(/next time you open/);
+  });
   it('the sheet quotes the lines above a question about an earlier press as the phone says them', async () => {
     const { readFileSync } = await import('node:fs'), { additions } = JSON.parse(readFileSync('config/copy-overrides.v0.json', 'utf8')) as Record<string, Record<string, { value: string }>>, sheet = readFileSync('docs/quality/signoff/clinician-crisis-path.md', 'utf8');
     const bullet = sheet.split('\n').filter((l) => l.includes('a line above the question says which press it is about')); expect(bullet).toHaveLength(1);
@@ -296,8 +308,8 @@ describe('what goes out, and when', () => {
     try {
       await a.r.goNow(); expect([a.sent.length, a.states]).toEqual([0, []]);
       const first = a.r.start(); await vi.advanceTimersByTimeAsync(0);
-      await a.r.goNow(); expect([a.sent.length, a.states]).toEqual([1, ['sending']]);
-      go(); await first;
+      let over = false; const joined = a.r.goNow().then(() => { over = true; }); await vi.advanceTimersByTimeAsync(0); expect([a.sent.length, a.states, over], 'who waits for it waits for the one on its way').toEqual([1, ['sending'], false]);
+      go(); await first; await joined; expect(over).toBe(true);
       const second = a.r.goNow(); expect(a.states.at(-1)).toBe('sending'); await vi.advanceTimersByTimeAsync(0); go(); await second;
       expect([a.sent.length, a.states.at(-1)]).toEqual([2, 'queuedNotSure']);
     } finally { a.end(); }

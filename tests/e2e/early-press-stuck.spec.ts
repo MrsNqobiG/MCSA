@@ -163,3 +163,12 @@ test('he pressed before the app was running, and his sign-in has ended: whoever 
   await page.locator('[data-action="askNowYes"]').click(); await expect(page.locator('[data-host="ticket-status"]')).toContainText('without your name', { timeout: 20_000 }); expect(sent).toHaveLength(1); expect(JSON.parse(sent[0])).toMatchObject({ notHim: true });
   await settle(page, '/'); await page.waitForTimeout(1200); await expect(ask(page)).toHaveCount(0);
 });
+
+for (const order of ['the question is up before MCSA says who is here', 'MCSA says it while the phone is still looking for the note']) test(`he pressed early with no answer from MCSA, his sign-in ended, and another man has signed in: that man reads nothing of it and is not asked (${order})`, async ({ page, context }) => {
+  const a = name(), b = name(); await make(page, b); await context.clearCookies(); await make(page, a); await settle(page, '/?screen=home'); await named(page); await pressEarly(page); const sent = watchTickets(page);
+  let down = true; await page.route('**/api/me', (r) => (down ? r.fulfill({ status: 503, json: { ok: false } }) : r.fallback())); const late = order.startsWith('MCSA');
+  if (late) await page.addInitScript(() => { const real = IDBObjectStore.prototype.get; IDBObjectStore.prototype.get = function (this: IDBObjectStore, k: IDBValidKey) { const q = real.call(this, k); if (k === 'n') { let h: ((e: Event) => void) | null = null; Object.defineProperty(q, 'onsuccess', { configurable: true, set: (f) => { h = f; }, get: () => h }); const t0 = this; const alive = () => { if (!(window as unknown as { go?: boolean }).go) real.call(t0, 'k').onsuccess = alive; else h?.call(q, new Event('success')); }; q.addEventListener('success', alive); (window as unknown as { asked?: boolean }).asked = true; } return q; } as never; });
+  await page.goto('/'); if (late) await page.waitForFunction(() => (window as unknown as { asked?: boolean }).asked); else await expect(ask(page)).toContainText('Nobody has been told');
+  const tab = await context.newPage(); await context.clearCookies({ name: 'mcsa_session' }); await signIn(tab, b); down = false; await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/me')), page.evaluate(() => dispatchEvent(new Event('online')))]);
+  await page.evaluate(() => { (window as unknown as { go: boolean }).go = true; }); await page.waitForTimeout(2000); await expect(ask(page)).toHaveCount(0); await expect(page.locator('body')).not.toContainText(/You pressed|Nobody has been told/); expect(sent).toEqual([]);
+});

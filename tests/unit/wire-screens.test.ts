@@ -643,12 +643,12 @@ describe('"I\'m not safe" with nobody signed in (operator, 23 Dec): the request 
     const host = new Proxy({}, { get: (_t, k: string) => k === 'whenSessionKnown' || k === 'stillOut' ? (fn: () => void) => fn() : k === 'signedIn' ? () => false : k === 'hintedOffline' ? () => o.knows ?? false : k === 'noAnswer' ? () => o.noAnswer ?? false : k === 'knownOut' ? () => o.knownOut ?? false
       : k === 'requestOpen' ? () => o.open ?? false : k === 'tryAgain' ? rec(k, o.open ?? false) : k === 'handle' ? () => '' : rec(k) });
     const logic = wire(new Component({ startScreen: 'crisis', startOverlay: '', boardMode: true, dmUnlocked: true, rallyTiming: 'tiered' }), host as never);
-    logic.renderVals().crisisNotSafe(); return { logic, went: calls.filter(([n]) => ['raiseTicket', 'tryAgain', 'checkAgain'].includes(n)) };
+    logic.renderVals().crisisNotSafe(); return { logic, went: calls.filter(([n]) => ['raiseTicket', 'tryAgain', 'checkAgain'].includes(n)).map(([n, ...a]) => [n, ...(n === 'checkAgain' ? [] : a.filter((x) => x !== undefined))]) };
   };
   it('a visitor\'s first press: the numbers, and one request without his name', () => { const { logic, went } = press({}); expect(went).toEqual([['tryAgain', false], ['raiseTicket', 'not_safe', { notHim: true }]]); expect([logic.state.screen, logic.state.x_off]).toEqual(['help', true]); });
   it('one of this page has no answer yet: that same one, no second', () => { expect(press({ open: true }).went).toEqual([['tryAgain', false]]); });
   it('MCSA said nobody is signed in, and a later check failed: it still goes, and the one under way loses the name', () => { expect(press({ noAnswer: true, knownOut: true }).went).toEqual([['tryAgain', true], ['raiseTicket', 'not_safe', { notHim: true }]]); });
-  it('MCSA has never answered here: nothing goes, he is told so, and we look again at once', () => { const { logic, went } = press({ noAnswer: true }); expect(went).toEqual([['tryAgain'], ['checkAgain']]); expect(logic.state.x_ticket).toBe('notTried'); });
-  it('the same with a request that has no answer: that one is tried, and its line is not replaced by "Not sent"', () => { const { logic, went } = press({ noAnswer: true, open: true }); expect(went).toEqual([['tryAgain'], ['checkAgain']]); expect(logic.state.x_ticket).not.toBe('notTried'); });
+  it('MCSA has never answered here: nothing goes, he is told so, and we look again at once', () => { const { logic, went } = press({ noAnswer: true }); expect(went).toEqual([['tryAgain', false], ['checkAgain']]); expect(logic.state.x_ticket).toBe('notTried'); });
+  it('the same with a request that has no answer: that one is tried, and its line is not replaced by "Not sent"', () => { const { logic, went } = press({ noAnswer: true, open: true }); expect(went).toEqual([['tryAgain', false], ['checkAgain']]); expect(logic.state.x_ticket).not.toBe('notTried'); });
   it('the phone remembers him, with no signal: he is asked, as before', () => { const { logic, went } = press({ knows: true }); expect(went).toEqual([]); expect(logic.state.x_askNow).toBe('asking'); });
 });

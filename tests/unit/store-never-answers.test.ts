@@ -76,9 +76,13 @@ describe('a round of the queue', () => {
     await press('one'); let open = () => {}; const later = new Promise<void>((ok) => { open = ok; }); deaf('open', later);
     clock(); const w = watch(q.flush(vi.fn(), MAN)); await pass(5250); expect(w.is).toMatchObject({ broken: true }); open(); await turns(); expect(connections.open).toBe(0);
   });
-  it('it fails half way: what went is counted, and nobody says that nothing is left', async () => {
+  it('a copy that can\'t be taken off the phone never holds back what waits behind it, and only the first delete is waited for: what went is counted, and nobody says that nothing is left', async () => {
     await press('one'); await press('two'); deaf('delete'); clock(); const send = vi.fn(async () => 'sent' as const), w = watch(q.flush(send, MAN)); await asked(); await pass(5250);
-    expect(w.is).toEqual({ sent: 1, asked: 0, left: 0, broken: true }); expect(send).toHaveBeenCalledTimes(1);
+    expect(w.is).toEqual({ sent: 2, asked: 0, left: 0, broken: true }); expect(send).toHaveBeenCalledTimes(2);
+  });
+  it('the one he said no to is still there, because the phone could not delete it: the next request goes, and so does one that is asked about a second time', async () => {
+    await press('one'); await press('two'); await q.enqueue('/api/consent', { purpose: 'crisis_features', granted: true }, MAN); let n = 0; hold.step = (w) => (w === 'delete' && !n++ ? fails('broken') : undefined); const went: unknown[] = [];
+    const r = await q.flush(async (p, b, last) => { if (b.clientRef === 'one') return 'drop'; if (p === HELP && !last) return 'after_consent'; went.push(b.clientRef ?? p); return 'sent'; }, MAN); expect(r).toEqual({ sent: 2, asked: 0, left: 0, broken: true }); expect(went).toEqual(['/api/consent', 'two']); hold.step = () => undefined; await turns(); expect(await q.keptByPath()).toEqual({ [HELP]: 1 });
   });
   it('he said no to it: it goes off the phone and is not counted as sent; the rest goes on', async () => {
     await press('one'); await press('two'); const r = await q.flush(async (_p, b) => (b.clientRef === 'one' ? 'drop' : 'sent'), MAN); expect(r).toEqual({ sent: 1, asked: 0, dropped: 1, left: 0 }); expect(await q.keptByPath()).toEqual({});

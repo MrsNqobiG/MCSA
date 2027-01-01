@@ -21,7 +21,7 @@ it('signed in, Crisis features on: his request goes as his, an older question go
 it.each([['off', { consents: [true, false, false, false] }], ['none read yet', { consents: [] }]])('signed in, Crisis features %s: he is asked, and nothing goes', (_, state) => { const r = press({ outElsewhere: () => false }, state); expect(r.sent).toEqual([]); expect(r.s).toMatchObject({ x_askNow: 'asking', screen: 'help' }); });
 it('logged out in another tab: nobody is signed in, so it goes without a name; with the switch on here it still goes', () => { const r = press({ outElsewhere: () => true }, { consents: [true, false, false, false] }); expect(r.sent).toEqual(NAMELESS); expect(r.s).toMatchObject({ x_askNow: '', x_off: true, x_unasked: false }); expect(press({ outElsewhere: () => true }, { consents: [true, true, false, false] }).sent).toEqual([['not_safe']]); });
 it('nobody signed in: at once, without a name, and an open question is gone; also with an app that can do nothing more', () => { const r = press(out, { x_askNow: 'gone' }); expect(r.sent).toEqual(NAMELESS); expect(r.s).toMatchObject({ x_askNow: '', x_off: true, x_unasked: false }); });
-it('nobody signed in, and one of this page has no answer: that one is tried, none is added; it loses the name only when no answer came about who is here', () => { for (const noAnswer of [false, true]) { const tryAgain = vi.fn(() => true); expect(press({ ...out, tryAgain, noAnswer: () => noAnswer, knownOut: () => true }).sent).toEqual([]); expect(tryAgain.mock.calls).toEqual([[noAnswer]]); } });
+it('nobody signed in, and one of this page has no answer: that one is tried, none is added; it loses the name only when no answer came about who is here', () => { for (const noAnswer of [false, true]) { const tryAgain = vi.fn(() => true); expect(press({ ...out, tryAgain, noAnswer: () => noAnswer, knownOut: () => true }).sent).toEqual([]); expect(tryAgain.mock.calls).toEqual([[noAnswer, undefined]]); } });
 it('the phone knows that he was signed in, and there is no signal: he is asked, and the page knows when he pressed', () => { const pressedNow = vi.fn(), r = press({ ...out, hintedOffline: () => true, noAnswer: () => true, pressedNow }); expect(pressedNow).toHaveBeenCalledTimes(1); expect(r.sent).toEqual([]); expect(r.s.x_askNow).toBe('asking'); });
 it('MCSA has never said who is here: nothing goes and he is told, also with an app that can do nothing more; one under way is tried', () => {
   expect(press({ ...out, noAnswer: () => true })).toMatchObject({ sent: [], s: { x_ticket: 'notTried' } }); const checkAgain = vi.fn(); expect(press({ ...out, noAnswer: () => true, knownOut: () => false, tryAgain: () => true, checkAgain }, { x_ticket: 'trying' })).toMatchObject({ sent: [], s: { x_ticket: 'trying' } }); expect(checkAgain).toHaveBeenCalledTimes(1);
@@ -46,6 +46,20 @@ it('who is here takes longer than a moment: he reads that nothing has gone yet, 
       let answer = () => {}; const host: Host = { ...out, knownOut: () => true, noAnswer: () => false, [which]: (fn: () => void) => { answer = fn; } }, r = press(host);
       vi.advanceTimersByTime(slow ? 300 : 299); expect(Boolean(r.now().x_looking), `${which}, ${slow}`).toBe(slow); answer(); vi.advanceTimersByTime(5000); expect(Boolean(r.now().x_looking)).toBe(false);
     }
+  } finally { vi.useRealTimers(); }
+});
+it('a press that had to wait for who is here: its own time goes with it, whichever way it goes, and whom the phone named then; one that did not wait says nothing of a time', () => {
+  vi.useFakeTimers(); try {
+    for (const wait of [5000, 0]) {
+      let answer = () => {}; const T = Date.now(), at = wait ? { at: T } : {}, hold = { named: () => 'him', whenSessionKnown: (fn: () => void) => { answer = fn; } }, go = (host: Host, state: object = {}) => { vi.setSystemTime(T); const r = press({ ...hold, ...host }, state); vi.advanceTimersByTime(wait); answer(); return r; };
+      expect(go({}, { consents: [true, true] }).sent).toEqual(wait ? [['not_safe', { at: T }]] : [['not_safe']]); expect(go({ ...out, outElsewhere: () => true }).sent).toEqual([['not_safe', { notHim: true, ...at }]]); expect(go(out).sent).toEqual([['not_safe', { notHim: true, ...at }]]);
+      const tryAgain = vi.fn(() => true), checkAgain = vi.fn(), pressedNow = vi.fn(), tap = expect.objectContaining({ at: T, who: 'him' }); go({ ...out, noAnswer: () => true, tryAgain, checkAgain }); expect(tryAgain.mock.calls).toEqual([[false, wait ? T : undefined]]); expect(checkAgain.mock.calls).toEqual([[tap]]);
+      go({ pressedNow }, { consents: [true, false] }); go({ ...out, hintedOffline: () => true, pressedNow }); expect(pressedNow.mock.calls).toEqual([[tap], [tap]]);
+      const again = vi.fn(() => true); go({ ...out, tryAgain: again }); expect(again.mock.calls).toEqual([[false, wait ? T : undefined]]);
+    }
+    // the phone is looked at once more: still the time of the first tap, also where somebody is here after all
+    const T = Date.now(); let later = () => {}; const r = press({ ...out, knownOut: () => true, stillOut: (fn: () => void) => { later = fn; } }); vi.advanceTimersByTime(4000); later(); expect(r.sent).toEqual([['not_safe', { notHim: true, at: T }]]);
+    let here = false; const U = Date.now(), s = press({ signedIn: () => here, knownOut: () => true, stillOut: (fn: () => void) => { later = fn; } }, { consents: [true, true] }); vi.advanceTimersByTime(4000); here = true; later(); expect(s.sent).toEqual([['not_safe', { at: U }]]);
   } finally { vi.useRealTimers(); }
 });
 /** what is on HELP for a state the page can be in */

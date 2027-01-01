@@ -255,7 +255,7 @@ test.describe('our server refuses it: never shown as saved, never lost (F40)', (
 
   for (const [what, status, body, line, kept] of [
     ['too many requests', 429, { ok: false, reason: 'rate_limited' }, 'not sent yet', 1],
-    ['our server is busy', 503, { ok: false, reason: 'busy' }, 'not sent yet. It goes next time', 1], // never "no connection"
+    ['our server is busy', 503, { ok: false, reason: 'busy' }, 'not sent yet. It goes when MCSA can be reached', 1], // never "no connection"
     ['a proxy page', 404, null, 'not sent yet', 1],
     ['his yes to health data is off', 403, { ok: false, reason: 'consent_required' }, 'Not saved', 0]
   ] as const) test(`a check-in answered with ${status} (${what}) is never shown as saved`, async ({ page }) => {

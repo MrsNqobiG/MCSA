@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { notePress, raiseTicket, takeNameOff, ticketByRef } from '$lib/server/triage';
 import { storeConfigured } from '$lib/server/db';
-import { ticketIdentity } from '$lib/server/crisis-consent';
+import { noteYes, ticketIdentity } from '$lib/server/crisis-consent';
 import { queuedByMismatch, NOT_YOURS } from '$lib/server/queued-by';
 import { floodMark } from '$lib/server/flood';
 import { requestTick } from '$lib/server/alert-outbox';
@@ -120,6 +120,9 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       // still named, though he says it isn't him: only that man's own sign-in can take it off, and this isn't it. (It is, and there are messages: 'sentOnly'.)
       return sent(prior.tier, prior.raisedBy !== null, notHim && prior.raisedBy !== null && (shared || prior.raisedBy !== account));
     }
+    const askedAt = yes === undefined || yesUnknown ? null : new Date(Date.now() - yes * 1000);
+    // it is there as his already, and he has said Yes to it since: that Yes is written down too
+    if (prior && ref && account && parsed.data.askedNow === true && parsed.data.saidNo !== true) await noteYes(account, ref, askedAt, yesUnknown, parsed.data.wordingVersion);
     // identity is attached to a ticket ONLY with the man's specific Crisis-features consent (POPIA s26/s27;
     // operator decision 23 Sep); without it the ticket is raised as the help path always could — anonymous
     // L93: a FAILED consent lookup is not a "no" — for his own request it is "try again" (503), so an outage never
@@ -133,7 +136,7 @@ export const POST: RequestHandler = async ({ request, locals, getClientAddress }
       nameless || prior ? { ok: true as const, raisedBy: prior?.raisedBy ?? null } : ticketIdentity({
         accountId: locals.session?.accountId ?? null, consented: parsed.data.consented === true, askedNow: parsed.data.askedNow === true, saidNo: parsed.data.saidNo === true,
         ref: ref ?? null, wordingVersion: parsed.data.wordingVersion,
-        askedAt: yes === undefined || yesUnknown ? null : new Date(Date.now() - yes * 1000), ageUnknown: yesUnknown
+        askedAt, ageUnknown: yesUnknown
       }),
       floodMark(address)
     ]);

@@ -113,3 +113,4 @@ it('a no from before his yes is not sent on with it; one without a yes keeps it'
   await s.go([OLD], YES); expect(s.withHis({ clientRef: 'old', saidNo: true, consented: true })).not.toHaveProperty('saidNo');
   await s.go([TWO]); expect(s.withHis({ clientRef: 'two', saidNo: true })).toMatchObject({ saidNo: true }); expect(s.withHis({ clientRef: 'two' })).not.toHaveProperty('saidNo');
 });
+it('one that this page holds keeps the time of a second press', async () => { f.mark.mockResolvedValue(false); f.keep.mockRejectedValue(new Error('full')); await s.go([{ ...OLD, pressedAt: 900 }], YES); expect(f.post.mock.calls[0][0]).toEqual({ ...BODY, pressedAt: 900 }); });

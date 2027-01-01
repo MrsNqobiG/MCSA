@@ -51,16 +51,20 @@ const lineOf = (run) => run.told ? (run.done && !run.kept ? 'sentNamed' : 'nameS
  */
 export function createHelpRequester(deps) {
   const doFetch = deps.fetchImpl ?? ((...a) => fetch(...a));
-  /** @typedef {{ ref: string | undefined, tappedAt: number | undefined, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean, page?: string, by?: string, yesAt?: number, answeredAt?: number, pressedAt?: number, shown?: string, ended?: boolean, late?: boolean, saving?: Promise<void>, wordingVersion?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } Run */
+  /** @typedef {{ ref: string | undefined, tappedAt: number | undefined, timer: any, attempt: number, done: boolean, kept: boolean, busy?: boolean, over?: boolean, wentAt?: number, line?: unknown, gone?: boolean, taken?: boolean, unsure?: boolean, heard?: boolean, ours?: boolean, told?: boolean, page?: string, by?: string, yesAt?: number, answeredAt?: number, pressedAt?: number, shown?: string, ended?: boolean, late?: boolean, saving?: Promise<void>, going?: Promise<void>, wordingVersion?: string, askedNow: boolean, notHim: boolean, onOnline: () => void } Run */
   let cur = /** @type {Run | null} */ (null);
   /** the ones he said no to: a copy that is written after that goes again @type {Set<string | undefined>} */
   const refused = new Set();
   /** what goes with every try, live or kept */
   const marks = (run) => ({ source: 'help', hint: 'not_safe', clientRef: run.ref, consented: true, ...(run.askedNow ? { askedNow: true, ...(run.wordingVersion ? { wordingVersion: run.wordingVersion } : {}) } : {}) });
 
-  async function attempt(/** @type {Run} */ run) {
-    if (run !== cur || run.done) return;
+  /** One try now, and what has to follow it at once. Who waits for it waits for all of that. @param {Run} run @returns {Promise<void>} */
+  function attempt(run) {
+    if (run !== cur || run.done) return Promise.resolve();
     clearTimeout(run.timer);
+    return run.going = tryNow(run);
+  }
+  async function tryNow(/** @type {Run} */ run) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), cfg.attemptTimeoutMs);
     run.busy = true;
@@ -87,12 +91,12 @@ export function createHelpRequester(deps) {
     if (run !== cur || run.done) return;
     run.heard = status !== undefined;
     run.ours = json?.ok === false; // MCSA itself said no; anything else was something on the way there
-    if (outcome === 'sent') run.told = true;
+    if (outcome === 'sent') arrived(run, line);
     // this one may have arrived: a later try that surely failed doesn't change that
     else if (mayHaveArrived({ aborted: ctrl.signal.aborted, online, status, json })) run.unsure = true;
-    if (asHim && run.notHim) { void attempt(run); return; } // N20: he said it isn't him while this copy was on its way: again, without the name
-    if (outcome === 'ask' && run.askedNow && !askedThen) { void attempt(run); return; } // and the same for his yes: that answer was to a try without it
-    if (outcome === 'sent' && run.ref && run.pressedAt !== pressedThen) { pressToTell(run, line); void attempt(run); return; } // and for a press: this try left before it
+    if (asHim && run.notHim) return attempt(run); // N20: he said it isn't him while this copy was on its way: again, without the name
+    if (outcome === 'ask' && run.askedNow && !askedThen) return attempt(run); // and the same for his yes: that answer was to a try without it
+    if (outcome === 'sent' && run.ref && run.pressedAt !== pressedThen) { pressToTell(run, line); return attempt(run); } // and for a press: this try left before it
     if (outcome === 'sent' || outcome === 'refused' || outcome === 'ask') {
       run.over = true; // answered, not merely out of attempts
       run.ended = outcome !== 'ask'; // a copy that is written after this goes again
@@ -115,8 +119,12 @@ export function createHelpRequester(deps) {
   /** The team has his request, but not that he pressed again since: he reads that it was sent, whatever becomes of that, and it goes once more, with all its tries.
    *  @param {Run} run @param {any} [line] */
   function pressToTell(run, line) { run.told = true; run.attempt = 0; run.done = false; if (!run.shown) { run.shown = line ?? 'sent'; deps.setState(line ?? 'sent'); } }
-  /** he pressed once more, now or at `at`. Not while its first try is under way: that is the same moment @param {Run} run @param {number} [at] */
-  const pressed = (run, at) => { if (!run.attempt && !run.done && at === undefined) return false; run.pressedAt = at ?? Date.now(); run.attempt = 0; return true; };
+  /** the team has it, since when, and what he reads @param {Run} run @param {any} line */
+  function arrived(run, line) { run.told = true; run.wentAt = Date.now(); run.line = line; }
+  /** It went after that press, which was still waiting for "who is signed in here": nobody has been told of the press. @param {number | undefined} at */
+  const wentSince = (at) => Boolean(cur?.over && cur.told && cur.ref && at !== undefined && (cur.wentAt ?? -Infinity) >= at && (cur.pressedAt ?? -Infinity) < at);
+  /** he pressed once more, now or at `at`. Not while its first try is under way: that is the same moment, also for two taps that both waited for who is here @param {Run} run @param {number} [at] */
+  const pressed = (run, at) => { if (!run.attempt && !run.done && (at === undefined || Math.abs(at - (run.tappedAt ?? -Infinity)) < cfg.attemptTimeoutMs)) return false; run.pressedAt = at ?? Date.now(); run.attempt = 0; return true; };
 
   function schedule(run) {
     const base = cfg.attemptsAtSeconds[run.attempt] - cfg.attemptsAtSeconds[run.attempt - 1];
@@ -176,6 +184,8 @@ export function createHelpRequester(deps) {
     open: () => Boolean(cur && !cur.done),
     /** F305: a request on this page that MCSA has not answered, its tries spent or not: this page still sends it when signal is back */
     unanswered: () => Boolean(cur && !cur.over && !cur.shown),
+    /** it can still take a press made at `at` with it: it has no answer, or it went after that press and could not say so @param {number | undefined} at */
+    carries: (at) => Boolean(cur && !cur.over && !cur.shown) || wentSince(at),
     /** F305: it was kept on the phone, and a log-out in another tab took that copy (keptIsGone) */
     taken: () => Boolean(cur?.taken),
     /**
@@ -258,7 +268,7 @@ export function createHelpRequester(deps) {
         return true;
       }
       cur.over = cur.ended = true; // answered: never again when signal is back
-      if (sent) cur.told = true;
+      if (sent) arrived(cur, line);
       finish(cur);
       if (!cur.shown) deps.setState(sent ? (line ?? 'sent') : 'notTaken');
       return true;
@@ -293,9 +303,10 @@ export function createHelpRequester(deps) {
       return true;
     },
     /** F43: signal is back and the server says he is signed out. He pressed it on this page: it goes now, without a name.
-     *  One already on its way is left alone, so this never makes a second request. */
+     *  One already on its way is left alone, so this never makes a second request: who waits for this waits for that one. */
     goNow() {
-      if (!cur || cur.busy) return Promise.resolve();
+      if (!cur) return Promise.resolve();
+      if (cur.busy) return cur.going ?? Promise.resolve();
       if (!cur.shown) deps.setState('sending');
       cur.done = false;
       return attempt(cur);
@@ -330,9 +341,13 @@ export function createHelpRequester(deps) {
     /** He presses once more. The request on this page, if MCSA has not answered it, is this same one, and is tried now: however old it is while it is still being
      *  tried, and for some minutes after its last try. @param {boolean} [nameless] MCSA has said that nobody is signed in: it can't go as anybody's
      *  @param {number} [at] when he pressed, where that was before now
+     *  @param {boolean} [always] however long ago its last try was: another man is here now, so that press can't become a request of its own
      *  @returns {boolean} false: there is none, so his press is a new request */
-    tryAgain(nameless = false, at) {
-      if (!cur || cur.over || (cur.done && (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60)) return false;
+    tryAgain(nameless = false, at, always = false) {
+      if (cur && wentSince(at) && (!nameless || cur.notHim) && (always || (secondsSince(cur.tappedAt) ?? Infinity) < cfg.samePressMinutes * 60)) { // that press is told beside it
+        cur.pressedAt = at; cur.over = cur.ended = cur.kept = false; pressToTell(cur, cur.line); window.addEventListener('online', cur.onOnline); void attempt(cur); return true;
+      }
+      if (!cur || cur.over || (!always && cur.done && (secondsSince(cur.tappedAt) ?? Infinity) >= cfg.samePressMinutes * 60)) return false;
       // all its tries again: who presses most must not get the fewest
       if (!pressed(cur, at) && (!nameless || cur.notHim)) { if (cur.askedNow) note(cur); return true; } // what he has just said is still written down
       if (nameless && !cur.notHim) void this.notHim();

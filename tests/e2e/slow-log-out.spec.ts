@@ -15,7 +15,8 @@ test.use({ serviceWorkers: 'block' });
 test.beforeEach(() => { test.skip(!process.env.PG_URL_OWNER, 'NO DATABASE — this test DID NOT RUN'); test.setTimeout(120_000); });
 const PASS = 'correct horse battery', name = () => 'sl_' + Math.random().toString(36).slice(2, 10);
 const owed = (page: Page) => page.evaluate(() => localStorage.getItem('mcsa.out.v1'));
-const stores = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)).catch((e: Error) => { if (!/context was destroyed/i.test(e.message)) throw e; return []; }); // asked while the page loads again: asked once more by the poll
+/** never an empty list for a question that got no answer: asked while the page loads again, it is asked once more */
+const stores = async (page: Page, more = 5): Promise<(string | undefined)[]> => page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)).catch(async (e: Error) => { if (!more || !/context was destroyed/i.test(e.message)) throw e; await page.waitForLoadState(); return stores(page, more - 1); });
 const tag = (handle: string) => createHash('sha256').update('mcsa-whose|' + handle.toLowerCase()).digest('hex').slice(0, 16);
 /** opens the app, and waits until it has asked who is here and written down whose records these are */
 async function open(page: Page, screen = 'home', handle = '') {

@@ -16,7 +16,7 @@ export const inTime = (marking, slow = /** @type {S} */ (true)) => Promise.race(
  * written into it, or that the phone could not change, still goes with it. After every round of the queue (`rest`) this page sends what only it holds, and
  * finds out which copies are gone without an answer: another tab sent it, or cleared the phone.
  *
- * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined }} Kept
+ * @typedef {{ clientRef: string | undefined, tappedAt: number | undefined, pressedAt?: number }} Kept
  * @typedef {{ body: Record<string, unknown>, marks: Record<string, unknown>, loose: boolean, set: boolean, slow: boolean }} Going loose: this phone would not keep it, so this page holds it. set: its copy has been looked for. slow: the phone had not said in time whether there is one
  * @param {{ mark: (ref: string | undefined, marks: Record<string, unknown>) => Promise<boolean>, keep: (body: Record<string, unknown>) => Promise<unknown>, flush: () => Promise<unknown>, post: (body: Record<string, unknown>, alone: boolean) => Promise<unknown>, say: (going: boolean) => void, gone: () => void }} page
  *   mark: writes his answer into the copy; false: there is none. keep: puts a copy back. flush: a round of the queue that begins now, `rest` with it. post: one
@@ -47,7 +47,7 @@ export function createKeptSender(page) {
     /** @param {Kept[]} them @param {Record<string, unknown>} [marks] what he answered @param {Promise<Record<string, unknown>>} [more] what is still being looked up about his answer @returns {Promise<void>} settles after the first try */
     async go(them, marks = {}, more = undefined) {
       if (!them.length) return;
-      const body = (/** @type {Kept} */ k) => ({ source: 'help', hint: 'not_safe', consented: true, clientRef: k.clientRef, tappedAt: k.tappedAt ?? -1, ...marks }); // -1: nobody can say when, never "just now"
+      const body = (/** @type {Kept} */ k) => ({ source: 'help', hint: 'not_safe', consented: true, clientRef: k.clientRef, tappedAt: k.tappedAt ?? -1, ...(k.pressedAt === undefined ? {} : { pressedAt: k.pressedAt }), ...marks }); // -1: nobody can say when, never "just now"
       for (const k of them) going.set(k.clientRef, { body: body(k), marks, loose: false, set: false, slow: false });
       page.say(true);
       if (more) marks = { ...marks, ...await more };

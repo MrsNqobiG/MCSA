@@ -53,6 +53,17 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" when nobody is signed in (F43, Tier 1
     expect(await onceRecords(a.accountId)).toBe(0);
   });
 
+  it('the database takes every kind of event that the code writes', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs'), code = readdirSync('src/lib/server').filter((f) => f.endsWith('.ts')).map((f) => readFileSync(`src/lib/server/${f}`, 'utf8')).join('\n'), kinds = new Set([...code.matchAll(/INSERT INTO clinical\.ticket_events \(ticket_id, kind[^)]*\)\s*(?:VALUES \(|SELECT [\w.]+,)\s*\$?\d*,?\s*'(\w+)'|VALUES \(1, '(\w+)'[^)]*\)?\), \(2, '(\w+)'/g)].flatMap((m) => m.slice(1).filter(Boolean)));
+    expect([...kinds].sort()).toEqual(expect.arrayContaining(['created', 'broadcast', 'claimed', 'lease_lapsed', 'timeout', 'fallback', 'thread_closed', 'pressed_again'])); const t = (await press(null)).rows[0].id; for (const k of kinds) await cl.query('INSERT INTO clinical.ticket_events (ticket_id, kind) VALUES ($1, $2)', [t, k]);
+  });
+  it('the team has it as his already, he switches Crisis features off, presses again and says Yes: that Yes is on his record, once; not where he says it isn\'t him, or nobody is signed in', async () => {
+    const a = await man(), first = await press(a), again = (extra: object, who: typeof a | null = a) => press(who, { clientRef: first.clientRef, askedNow: true, pressedSeconds: 2, attemptedSeconds: 60, yesSeconds: 1, ...extra });
+    await id.recordConsent(a.accountId, 'crisis_features', false); await again({ saidNo: true }); await again({}, null); expect(await onceRecords(a.accountId)).toBe(0);
+    for (let i = 0; i < 2; i++) { const r = await again({}); expect([r.status, r.rows[0].raised_by]).toEqual([200, a.accountId]); } expect(await onceRecords(a.accountId)).toBe(1);
+    const spy = vi.spyOn(id, 'recordOnceConsent').mockRejectedValue(new Error('x')); try { expect((await again({})).status).toBe(200); } finally { spy.mockRestore(); }
+    const b = await man(), second = await press(b); await press(b, { clientRef: second.clientRef, askedNow: true, notHim: true }); expect(await onceRecords(b.accountId)).toBe(0);
+  });
   it('he presses again and the team had the first press: one request, and on it when he pressed again; never who, and the audit log hears nothing', async () => {
     const a = await man(), of = async (id: string) => (await cl.query(`SELECT meta FROM clinical.ticket_events WHERE ticket_id = $1 AND kind = 'pressed_again' ORDER BY id`, [id])).rows.map((r) => r.meta);
     for (const session of [null, a]) {

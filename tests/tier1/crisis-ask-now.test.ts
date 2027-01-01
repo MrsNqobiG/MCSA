@@ -59,6 +59,14 @@ describe.skipIf(!HAVE_DB)('"I\'m not safe" asked in the moment (N2, Tier 1)', ()
     expect(await cc.ticketIdentity({ accountId: a, consented: false, askedNow: false, saidNo: true }), 'a request that never claimed his yes is not refused').toEqual({ ok: true, raisedBy: a });
   });
 
+  it('his "no" is still on his phone when his newer Yes arrives: both are on his record, in that order, and the request is his with that Yes behind it', async () => {
+    const a = await member(true), ref = crypto.randomUUID(), owner = new pg.Client({ connectionString: process.env.PG_URL_OWNER }), ago = (s: number) => new Date(Date.now() - s * 1000);
+    await owner.connect(); await owner.query(`UPDATE operational.consent_records SET captured_at = now() - interval '1 day' WHERE account_id = $1`, [a]); await owner.end();
+    for (let i = 0; i < 2; i++) expect(await cc.ticketIdentity({ accountId: a, consented: true, askedNow: true, ref, askedAt: ago(300) })).toEqual({ ok: true, raisedBy: a });
+    await id.recordConsent(a, 'crisis_features', false, { queuedSeconds: 600 } as never).catch(() => null);
+    expect(await onceRecords(a)).toHaveLength(1); const { consentHistory } = await (await import('../../src/lib/server/rights')).exportData(a) as unknown as { consentHistory: { purpose: string }[] }; expect(consentHistory.filter((r) => r.purpose === 'crisis_request_once')).toHaveLength(1);
+  });
+
   it('no standing consent and no Yes: refused as his (consent_required); nothing recorded', async () => {
     const a = await member(false);
     expect(await cc.ticketIdentity({ accountId: a, consented: true, askedNow: false })).toEqual({ ok: false, reason: 'consent_required' });

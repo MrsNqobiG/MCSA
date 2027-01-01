@@ -372,8 +372,12 @@ export async function flush(send, owner) {
   if (!me) return { sent: 0, left: await pending() }; // nobody signed in: send nothing, keep everything
   let db;
   try { db = await open(); } catch { return { sent: 0, left: 0, broken: true }; }
-  let sent = 0, asked = 0, dropped = 0;
-  const gone = (/** @type {number} */ id) => written(/** @type {IDBDatabase} */ (db).transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id));
+  let sent = 0, asked = 0, dropped = 0, stuck = false;
+  /** One that the phone can't delete never holds back what waits behind it: his request for a person may be there. After the first such, no delete is waited for. @param {number} id */
+  const gone = async (id) => {
+    const going = (async () => written(/** @type {IDBDatabase} */ (db).transaction(ITEMS, 'readwrite').objectStore(ITEMS).delete(id)))().catch(() => { stuck = true; });
+    if (!stuck) await going;
+  };
   try {
     const { k, items } = await sealed(db);
     /** @type {string | null} L309: the signed-in man's tag, to match a request kept under the hint */
@@ -433,6 +437,7 @@ export async function flush(send, owner) {
       await gone(it.id);
     }
     if (!stopped) await reask(); // nothing came after the consent moves (or there were none)
+    if (stuck) return { sent, asked, left: 0, broken: true };
     return { sent, asked, ...(dropped ? { dropped } : {}), left: await done(db.transaction(ITEMS).objectStore(ITEMS).count()) };
   } catch {
     return { sent, asked, left: 0, broken: true };
@@ -571,7 +576,7 @@ export async function removeWhere(pred) {
  * deleted, and false. While nobody is known it stays until its time is up, and nothing is said.
  * @param {string} owner the signed-in man's handle, or '' @param {boolean} hinted no signal, but the hint says who was here
  * @param {number} minutes @param {boolean} [out] MCSA has said that nobody is signed in: whoever is here is asked, without a name, whoever pressed
- * @returns {Promise<boolean>}
+ * @returns {Promise<false | { at: number | undefined }>} when he pressed; undefined: this phone's clock has been put back since
  */
 export async function takeEarlyTap(owner, hinted, minutes, out = false) {
   const his = await takeSpareTap(owner, minutes, out), kept = takeKeptTap(owner, hinted, minutes, out);
@@ -592,7 +597,7 @@ export const freshTap = (msg, minutes, known) => {
 /**
  * L826: the note kept beside the queue, because the last man's queue was still being deleted when he pressed. It is only for the man
  * whose short hash is in it, once the server has said it is him; until then it stays, and once its time is up it goes.
- * @param {string} owner @param {number} minutes @param {boolean} out @returns {Promise<boolean>}
+ * @param {string} owner @param {number} minutes @param {boolean} out @returns {Promise<false | { at: number | undefined }>}
  */
 async function takeSpareTap(owner, minutes, out) {
   try {
@@ -606,7 +611,7 @@ async function takeSpareTap(owner, minutes, out) {
       req.onupgradeneeded = () => { req.transaction?.abort(); }; // none here, and none is made
       req.onsuccess = () => { if (late) req.result.close(); else ok(req.result); }; req.onerror = () => no(req.error);
     }), () => { late = true; });
-    let mine = false;
+    let mine = /** @type {false | { at: number | undefined }} */ (false);
     try {
       const [k, note] = await Promise.all(['k', EARLY].map((n) => done(db.transaction(KEYS).objectStore(KEYS).get(n))));
       let msg;
@@ -617,14 +622,17 @@ async function takeSpareTap(owner, minutes, out) {
       const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
       const still = await done(box.get(EARLY)); // two open pages: only one of them asks
       await done(box.delete(EARLY));
-      mine = Boolean(still) && fresh && (out || msg.who === tag);
+      mine = pressOf(msg, Boolean(still) && fresh && (out || msg.who === tag));
     } finally { db.close(); }
     void wipeDb(SPARE);
     return mine;
   } catch { return false; }
 }
 
-/** The note kept in the queue itself. @param {string} owner @param {boolean} hinted @param {number} minutes @param {boolean} out @returns {Promise<boolean>} */
+/** @param {any} msg @param {boolean} his @returns {false | { at: number | undefined }} */
+const pressOf = (msg, his) => his && { at: secondsSince(msg.at) === undefined ? undefined : msg.at };
+
+/** The note kept in the queue itself. @param {string} owner @param {boolean} hinted @param {number} minutes @param {boolean} out @returns {Promise<false | { at: number | undefined }>} */
 async function takeKeptTap(owner, hinted, minutes, out) {
   let db;
   try { db = await openExisting(); } catch { return false; } // no queue on this phone: no note
@@ -639,6 +647,6 @@ async function takeKeptTap(owner, hinted, minutes, out) {
     const box = db.transaction(KEYS, 'readwrite').objectStore(KEYS);
     const still = await done(box.get(EARLY)); // two open pages: only one of them asks
     await done(box.delete(EARLY));
-    return Boolean(still) && fresh && (out || (typeof mine === 'string' && msg.tag === mine));
+    return pressOf(msg, Boolean(still) && fresh && (out || (typeof mine === 'string' && msg.tag === mine)));
   } catch { return false; } finally { db.close(); }
 }

@@ -80,6 +80,15 @@ for (const crisisOn of [true, false]) {
   });
 }
 
+test('he pressed early, and again on the running app before it knew who he is: that press goes, once, and he never reads that nobody has been told', async ({ page }) => {
+  await join(page); const sent = watchTickets(page); await pressEarly(page); let go = () => {}; const held = new Promise<void>((ok) => { go = ok; }); await page.route('**/api/me', async (r) => { await held; await r.fallback(); });
+  await page.goto('/?screen=crisis'); await expect(page.locator('html[data-ready]')).toBeAttached(); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator(NUMBERS).first()).toBeVisible(); go();
+  await expect(page.locator('[data-host="ticket-status"]')).toContainText('Sent to the on-call team'); await page.waitForTimeout(1500); await expect(ask(page)).toHaveCount(0); await expect(page.locator('body')).not.toContainText('Nobody has been told'); expect(sent).toHaveLength(1); expect(await noteKept(page)).toBe(false);
+});
+test('"Sent" stands here from an earlier press, he presses early on another page and comes Back to this one: that newer press is asked about, and not with "Nobody has been told"', async ({ page, context }) => {
+  await join(page); await settle(page, '/?screen=crisis'); const sent = watchTickets(page); await page.locator('[data-action="crisisNotSafe"]').click(); await expect(page.locator('[data-host="ticket-status"]')).toContainText('Sent to the on-call team'); await page.waitForTimeout(1100);
+  await pressEarly(await context.newPage()); await page.bringToFront(); await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))); await expect(ask(page)).toBeVisible(); await expect(page.locator('body')).not.toContainText('Nobody has been told'); expect(sent).toHaveLength(1);
+});
 test('Back brings the running page as it was, with no load: he is still asked', async ({ page, context }) => {
   await join(page);
   await settle(page, '/?screen=home');

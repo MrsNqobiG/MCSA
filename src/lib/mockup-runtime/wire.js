@@ -65,6 +65,7 @@ import lexicon from '../../../config/lexicon.v2.json';
 import triage from '../../../config/triage.v0.json';
 import { presortWith, termsIn } from '../lexicon.js';
 import { WAITING } from '../help-request.js';
+import { tapNow, waitedSince } from '../press-answer.js';
 import { extraCrisisLines, labelOverrides, withdrawnLines } from '../generated/crisis-lines';
 import { mergeCrisisLines, dropWithdrawnNumbers } from '../crisis-merge.js';
 import { searchResults, SEARCH_HIDDEN_ROOMS, PAGE } from './search.js';
@@ -160,7 +161,7 @@ function keptLang() { try { const x = globalThis.localStorage?.getItem(LANG_KEY)
  *           react: (postId: string, kind: 'respect' | 'solidarity', on: boolean) => void,
  *           loadSaved: () => void, setSaved: (postId: string, on: boolean) => void,
  *           report: (target: {kind: string, ref: string, roomId: string | null}) => void, reportDemo: () => void,
- *           raiseTicket: (hint: string, opts?: { askedNow?: boolean }) => void, tryAgain?: (nameless?: boolean) => boolean, knownOut?: () => boolean, checkAgain?: () => void,
+ *           raiseTicket: (hint: string, opts?: { askedNow?: boolean, notHim?: boolean, at?: number }) => void, tryAgain?: (nameless?: boolean, at?: number) => boolean, knownOut?: () => boolean, checkAgain?: (tap: import('../press-answer.js').Tap) => void, named?: () => string, unanswered?: () => boolean,
  *           whenSessionKnown: (fn: () => void) => void,
  *           stillOut?: (fn: () => void) => void, noAnswer?: () => boolean,
  *           hintedOffline?: () => boolean, loadFeed: () => void,
@@ -870,39 +871,43 @@ export function wire(logic, host) {
       // Nobody signed in (operator, 23 Dec: "the request goes at once ... never refused"): it goes without a name, and nothing is asked.
       // N20: whose name the request on this page carries. A second press while one is still going is the same request
       // (help-request.js), so what he already said about the name stands.
-      const raise = (/** @type {{ askedNow?: true, notHim?: true } | undefined} */ opts, /** @type {boolean} */ unasked) => {
+      const since = (/** @type {number | undefined} */ at) => (at === undefined ? {} : { at }); // when he pressed, where that had to wait
+      const raise = (/** @type {{ askedNow?: true, notHim?: true, at?: number } | undefined} */ opts, /** @type {boolean} */ unasked) => {
         if (!host.requestOpen?.() || opts?.notHim) logic.setState({ x_off: Boolean(opts?.notHim), x_unasked: unasked });
         if (opts) host.raiseTicket('not_safe', opts); else host.raiseTicket('not_safe');
       };
       // Nobody is signed in: every press goes at once, without a name, and is never met with a line about an earlier one. One of this page that has no answer yet is
       // the same request. A question is left only where the press came before the answer (x_askNow 'gone', MockupApp.svelte)
-      const nameless = () => { logic.setState({ x_askNow: '' }); if (!host.tryAgain?.(Boolean(host.noAnswer?.()))) raise({ notHim: true }, false); };
+      const nameless = (/** @type {number | undefined} */ at) => { logic.setState({ x_askNow: '' }); if (!host.tryAgain?.(Boolean(host.noAnswer?.()), at)) raise({ notHim: true, ...since(at) }, false); };
       // the question takes the place of "we can't check who is here": his answer to it counts, and nothing else sends that press
       const ask = (/** @type {string} */ q) => logic.setState({ x_askNow: q, ...(logic.state.x_ticket === 'notTried' ? { x_ticket: '' } : {}) });
-      v.crisisNotSafe = () => {
+      v.crisisNotSafe = () => press(tapNow(host.named?.() ?? ''));
+      /** @param {import('../press-answer.js').Tap} tap the time of the press itself, however long it then waits, and whom this phone named then */
+      const press = (tap) => {
         host.pressed?.(); // whatever question about an older request is open, this is a new one
         if (logic.state.screen !== 'help') v.goHelp(); // L305: from HELP itself, no second "help" in the history (Back works once)
         // where that takes more than a moment he reads that nothing has gone yet
-        const here = /** @type {{ outElsewhere?: () => boolean, pressedNow?: () => void }} */ (host);
+        const here = /** @type {{ outElsewhere?: () => boolean, pressedNow?: (tap: import('../press-answer.js').Tap) => void }} */ (host);
         const look = () => { const t = setTimeout(() => logic.setState({ x_looking: true }), 300); return () => { clearTimeout(t); if (logic.state.x_looking) logic.setState({ x_looking: false }); }; };
         const known = look();
         host.whenSessionKnown(() => {
           known();
+          const at = waitedSince(tap);
           // L309 (operator, 10 Nov): no signal at start-up, but the phone's hint says he was signed in here. His switch is
           // unknown offline, so he is asked in the moment (L133) before anything is kept as his; the server decides on arrival.
           if (!host.signedIn()) {
-            if (here.outElsewhere?.()) nameless(); // logged out in another tab: what this phone remembers is over
-            else if (host.hintedOffline?.()) { ask('asking'); here.pressedNow?.(); }
+            if (here.outElsewhere?.()) nameless(at); // logged out in another tab: what this phone remembers is over
+            else if (host.hintedOffline?.()) { ask('asking'); here.pressedNow?.(tap); }
             // MCSA has never said who is here, and the phone knows nobody: "try again", never "signed out" (operator, 23 Dec). He is told that nothing went, and we look again now
-            else if (host.noAnswer?.() && !host.knownOut?.()) { if (!host.tryAgain?.()) logic.setState({ x_ticket: 'notTried' }); host.checkAgain?.(); }
-            else if (host.stillOut) { const seen = look(); host.stillOut(() => { seen(); if (host.signedIn() || host.hintedOffline?.() || (host.noAnswer?.() && !host.knownOut?.())) v.crisisNotSafe(); else nameless(); }); } // somebody may have signed in on this phone since MCSA said that
-            else nameless();
+            else if (host.noAnswer?.() && !host.knownOut?.()) { if (!host.tryAgain?.(false, at)) logic.setState({ x_ticket: 'notTried' }); host.checkAgain?.(tap); }
+            else if (host.stillOut) { const seen = look(); host.stillOut(() => { seen(); if (host.signedIn() || host.hintedOffline?.() || (host.noAnswer?.() && !host.knownOut?.())) press(tap); else nameless(waitedSince(tap)); }); } // somebody may have signed in on this phone since MCSA said that
+            else nameless(at);
             return;
           }
           const c = logic.state.consents;
-          if (Array.isArray(c) && c[1]) { logic.setState({ x_askNow: '' }); raise(undefined, true); } // an older one's question is not about this press
-          else if (here.outElsewhere?.()) nameless(); // logged out in another tab: nobody is signed in here
-          else { ask('asking'); here.pressedNow?.(); }
+          if (Array.isArray(c) && c[1]) { logic.setState({ x_askNow: '' }); raise(at === undefined ? undefined : { at }, true); } // an older one's question is not about this press
+          else if (here.outElsewhere?.()) nameless(at); // logged out in another tab: nobody is signed in here
+          else { ask('asking'); here.pressedNow?.(tap); }
         });
       };
       // L305 (operator, 10 Nov): the same "I'm not safe right now" under the numbers on HELP, so a man who reached help from
@@ -958,7 +963,8 @@ export function wire(logic, host) {
       v.ticketDemo = s.x_demo && (v.olderLine || (key && s.x_ticket !== 'signedOut')) ? askCopy.ticketDemo.value : ''; // X-29
       v.ticketLink = s.x_ticket !== 'sent' || where?.state === 'closed' ? '' : askCopy[where?.state === 'taken' ? 'ticketLinkTaken' : 'ticketLink'].value; // M21: his thread is open once the server has his request
       v.helpMore = s.screen === 'help' ? {
-        sentAs: s.x_unasked && me && s.x_ticket !== 'nameStays' && [...WAITING, 'sent'].includes(s.x_ticket) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,
+        // also where this phone could not keep it: it is still being tried under that name, or may have arrived under it
+        sentAs: s.x_unasked && me && s.x_ticket !== 'nameStays' && ([...WAITING, 'sent'].includes(s.x_ticket) || (['notSure', 'notSaved', 'notTaken'].includes(s.x_ticket) && Boolean(host.unanswered?.()))) ? { line: named(askCopy.sentAs.value), label: named(askCopy.sentAsNot.value) } : null,
         again: s.x_ticket === 'sent' ? askCopy.lookAgain.value : '',
         looked: where ? askCopy.lookedAt.value.replace('{time}', new Date(where.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })) : '',
         write: askCopy.writeInstead.value,

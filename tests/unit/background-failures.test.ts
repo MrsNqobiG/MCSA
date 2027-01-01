@@ -17,7 +17,7 @@ describe('background_failures (LF2)', () => {
       metrics: metrics({ sweep_failed: 2, deletion_sweep_failed: 1, audit_drain_failed: 0, ensure_rooms_failed: 0, audit_write_failed: 0 }) });
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({ detector: 'background_failures', class: 'investigative', severity: 'review' });
-    expect(alerts[0].summary).toEqual({ sweepFailures: 2, deletionSweepFailures: 1, auditDrainFailures: 0, roomBootstrapFailures: 0, dbConnectionsDropped: 0, limiterLocalFallbacks: 0, rateBucketPurgeFailures: 0, decryptGuardBlind: 0, expertPagePartFailures: 0, sessionLookupFailures: 0, sessionAnswerFailures: 0, signOutFailures: 0, detectorFailures: 0, monitorTickFailures: 0, pressesNotNoted: 0 }); // L62, L95, L96 add three; L352 adds the blind decryption guard (counts only)
+    expect(alerts[0].summary).toEqual({ sweepFailures: 2, deletionSweepFailures: 1, auditDrainFailures: 0, roomBootstrapFailures: 0, dbConnectionsDropped: 0, limiterLocalFallbacks: 0, rateBucketPurgeFailures: 0, decryptGuardBlind: 0, expertPagePartFailures: 0, sessionLookupFailures: 0, sessionAnswerFailures: 0, signOutFailures: 0, detectorFailures: 0, monitorTickFailures: 0, pressesNotNoted: 0, yesesNotNoted: 0 }); // L62, L95, L96 add three; L352 adds the blind decryption guard (counts only)
     expect(Object.values(alerts[0].summary).every((v) => typeof v === 'number')).toBe(true);
   });
 
@@ -27,7 +27,7 @@ describe('background_failures (LF2)', () => {
     expect((alerts[0].summary as Record<string, number>).decryptGuardBlind).toBe(50);
   });
 
-  it.each([['press_not_noted', 'pressesNotNoted'], ['monitor_tick_failed', 'monitorTickFailures'], ['sweep_failed', 'sweepFailures'], ['deletion_sweep_failed', 'deletionSweepFailures'], ['audit_drain_failed', 'auditDrainFailures'], ['ensure_rooms_failed', 'roomBootstrapFailures'], ['db_connection_dropped', 'dbConnectionsDropped'], ['limiter_local_fallback', 'limiterLocalFallbacks'], ['rate_bucket_purge_failed', 'rateBucketPurgeFailures'], ['decrypt_guard_unavailable', 'decryptGuardBlind'], ['expert_page_part_failed', 'expertPagePartFailures'], ['session_lookup_failed', 'sessionLookupFailures'], ['session_answer_failed', 'sessionAnswerFailures'], ['sign_out_failed', 'signOutFailures'], ['detector_failed', 'detectorFailures']])('%s alone is enough, and is shown under its own name only', async (counter, name) => {
+  it.each([['press_not_noted', 'pressesNotNoted'], ['yes_not_noted', 'yesesNotNoted'], ['monitor_tick_failed', 'monitorTickFailures'], ['sweep_failed', 'sweepFailures'], ['deletion_sweep_failed', 'deletionSweepFailures'], ['audit_drain_failed', 'auditDrainFailures'], ['ensure_rooms_failed', 'roomBootstrapFailures'], ['db_connection_dropped', 'dbConnectionsDropped'], ['limiter_local_fallback', 'limiterLocalFallbacks'], ['rate_bucket_purge_failed', 'rateBucketPurgeFailures'], ['decrypt_guard_unavailable', 'decryptGuardBlind'], ['expert_page_part_failed', 'expertPagePartFailures'], ['session_lookup_failed', 'sessionLookupFailures'], ['session_answer_failed', 'sessionAnswerFailures'], ['sign_out_failed', 'signOutFailures'], ['detector_failed', 'detectorFailures']])('%s alone is enough, and is shown under its own name only', async (counter, name) => {
     const alerts = await runDetectors({ q, now: new Date(), cfg, only: ['background_failures'], metrics: metrics({ [counter]: 50 }) });
     expect(Object.entries(alerts[0].summary).filter(([, n]) => n !== 0)).toEqual([[name, 50]]);
   });
@@ -146,7 +146,7 @@ describe('what phones say about the help card, counted per event and kind of pho
 it('every place that swallows an error has its counter, and each of these is either in this alert or has one of its own', async () => {
   const { snapshotAndReset } = await import('../../src/lib/server/metrics'), names = Object.keys(snapshotAndReset().failOpen);
   expect(names).toEqual(['audit_write_failed', 'audit_store_unavailable', 'sweep_failed', 'deletion_sweep_failed', 'monitor_tick_failed', 'ensure_rooms_failed', 'audit_drain_failed', 'db_connection_dropped', 'limiter_local_fallback', 'rate_bucket_purge_failed',
-    'decrypt_guard_unavailable', 'expert_queue_failed', 'expert_page_part_failed', 'session_lookup_failed', 'session_answer_failed', 'sign_out_failed', 'detector_failed', 'press_not_noted']);
+    'decrypt_guard_unavailable', 'expert_queue_failed', 'expert_page_part_failed', 'session_lookup_failed', 'session_answer_failed', 'sign_out_failed', 'detector_failed', 'press_not_noted', 'yes_not_noted']);
   const silent: string[] = [];
   for (const k of names) if (!(await runDetectors({ q, now: new Date(), cfg, only: ['background_failures', 'expert_queue_unreadable'], metrics: metrics({ [k]: 1000 }) })).length) silent.push(k);
   expect(silent, 'these two have the audit detector').toEqual(['audit_write_failed', 'audit_store_unavailable']);

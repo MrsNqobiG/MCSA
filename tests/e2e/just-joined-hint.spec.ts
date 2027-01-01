@@ -135,3 +135,16 @@ test('the last man was being asked about his request when it turned out that he 
   await next.fill('input[name="handle"]', name()); await next.fill('input[name="passphrase"]', PASS); await next.locator('[data-host-screen="join"] button.primary').click(); await next.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await next.locator('[data-host-screen="codes"] button.primary').click();
   await next.locator('.help-badge').click(); await expect(next.locator('[data-action="helpNotSafeTap"]')).toBeVisible(); await expect(next.locator('[data-host="ask-now"]')).toHaveCount(0); await expect(next.locator('[data-host="older-request"]')).toBeEmpty();
 });
+/** the sign-up form on the page that is open, from the consent screen on, to HELP */
+async function joinsHere(page: Page, handle: string) {
+  await page.locator('[data-action="back"]:visible').first().click(); const ticks = page.locator('[data-action="pc.toggle"]'); await expect(ticks).toHaveCount(3); for (let i = 0; i < 3; i++) await ticks.nth(i).click(); await page.locator('[data-action="popiaContinue"]').click(); await page.locator('[data-action="goAvatar"]').click();
+  await page.fill('input[name="handle"]', handle); await page.fill('input[name="passphrase"]', PASS); await page.locator('[data-host-screen="join"] button.primary').click(); await page.locator('[data-host-screen="codes"] input[type="checkbox"]').check(); await page.locator('[data-host-screen="codes"] button.primary').click(); await page.locator('.help-badge').click();
+}
+for (const when of ['before any check has answered', 'after the check said that nobody is signed in, much later']) test(`this phone remembers a sign-in but not whose, he presses, and a man joins on this same page ${when}: he is asked about it, and only his Yes sends it`, async ({ page, context }) => {
+  const him = name(); await join(page, name()); await page.goto('/?screen=home'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(800); await page.goto('/works-offline.html'); await page.evaluate(() => localStorage.removeItem('mcsa.whose.v1')); await context.clearCookies();
+  await page.route('**/api/me', (r) => r.abort('internetdisconnected')); await page.clock.install(); const sent: string[] = []; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/api/crisis/tickets')) sent.push(r.postData() ?? ''); });
+  await page.goto('/?screen=popia'); await expect(page.locator('html[data-ready]')).toBeAttached(); await page.clock.runFor(2000); await page.getByRole('button', { name: 'just show me the help numbers' }).click(); await press(page); await expect(yes(page)).toBeVisible(); await page.clock.runFor(35_000); await page.unroute('**/api/me');
+  if (when.startsWith('after')) { await page.evaluate(() => dispatchEvent(new Event('online'))); await expect(page.locator('[data-host="ask-now"]')).toContainText('without your name'); }
+  await joinsHere(page, him); await expect(page.locator('[data-host="ask-now"]')).toContainText('They will see that it came from you'); await expect(page.locator('[data-host="ask-now"]')).not.toContainText('You pressed'); expect(sent).toEqual([]);
+  await yes(page).click(); await expect(page.locator('[data-host="ticket-status"]')).toContainText('Sent to the on-call team'); expect(sent).toHaveLength(1); expect(await under(him)).toBe(1);
+});

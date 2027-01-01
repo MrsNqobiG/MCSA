@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 /** The route a request for a person comes in by (L93, L948, F41, F43, N20): what it hands on, exactly, and what it answers. Only its neighbours are stand-ins. */
-const f = vi.hoisted(() => ({ store: vi.fn(), raise: vi.fn(), off: vi.fn(), byRef: vi.fn(), who: vi.fn(), flood: vi.fn(), tick: vi.fn(), press: vi.fn() }));
+const f = vi.hoisted(() => ({ store: vi.fn(), raise: vi.fn(), off: vi.fn(), byRef: vi.fn(), who: vi.fn(), noteYes: vi.fn(), flood: vi.fn(), tick: vi.fn(), press: vi.fn() }));
 vi.mock('$lib/server/triage', () => ({ raiseTicket: f.raise, takeNameOff: f.off, ticketByRef: f.byRef, notePress: f.press }));
 vi.mock('$lib/server/db', () => ({ storeConfigured: f.store }));
-vi.mock('$lib/server/crisis-consent', () => ({ ticketIdentity: f.who }));
+vi.mock('$lib/server/crisis-consent', () => ({ ticketIdentity: f.who, noteYes: f.noteYes }));
 vi.mock('$lib/server/flood', () => ({ floodMark: f.flood }));
 vi.mock('$lib/server/alert-outbox', () => ({ requestTick: f.tick }));
 import { POST } from '../../src/routes/api/crisis/tickets/+server';
@@ -83,7 +83,9 @@ describe('one kept on his phone that he was asked about since', () => {
   it('it had arrived before: said so, and nobody but him is told how old it was', async () => {
     f.byRef.mockResolvedValue({ raisedBy: 'me', tier: 1 }); const live = help({ askedNow: true, attemptedSeconds: 172_800 });
     for (const [body, locals] of [[live, {}], [{ ...live, pageHandle: 'b_man' }, me]] as const) expect((await ask(body, locals))[1]).toEqual({ ok: true, tier: 1, named: true, line: 'sentOnly', helpUrl: '/help' });
-    expect(f.raise).not.toHaveBeenCalled(); expect((await ask(from()))[1].notice).toMatch(/2 days ago/);
+    expect(f.raise).not.toHaveBeenCalled(); expect((await ask(from()))[1].notice).toMatch(/2 days ago/); f.noteYes.mockClear();
+    await ask({ ...live, yesSeconds: 60, wordingVersion: '0123456789abcdef' }); expect(f.noteYes.mock.calls, 'that Yes is written down, with its time').toEqual([['me', REF, new Date(NOW.getTime() - 60_000), false, '0123456789abcdef']]); f.noteYes.mockClear();
+    await ask({ ...live, saidNo: true }); await ask(live, {}); await ask(help({ attemptedSeconds: 5 })); expect(f.noteYes, 'he said no since, nobody is signed in, or he was not asked').not.toHaveBeenCalled();
   });
   it('the words he said yes to are handed on; what cannot be read is only not used', async () => {
     const v = '0123456789abcdef'; await ask(from({ wordingVersion: v })); expect(f.who.mock.lastCall![0].wordingVersion).toBe(v);

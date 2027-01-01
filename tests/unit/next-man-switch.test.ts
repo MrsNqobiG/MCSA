@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 const app = readFileSync('src/lib/MockupApp.svelte', 'utf8'), line = (start: string) => app.split('\n').find((l) => l.trim().startsWith(start)) ?? '';
 
 it('for the next man nothing of the last one\'s switch is left: his no, its reference, and his press', () => {
-  const forget = line('function forgetHim()'); for (const part of ['setNo(0);', 'delete lastMove.crisis_features;', "triedWho = '';", 'triedAt = [-Infinity, 0];', 'keptAsk.clear();', 'older.stop()']) expect(forget, part).toContain(part);
+  const forget = line('function forgetHim()'); for (const part of ['setNo(0);', 'delete lastMove.crisis_features;', 'tried = null;', 'lastPress = 0;', 'keptAsk.clear();', 'older.stop()']) expect(forget, part).toContain(part);
   expect(app).toMatch(/if \(myHandle && myHandle\.toLowerCase\(\) !== String\(me\.handle \?\? ''\)\.toLowerCase\(\)\) \{[^}]*forgetHim\(\);/); expect(app).toMatch(/signedIn = true; knownOut = false;[^\n]*\n\s*forgetHim\(\);/);
 });
 it('his yes, answered after somebody else has come, changes nothing here', () => {

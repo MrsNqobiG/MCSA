@@ -73,6 +73,14 @@ describe('the phone is looked at again while he is asked', () => {
     ask.need(OWN, true); ask.stillThere([]); expect(ask.allowed(), 'neither the one made on this page nor one that can not be looked for is dropped').toEqual([{ clientRef: undefined, tappedAt: T }, OWN]);
   });
 });
+describe('he had pressed again before MCSA asked for his yes', () => {
+  const TWICE = { ...OWN, pressedAt: T - 1000 };
+  it('the time of that press goes with his yes, also where the switch is on by now, and for one from before', () => {
+    ask.need(TWICE, true); ask.yes({ askedNow: true }); expect(f.send.mock.calls[0].slice(0, 2)).toEqual([TWICE, { tappedAt: T - 5000, pressedAt: T - 1000, askedNow: true, yesAt: T }]); ask.need(TWICE, true); expect(ask.allowed()).toEqual([TWICE]);
+    ask.need({ ...OLD, pressedAt: -1 }, false); ask.yes(undefined); expect(f.send.mock.calls[1], 'its copy has that time already').toEqual([{ ...OLD, pressedAt: -1 }, { tappedAt: T - DAY, yesAt: T }, false]);
+  });
+  it('pressed once more while he is asked: that is its time now, and the older one is taken out of its copy', () => { ask.need(TWICE, true); ask.pressed(); ask.yes(undefined); const [k, marks] = f.send.mock.calls[0]; expect(k).toEqual({ clientRef: 'own', tappedAt: T }); expect('pressedAt' in marks && marks.pressedAt === undefined).toBe(true); ask.need(OWN, true); ask.pressed(); ask.yes(undefined); expect('pressedAt' in f.send.mock.calls[1][1]).toBe(false); });
+});
 describe('he said no to it: this page never sends it, whether or not the phone could delete it', () => {
   it('refused from then on, and never asked about again, also when it is read from the phone once more', () => {
     expect(ask.refused('old', T)).toBe(false); ask.need(OLD, false); ask.no(); expect([ask.refused('old', T - DAY), ask.refused('old', T + 1), ask.refused('other', T)]).toEqual([true, true, false]);
